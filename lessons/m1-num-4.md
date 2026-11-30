@@ -33,7 +33,7 @@ hint: A nibble is 4 bits.
 SystemVerilog joins buses with curly braces. `{a, b}` is the **concatenation** of `a` and `b`: a wider bus with `a`'s wires on the left (the most significant side) and `b`'s on the right. Its width is the width of `a` plus the width of `b`.
 
 ```systemverilog
-module join(input logic [3:0] hi, lo, output logic [7:0] byte_out);
+module combine(input logic [3:0] hi, lo, output logic [7:0] byte_out);
   assign byte_out = {hi, lo};
 endmodule
 ```

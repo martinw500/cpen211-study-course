@@ -93,7 +93,7 @@ read bottom to top:  1 1 0 1 0 1  -> 110101
 
 Why does this work? The 1s column decides odd or even, as you saw last lesson. So the first remainder is the 1s bit. Dividing by 2 slides every column one place to the right, and the next remainder is then the next bit.
 
-With more bits, a constant gets long and is easy to miscount. SystemVerilog lets you put an underscore between groups of bits. It changes nothing: `8'b0011_0101` is the same as `8'b00110101`. You may also write a number in decimal with `'d`, as in `8'd53`. The bits come out the same.
+A group of 8 bits is called a **byte**. A byte holds numbers up to 255, which is 8 bits of 1s (more on that in Step 3). With 8 bits, a constant gets long and is easy to miscount. SystemVerilog lets you put an underscore between groups of bits. It changes nothing: `8'b0011_0101` is the same as `8'b00110101`. You may also write a number in decimal with `'d`, as in `8'd53`. The bits come out the same.
 
 Write the bits yourself in the next two blocks. Using `8'd53` would pass the check, but then you wouldn't have practised converting.
 
@@ -281,38 +281,36 @@ endmodule
 ~~~
 ```
 
+How many bits a number needs can also be read off the wires. A 10-bit bus holds 0 to 1023. Bit 8 is worth 256 and bit 9 is worth 512, so if either of them is 1, the number is 256 or more and does not fit in 8 bits. If both are 0, only bits 7 to 0 are left, and they give at most 255. So "fits in 8 bits" means "bit 9 is 0 and bit 8 is 0". That is the same shape as the multiple-of-four detector in [Place value: reading binary numbers](#/m1-num-1): two `~` terms joined by `&`.
+
 ```code
-title: Odd ones out
+title: Does it fit in a byte?
 lang: sv
-hint: A decimal number is even when its last digit is even. What decides it in binary?
-hint: The 1s column. Is 42 odd? Is 229?
-hint: Compare with the constants you wrote: `assign odd_a = a[0];` and so on.
-This module has the constants from above as inputs. Write the module `which_odd`: the output `odd_a` is 1 when `a` is odd, and `odd_c` is 1 when `c` is odd. Use bit selects, not decimal.
+hint: Which bits of a 10-bit number are worth 256 or more?
+hint: Bits 9 and 8 (worth 512 and 256) must both be 0. Use `~` on each and join them with `&`.
+hint: `assign fits = ~a[9] & ~a[8];`
+Write the module `fits8`: the 10-bit input `a` holds an unsigned number, and the output `fits` is 1 when that number fits in 8 bits (0 to 255). The check tries all 1024 values, including 229 (fits) and 845 (does not).
 
 ~~~starter
-module which_odd(input logic [7:0] a, c, output logic odd_a, odd_c);
-  assign odd_a = a[7];
-  assign odd_c = c[7];
+module fits8(input logic [9:0] a, output logic fits);
+  assign fits = ~a[7];
 endmodule
 ~~~
 ~~~check
-logic [7:0] a, c;
-logic odd_a, odd_c;
-which_odd dut(.a(a), .c(c), .odd_a(odd_a), .odd_c(odd_c));
+logic [9:0] a;
+logic fits;
+integer i;
+fits8 dut(.a(a), .fits(fits));
 initial begin
-  a = 8'd42; c = 8'd229; #1
-  `CHECK("a=42 -> odd_a", odd_a, 1'b0)
-  `CHECK("c=229 -> odd_c", odd_c, 1'b1)
-  a = 8'd63; c = 8'd100; #1
-  `CHECK("a=63 -> odd_a", odd_a, 1'b1)
-  `CHECK("c=100 -> odd_c", odd_c, 1'b0)
+  for (i = 0; i < 1024; i = i + 1) begin
+    a = i; #1 `CHECK($sformatf("a=%0d (binary %b)", a, a), fits, (i < 256))
+  end
   $finish;
 end
 ~~~
 ~~~solution
-module which_odd(input logic [7:0] a, c, output logic odd_a, odd_c);
-  assign odd_a = a[0];
-  assign odd_c = c[0];
+module fits8(input logic [9:0] a, output logic fits);
+  assign fits = ~a[9] & ~a[8];
 endmodule
 ~~~
 ```
@@ -323,3 +321,4 @@ endmodule
 - Method 2: divide by 2 over and over, and read the remainders from the bottom up.
 - `8'b0011_0101` is a binary constant with an underscore for readability. `8'd53` is the same number written in decimal.
 - N bits give 2^N values, from 0 to 2^N − 1. The largest value is all 1s. Each extra bit doubles the count.
+- A number fits in N bits exactly when every bit above bit N − 1 is 0.

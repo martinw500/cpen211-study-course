@@ -8,7 +8,7 @@ Mixed practice for Unit 2: place value, conversions in all three bases, how many
 From DDCA Exercise 1.5 (a): "A classroom has an old clock on the wall whose minute hand broke off. If you can read the hour hand to the nearest 15 minutes, how many bits of information does the clock convey about the time?"
 
 - [ ] 12 bits, one for each of the hours. :: Bits count how many yes/no questions you can answer, not how many hours there are. N bits tell apart 2^N positions.
-- [ ] 4 bits, because there are four quarter-hours. :: The hour hand also tells you which of the 12 hours it is. Four quarters is only part of the story.
+- [ ] 2 bits, because there are four quarter-hours. :: The hour hand also tells you which of the 12 hours it is. Four quarters is only part of the story.
 - [x] About 5.6 bits, from 48 positions.
 - [ ] 48 bits, one for each hand position. :: With 48 positions you need only enough bits to number them: 2^5 = 32 is too few and 2^6 = 64 is enough.
 
@@ -131,11 +131,13 @@ hint: Right column: 2 + 4 = 6.
 hint: Left column: C (12) + A (10) = 22 = 16 + 6. Write 6 and carry 1.
 hint: The carry becomes a third digit.
 
-> Right column: 2 + 4 = 6. Left column: 12 + 10 = 22 = 16 + 6, so write 6 and carry 1. The sum is `166`. It has three hex digits, so it does not fit in an 8-bit (two-digit) result: it overflows. In decimal, 194 + 164 = 358 > 255.
+> Right column: 2 + 4 = 6. Left column: 12 + 10 = 22 = 16 + 6, so write 6 and carry 1. The sum is `166`. It has three hex digits, so it does not fit in an 8-bit (two-digit) result: it overflows. In decimal, 194 + 164 = 358 > 255. The textbook writes the answer as "0x66, overflow": the two-digit result keeps `66`, and the carry is lost.
 ```
 
 ```quiz
-From DDCA Exercise 1.67: Ben says, "All integers greater than zero and exactly divisible by six have exactly two 1's in their binary representation." Alyssa says, "No, but all such numbers have an even number of 1's." Which multiple of six proves **both** of them wrong?
+From DDCA Exercise 1.67: "Ben Bitdiddle and Alyssa P. Hacker are having an argument. Ben says, "All integers greater than zero and exactly divisible by six have exactly two 1's in their binary representation." Alyssa disagrees. She says, "No, but all such numbers have an even number of 1's in their representation." Do you agree with Ben or Alyssa or both or neither? Explain."
+
+One counterexample is enough to answer it. Which multiple of six proves **both** of them wrong?
 
 - [ ] 6, which is `110`. :: It has two 1s, which fits Ben's claim and Alyssa's.
 - [ ] 12, which is `1100`. :: Two 1s again. It fits both claims.

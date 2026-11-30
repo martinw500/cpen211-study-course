@@ -20,7 +20,7 @@ Binary addition works like decimal addition on paper. You add one column at a ti
 Worked example, 0101 + 0011 (five plus three):
 
 ```text
-carries:   1 1 1
+carries:     1 1 1
              0 1 0 1      (5)
            + 0 0 1 1      (3)
            ---------
@@ -145,7 +145,7 @@ endmodule
 
 `{cout, s}` is a 5-wire bus: `cout` is the top wire and `s` the lower four. The adder now has five wires to fill, so nothing is lost. For `1011 + 0110`: `{cout, s}` = `10001`, so `cout` = 1 and `s` = `0001`.
 
-For **unsigned** numbers the carry out is exactly the overflow flag. If `cout` is 0, the answer in `s` is right. If `cout` is 1, the true answer is `s` plus 16, which does not fit in four bits.
+For **unsigned** numbers the carry out tells you exactly when overflow happened. If `cout` is 0, the answer in `s` is right. If `cout` is 1, the true answer is `s` plus 16, which does not fit in four bits.
 
 ```code
 title: A 4-bit adder with carry out
@@ -211,17 +211,17 @@ result:    44
 Check in decimal: 0x2B = 43 and 0x19 = 25, and 43 + 25 = 68 = 0x44. The "8-bit result" in the exercises means two hex digits. If the sum needs a third digit, it overflows.
 
 ```quiz
-From DDCA Exercise 1.59 (a) and (b): add the unsigned hexadecimal numbers `22 + 8` and `73 + 2C`. Type the two sums as hex, separated by a comma. (Neither overflows an 8-bit result.)
+From DDCA Exercise 1.59 (a) and (b): "Perform the following additions of unsigned hexadecimal numbers. Indicate whether the sum overflows an 8-bit (two hex digit) result." (a) `22 + 8`, (b) `73 + 2C`. Type the two sums as hex, separated by a comma.
 
 = 2A,9F
 hint: For `22 + 8`, the right column is 2 + 8 = 10, which is the digit A.
 hint: For `73 + 2C`, the right column is 3 + C(12) = 15, which is F. The left column is 7 + 2 = 9.
 
-> `22 + 8`: the right column is 2 + 8 = 10 = A, with no carry, so the sum is `2A`. `73 + 2C`: 3 + 12 = 15 = F (no carry), then 7 + 2 = 9, so the sum is `9F`. Check: 0x73 = 115 and 0x2C = 44, and 115 + 44 = 159 = 0x9F.
+> `22 + 8`: the right column is 2 + 8 = 10 = A, with no carry, so the sum is `2A`. `73 + 2C`: 3 + 12 = 15 = F (no carry), then 7 + 2 = 9, so the sum is `9F`. Check: 0x73 = 115 and 0x2C = 44, and 115 + 44 = 159 = 0x9F. Both sums fit in two hex digits, so neither overflows.
 ```
 
 ```quiz
-From DDCA Exercise 1.59 (c): add `7F + 7F`. Type the sum as hex. It fits in 8 bits.
+From DDCA Exercise 1.59 (c): add the unsigned hexadecimal numbers `7F + 7F`, and see whether the sum overflows an 8-bit (two hex digit) result. Type the sum as hex.
 
 = FE
 hint: Right column: F (15) + F (15) = 30 = 16 + 14. Write 14 and carry 1.
@@ -278,7 +278,7 @@ Now do the same thing by hand: write the answers a person would give. The check'
 title: Exercise 1.53 by hand
 lang: sv
 hint: Add (a) column by column: 10011001 + 01000100 has no carry out of the top column.
-hint: (a) is `11011101` with no overflow. (b) is `10001000` with the carry out equal to 1.
+hint: Check (b) in decimal: 210 + 182 = 392. That is more than 255, so it overflows, and the lower 8 bits are 392 − 256 = 136.
 hint: `assign sum_a = 8'b1101_1101;` `assign ovf_a = 1'b0;` `assign sum_b = 8'b1000_1000;` `assign ovf_b = 1'b1;`
 Write the module `ex153`: for part (a), `sum_a` is the 8-bit result and `ovf_a` is 1 if it overflows. For part (b), `sum_b` and `ovf_b`. Fill them in with constants you worked out by hand. For an overflow, `sum` holds the lower 8 bits of the true sum.
 
