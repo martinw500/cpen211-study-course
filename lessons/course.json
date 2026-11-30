@@ -118,33 +118,27 @@
           "lessons": [
             {
               "id": "m1-cmos-1",
-              "title": "The transistor is a switch",
-              "coming": true
+              "title": "The transistor is a switch"
             },
             {
               "id": "m1-cmos-2",
-              "title": "The CMOS NOT gate",
-              "coming": true
+              "title": "The CMOS NOT gate"
             },
             {
               "id": "m1-cmos-3",
-              "title": "CMOS NAND and NOR: series and parallel",
-              "coming": true
+              "title": "CMOS NAND and NOR: series and parallel"
             },
             {
               "id": "m1-cmos-4",
-              "title": "Designing bigger CMOS gates",
-              "coming": true
+              "title": "Designing bigger CMOS gates"
             },
             {
               "id": "m1-cmos-5",
-              "title": "Transmission gates",
-              "coming": true
+              "title": "Transmission gates"
             },
             {
               "id": "m1-cmos-practice",
-              "title": "Course practice: transistors",
-              "coming": true
+              "title": "Course practice: transistors"
             }
           ]
         },

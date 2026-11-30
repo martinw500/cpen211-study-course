@@ -25,7 +25,8 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - M1 Units 2 (`m1-num-*`) and 3 (`m1-sign-*`): written, validated, not `coming`, commit 921b4d2. Unit 2 reviewed (all ship; fixes commit b51bc0b). Unit 3 reviewed (all ship).
 - Open question for Martin (not urgent): a failed check prints the expected value, so a "write this constant" block can be passed by copying it from the message. Same as 221. Fix later in the runner if he wants (e.g. hide the expected value for constant-only blocks).
 - M1 Unit 4 (`m1-volt-*`): written, validated, not `coming`; reviewer running since 04:37.
-- Writers running: M1 Unit 5 (`m1-cmos-*`, Opus, since 04:31), M1 Unit 6 (`m1-time-*`, Sonnet, since 04:37).
+- M1 Unit 5 (`m1-cmos-*`): written, validated, not `coming`; Opus reviewer running since 11:5x.
+- Writer running: M1 Unit 6 (`m1-time-*`, Sonnet).
 - Gotcha: after editing `app/runner.py`, restart the 8211 server (it keeps the old module). When done: validate, flip `coming` off in course.json, then one Opus reviewer per unit, commit.
 - M1 units left to write after these: 7 review (Sonnet, last).
 - Opus agent: Module 1 outline `docs/outlines/m1.md` + model lesson (first m1 lesson) + real `lessons/course.json` (deletes smoke-1).
@@ -36,6 +37,7 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 If a resume finds these files missing or half-written (an agent died at the usage limit), rerun that agent with `docs/pipeline/outliner.md`.
 
 - DONE 04:3x: M5 outline `docs/outlines/m5.md` (42 lessons, 8 units; Opus writers for Units 1 cpu and 6 fn). Its "Notes for every writer" lists RARS limits; one is now fixed: `expect a0 = 0xFFFFFFFF` matches -1 (runner compares 32-bit values). It also lists errors in the official slides (Ch6B slides 76, 81; L14 slide 9) and in the official solutions to Ex 6.23, 6.33 and Q6.5: writers fix them rather than copy. Encoding is in the Ch6B deck (L15 slides 51-85), not Ch6C. Several RISC-V videos are from small channels (marked droppable).
+- 04:45: the 5-hour limit hit again; every running agent stopped. 11:44: resumed all five via SendMessage (M1 Unit 5 cmos writer, M1 Unit 6 time writer, M1 Unit 4 reviewer, M6 and M7 outliners). M7 hadn't written `docs/outlines/m7.md` yet; m6.md and m1-cmos-* are partial on disk.
 - Deferred: DDCA Exercise 1.69 (binary-to-decimal program) goes in the Module 6 (C) practice.
 
 ## Next
