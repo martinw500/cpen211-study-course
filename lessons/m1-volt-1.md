@@ -33,6 +33,8 @@ This course uses a family of chips called **HCMOS** at 3.3 V. Its limits are VIL
 
 Worked example: 2.6 V is at least 2.3 V, so the receiver reads 1. 0.7 V is at most 1.0 V, so it reads 0. And 1.6 V is above VIL and below VIH, so it is forbidden. Notice that 1.6 V is below the halfway point of 1.65 V. "Closer to 0" does not make it a 0.
 
+Lecture 2 (Sep 15), slide 59 asks the same three questions with a family whose limits are VIL = 0.8 V and VIH = 2.0 V: 4.99 V is a 1, 0.6 V is a 0, and 1.6 V is in the forbidden zone. The quizzes below are new ones that use this course's HCMOS numbers.
+
 ```quiz
 An HCMOS receiver (VIL = 1.0 V, VIH = 2.3 V) sees a wire at 1.6 V. What does it read?
 
@@ -164,7 +166,7 @@ LVTTL        3.3 (3-3.6)      0.8    2.0    0.4    2.4
 LVCMOS       3.3 (3-3.6)      0.9    1.8    0.36   2.7
 ```
 
-In the 1970s and 1980s chips ran at 5 V. Since then VDD has fallen: 3.3 V, 2.5 V, 1.8 V, 1.2 V, and about 1.0 V in today's processors. Smaller transistors can be damaged by a high voltage, and a lower voltage saves power. The same voltage can mean different bits in different families. 2.1 V is above LVTTL's VIH of 2.0 V, so it reads 1. In HCMOS it is below 2.3 V, so it is forbidden. This is why the lecture warns: be careful connecting chips with different supply voltages.
+In the 1970s and 1980s chips ran at 5 V. Since then VDD has fallen: 3.3 V, 2.5 V, 1.8 V, 1.5 V, 1.2 V, and about 1.0 V in today's processors. Smaller transistors can be damaged by a high voltage, and a lower voltage saves power. The same voltage can mean different bits in different families. 2.1 V is above LVTTL's VIH of 2.0 V, so it reads 1. In HCMOS it is below 2.3 V, so it is forbidden. This is why the lecture warns: be careful connecting chips with different supply voltages.
 
 ```quiz
 In which family is a wire at **2.1 V** guaranteed to read as a 1?
@@ -219,7 +221,7 @@ endmodule
 
 A single module that sorts a voltage into one of three answers needs only two output bits: `valid` says whether the voltage is a clean 0 or 1, and `value` says which one. If `valid` is 0, `value` means nothing, so the checks only look at `value` when `valid` is 1.
 
-Use the numbers you measured in Lab 1. With the switch closed, wire n2 sits at 3.3 V, and with it open, the pull-down resistor holds it at 0 V. Add a mystery wire at 1.6 V.
+Use the voltages on Lab 1's wire n2, from [A bit on a wire](#/m1-gate-1). With the switch closed, n2 sits at 3.3 V, and with it open, the pull-down resistor holds it at 0 V. Add a mystery wire at 1.6 V.
 
 ```code
 title: Classify a measured voltage
@@ -264,8 +266,8 @@ endmodule
 In Lab 1, you remove the pull-down resistor from n2, and the switch is open. A voltmeter on n2 shows 1.4 V and slowly wandering. Why is this a problem?
 
 - [ ] The gate will read a 0 for sure, because 1.4 V is below the supply. :: Being below the supply is not what makes a 0. A 0 is guaranteed only at or below VIL, 1.0 V.
-- [ ] Nothing is wrong. Any voltage between 0 V and 3.3 V is fine for a gate. :: The gate only promises an answer below VIL or above VIH. In between, the answer is unpredictable.
 - [x] n2 floats in the forbidden zone, so the gate's reading is unreliable.
+- [ ] Nothing is wrong. Any voltage between 0 V and 3.3 V is fine for a gate. :: The gate only promises an answer below VIL or above VIH. In between, the answer is unpredictable.
 - [ ] The gate will read a 1 for sure, because the wire is at a nonzero voltage. :: A nonzero voltage is not enough. A 1 needs at least VIH, 2.3 V.
 
 > With nothing driving n2, its voltage floats and can drift anywhere, including into the forbidden zone between 1.0 V and 2.3 V. The pull-down resistor ties it firmly to 0 V so that the receiver always sees a clean 0 when the switch is open.

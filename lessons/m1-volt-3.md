@@ -65,7 +65,7 @@ endmodule
 ~~~
 ```
 
-Real gates cannot do this. From Lecture 2: any input right next to the halfway point would flip between the two outputs with every tiny bit of noise. And a real transistor takes time and voltage to change.
+Real gates cannot do this. From Lecture 2: any input right next to the halfway point would flip between the two outputs with every tiny bit of noise. And no real circuit can switch at one exact voltage.
 
 ```quiz
 For the ideal buffer at VDD = 3.3 V, VIL = VIH = 1.65 V, VOL = 0 V and VOH = 3.3 V. What is its high noise margin NMH, in volts?
@@ -80,7 +80,7 @@ hint: 3.3 minus 1.65.
 
 ## Step 2: Real curves and the unity-gain points
 
-A real buffer or inverter changes gradually. Here is an inverter (a NOT gate) with HCMOS-like numbers, as a table of points. Between the points, the curve is a straight line.
+A real buffer or inverter changes gradually. Here is an inverter (a NOT gate) as a table of points. It is made up for this lesson, not measured course data, with numbers chosen to land on HCMOS's levels. Between the points, the curve is a straight line.
 
 ```text
 Vin (V)   0.0   0.5   1.0   1.5   2.0   2.3   2.8   3.3
@@ -139,7 +139,7 @@ endmodule
 
 ## Step 3: Signals get better through a gate
 
-The steep middle is what makes a gate clean up a signal. Take the real inverter from Step 2 and feed it the weakest 1 it accepts, 2.3 V. The table says the output is 0.1 V, a good 0, much closer to GND than the input was to VDD. Feed it the weakest 0, 1.0 V, and the output is 3.2 V. Each pass through a gate moves the voltage nearer to 0 V or VDD. In the lecture: "even though the input is a crappy signal, the output gets better."
+The steep middle is what makes a gate clean up a signal. Take the made-up inverter from Step 2 and feed it the weakest 1 it accepts, 2.3 V. The table says the output is 0.1 V, a good 0, much closer to GND than the input was to VDD. Feed it the weakest 0, 1.0 V, and the output is 3.2 V. Each pass through a gate moves the voltage nearer to 0 V or VDD. In the lecture: "even though the input is a crappy signal, the output gets better."
 
 This works because the flat ends squash noise (gain below 1), and the steep middle pushes anything in the forbidden zone toward one end or the other.
 
@@ -201,18 +201,22 @@ Why does a real gate need a gain of **more than 1** in the middle of its curve, 
 
 ## Step 4: A curve that cannot be an inverter
 
-**From DDCA Exercise 1.79** (figure redrawn). "Is it possible to assign logic levels so that a device with the transfer characteristics shown in Figure 1.46 would serve as an inverter? If so, what are the input and output low and high levels (VIL, VOL, VIH, and VOH) and noise margins (NML and NMH)? If not, explain why not." Here is the curve, in volts. The output is 3.5 V from 0 V to 1 V of input, then falls steadily, and ends flat at 1 V from 3.5 V of input.
+**From DDCA Exercise 1.79** (figure redrawn). "Repeat Exercise 1.78 for the transfer characteristics shown in Figure 1.46." Exercise 1.78 asks: "Is it possible to assign logic levels so that a device with the transfer characteristics shown in Figure 1.45 would serve as an inverter? If so, what are the input and output low and high levels (VIL, VOL, VIH, and VOH) and noise margins (NML and NH)? If not, explain why not." (The book prints NH; it means NMH.) Here is Figure 1.46, in volts. The output is 3.5 V from 0 V to 1 V of input, then falls in a straight line, and is flat at 1 V from 3.5 V of input.
 
 ```text
 Vout (V)
-5 |
-4 |
-3.5 |*****
-3 |     \
-2 |       \
-1 |         \******************
-0 +----+----+----+----+----+--- Vin (V)
-  0    1    2    3    4    5
+  5 |
+    |
+  4 |
+3.5 |_____
+  3 |     \\
+    |       \\
+  2 |         \\
+    |           \\
+  1 |             \_______
+    |
+  0 +----+---+---+---+---+ Vin (V)
+    0    1   2   3   4   5
 ```
 
 Write the curve as a circuit. When a `?:` is the "otherwise" part of another `?:`, you get three outcomes. Worked example: `assign y = (a < 5) ? 1 : (a < 10) ? 2 : 3;` gives 1 below 5, 2 from 5 to 9, and 3 from 10 up. Look at the key part: the second `?:` is the "otherwise" of the first. The curve is 3500 mV up to 1000 mV of input, then `4500 - vin`, and 1000 mV from 3500 mV of input.
@@ -256,7 +260,7 @@ Now look at the model. In the middle, 2000 mV in gives 2500 mV out, and 3000 mV 
 From DDCA Exercise 1.79: can the device with the Figure 1.46 curve serve as an inverter?
 
 - [ ] Yes. Choose VIL = 1 V and VIH = 3.5 V, which are the corners of the curve. :: Then the outputs would be VOH = 3.5 V and VOL = 1 V, equal to VIH and VIL, so both noise margins would be 0 V. Any noise at all would put a signal in the forbidden zone.
-- [ ] Yes. Choose VIL = VIH = 2.25 V in the middle, like the ideal inverter. :: That works for an ideal step. This curve is slanted, so there is no point where a tiny noise flips the output completely.
+- [ ] Yes. Choose VIL = VIH = 2.25 V in the middle, like the ideal inverter. :: Then a 0 input at 2.25 V gives 2.25 V out, so VOH = 2.25 V = VIH and NMH is 0. A slope of −1 never makes the output better than the input.
 - [ ] No, because the output never reaches 0 V, and an inverter's output has to go all the way to GND. :: VOL does not have to be 0 V. A family can have VOL = 1 V as long as it obeys the static discipline.
 - [x] No. The slope is never steeper than -1, so there is no gain to make up for noise.
 

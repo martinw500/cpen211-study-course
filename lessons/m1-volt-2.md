@@ -36,6 +36,12 @@ hint: Subtract: 3.2 V minus 2.3 V.
 > The signal can fall from 3.2 V down to 2.3 V and still be a 1. That is 3.2 − 2.3 = 0.9 V of room. This room has a name, the high noise margin, and you calculate it in the next step.
 ```
 
+In SystemVerilog, `-` subtracts, just as `+` adds. Inside, it is the subtractor from [Reversing the sign](#/m1-sign-3): reverse the sign of the second number and add. On these unsigned buses there are no negative numbers, so a result below 0 wraps around to a huge number. The checks in this lesson only take a smaller number from a bigger one.
+
+```systemverilog
+assign seen = drv_mv - drop_mv;   // 3200 - 700 = 2500
+```
+
 ```code
 title: Does the 1 survive the wire?
 lang: sv
@@ -283,18 +289,25 @@ endmodule
 
 The logic levels are only half the story. A 5 V family such as CMOS may output close to 5 V, and that can damage a 3.3 V receiver. So "CMOS 5 V → LVTTL" passes the level test above but is not safe unless the receiver is built to tolerate 5 V.
 
-Now the textbook exercise, **From DDCA Exercise 1.81** (figure redrawn). "Ben Bitdiddle has invented a circuit with the transfer characteristics shown in Figure 1.48 that he would like to use as a buffer. Will it work? ... He would like to advertise that it is compatible with LVCMOS and LVTTL logic. Can Ben's buffer correctly receive inputs from those logic families? Can its output properly drive those logic families?" The figure plots output voltage against input voltage. Read from it, Ben's buffer has VIL = 1.5 V, VIH = 1.8 V, VOL = 1.2 V and VOH = 3.0 V:
+Now the textbook exercise, **From DDCA Exercise 1.81** (figure redrawn). "Ben Bitdiddle has invented a circuit with the transfer characteristics shown in Figure 1.48 that he would like to use as a buffer. Will it work? ... He would like to advertise that it is compatible with LVCMOS and LVTTL logic. Can Ben's buffer correctly receive inputs from those logic families? Can its output properly drive those logic families?" The figure plots output voltage against input voltage. Read from the figure (the official solution gives the same numbers), Ben's buffer has VIL = 1.5 V, VIH = 1.8 V, VOL = 1.2 V and VOH = 3.0 V:
 
 ```text
 Vout (V)
-3.3 |                      ______________
-3.0 |                     /
-    |                    |
-1.2 |__________________ /
+3.3 |                      ____________
+3.0 |                  /___
+    |                 |
+2.4 |                 |
+    |                |
+1.8 |                /
+    |               /
+1.2 |_______________
     |
-  0 +----+----+----+----+----+----+--- Vin (V)
-    0   0.6  1.2  1.8  2.4  3.0  3.3
-         flat low, steep jump between 1.5 V and 1.8 V, flat high
+0.6 |
+    |
+  0 +------+-----+-----+-----+-----+--+ Vin (V)
+    0     0.6   1.2   1.8   2.4   3.0
+  flat near 1.2 V up to about 1.5 V in, steep jump to 3.0 V at 1.8 V in,
+  then a slow rise to 3.3 V
 ```
 
 ```quiz
@@ -321,7 +334,7 @@ From DDCA Exercise 1.81: can Ben's buffer **drive** an LVTTL receiver (VIL = 0.8
 
 ## Step 5: Put it together
 
-Build one module that does everything: for a driver and a receiver, it says whether the link works and, if so, how much noise margin each level has. The margins are subtractions. If the link does not work, a margin would be negative. A 12-bit unsigned subtraction would wrap around to a huge number, so the check only reads `nmh` and `nml` when `ok` is 1.
+Build one module that does everything: for a driver and a receiver, it says whether the link works and, if so, how much noise margin each level has. The margins are subtractions. If the link does not work, at least one margin would be negative. A 12-bit unsigned subtraction would wrap around to a huge number, so the check only reads `nmh` and `nml` when `ok` is 1.
 
 ```code
 title: A link checker

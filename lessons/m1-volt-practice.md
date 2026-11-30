@@ -1,6 +1,6 @@
 # Course practice: logic levels
 
-Questions on everything in this unit: logic levels, noise margins, compatibility and transfer curves. Use the hints. Exercises 1.79 and 1.81 are in the lessons, so the textbook questions here are the two-input transfer surface (Exercise 1.83) and the other ideas from the lectures and Lab 1.
+Questions on everything in this unit: logic levels, noise margins, compatibility and transfer curves. Use the hints. Each question says whether it is official (from the textbook or a lecture) or new. Exercises 1.79 and 1.81 are in the lessons, so the textbook questions here are the two-input transfer surface (Exercise 1.83) and the other ideas from the lectures and Lab 1.
 
 ## From the textbook
 
@@ -54,10 +54,10 @@ A 5 V CMOS receiver has VIL = 1.35 V and VIH = 3.15 V. Select **every** driver f
 > The receiver needs VOH of at least 3.15 V. TTL (2.4 V), LVTTL (2.4 V) and LVCMOS (2.7 V) all fall short. HCMOS just reaches it (3.2 V). CMOS to CMOS is fine by design.
 ```
 
-From Lab 1, Step 1: the lab builds a 3.3 V supply from a 9 V battery and an LM1117 chip.
+Lab 1, Step 1 builds a 3.3 V supply from a 9 V battery and an LM1117 regulator chip. The handout says the battery's "actual voltage varies slowly as the battery drains", while the logic chips "require a steady supply of 3.3 volts". A new question on that step:
 
 ```quiz
-From Lab 1 (Step 1): why does the lab step the 9 V battery down to 3.3 V instead of running the logic chips straight from the battery?
+Why does Lab 1 step the 9 V battery down to 3.3 V instead of running the logic chips straight from the battery?
 
 - [ ] The chips are made to run at 3.3 V, and 9 V would only make them run faster. :: Too much voltage does not speed a gate up. Past its allowed supply range it can damage it.
 - [x] HCMOS chips accept only 2 V to 6 V, and a battery's voltage sags as it drains.
