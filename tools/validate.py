@@ -197,20 +197,17 @@ def validate_file(path, stepped=False, pl_file=PL_DEFAULT, net=True, gradle=True
         if kind == "exercise" and gradle:
             probs = check_exercise(body)
         out += [f"{n}: {p}" for p in probs]
-    if Path(pl_file).exists():
-        out += [f"-: {p}" for p in check_submissions(text, pl_file)]
-    else:
-        print(f"note: {pl_file} not found, skipping submission check", file=sys.stderr)
+    out += [f"-: {p}" for p in check_submissions(text, pl_file)]  # no-op when the file is absent
     return out
 
 
-def course_lessons():
+def course_lessons(include_coming=False):
     course = json.loads((ROOT / "lessons" / "course.json").read_text(encoding="utf-8"))
     for m in course["modules"]:
         groups = [(u["title"], u["lessons"]) for u in m["units"]] if "units" in m else [(None, m["lessons"])]
         for unit, lessons in groups:
             for l in lessons:
-                if not l.get("coming"):
+                if include_coming or not l.get("coming"):
                     yield l["id"], "units" in m, unit
 
 
@@ -221,7 +218,7 @@ def main(argv=None):
     ap.add_argument("--no-gradle", action="store_true")
     ap.add_argument("--pl-file", default=str(PL_DEFAULT))
     a = ap.parse_args(argv)
-    info = {i: (s, u) for i, s, u in course_lessons()}
+    info = {i: (s, u) for i, s, u in course_lessons(include_coming=bool(a.ids))}  # named ids may still be "coming"
     ids = a.ids or list(info)
     bad = 0
     for i in ids:

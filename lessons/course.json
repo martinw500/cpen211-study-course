@@ -14,28 +14,23 @@
             },
             {
               "id": "m1-gate-2",
-              "title": "AND, OR and the truth table",
-              "coming": true
+              "title": "AND, OR and the truth table"
             },
             {
               "id": "m1-gate-3",
-              "title": "NAND, NOR, XOR and XNOR",
-              "coming": true
+              "title": "NAND, NOR, XOR and XNOR"
             },
             {
               "id": "m1-gate-4",
-              "title": "Gates with three or more inputs",
-              "coming": true
+              "title": "Gates with three or more inputs"
             },
             {
               "id": "m1-gate-5",
-              "title": "Building gates from other gates",
-              "coming": true
+              "title": "Building gates from other gates"
             },
             {
               "id": "m1-gate-practice",
-              "title": "Course practice: gates",
-              "coming": true
+              "title": "Course practice: gates"
             }
           ]
         },

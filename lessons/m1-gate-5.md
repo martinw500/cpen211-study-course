@@ -25,7 +25,7 @@ a = 1  ->  NOT  ->  n1 = 0  ->  NOT  ->  y = 1
 a = 0  ->  NOT  ->  n1 = 1  ->  NOT  ->  y = 0
 ```
 
-So `y` always equals `a`. This is a **buffer**. It does no logic, but a real gate takes a moment to react, so a buffer is a delay. [Lab 1](#/m1-gate-1) measures that delay with an oscilloscope, and the Unit 6 lessons come back to it.
+So `y` always equals `a`. This is a **buffer**. It does no logic, but a real gate takes a moment to react, so a buffer is a delay. Lab 1 measures that delay with an oscilloscope, and a later unit comes back to it.
 
 The line `logic n1;` has no `input` or `output` in front, so `n1` is not a pin. It exists only inside the module, like a wire between two chips on a breadboard.
 
@@ -144,7 +144,7 @@ endmodule
 
 ## Step 3: NAND can make NOT and AND
 
-[NAND, NOR, XOR and XNOR](#/m1-gate-3) gave you NAND. It is special: **NAND is a universal gate**. Using only NAND gates, you can build any digital circuit. Lab 1 supplies chips with NAND gates for this reason. The first two steps of the proof:
+[NAND, NOR, XOR and XNOR](#/m1-gate-3) gave you NAND. It is special: **NAND is a universal gate**. Using only NAND gates, you can build any digital circuit. Lab 1 supplies chips with NAND gates for this reason. Here are the first two building blocks:
 
 **NOT from NAND.** Tie both inputs of a NAND together and treat them as one input. NAND is 0 only when all its inputs are 1. With both inputs equal to `a`, the output is 0 when `a = 1` and 1 when `a = 0`: that is NOT.
 
@@ -154,9 +154,9 @@ a | NAND(a, a)
 1 |  0
 ```
 
-**AND from NAND.** NAND is AND with a NOT on the end, so a NAND followed by that NOT-made-from-NAND gives the plain AND back.
+**AND from NAND.** NAND is AND with a NOT on the end, so a NAND followed by a NOT (made from a second NAND) gives the plain AND back.
 
-The key lines: `assign y = ~(a & a);` is a NOT, and a NAND feeding that gives `n1 = ~(a & b); y = ~(n1 & n1);`.
+The key lines: `assign y = ~(a & a);` is a NOT. For AND, one NAND makes `n1 = ~(a & b);` and a second makes `y = ~(n1 & n1);`.
 
 ```code
 title: NOT from a NAND
@@ -235,7 +235,7 @@ Why does `~(n1 & n1)` give back `n1` flipped, rather than something else?
 
 ## Step 4: OR from two NOTs and a NAND
 
-Lab 1 builds an OR gate from three of the pieces you now have: two NOT gates, one on each input, then a NAND. The labs say you should be able to explain why this is an OR. Trace it. Each switch is a bit: open = 0, closed = 1.
+Lab 1 builds an OR gate from pieces you now have: a NOT gate on each input, then a NAND. The lab says you should be able to explain why this is an OR. Trace it. Each switch is a bit: open = 0, closed = 1.
 
 ```text
 A B | nA nB | NAND(nA, nB) = Y

@@ -184,7 +184,7 @@ Someone says a 3-input XOR is "1 when exactly one input is 1". Which row proves 
 
 - [ ] `0 0 0`, where XOR3 is 1. :: XOR3 is 0 here, since zero ones is an even count. Both the rule and the real gate give 0.
 - [ ] `0 1 1`, where XOR3 is 1. :: Two ones is an even count, so XOR3 is 0 here, which matches their rule.
-- [x] `1 1 1`: XOR3 is 1, but three inputs are 1, not exactly one.
+- [x] `1 1 1`, where XOR3 is 1 but three inputs are 1.
 - [ ] `0 0 1`, where XOR3 is 0. :: One 1 is an odd count, so XOR3 is 1 here, which matches their rule.
 
 > "Exactly one" and "an odd number" agree for 0, 1 and 2 ones, but not at 3 ones. `1 1 1` has three ones (odd), so XOR3 is 1 even though it is not exactly one.
@@ -277,7 +277,7 @@ endmodule
 A majority gate has three inputs, `a=1`, `b=0`, `c=1`. A student says the output is 0 "because `b` is 0". What is wrong with that?
 
 - [ ] Nothing. A single 0 input always forces a majority gate to 0. :: That is how AND works. A majority gate only needs more than half of its inputs to be 1.
-- [x] Two of the three inputs are 1, which is more than half, so the output is 1.
+- [x] Two of the three inputs are 1, so the output is 1.
 - [ ] The output is 1 because the inputs `a` and `c` are equal. :: Equality is not the rule. `0 0 1` has `a` equal to `b`, but a majority gate gives 0 there. Count the 1s instead.
 - [ ] The output is 1 because `a`, the first input, is 1. :: No input decides alone. `a=1 b=0 c=0` has the same first input and gives 0, since only one input is 1.
 
