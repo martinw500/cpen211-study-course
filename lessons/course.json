@@ -183,6 +183,213 @@
           ]
         }
       ]
+    },
+    {
+      "n": 2,
+      "title": "Combinational logic and SystemVerilog",
+      "blurb": "Boolean algebra, sum-of-products and K-maps, schematics and bubble pushing, tristates and bus operators, muxes, decoders, timing and glitches, then always_comb, case, hierarchy, parameters and testbenches in SystemVerilog.",
+      "units": [
+        {
+          "title": "Boolean equations and algebra",
+          "lessons": [
+            {
+              "id": "m2-bool-1",
+              "title": "From a sentence to an equation",
+              "coming": true
+            },
+            {
+              "id": "m2-bool-2",
+              "title": "Sum of products: cover the ones",
+              "coming": true
+            },
+            {
+              "id": "m2-bool-3",
+              "title": "Product of sums: cover the zeros",
+              "coming": true
+            },
+            {
+              "id": "m2-bool-4",
+              "title": "The rules of Boolean algebra",
+              "coming": true
+            },
+            {
+              "id": "m2-bool-5",
+              "title": "Simplifying an equation",
+              "coming": true
+            },
+            {
+              "id": "m2-bool-6",
+              "title": "De Morgan's theorem",
+              "coming": true
+            },
+            {
+              "id": "m2-bool-practice",
+              "title": "Course practice: Boolean equations and algebra",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Gates, schematics and wires",
+          "lessons": [
+            {
+              "id": "m2-gates-1",
+              "title": "From an equation to a schematic",
+              "coming": true
+            },
+            {
+              "id": "m2-gates-2",
+              "title": "Bubble pushing and NAND-only circuits",
+              "coming": true
+            },
+            {
+              "id": "m2-gates-3",
+              "title": "Two drivers on one wire: contention and tristates",
+              "coming": true
+            },
+            {
+              "id": "m2-gates-4",
+              "title": "Operators on whole buses: bitwise and reduction",
+              "coming": true
+            },
+            {
+              "id": "m2-gates-practice",
+              "title": "Course practice: gates, schematics and wires",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Karnaugh maps",
+          "lessons": [
+            {
+              "id": "m2-kmap-1",
+              "title": "Karnaugh maps: combining on a grid",
+              "coming": true
+            },
+            {
+              "id": "m2-kmap-2",
+              "title": "Minimizing with K-maps",
+              "coming": true
+            },
+            {
+              "id": "m2-kmap-3",
+              "title": "Don't cares",
+              "coming": true
+            },
+            {
+              "id": "m2-kmap-practice",
+              "title": "Course practice: Karnaugh maps",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Building blocks and timing",
+          "lessons": [
+            {
+              "id": "m2-block-1",
+              "title": "Multiplexers",
+              "coming": true
+            },
+            {
+              "id": "m2-block-2",
+              "title": "Logic from multiplexers",
+              "coming": true
+            },
+            {
+              "id": "m2-block-3",
+              "title": "Decoders",
+              "coming": true
+            },
+            {
+              "id": "m2-block-4",
+              "title": "Contamination delay and the critical path",
+              "coming": true
+            },
+            {
+              "id": "m2-block-5",
+              "title": "Glitches",
+              "coming": true
+            },
+            {
+              "id": "m2-block-practice",
+              "title": "Course practice: building blocks and timing",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Procedural combinational logic",
+          "lessons": [
+            {
+              "id": "m2-proc-1",
+              "title": "always_comb and if",
+              "coming": true
+            },
+            {
+              "id": "m2-proc-2",
+              "title": "case statements and inferred latches",
+              "coming": true
+            },
+            {
+              "id": "m2-proc-3",
+              "title": "casez and priority",
+              "coming": true
+            },
+            {
+              "id": "m2-proc-practice",
+              "title": "Course practice: procedural combinational logic",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Hierarchy and testbenches",
+          "lessons": [
+            {
+              "id": "m2-hier-1",
+              "title": "Building a module from modules",
+              "coming": true
+            },
+            {
+              "id": "m2-hier-2",
+              "title": "Parameterized modules",
+              "coming": true
+            },
+            {
+              "id": "m2-hier-3",
+              "title": "Self-checking testbenches",
+              "coming": true
+            },
+            {
+              "id": "m2-hier-4",
+              "title": "Test vectors",
+              "coming": true
+            },
+            {
+              "id": "m2-hier-practice",
+              "title": "Course practice: hierarchy and testbenches",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Module review",
+          "lessons": [
+            {
+              "id": "m2-review-1",
+              "title": "From a word problem to tested hardware",
+              "coming": true
+            },
+            {
+              "id": "m2-review-2",
+              "title": "Mixed review",
+              "coming": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }
