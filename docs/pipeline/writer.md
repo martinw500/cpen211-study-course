@@ -74,6 +74,7 @@ endmodule
 
 - The check is the **body** of a testbench module. Declare signals, instantiate the student's module by name, drive inputs, wait `#1`, then `` `CHECK("name", got, expected) `` (compares with `===`, so an `x` or `z` fails). `` `CHECK_TRUE("name", cond, "message") `` for anything else. End the `initial` with `$finish;`.
 - Clocked designs: `logic clk = 0; always #5 clk = ~clk;` in the check, then check after `@(posedge clk); #1`.
+- Delay tasks (`assign #d`): a check at the exact moment the output changes can read either value, so an off-by-one delay passes. Check just before *and* just after the expected change (or record `$time` when the output changes) and test a wrong delay against your check.
 - Several modules may sit in one editor (a full adder and the ripple adder built from it).
 - Use SystemVerilog the way the course does: `logic`, `assign`, `always_comb`, `always_ff @(posedge clk)`, nonblocking `<=` in `always_ff`, `case`, `typedef enum` for FSM states.
 - Failure messages print `expected N (binary B), got N (binary B)`, so name each case by its inputs ("a=1 b=0").
