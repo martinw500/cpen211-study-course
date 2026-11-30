@@ -106,8 +106,8 @@ assign en_b = ~en;
 ```code
 title: A transmission gate with one enable
 lang: sv
-hint: Make `en_b` from `en` with an `assign` and `~`.
-hint: Then the same two transistors as `tgate`: the nMOS gate is `en`, the pMOS gate is `en_b`.
+hint: Read the rows that fail. When `en` = 0, `b` should float. Which of the two transistors is still closed then?
+hint: The pMOS gate needs the NOT of `en`. Make `en_b` with an `assign` and `~`, and put it on the pMOS gate.
 hint: `assign en_b = ~en;` then `nmos n1(b, a, en);` and `pmos p1(b, a, en_b);`
 Write the module `tgate1`: it has only one control input, `en`. Make `en_b` inside the module.
 
@@ -138,8 +138,6 @@ module tgate1(input logic a, en, output wire b);
 endmodule
 ~~~
 ```
-
-(In the starter the simulator shows `b` passing correctly when `en` = 1 because it doesn't model weak values, but it fails the OFF rows: with the pMOS gate at 0, the switch never turns off.)
 
 ## Step 3: Two switches make a chooser
 

@@ -190,7 +190,7 @@ lang: sv
 hint: The NAND takes `na` and `nb` and drives `orout`: two parallel pMOS from `vdd`, two series nMOS through `mid`.
 hint: The gates of the NAND's transistors are `na` and `nb`, not `a` and `b`.
 hint: `pmos p3(orout, vdd, na); pmos p4(orout, vdd, nb); nmos n3(orout, mid, na); nmos n4(mid, gnd, nb);`
-Write the module `lab1_nor10`: the lab's whole circuit as 10 transistors. The starter has the two NOT gates (the 7404's job) and the CD4007 inverter. Fill in the 7400's NAND, from `na` and `nb` to `orout`.
+Write the module `lab1_nor10`: the lab's whole circuit as 10 transistors. The starter has the two NOT gates (the 7404's job) and the CD4007 inverter. Fill in the 7400's NAND, from `na` and `nb` to `orout`. Until the NAND is there, `orout` floats, so the inverter's gates float and every row shows `x`.
 
 ~~~starter
 module lab1_nor10(input logic a, b, output wire led);

@@ -25,7 +25,7 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - M1 Units 2 (`m1-num-*`) and 3 (`m1-sign-*`): written, validated, not `coming`, commit 921b4d2. Unit 2 reviewed (all ship; fixes commit b51bc0b). Unit 3 reviewed (all ship).
 - Open question for Martin (not urgent): a failed check prints the expected value, so a "write this constant" block can be passed by copying it from the message. Same as 221. Fix later in the runner if he wants (e.g. hide the expected value for constant-only blocks).
 - M1 Unit 4 (`m1-volt-*`): written, validated, not `coming`; reviewed (all ship).
-- M1 Unit 5 (`m1-cmos-*`): written, validated, not `coming`; Opus reviewer running since 11:5x.
+- M1 Unit 5 (`m1-cmos-*`): written, validated, not `coming`; reviewed (all ship).
 - M1 Unit 6 (`m1-time-*`): written, validated, not `coming`; Opus reviewer running since 12:0x.
 - Writer running: M1 Unit 7 review (`m1-review-1/2`, Sonnet).
 - Gotcha: after editing `app/runner.py`, restart the 8211 server (it keeps the old module). When done: validate, flip `coming` off in course.json, then one Opus reviewer per unit, commit.

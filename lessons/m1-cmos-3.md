@@ -117,7 +117,7 @@ A B | P1     P2     | N1     N2     | Y
 1 1 | open   open   | closed closed | 0
 ```
 
-In the 0 0 row, both pMOS join `Y` to VDD. The lecture's answer to "is that a problem?": no, "it's like having two wires to the power supply instead of one".
+In the 0 0 row, both pMOS join `Y` to VDD. Is that a problem? No. As the lecture puts it, "it's like having two wires to the power supply instead of one".
 
 ```quiz
 From Lecture 2 (Sep 15), slide 83: in the NAND gate, A = 1 and B = 0. Which transistors are closed, and why is `Y` = 1?

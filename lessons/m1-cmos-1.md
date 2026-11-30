@@ -59,7 +59,7 @@ The lecture says the oxide in a modern chip is about ten atoms thick, and that t
 Here is the nMOS symbol, and how this course draws it in text:
 
 ```text
-      drain               |
+      drain               y
         |                 |
  gate --[    nMOS      a ---[  n1
         |                 |
@@ -81,7 +81,9 @@ endmodule
 - `nmos n1(y, gnd, a);`: when `a` = 1, pass `gnd` onto `y`. When `a` = 0, pass nothing.
 - `output wire y`: a transistor's output must be a **wire**, not `logic`. A `logic` takes one driver, like one `assign`. A `wire` is a strip of metal that several transistors may touch, and the simulator works out the result.
 
-When `a` = 0, nothing at all connects to `y`. It **floats**. The simulator shows a floating wire as `z`. (In [A bit on a wire](#/m1-gate-1), a `logic` with no `assign` showed `x`. For transistor wires, `z` means floating, and `x` means something else, coming in Step 5.)
+When `a` = 0, nothing at all connects to `y`. It **floats**. The simulator shows a floating `wire` as `z`.
+
+This is not the `x` you saw in [A bit on a wire](#/m1-gate-1). There, the output was a `logic` with no `assign`, and a `logic` that is never given a value starts out `x`, unknown. A `wire` that no transistor touches shows `z` instead. For transistor wires, `x` means something else, which Step 5 shows.
 
 ```text
 a | n1     | y
@@ -259,7 +261,7 @@ So in a gate, **nMOS transistors go between the output and GND** (pull-down), wh
 The simulator does not model weak values. It showed `nswitch` passing a clean 1 in Step 2, but a real nMOS would give 2.6 V there.
 
 ```quiz
-This course's chips read any voltage of 2.3 V or more as a 1 (VIH = 2.3 V), and a normal gate output gives at least 3.2 V. An nMOS with Vt = 0.7 V passes a 1 and gives 2.6 V. What is the **noise margin** left for that 1? (A noise margin is how much noise a signal can pick up and still be read right: see [Noise margins](#/m1-volt-2).) Type the answer in volts.
+This course's chips read any voltage of 2.3 V or more as a 1 (VIH = 2.3 V), and a normal gate output gives at least 3.2 V. An nMOS with Vt = 0.7 V passes a 1 and gives 2.6 V. What is the **high noise margin** left for that 1? (Recall from [Noise margins and the static discipline](#/m1-volt-2): NMH = VOH − VIH, the room a 1 has to sink before it stops reading as a 1. Here the weak 1 plays the part of VOH.) Type the answer in volts.
 
 = 0.3
 = 0.3 V
@@ -268,7 +270,7 @@ hint: The noise margin for a 1 is the driver's output voltage minus VIH.
 hint: Here the "driver" gives only 2.6 V, not 3.2 V.
 hint: 2.6 − 2.3.
 
-> 2.6 − 2.3 = 0.3 V. A proper gate output at 3.2 V would leave 3.2 − 2.3 = 0.9 V. The weak 1 still reads as a 1, but just 0.3 V of noise pushes it into the forbidden zone. Using nMOS only for 0s keeps the full margin.
+> 2.6 − 2.3 = 0.3 V. A proper gate output at 3.2 V would leave 3.2 − 2.3 = 0.9 V. The weak 1 still reads as a 1, but a little more than 0.3 V of noise pushes it into the forbidden zone. Using nMOS only for 0s keeps the full margin.
 ```
 
 ```quiz
@@ -293,7 +295,7 @@ A wire can now be in four states:
 | no path at all | z | **floating**: drifts anywhere |
 | a path to VDD **and** to GND | x | **short**: current flows straight from VDD to GND |
 
-In a **short**, the two transistors fight. The wire ends up somewhere in between, maybe in the forbidden zone, and the current heats the chip. The simulator can't tell which side wins, so it shows `x`, "unknown".
+In a **short**, the two transistors fight. The wire ends up somewhere in between, maybe in the [forbidden zone](#/m1-volt-1) between VIL and VIH, and the current heats the chip. The simulator can't tell which side wins, so it shows `x`, "unknown".
 
 Here is a circuit with one transistor of each kind and two separate inputs:
 

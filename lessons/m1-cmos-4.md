@@ -11,7 +11,7 @@ By the end of this lesson you can design a one-stage CMOS gate for any NOT-of-AN
 
 The gate then computes `Y = ~(expression)`.
 
-Try it on From Lecture 2 (Sep 15), slide 85: "How do you build a three-input NOR gate?"
+Try it on the question from Lecture 2 (Sep 15), slide 85: "How do you build a three-input NOR gate?"
 
 - `Y` = 0 when A **or** B **or** C is 1. So the pull-down is three nMOS in **parallel**.
 - Swap: the pull-up is three pMOS in **series**, through two middle wires.
@@ -384,7 +384,7 @@ A closed transistor is not a perfect wire: it has some resistance, and resistanc
 - [x] `Y` rising, because current must pass four pMOS in a row.
 - [ ] Neither, because CMOS outputs change the instant inputs do. :: Every gate takes time to charge or empty its output wire. A later unit measures this delay.
 
-> To pull `Y` up, current from VDD must flow through all four series pMOS, and their resistances add. So the output charges up slowly. (The textbook adds that pMOS are slower than nMOS too.) That is one reason designers prefer NAND gates, whose series transistors are the faster nMOS, and avoid NOR gates with many inputs.
+> To pull `Y` up, current from VDD must flow through all four series pMOS, and their resistances add. So the output charges up slowly. (pMOS are also slower than nMOS, which makes it worse.) That is one reason designers prefer NAND gates, whose series transistors are the faster nMOS, and avoid NOR gates with many inputs.
 ```
 
 ## Recap

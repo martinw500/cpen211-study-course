@@ -296,6 +296,8 @@ A good buffer is two NOT gates in a row, as in [Building gates from other gates]
 
 An internal transistor wire is declared with `wire m;` (not `logic`), for the same reason as the output: transistors drive it. The second stage's gates are both `m`.
 
+If `m` gets no value (say the first stage is missing), the second stage's gates float. The simulator can't tell whether those switches are open or closed, so `y` shows `x`. In a circuit with stages, `got x` can also mean that an earlier wire floats.
+
 ```code
 title: A four-transistor buffer
 lang: sv
