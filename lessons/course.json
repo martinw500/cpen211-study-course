@@ -275,33 +275,27 @@
           "lessons": [
             {
               "id": "m2-block-1",
-              "title": "Multiplexers",
-              "coming": true
+              "title": "Multiplexers"
             },
             {
               "id": "m2-block-2",
-              "title": "Logic from multiplexers",
-              "coming": true
+              "title": "Logic from multiplexers"
             },
             {
               "id": "m2-block-3",
-              "title": "Decoders",
-              "coming": true
+              "title": "Decoders"
             },
             {
               "id": "m2-block-4",
-              "title": "Contamination delay and the critical path",
-              "coming": true
+              "title": "Contamination delay and the critical path"
             },
             {
               "id": "m2-block-5",
-              "title": "Glitches",
-              "coming": true
+              "title": "Glitches"
             },
             {
               "id": "m2-block-practice",
-              "title": "Course practice: building blocks and timing",
-              "coming": true
+              "title": "Course practice: building blocks and timing"
             }
           ]
         },

@@ -77,6 +77,7 @@ endmodule
 - Delay tasks (`assign #d`): a check at the exact moment the output changes can read either value, so an off-by-one delay passes. Check just before *and* just after the expected change (or record `$time` when the output changes) and test a wrong delay against your check.
 - Several modules may sit in one editor (a full adder and the ripple adder built from it).
 - Use SystemVerilog the way the course does: `logic`, `assign`, `always_comb`, `always_ff @(posedge clk)`, nonblocking `<=` in `always_ff`, `case`, `typedef enum` for FSM states.
+- Don't name a module or signal after a SystemVerilog keyword (`join`, `implies`, `table`, `final`, `ref`, `do`, ... ); iverilog fails with a bare "syntax error".
 - Failure messages print `expected N (binary B), got N (binary B)`, so name each case by its inputs ("a=1 b=0").
 
 ### ```code with `lang: riscv` (RISC-V RV32 assembly, RARS)
