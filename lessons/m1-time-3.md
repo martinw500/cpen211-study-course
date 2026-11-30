@@ -17,8 +17,9 @@ A **clock** is a signal that flips between 0 and 1 again and again, at a steady 
 
 ```text
 time (ns)  0    10   20   30   40
-clk        ‾‾‾‾‾_____‾‾‾‾‾_____‾‾‾‾‾
-           ^rising   ^rising         period T = 20 ns, high 10 ns, duty 50%
+clk        _____‾‾‾‾‾_____‾‾‾‾‾_____
+                ^rising   ^rising
+           period T = 20 ns (rising edge to rising edge), high for 10 ns, duty 50%
 ```
 
 Worked example: the DE10-Lite board you will use in Module 3 has a 50 MHz clock. T = 1 / 50 MHz = 20 ns, which is the diagram above.
@@ -37,6 +38,7 @@ hint: 1000 / 10.
 A clock is high for 3 ns and low for 7 ns in every cycle. What is its duty cycle, as a percentage? Type the number.
 
 = 30
+= 30%
 hint: The duty cycle is the time high divided by the whole period.
 hint: The period is 3 + 7 = 10 ns. Then 3 / 10.
 
@@ -54,6 +56,8 @@ always #5 clk = ~clk;
 ```
 
 The key line is `always #5 clk = ~clk;`: every 5 time units, flip `clk`. Flipping every 5 gives low for 5, high for 5, so the **period is 10**, not 5. The wait is **half** a period.
+
+Later checks write the same clock in one line, `logic clk = 0; always #5 clk = ~clk;`. The `= 0` in the declaration gives `clk` its starting value, which does the job of the `initial` line.
 
 ```code
 title: A clock with period 8
@@ -176,21 +180,23 @@ endmodule
 ```quiz
 A clock is written `always begin clk = 1; #3; clk = 0; #9; end`. What are its period and duty cycle?
 
-- [ ] Period 3, duty 25%, taking 3 as the whole cycle. :: 3 is only the high time. One full cycle includes the low time too.
-- [ ] Period 6, duty 50%, as if it waited 3 and then 3. :: The block waits 3 and then 9, not 3 and 3.
 - [x] Period 12, duty 25%.
-- [ ] Period 9, duty 75%, taking 9 as the high time. :: 9 is only the low time, and low time counts against the duty cycle.
+- [ ] Period 3, duty 25%. :: 3 is only the high time. One full cycle includes the low time too.
+- [ ] Period 12, duty 75%. :: The period is right, but the clock is high for 3 of the 12, not 9. The 9 is the low time.
+- [ ] Period 9, duty 33%. :: 9 is only the low time. The period is high time plus low time.
 
 > The clock is high for 3 and low for 9, so one cycle is 3 + 9 = 12. It is high for 3 of the 12, which is 25%.
 ```
 
 ## Step 4: From Lab 3: a button is a bad clock
 
-In Lab 3 you try to use a pushbutton as a clock: one press, one rising edge. It does not work. A button is a metal contact that touches and bounces. For a few milliseconds the contact makes and breaks, so the wire goes up and down several times before it settles. This is **switch bounce**, and on the scope it looks like this (the wire is pulled high, a press pulls it low, and a release lets it rise again):
+In Lab 3 you try to use a pushbutton as a clock: one press, one rising edge. It does not work. A button is a metal contact that touches and bounces. For a moment the contact makes and breaks, so the wire goes up and down several times before it settles. Each glitch can be very short (Lab 3 asks you to measure its width in ns), and the whole bounce is usually over within a few milliseconds. This is **switch bounce**, and on the scope it looks like this (the wire is pulled high, a press pulls it low, and a release lets it rise again):
 
 ```text
 btn  ‾‾‾‾‾_‾_‾____________‾_‾_‾‾‾‾
-     idle  press (bounces)  held low   release (bounces)
+     idle ^^^^  held low  ^^^^ released
+          press           release
+          (bounces)       (bounces)
 ```
 
 The flip-flops of Module 3 update on **every** rising edge. Lab 3's shift register is clocked on the button's release, because letting go makes the wire rise. A bouncing release has several rising edges, so one press can move the data several steps. The lab then asks how many times the button glitches, and how wide the glitch is. A later lesson shows the SR-latch fix.
@@ -206,7 +212,7 @@ hint: The press part has 2 of them, the release part has 3.
 > The press falls, bounces up twice on its way down (2 rising edges) and settles low. The release bounces up and down too, ending with 3 rising edges. In all there are 5 `_‾` steps. A flip-flop clocked on rising edges would update 5 times for this one press.
 ```
 
-You can generate a bouncy button yourself. An `initial begin ... end` block runs once, in order, with `#` waits:
+You can generate a bouncy button yourself. An `initial begin ... end` block runs its lines once, in order. A `#` can sit in front of a line: `#10 btn = 1;` means "wait 10, then set `btn` to 1".
 
 ```code
 title: A bouncing button

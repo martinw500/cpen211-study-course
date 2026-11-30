@@ -56,9 +56,9 @@ endmodule
 You connect two NOT gates in a loop: the first output feeds the second input, and the second output feeds the first input. What does it do?
 
 - [ ] It oscillates, like the 9-gate ring, only faster. :: Two NOTs flip a change twice, so it comes back as the same value. It agrees with itself and has no reason to flip again.
-- [x] It holds a steady value, in one of two stable states.
 - [ ] It flips once and then stops. :: Once the two wires are opposite, each NOT already agrees with its input. Nothing pushes them again.
 - [ ] It breaks, because no input is connected. :: A loop needs no input. Each gate's input is another gate's output, and that is a legal circuit.
+- [x] It holds a steady value, in one of two states.
 
 > A loop of two NOTs has two stable states. It remembers which one it is in. That is the first idea behind memory, and Module 3 builds on it.
 ```
@@ -228,7 +228,7 @@ lang: sv
 hint: T = 2 × N × t, so t = T / (2 × N).
 hint: N = 3 and T = 36, so t = 36 / 6.
 hint: Change all three delays to `#6`.
-From Lab 1 (Step 5, method 2): a 3-gate ring shows a period of 36 ns. Set the delay of each gate so the model's period is 36 (the unit is 1 ns). The starter has delay 1.
+From Lab 1 (Step 5, method 2; a made-up 3-gate ring): the ring shows a period of 36 ns. Set the delay of each gate so the model's period is 36 (the unit is 1 ns). The starter has delay 1.
 
 ~~~starter
 module ring_lab(input logic en, output logic out);
@@ -263,12 +263,12 @@ endmodule
 ```quiz
 From Lab 1: you measured one NOT gate's delay two ways. Method 1 compared a buffer's input and output edges, and method 2 used the ring's period. The lab asks: is the ring-period method more or less reliable? Why?
 
-- [ ] Less reliable, because the ring has 9 gates and any of them could be wrong. :: The ring gives the average of all of them, which is a feature. One odd gate is spread across 9.
 - [x] More reliable: it measures a long time, so reading error shrinks.
+- [ ] Less reliable, because the ring has 9 gates and any of them could be wrong. :: The ring gives the average of all of them, which is a feature. One odd gate is spread across 9.
 - [ ] Equally reliable, because both measure the same wire. :: They measure different quantities. Method 1 divides a short time by 2, and method 2 divides a long time by 18.
 - [ ] Less reliable, because a ring has no input to start it. :: A real ring starts from noise, and the scope shows it fine. That doesn't hurt the number.
 
-> If the scope can only be read to about 1 ns, then method 1 (about 7 ns, divided by 2) is uncertain by around 0.5 ns per gate. Method 2 measures about 72 ns and divides by 18, so the same 1 ns reading error becomes about 0.06 ns per gate. The answer is the average delay over all the gates, and over rising and falling edges.
+> If the scope can only be read to about 1 ns, then method 1 (about 7 ns, divided by 2) is uncertain by around 0.5 ns per gate. Method 2 measures about 72 ns and divides by 18, so the same 1 ns reading error becomes about 0.06 ns per gate. The answer is also the average delay over all the gates, and over rising and falling edges. (The lab leaves this question open. This is our reasoning, not an official answer.)
 ```
 
 ## Step 5: Put it together

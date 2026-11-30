@@ -10,21 +10,26 @@ By the end of this lesson you can explain why a gate's output changes a little a
 
 So far a gate has answered at once. A real gate does not. When its input flips, its transistors have to charge or drain the tiny wire and gate inputs they drive, and that takes a moment. The wait between an input change and the output change is the **propagation delay**. For the chips in Lab 1 it is a few nanoseconds (ns). One ns is a billionth of a second.
 
-In Lab 1 you measure it on an oscilloscope, a screen that draws voltage against time. Lecture 2 shows a **buffer** (a gate whose output equals its input) made of two NOT gates. The scope is set to 10 ns per grid square, and the output's rising edge arrives about 7.5 ns after the input's. A timing diagram of that, one character per 2.5 ns:
+In Lab 1 you measure it on an oscilloscope, a screen that draws voltage against time. Lecture 2 shows a **buffer** (a gate whose output equals its input) made of two NOT gates. The scope is set to 10 ns per grid square, and the slide marks the output's rising edge 7.5 ns after the input's. A timing diagram of that, one character per 2.5 ns:
 
 ```text
-time (ns)  0    5    10   15   20   25
-a          ____‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
-y (buffer) _______‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
-           a rises here ^  ^ y rises 3 characters later = 7.5 ns
+time (ns)  0   10  20  30  40
+a          ____‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+y (buffer) _______‾‾‾‾‾‾‾‾‾‾‾‾‾
+               ^  ^
+               |  y rises at 17.5 ns
+               a rises at 10 ns
 ```
+
+`y` rises 3 characters after `a`: 3 × 2.5 = 7.5 ns.
 
 Two NOT gates sit between `a` and `y`, so the 7.5 ns is the delay of **both**. Each one takes about half.
 
 ```quiz
-The scope shows a buffer (two NOT gates in a row) whose output rises 7.5 ns after its input. About how long does one NOT gate take, in ns? Type the number.
+From Lecture 2 (Sep 15), slide 68: the scope shows a buffer (two NOT gates in a row) whose output rises 7.5 ns after its input. About how long does one NOT gate take, in ns? Type the number.
 
 = 3.75
+= 3.8
 hint: Two identical gates share the 7.5 ns.
 hint: Divide 7.5 by 2.
 
@@ -35,9 +40,9 @@ hint: Divide 7.5 by 2.
 Lab 1 measures a buffer (two NOTs) instead of one NOT gate. Why? Pick the best reason.
 
 - [ ] A single NOT gate has no delay, so it can't be measured. :: Every gate has a delay. A NOT's delay is just harder to read off the screen.
-- [x] Both edges rise, so you compare like with like.
 - [ ] Two gates give a bigger signal that fits the screen. :: The voltage swing is the same, 0 V to the supply. Only the timing differs.
 - [ ] The second NOT gate cancels the delay of the first. :: Delays never cancel. Each gate adds its own, so the buffer is slower than one NOT.
+- [x] Both edges go the same way, so they line up to compare.
 
 > Through one NOT, an input that rises makes an output that falls, so the two edges go opposite ways and it is hard to say where each one starts and ends. Through two NOTs both edges rise, so you can compare like with like and then divide by 2.
 ```
@@ -77,11 +82,14 @@ endmodule
 ~~~
 ~~~check
 logic a, y;
+integer t_change = 0;
 not_d dut(.a(a), .y(y));
+always @(y) t_change = $time;
 initial begin
   a = 0; #5;
   a = 1; #1 `CHECK("1 after a rises (still old)", y, 1'b1)
   #2 `CHECK("3 after a rises (new)", y, 1'b0)
+  `CHECK("delay from a rising to y falling", t_change - 5, 2)
   a = 0; #1 `CHECK("1 after a falls (still old)", y, 1'b0)
   #2 `CHECK("3 after a falls (new)", y, 1'b1)
   $finish;
@@ -109,11 +117,14 @@ endmodule
 ~~~
 ~~~check
 logic a, b, y;
+integer t_change = 0;
 and_d dut(.a(a), .b(b), .y(y));
+always @(y) t_change = $time;
 initial begin
   a = 1; b = 0; #5;
   b = 1; #2 `CHECK("2 after b rises (still old)", y, 1'b0)
   #2 `CHECK("4 after b rises (new)", y, 1'b1)
+  `CHECK("delay from b to y", t_change - 5, 3)
   $finish;
 end
 ~~~
@@ -127,8 +138,8 @@ endmodule
 ```quiz
 A module has `assign #3 y = ~a;`. At time 10, `a` changes from 0 to 1. What is `y` at time 12, and at time 13?
 
-- [ ] 0 at time 12 and 0 at time 13. :: `y` is the opposite of `a`, but the opposite shows up 3 units late. At time 12 the output has not changed yet.
 - [x] 1 at time 12 (still old), 0 at time 13.
+- [ ] 0 at time 12 and 0 at time 13. :: `y` is the opposite of `a`, but the opposite shows up 3 units late. At time 12 the output has not changed yet.
 - [ ] 1 at time 12 and 1 at time 13, because `#3` stops the gate from updating. :: `#3` only delays the change. After 3 units the output follows its input.
 - [ ] `x` at time 12, then 0 at time 13. :: The output keeps its old value during the delay. It does not go unknown.
 
@@ -137,7 +148,7 @@ A module has `assign #3 y = ~a;`. At time 10, `a` changes from 0 to 1. What is `
 
 ## Step 3: Delays add up
 
-When one gate feeds another, the second cannot even start until the first has finished. So delays along a path **add**. Recall [A bit on a wire](#/m1-gate-1): a NOT gate feeding a NOT gate is a buffer. With internal wire `mid` between them:
+When one gate feeds another, the second cannot even start until the first has finished. So delays along a path **add**. Recall [Building gates from other gates](#/m1-gate-5): a NOT gate feeding a NOT gate is a buffer. With internal wire `mid` between them:
 
 ```systemverilog
 assign #3 mid = ~a;
@@ -184,9 +195,9 @@ endmodule
 Three NOT gates in a row each have delay 3. Your check changes the input, waits only `#1`, then compares the output with the right answer. What does it see?
 
 - [ ] The right answer, because the logic is correct. :: The logic is right, but the check looks before the answer has arrived.
-- [x] The old output, so the check fails though the circuit is fine.
 - [ ] `x`, because the gates are still working. :: Each wire holds its old value while the delay runs. It does not go unknown.
-- [ ] Only the last gate's old output, but the first gate has already finished. :: The first gate takes 3 units too. After 1 unit nothing has changed yet.
+- [ ] The first gate's new output, passed straight to the end. :: The first gate takes 3 units too. After 1 unit nothing has changed yet.
+- [x] The old output, so the check fails though the circuit is fine.
 
 > The path takes 3 + 3 + 3 = 9 units. After 1 unit nothing has changed. When a design has delays, the check must wait longer than the whole path before it compares.
 ```
@@ -199,7 +210,7 @@ lang: sv
 hint: The buffer delay is 10, and two equal gates share it.
 hint: Each NOT gate has delay 10 / 2 = 5.
 hint: `assign #5 mid = ~a;` and `assign #5 y = ~mid;`
-From Lab 1 (Step 5, method 1): the scope shows a buffer's output rising 10 ns after its input. Write `buf_lab` from two identical NOT gates that reproduces that. Work out each gate's delay first.
+From Lab 1 (Step 5, method 1; the 10 ns is made up): the scope shows a buffer's output rising 10 ns after its input. Write `buf_lab` from two identical NOT gates that reproduces that. Work out each gate's delay first.
 
 ~~~starter
 module buf_lab(input logic a, output logic mid, y);
@@ -255,7 +266,9 @@ endmodule
 ~~~
 ~~~check
 logic a, b, x, z, y;
+integer t_change = 0;
 chain dut(.a(a), .b(b), .x(x), .z(z), .y(y));
+always @(y) t_change = $time;
 initial begin
   a = 0; b = 1; #20;
   a = 1; #1 `CHECK("1 after: x still old", x, 1'b1)
@@ -264,6 +277,7 @@ initial begin
   #3 `CHECK("6 after: z new", z, 1'b0)
   `CHECK("6 after: y still old", y, 1'b0)
   #2 `CHECK("8 after: y new", y, 1'b1)
+  `CHECK("whole path delay from a to y", t_change - 20, 7)
   $finish;
 end
 ~~~

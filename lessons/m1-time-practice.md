@@ -5,7 +5,7 @@ Questions from Lab 1, Lab 3 and the textbook on this unit's ideas: propagation d
 ## From Lab 1
 
 ```quiz
-From Lab 1 (Step 4, a and c; numbers made up). The scope shows a buffer made of two NOT gates. Measured between the **rising** edges of input and output, the delay is 9 ns. What is one NOT gate's delay, in ns? Type the number.
+From Lab 1 (Step 5, method 1; report blanks 4a and 4c; numbers made up). The scope shows a buffer made of two NOT gates. Measured between the **rising** edges of input and output, the delay is 9 ns. What is one NOT gate's delay, in ns? Type the number.
 
 = 4.5
 hint: The buffer has two NOT gates in a row.
@@ -15,18 +15,17 @@ hint: Divide 9 by 2.
 ```
 
 ```quiz
-From Lab 1 (Step 4, b and d; numbers made up). Between the **falling** edges the same buffer shows 11 ns. Using the rising result from the question above (9 ns) and this one, what is the average delay of one NOT gate, in ns? Type the number.
+From Lab 1 (Step 5, method 1; report blanks 4b and 4d; numbers made up). Between the **falling** edges the same buffer shows 11 ns. What is one NOT gate's delay from this measurement, in ns? Type the number.
 
-= 5
-hint: First the NOT delay from the falling edges: 11 / 2.
-hint: That is 5.5. The rising result gave 4.5. Average the two.
-hint: (4.5 + 5.5) / 2.
+= 5.5
+hint: The falling edge also passes through two NOT gates.
+hint: Divide 11 by 2.
 
-> Rising gives 4.5 ns per gate and falling gives 5.5 ns. Real gates are often a little faster in one direction than the other, and the average is (4.5 + 5.5) / 2 = 5 ns.
+> 11 / 2 = 5.5 ns. The rising edges gave 4.5 ns. Real gates are often a little faster in one direction than the other, so the two answers differ. Their average, (4.5 + 5.5) / 2 = 5 ns, is the gate's typical delay.
 ```
 
 ```quiz
-From Lab 1 (Step 5, a and c; numbers made up). A ring of 9 NOT gates has a period of 90 ns on Channel 1. What is one NOT gate's delay, in ns? Type the number.
+From Lab 1 (Step 5, method 2; report blanks 5a and 5c; numbers made up). A ring of 9 NOT gates has a period of 90 ns on Channel 1. What is one NOT gate's delay, in ns? Type the number.
 
 = 5
 hint: T = 2 × N × t, so t = T / (2 × N).
@@ -36,11 +35,11 @@ hint: 90 / 18.
 ```
 
 ```quiz
-From Lab 1 (Step 5, b). You put Channel 2 on a different NOT gate's output in the same ring. What period should you see, compared with Channel 1?
+From Lab 1 (Step 5, method 2; report blank 5b). You put Channel 2 on a different NOT gate's output in the same ring. What period should you see, compared with Channel 1?
 
 - [ ] Shorter, since that wire is nearer the start of the loop. :: A ring has no start. Every wire in it goes through the same wave, just a little later.
 - [ ] Longer, since the signal there has been through more gates. :: Each wire sees one full trip round the loop between rising edges, wherever you look.
-- [x] The same period, shifted in time.
+- [x] The same period, just shifted a little in time.
 - [ ] It depends on which gate it is, since every gate has a different period. :: A gate does not have its own period. The whole ring has one.
 
 > Every wire in the ring carries the same wave, one gate delay later than the wire before it. The period is the same everywhere. The two channels only differ by a shift in time, and that is what the lab says the results should match.
@@ -100,6 +99,9 @@ endmodule
 A ring of 15 NOT gates (delay 1 ns each) has T = 30 ns. What is its frequency, in MHz, to one decimal place? Type the number.
 
 = 33.3
+= 33.33
+= 33.333
+= 33
 hint: f = 1 / T. With T in ns, f in MHz is 1000 / T.
 hint: 1000 / 30.
 
@@ -109,10 +111,11 @@ hint: 1000 / 30.
 ## From Lab 3
 
 ```quiz
-From Lab 3 (Part 3: "How many times does it glitch when you push the button?"; trace made up). A scope shows the button wire when it is pressed, one character per 5 microseconds:
+From Lab 3 (Part 3: "How many times does it glitch when you push the button?"; trace made up). A scope shows the button wire when it is pressed, one character per 20 ns:
 
 ~~~text
-btn  ‾‾‾‾‾_‾‾_‾___________
+time (ns)  0         200       400
+btn        ‾‾‾‾‾_‾‾_‾___________
 ~~~
 
 After the first fall, how many times does the wire come back **up** (rising edges)? Type the number.
@@ -121,7 +124,17 @@ After the first fall, how many times does the wire come back **up** (rising edge
 hint: Look for each `_` followed by `‾` after the first fall.
 hint: There is one at the 6th character and one at the 9th.
 
-> The wire falls at the 6th character, bounces up at the 7th (a 10 microsecond glitch, two characters wide), falls, and bounces up again at the 10th (5 microseconds wide) before staying low. Two rising edges, so a flip-flop clocked on rising edges could update twice from this one press.
+> The wire falls at the 6th character, bounces up at the 7th (a glitch two characters wide), falls, and bounces up again at the 10th (one character wide) before staying low. Two rising edges, so a flip-flop clocked on rising edges could update twice from this one press.
+```
+
+```quiz
+From Lab 3 (Part 3: "What is the time scale of the glitch (how wide is it, in ns)?"; same made-up trace). How wide is the **first** glitch, the first time the wire bounces back up? Type the number of ns.
+
+= 40
+hint: Count the `‾` characters in the first bounce, after the first `_`.
+hint: It is 2 characters wide, and each character is 20 ns.
+
+> The first bounce is high for 2 characters: 2 × 20 = 40 ns. The second is 1 character, 20 ns. Glitches this short are far too fast to see with your eyes, but a flip-flop sees every one.
 ```
 
 ## From the textbook
@@ -131,9 +144,11 @@ From DDCA Example 1.23: "A particular cell phone has an 8 W-hr battery and opera
 The book's formula is P = αCVDD²f. This course writes ½ a C VDD² f, with a twice the book's α. So the book's 0.05 is a = 0.1 here.
 
 ```quiz
-Example 1.23 (a): the phone is not being used. Only static power is used. What is the battery life in hours, to the nearest hour? Type the number.
+From DDCA Example 1.23 (a): the phone is not being used. Only static power is used. What is the battery life in hours, to the nearest hour? Type the number.
 
 = 113
+= 113.1
+= 113.2
 hint: Static power is IDD × VDD = 0.1 A × 0.707 V.
 hint: That is about 0.0707 W. Battery life is 8 W-hr divided by that.
 
@@ -141,7 +156,7 @@ hint: That is about 0.0707 W. Battery life is 8 W-hr divided by that.
 ```
 
 ```code
-title: Example 1.23 (b): power in use
+title: From DDCA Example 1.23 (b): power in use
 lang: sv
 hint: There are three parts: dynamic power, static power and the antenna.
 hint: The antenna broadcasts 3 W for 10% of the time, so its average is a given input `bcast`.
@@ -170,9 +185,12 @@ endmodule
 ```
 
 ```quiz
-Example 1.23 (b): the phone is used continuously, at 0.871 W in all. What is its battery life in hours, to one decimal place? Type the number.
+From DDCA Example 1.23 (b): the phone is used continuously, at 0.871 W in all. What is its battery life in hours, to one decimal place? Type the number.
 
 = 9.2
+= 9.18
+= 9.19
+= 9.185
 hint: Battery life is capacity divided by power.
 hint: 8 / 0.871.
 
@@ -223,7 +241,7 @@ Which statement about the glitch circuit is right?
 - [ ] It is a bug in the simulator, since `a & ~a` is always 0. :: In pure logic it is always 0, but real gates take time, and the simulator shows what a real circuit does.
 - [ ] The glitch appears when `a` falls, because the NOT is slower on falling edges. :: When `a` falls, the AND sees `a` = 0 at once, so `y` stays 0. Only the rising edge makes the glitch.
 - [x] Real: for the NOT's delay, the AND sees `a` = 1 and `na` = 1.
-- [ ] It happens only because `y` has no delay of its own. :: Adding a delay to `y` would only shift the glitch later. The two inputs still disagree for 2 units.
+- [ ] It happens only because `y` has no delay of its own. :: The cause is the AND's two inputs disagreeing for 2 units. A small delay on `y` would only shift the glitch later.
 
 > Right after `a` rises, `na` has not caught up, so for 2 units both AND inputs are 1. Circuits with paths of different lengths can glitch like this. Module 2 comes back to it.
 ```

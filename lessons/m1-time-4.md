@@ -4,9 +4,9 @@ By the end of this lesson you can compute a chip's dynamic and static power, est
 
 ## Step 1: Dynamic power: charging wires
 
-**Power** is energy used per second. It is measured in watts (W). Every time a gate's output goes from 0 to 1, the supply has to charge the tiny capacitance of the wire and the gates it drives. A **capacitance**, C, is how much charge a wire holds for each volt, like the size of a bucket. Charging C up to VDD costs ½ × C × VDD² of energy. Draining it again costs the supply nothing.
+**Power** is energy used per second. It is measured in watts (W). Every time a gate's output goes from 0 to 1, the supply has to charge the tiny capacitance of the wire and the gates it drives. A **capacitance**, C, is how much charge a wire holds for each volt, like the size of a bucket. Each charge from 0 V up to VDD draws C × VDD² of energy from the supply. Half turns into heat in the pMOS on the way up. The other half is stored in the wire and turns into heat in the nMOS when the wire drains to 0. So each **toggle** (one change, up or down) costs ½ × C × VDD² on average.
 
-Energy per charge, times how often it happens, gives the **dynamic power**, the power used when signals switch. The course writes it as:
+Energy per toggle, times how many toggles happen each second, gives the **dynamic power**, the power used when signals switch. The course writes it as:
 
 ```text
 P_dynamic = ½ × a × C × VDD² × f
@@ -16,7 +16,7 @@ P_dynamic = ½ × a × C × VDD² × f
 - `a` is the **activity factor**: how many times the wire toggles per cycle. A clock toggles twice per cycle, so a = 2.0. Random data is about 0.5. Typical chip data is 0.1 to 0.2.
 - C in farads (F), VDD in volts. Small units: n (nano) = 10⁻⁹, G (giga) = 10⁹.
 
-(The 2022 textbook writes P = α × C × VDD² × f, where its α counts only charging. That is half the course's a, so both give the same watts.)
+(The textbook writes P = α × C × VDD² × f. Its α counts only the 0-to-1 charges, so a clock has α = 1: half the course's a, and the same watts.)
 
 In SystemVerilog, `*` multiplies and `/` divides. A `real` port carries a decimal number, and `5e-9` means 5 × 10⁻⁹:
 
@@ -112,7 +112,7 @@ endmodule
 A phone sits idle in a pocket with its screen off and no program running. Why does its battery still run down?
 
 - [ ] The clock keeps toggling at full speed. :: Idle chips mostly stop their clocks, so dynamic power nearly vanishes.
-- [ ] Idle phones use dynamic power only, which needs no activity. :: Dynamic power needs switching. With no switching it is close to zero.
+- [ ] Keeping a 1 on a wire costs power, like holding up a weight. :: A charged wire keeps its charge for free. The cost is current leaking through transistors that should be off.
 - [x] Leakage current flows even when nothing switches.
 - [ ] The battery loses charge faster because VDD rises when idle. :: VDD stays the same. It is the leakage current that never stops.
 
@@ -209,6 +209,7 @@ endmodule
 A chip's supply voltage is cut from 1.0 V to 0.5 V, and nothing else changes. Its dynamic power becomes what percentage of the old one? Type the number.
 
 = 25
+= 25%
 hint: Dynamic power depends on VDD squared.
 hint: Half of the voltage, squared, is a quarter.
 
@@ -254,6 +255,7 @@ endmodule
 In Lecture 2's phone (dynamic 0.32 W, static 0.08 W), the clock frequency is halved and nothing else changes. What is the new total power in W? Type the number.
 
 = 0.24
+= .24
 hint: Dynamic power is proportional to f. Static power does not depend on f.
 hint: Dynamic becomes 0.16 W. Static stays 0.08 W.
 
