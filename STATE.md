@@ -17,6 +17,7 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 
 ## In flight (updated 2026-11-30 ~00:30)
 - DONE: M1 outline `docs/outlines/m1.md` (35 lessons, 7 units; Opus writers for Unit 3 sign and Unit 5 cmos) and model lesson `m1-gate-1` (validated, commit 6a3b915). `course.json` holds Module 1, rest `coming`.
+- DONE: M3 outline `docs/outlines/m3.md` (29 lessons, 6 units; Opus writers for Units 2 reg, 3 fsm, 4 hdl). BEFORE M3 writers: re-check every video's length/views (YouTube rate-limited the outliner; ids pass oEmbed only), drop long or little-watched ones; check Lab 3 overlap with M1 (spec gave Lab 3 to M1, M3 outline also uses its SR latch/shift register ideas); Ex 4.21/4.23/Q4.1/Q4.3 sit in m3-review-1 unless M2 used them.
 - Writers running: M1 Unit 1 (`m1-gate-2..5`, `-practice`, Sonnet) and M1 Unit 3 (`m1-sign-*`, Opus). When done: validate, flip `coming` off in course.json, then one Opus reviewer per unit, commit.
 - M1 units left to write after these: 2 num (Sonnet), 4 volt (Sonnet), 5 cmos (Opus), 6 time (Sonnet), 7 review (Sonnet, last).
 - Opus agent: Module 1 outline `docs/outlines/m1.md` + model lesson (first m1 lesson) + real `lessons/course.json` (deletes smoke-1).
