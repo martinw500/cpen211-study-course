@@ -260,7 +260,7 @@ Why does the single wire `a[0]` decide whether a 4-bit number is odd?
 
 - [ ] It is the first wire the testbench sets, so it decides everything else. :: The testbench sets all four wires at the same time. The wires have no order of arrival.
 - [ ] The right-hand wire is always the one that changes most often. :: How often a wire changes is about counting, not about the number's value. A given value is odd or even whatever else is happening.
-- [x] Every other column is worth an even number, so only bit 0 can make the total odd.
+- [x] Only bit 0 can make the total odd.
 - [ ] Odd numbers are the ones with an odd number of 1s in them. :: Three is `0011`, which has two 1s, and it is odd. Five is `0101`, also two 1s. The count of 1s does not decide it.
 
 > The columns 2, 4 and 8 are all even, and a sum of even numbers is even. So the total is odd only when the 1s column adds its 1. That is why `a[0]` alone is the answer, and it is the same reason the last digit of a decimal number decides whether it is divisible by 10.

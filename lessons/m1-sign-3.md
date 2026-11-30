@@ -200,7 +200,7 @@ The starter's (b), 1011 1111, is −63 in sign/magnitude. In two's complement th
 - [ ] 1000 0101, because 133 = 128 + 4 + 1 in unsigned binary. :: Those bits are right for unsigned. But in two's complement the top bit is worth −128, so they read as −123.
 - [ ] 0111 1111, because 127 is the closest number that fits. :: A conversion never rounds to the nearest value. If the number is out of range, it has no pattern at all.
 - [ ] 0000 0101, because the 128 column falls off the end. :: Nothing falls off when you just write a number down. Dropping the 128 would give 5, a different number.
-- [x] It overflows, because 8-bit two's complement stops at 127.
+- [x] It overflows: 8-bit two's complement stops at 127.
 
 > The 8-bit range is −128 to 127. 133 is bigger than 127, so no 8-bit two's complement pattern means 133: it overflows. The tempting answer 1000 0101 is 133 as **unsigned**, but as two's complement it is −128 + 4 + 1 = −123.
 ```
@@ -320,7 +320,7 @@ In the worked example, 010010 + 110100 gives seven columns of result, 1 000110. 
 - [ ] It shows that the answer overflowed, so 000110 is wrong. :: The true answer, 6, fits in 6 bits, and 000110 is 6. A carry out of the top does not mean a signed answer is wrong.
 - [ ] It is the sign bit of the answer, so the result is negative. :: The sign bit is the top bit of the six bits kept, here 0. The seventh bit is not part of the number.
 - [ ] It must be added back into the bottom column to fix the sum. :: Nothing is added back. 000110 is already 6, the right answer.
-- [x] It falls off, since `d` has only 6 wires, and 000110 = 6 is right.
+- [x] It falls off (`d` has 6 wires), and 000110 = 6 is correct.
 
 > `d` has six wires, so the seventh bit has nowhere to go and is dropped. The six bits kept, 000110, are 6, which is 18 − 12. In two's complement that carry out is normal and harmless when you add numbers of opposite signs. The next lesson shows what really signals a wrong answer.
 ```

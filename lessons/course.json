@@ -39,33 +39,27 @@
           "lessons": [
             {
               "id": "m1-num-1",
-              "title": "Place value: reading binary numbers",
-              "coming": true
+              "title": "Place value: reading binary numbers"
             },
             {
               "id": "m1-num-2",
-              "title": "Decimal to binary, and how many bits you need",
-              "coming": true
+              "title": "Decimal to binary, and how many bits you need"
             },
             {
               "id": "m1-num-3",
-              "title": "Hexadecimal: binary in groups of four",
-              "coming": true
+              "title": "Hexadecimal: binary in groups of four"
             },
             {
               "id": "m1-num-4",
-              "title": "Bytes, words and big powers of two",
-              "coming": true
+              "title": "Bytes, words and big powers of two"
             },
             {
               "id": "m1-num-5",
-              "title": "Adding binary numbers, and overflow",
-              "coming": true
+              "title": "Adding binary numbers, and overflow"
             },
             {
               "id": "m1-num-practice",
-              "title": "Course practice: binary and hexadecimal",
-              "coming": true
+              "title": "Course practice: binary and hexadecimal"
             }
           ]
         },
@@ -74,33 +68,27 @@
           "lessons": [
             {
               "id": "m1-sign-1",
-              "title": "Sign/magnitude: the obvious way, and why it fails",
-              "coming": true
+              "title": "Sign/magnitude: the obvious way, and why it fails"
             },
             {
               "id": "m1-sign-2",
-              "title": "Two's complement: the top bit is negative",
-              "coming": true
+              "title": "Two's complement: the top bit is negative"
             },
             {
               "id": "m1-sign-3",
-              "title": "Reversing the sign, and subtracting by adding",
-              "coming": true
+              "title": "Reversing the sign, and subtracting by adding"
             },
             {
               "id": "m1-sign-4",
-              "title": "Signed overflow",
-              "coming": true
+              "title": "Signed overflow"
             },
             {
               "id": "m1-sign-5",
-              "title": "Sign extension and zero extension",
-              "coming": true
+              "title": "Sign extension and zero extension"
             },
             {
               "id": "m1-sign-practice",
-              "title": "Course practice: negative numbers",
-              "coming": true
+              "title": "Course practice: negative numbers"
             }
           ]
         },

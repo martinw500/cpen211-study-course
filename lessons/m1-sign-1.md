@@ -58,7 +58,7 @@ endmodule
 ```quiz
 Two parts of one circuit read the same four wires, 1110. Part A says the number is 14. Part B says it is −6. Which part is right?
 
-- [ ] Part A, because 1110 is 14 in binary, so −6 is a misreading. :: 14 is the reading under the unsigned rule. Under a signed rule the same four bits can mean −6.
+- [ ] Part A, because 1110 is 14 in binary, so −6 must be a misreading. :: 14 is the reading under the unsigned rule. Under a signed rule the same four bits can mean −6.
 - [ ] Part B, because a 1 in the top bit always marks a negative. :: Only if the rule says so. Read as unsigned, a top bit of 1 just means "8 or more".
 - [x] Either one. It depends on which rule that part was built to use.
 - [ ] Neither, because the wires also carry a sign that both ignored. :: A wire carries only a voltage, near 0 V or near 3.3 V. There is no extra sign on it.
