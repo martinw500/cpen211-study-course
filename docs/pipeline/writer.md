@@ -172,6 +172,10 @@ A NAND gate has inputs A=1 and B=1. What is its output?
 
 `youtubeId | title · channel · N min`, right under the `# ` title. The outline gives the verified id; don't change it.
 
+## Review lessons
+
+A Module review lesson (`-review-N`) must not copy or lightly resize a question from the units. Grep the unit lessons for each module or quiz you plan, and change what the student must reason about (combine two ideas, new numbers that change the answer's shape, predict instead of compute).
+
 ## Official practice
 
 Sources and labels are in `docs/sources.md`: DDCA problem-set exercises (Canvas lists them per chapter; odd ones have solutions), lecture examples and questions (slides and transcripts), and lab tasks. Use an official question wherever one fits a step, quoted in its original wording and labelled with its source (`From DDCA Exercise 2.13`, `From Lecture 5 (Sep 24)`, `From Lab 4`). The rest go in the unit's Course practice lesson (id ending `-practice`, no step minimums). Never present a new question as an official one. Lab tasks become smaller practice tasks; never write a full lab solution.

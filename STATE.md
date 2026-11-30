@@ -27,7 +27,8 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - M1 Unit 4 (`m1-volt-*`): written, validated, not `coming`; reviewed (all ship).
 - M1 Unit 5 (`m1-cmos-*`): written, validated, not `coming`; reviewed (all ship).
 - M1 Unit 6 (`m1-time-*`): written, validated, not `coming`; reviewed (all ship).
-- M1 Unit 7 (`m1-review-1/2`): written, validated, not `coming`; Opus reviewer running since 12:3x.
+- M1 Unit 7 (`m1-review-1/2`): written, validated, not `coming`; reviewed (all ship; reviewer replaced 11 of 21 checks that copied unit questions).
+- **MODULE 1 DONE** (35 lessons, all reviewed), 12:5x.
 - Writer running since 12:3x: M2 Unit 2 (`m2-gates-*`, Sonnet).
 - Gotcha: after editing `app/runner.py`, restart the 8211 server (it keeps the old module). When done: validate, flip `coming` off in course.json, then one Opus reviewer per unit, commit.
 - M1: all units written once Unit 7 lands; then its review (give Unit 7 to an Opus reviewer).

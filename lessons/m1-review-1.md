@@ -1,6 +1,6 @@
 # Review: numbers
 
-By the end of this lesson you can convert between binary, hex and decimal, say what range a bit count gives you, read the same bits three ways, and tell carry out from signed overflow. The steps come in a different order from the units, so each question asks you to pick the right tool.
+By the end of this lesson you can convert between binary, hex and decimal, say what range a bit count gives you, read the same bits three ways, tell carry out from signed overflow, and widen a number the right way. The steps come in a different order from the units, so each question asks you to pick the right tool.
 
 ## Step 1: Conversions
 
@@ -21,35 +21,38 @@ hint: 77 - 64 = 13, and 13 = 8 + 4 + 1.
 > 77 = 64 + 8 + 4 + 1, so the columns 64, 8, 4 and 1 hold a 1: 0100 1101. In hex that is 0x4D, one digit for each group of four bits.
 ```
 
-Because a hex digit is a group of four bits, a hex number's digits are **slices** of the bits. In SystemVerilog `a[7:4]` is the top four bits of an 8-bit `a`, which is its first hex digit.
+Because a hex digit is a group of four bits, each hex digit is a **slice** of the bits. In an 8-bit `a`, `a[7:4]` is the first hex digit and `a[3:0]` is the second. Example: for 8'hA5 = 1010 0101, `a[7:4]` is 1010 (A) and `a[3:0]` is 0101 (5). The comparison `==` from [Logic levels](#/m1-volt-1) works on whole buses too: `a[7:4] == a[3:0]` is 1 only when all four pairs of bits match.
 
 ```code
-title: Swap the two hex digits
+title: Are the two hex digits the same?
 lang: sv
-hint: The first hex digit is `a[7:4]` and the second is `a[3:0]`.
-hint: Glue them together in the other order with `{ }`.
-hint: `assign y = {a[3:0], a[7:4]};`
-Write the module `swap_nibbles`: `y` has the same two hex digits as `a`, in the opposite order. For example 8'hA5 becomes 8'h5A. The starter copies `a` unchanged.
+hint: Each hex digit is four bits, so compare four bits with four bits, not one bit with one bit.
+hint: The first digit is `a[7:4]` and the second is `a[3:0]`. Compare them with `==`.
+hint: `assign same = (a[7:4] == a[3:0]);`
+Write the module `same_digits`: `same` is 1 when the two hex digits of `a` are equal, as in 8'h77 or 8'hEE. The starter compares only the top bit of each digit.
 
 ~~~starter
-module swap_nibbles(input logic [7:0] a, output logic [7:0] y);
-  assign y = a;
+module same_digits(input logic [7:0] a, output logic same);
+  assign same = (a[7] == a[3]);
 endmodule
 ~~~
 ~~~check
-logic [7:0] a, y;
-swap_nibbles dut(.a(a), .y(y));
+logic [7:0] a;
+logic same;
+same_digits dut(.a(a), .same(same));
 initial begin
-  a = 8'hA5; #1 `CHECK("a=8'hA5", y, 8'h5A)
-  a = 8'h3C; #1 `CHECK("a=8'h3C", y, 8'hC3)
-  a = 8'hF0; #1 `CHECK("a=8'hF0", y, 8'h0F)
-  a = 8'h77; #1 `CHECK("a=8'h77", y, 8'h77)
+  a = 8'h77; #1 `CHECK("a=8'h77", same, 1'b1)
+  a = 8'hEE; #1 `CHECK("a=8'hEE", same, 1'b1)
+  a = 8'hA5; #1 `CHECK("a=8'hA5", same, 1'b0)
+  a = 8'h12; #1 `CHECK("a=8'h12", same, 1'b0)
+  a = 8'h9F; #1 `CHECK("a=8'h9F", same, 1'b0)
+  a = 8'h00; #1 `CHECK("a=8'h00", same, 1'b1)
   $finish;
 end
 ~~~
 ~~~solution
-module swap_nibbles(input logic [7:0] a, output logic [7:0] y);
-  assign y = {a[3:0], a[7:4]};
+module same_digits(input logic [7:0] a, output logic same);
+  assign same = (a[7:4] == a[3:0]);
 endmodule
 ~~~
 ```
@@ -68,12 +71,12 @@ hint: 100000 has only the top column set.
 > The pattern 100000 has only the top column, which weighs −32, so it is −32. The largest is 011111 = +31.
 ```
 
-Going the other way, a number fits in fewer bits only if the bits you drop were copies of the sign. A 5-bit number `x` fits in 4 bits when its top two bits are equal. Examples: 00111 (7) and 11000 (−8) fit. 01000 (8) and 10111 (−9) don't, because their top two bits differ.
+Now run [sign extension](#/m1-sign-5) backwards. Sign-extending a 4-bit number to 5 bits adds one copy of its sign bit on the left. So a 5-bit number `x` fits in 4 bits exactly when `x[4]` is a copy of `x[3]`: then dropping `x[4]` loses nothing. Examples: 00111 (7) and 11000 (−8) fit. 01000 (8) and 10111 (−9) don't, because their top two bits differ. Both are outside the 4-bit range, −8 to 7.
 
 ```code
 title: Does it fit in 4 bits?
 lang: sv
-hint: It fits when `x[4]` and `x[3]` are equal.
+hint: It fits when `x[4]` is a copy of `x[3]`, so the two bits are equal.
 hint: Equal bits are an XNOR: `~(x[4] ^ x[3])`.
 hint: `assign fits = ~(x[4] ^ x[3]);`
 Write the module `fits4`: `x` is a 5-bit two's complement number. `fits` is 1 when the same value can be written in 4-bit two's complement. The starter always says 1.
@@ -106,16 +109,16 @@ endmodule
 
 ## Step 3: The same bits, three meanings
 
-The wires don't say how to read them ([The wires don't say](#/m1-sign-1)). The pattern 1101 is 13 unsigned (8 + 4 + 1), −5 in sign/magnitude (sign bit 1, size 101), and −3 in two's complement (−8 + 4 + 1).
+The wires don't say how to read them ([Sign/magnitude](#/m1-sign-1), [Two's complement](#/m1-sign-2)). The pattern 1101 is 13 unsigned (8 + 4 + 1), −5 in sign/magnitude (sign bit 1, size 101), and −3 in two's complement (−8 + 4 + 1). In 8 bits it works the same way, except the top column weighs −128.
 
 ```quiz
-This question is new. Read the bits 1011 as a 4-bit **two's complement** number. Type its decimal value.
+This question is new. Read the bits 1100 1001 as an 8-bit **two's complement** number. Type its decimal value.
 
-= -5
-hint: The top column weighs -8.
-hint: -8 + 2 + 1.
+= -55
+hint: In 8 bits the top column weighs -128. The other columns are 64, 32, 16, 8, 4, 2, 1 as usual.
+hint: -128 + 64 + 8 + 1.
 
-> 1011 = −8 + 0 + 2 + 1 = −5. Read as unsigned it is 11, and as sign/magnitude it is −3.
+> 1100 1001 = −128 + 64 + 8 + 1 = −55. Read as unsigned the top column is +128, so it is 201. Read as sign/magnitude the top bit is only a sign and the size is 100 1001 = 73, so it is −73. Same eight wires, three different numbers.
 ```
 
 Now build a circuit that reads a 4-bit two's complement number in three ways at once: `neg` is its sign, `mag` is its size (the absolute value, as an unsigned number), and `ext` is the same value widened to 8 bits. To get the size of a negative number, reverse the sign: `~a + 4'd1`. For −8 (1000) this gives 1000 again, which as unsigned is 8, so 4 bits are enough for the size.
@@ -166,43 +169,54 @@ The adder is the same circuit for unsigned and signed numbers ([Signed overflow]
 
 Worked example, 4 bits, 0111 + 0001: the sum is 1000 and there is no carry out. As unsigned that is 7 + 1 = 8, fine. As signed, 7 + 1 is a positive plus a positive giving a negative (−8), so it overflowed. The other way round, 1111 + 0001 gives 0000 with a carry out: unsigned 15 + 1 = 16 doesn't fit, but signed −1 + 1 = 0 is right.
 
+So a circuit that uses the sum has to know which reading it wants, and look at the matching flag. Here is the signed overflow test from [Signed overflow](#/m1-sign-4), written out:
+
+```systemverilog
+assign ovf = ~(a[3] ^ b[3]) & (s[3] ^ a[3]);   // same input signs, and the sum's sign differs
+```
+
 ```code
-title: Carry out and overflow side by side
+title: Which flag to trust
 lang: sv
-hint: `assign {cout, s} = a + b;` gives the sum and the carry out together.
-hint: Overflow: the inputs have the same sign and the sum's sign differs from a's.
-hint: `assign ovf = ~(a[3] ^ b[3]) & (s[3] ^ a[3]);`
-Write the module `flags`. The starter reports the carry out as if it were the overflow.
+hint: When `sgn` is 0 the numbers are unsigned, so the sum is good when there is no carry out. When `sgn` is 1, the sum is good when there is no signed overflow.
+hint: Make `ovf` on its own wire with the line above, then choose with `sgn ? ... : ...`.
+hint: `assign ok = sgn ? ~ovf : ~cout;`
+Write the module `sum_ok`. `sgn` = 1 means `a` and `b` are two's complement, and `sgn` = 0 means unsigned. `ok` is 1 when the 4-bit sum `s` is the right answer for that reading. The starter always judges by the carry out, as if every number were unsigned.
 
 ~~~starter
-module flags(input logic [3:0] a, b, output logic [3:0] s, output logic cout, output logic ovf);
+module sum_ok(input logic [3:0] a, b, input logic sgn, output logic [3:0] s, output logic ok);
+  logic cout, ovf;
   assign {cout, s} = a + b;
-  assign ovf = cout;
+  assign ovf = ~(a[3] ^ b[3]) & (s[3] ^ a[3]);
+  assign ok = ~cout;
 endmodule
 ~~~
 ~~~check
 logic [3:0] a, b, s;
-logic cout, ovf;
-flags dut(.a(a), .b(b), .s(s), .cout(cout), .ovf(ovf));
+logic sgn, ok;
+sum_ok dut(.a(a), .b(b), .sgn(sgn), .s(s), .ok(ok));
 initial begin
-  a = 4'b0111; b = 4'b0001; #1 `CHECK("7 + 1: ovf", ovf, 1'b1) `CHECK("7 + 1: cout", cout, 1'b0)
-  a = 4'b1111; b = 4'b0001; #1 `CHECK("-1 + 1: ovf", ovf, 1'b0) `CHECK("-1 + 1: cout", cout, 1'b1)
-  a = 4'b1000; b = 4'b1000; #1 `CHECK("-8 + -8: ovf", ovf, 1'b1) `CHECK("-8 + -8: cout", cout, 1'b1)
-  a = 4'b0011; b = 4'b0010; #1 `CHECK("3 + 2: s", s, 4'b0101) `CHECK("3 + 2: ovf", ovf, 1'b0)
-  a = 4'b1010; b = 4'b0011; #1 `CHECK("-6 + 3: s", s, 4'b1101) `CHECK("-6 + 3: ovf", ovf, 1'b0)
+  a = 4'b0111; b = 4'b0001; sgn = 0; #1 `CHECK("unsigned 7 + 1", ok, 1'b1)
+  a = 4'b0111; b = 4'b0001; sgn = 1; #1 `CHECK("signed 7 + 1", ok, 1'b0)
+  a = 4'b1111; b = 4'b0001; sgn = 0; #1 `CHECK("unsigned 15 + 1", ok, 1'b0)
+  a = 4'b1111; b = 4'b0001; sgn = 1; #1 `CHECK("signed -1 + 1", ok, 1'b1)
+  a = 4'b1000; b = 4'b1000; sgn = 1; #1 `CHECK("signed -8 + -8", ok, 1'b0)
+  a = 4'b0011; b = 4'b0010; sgn = 1; #1 `CHECK("signed 3 + 2", ok, 1'b1) `CHECK("3 + 2: s", s, 4'b0101)
   $finish;
 end
 ~~~
 ~~~solution
-module flags(input logic [3:0] a, b, output logic [3:0] s, output logic cout, output logic ovf);
+module sum_ok(input logic [3:0] a, b, input logic sgn, output logic [3:0] s, output logic ok);
+  logic cout, ovf;
   assign {cout, s} = a + b;
   assign ovf = ~(a[3] ^ b[3]) & (s[3] ^ a[3]);
+  assign ok = sgn ? ~ovf : ~cout;
 endmodule
 ~~~
 ```
 
 ```quiz
-A student sees `cout` = 1 after adding two 4-bit numbers and says: "so the signed answer overflowed". What is wrong with that?
+This question is new. A student sees `cout` = 1 after adding two 4-bit numbers and says: "so the signed answer overflowed". What is wrong with that?
 
 - [ ] Nothing. The carry out is the overflow flag for every kind of number. :: The two flags differ. 1111 + 0001 has cout = 1 but the signed sum is −1 + 1 = 0, which is correct.
 - [x] The carry out describes the unsigned sum. Signed overflow is a separate test.
@@ -214,60 +228,63 @@ A student sees `cout` = 1 after adding two 4-bit numbers and says: "so the signe
 
 ## Step 5: Put it together
 
-Now widen and add in one circuit, choosing the extension from how the number is meant to be read. `signed_a` = 1 means `a` is two's complement (sign-extend, [Sign extension](#/m1-sign-5)), and 0 means unsigned (zero-extend). Then add the 8-bit `b`. Example: a = 1101, b = 10: signed, that is −3 + 10 = 7. Unsigned, it is 13 + 10 = 23.
+Overflow happens because the sum has no more wires than the inputs. Widen both numbers first and the problem goes away: two 4-bit numbers always have an 8-bit sum that fits. But the widening must match the reading. `sgn` = 1 means both are two's complement (sign-extend, [Sign extension](#/m1-sign-5)), and 0 means both are unsigned (zero-extend). Example: a = 1000, b = 1000. Signed, that is −8 + −8 = −16, which 4 bits can't hold but 8 bits can: 1111 0000. Unsigned, it is 8 + 8 = 16 = 0001 0000.
 
 ```code
-title: Widen the right way, then add
+title: Widen first, so nothing overflows
 lang: sv
-hint: Build the extended `a` first, on its own wire.
-hint: Use the condition: `signed_a ? {{4{a[3]}}, a} : {4'b0000, a}`.
-hint: `assign ext = signed_a ? {{4{a[3]}}, a} : {4'b0000, a};` then `assign s = ext + b;`
-Write the module `add_mixed`. The starter always zero-extends. The check shows `s` as an unsigned number.
+hint: Build each widened input on its own wire, `ea` and `eb`, then add them.
+hint: Each one is chosen by `sgn`: `sgn ? {{4{a[3]}}, a} : {4'b0000, a}`. Do the same for `b`.
+hint: `assign ea = sgn ? {{4{a[3]}}, a} : {4'b0000, a};` `assign eb = sgn ? {{4{b[3]}}, b} : {4'b0000, b};` `assign s = ea + eb;`
+Write the module `wide_add`: `s` is the 8-bit sum of the 4-bit numbers `a` and `b`, read the way `sgn` says. The starter always zero-extends. The check shows `s` as an unsigned number, so −16 shows as 240 (binary 11110000).
 
 ~~~starter
-module add_mixed(input logic [3:0] a, input logic [7:0] b, input logic signed_a, output logic [7:0] s);
-  logic [7:0] ext;
-  assign ext = {4'b0000, a};
-  assign s = ext + b;
+module wide_add(input logic [3:0] a, b, input logic sgn, output logic [7:0] s);
+  logic [7:0] ea, eb;
+  assign ea = {4'b0000, a};
+  assign eb = {4'b0000, b};
+  assign s = ea + eb;
 endmodule
 ~~~
 ~~~check
-logic [3:0] a;
-logic [7:0] b, s;
-logic signed_a;
-add_mixed dut(.a(a), .b(b), .signed_a(signed_a), .s(s));
+logic [3:0] a, b;
+logic [7:0] s;
+logic sgn;
+wide_add dut(.a(a), .b(b), .sgn(sgn), .s(s));
 initial begin
-  a = 4'b1101; b = 8'd10; signed_a = 1; #1 `CHECK("signed: -3 + 10", s, 8'd7)
-  a = 4'b1101; b = 8'd10; signed_a = 0; #1 `CHECK("unsigned: 13 + 10", s, 8'd23)
-  a = 4'b0011; b = 8'd20; signed_a = 1; #1 `CHECK("signed: 3 + 20", s, 8'd23)
-  a = 4'b1111; b = 8'd0; signed_a = 1; #1 `CHECK("signed: -1 + 0", s, 8'b1111_1111)
-  a = 4'b1111; b = 8'd0; signed_a = 0; #1 `CHECK("unsigned: 15 + 0", s, 8'd15)
+  a = 4'b1000; b = 4'b1000; sgn = 1; #1 `CHECK("signed -8 + -8", s, 8'b1111_0000)
+  a = 4'b1000; b = 4'b1000; sgn = 0; #1 `CHECK("unsigned 8 + 8", s, 8'd16)
+  a = 4'b0111; b = 4'b0111; sgn = 1; #1 `CHECK("signed 7 + 7", s, 8'd14)
+  a = 4'b1101; b = 4'b0101; sgn = 1; #1 `CHECK("signed -3 + 5", s, 8'd2)
+  a = 4'b1111; b = 4'b1111; sgn = 0; #1 `CHECK("unsigned 15 + 15", s, 8'd30)
+  a = 4'b1111; b = 4'b1111; sgn = 1; #1 `CHECK("signed -1 + -1", s, 8'b1111_1110)
   $finish;
 end
 ~~~
 ~~~solution
-module add_mixed(input logic [3:0] a, input logic [7:0] b, input logic signed_a, output logic [7:0] s);
-  logic [7:0] ext;
-  assign ext = signed_a ? {{4{a[3]}}, a} : {4'b0000, a};
-  assign s = ext + b;
+module wide_add(input logic [3:0] a, b, input logic sgn, output logic [7:0] s);
+  logic [7:0] ea, eb;
+  assign ea = sgn ? {{4{a[3]}}, a} : {4'b0000, a};
+  assign eb = sgn ? {{4{b[3]}}, b} : {4'b0000, b};
+  assign s = ea + eb;
 endmodule
 ~~~
 ```
 
 ```quiz
-This question is new. A program holds the 4-bit **unsigned** number 1011 (11) but sign-extends it to 8 bits by mistake. What unsigned decimal value do the 8 bits show? Type the number.
+This question is new. A program holds the 4-bit **unsigned** number 1001 (9) but sign-extends it to 8 bits by mistake. What unsigned decimal value do the 8 bits show? Type the number.
 
-= 251
+= 249
 hint: Sign extension copies the top bit, which is 1 here.
-hint: The 8 bits are 1111 1011.
+hint: The 8 bits are 1111 1001.
 
-> Sign extension copies the top 1 four times: 1111 1011 = 128 + 64 + 32 + 16 + 8 + 2 + 1 = 251. The right answer for unsigned 11 was 0000 1011. The two extensions agree only when the top bit is 0.
+> Sign extension copies the top 1 four times: 1111 1001 = 128 + 64 + 32 + 16 + 8 + 1 = 249. The right answer for unsigned 9 was 0000 1001. The two extensions agree only when the top bit is 0.
 ```
 
 ## Recap
 
 - Decimal to binary: subtract the largest power of two that fits. Hex digits are four-bit slices.
 - N bits give 2^N patterns: unsigned 0 to 2^N − 1, two's complement −2^(N−1) to 2^(N−1) − 1.
-- The same bits can mean 13, −5 or −3. You choose the reading, not the wires.
-- Carry out is the unsigned "didn't fit" signal, and signed overflow is a different test.
+- The same bits can mean 201, −73 or −55. You choose the reading, not the wires.
+- Carry out is the unsigned "didn't fit" signal, and signed overflow is a different test. Widening before adding avoids both.
 - Widen unsigned numbers with zeros and two's complement numbers with copies of the sign bit.
