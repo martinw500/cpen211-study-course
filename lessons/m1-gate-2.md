@@ -167,8 +167,8 @@ Two switches in series light a lamp, and the lamp is **off**. Which statement mu
 
 - [ ] Both switches are open. :: That would turn the lamp off, but so would just one open switch. The lamp is off in three of the four cases, so you cannot say both.
 - [x] At least one switch is open.
-- [ ] Exactly one switch is open. :: Both open also cuts the wire, so the lamp is off then too.
-- [ ] The lamp is broken, since AND needs one input at 1. :: AND needs every input at 1 to give a 1. With one input at 1 and one at 0, the output is correctly 0.
+- [ ] Exactly one of the two switches is open. :: Both open also cuts the wire, so the lamp is off then too.
+- [ ] Both switches are closed. :: Closed switches let the current through. With both closed, the wire is whole and the lamp is on.
 
 > The lamp is on only in the row where both switches are closed. Every other row (3 of 4) gives an off lamp, so all you learn from "off" is that at least one input is 0.
 ```
@@ -185,7 +185,7 @@ A B | Y = A OR B
 1 1 | 1
 ```
 
-Boolean algebra writes OR as `Y = A + B`. Here `+` means OR, not addition, so `1 + 1 = 1`: a lamp with two closed switches in parallel is just on, not "twice on". In SystemVerilog the operator is `|` (a vertical bar):
+Boolean algebra writes OR as `Y = A + B`. Here `+` means OR, not addition, so `1 + 1 = 1`: a lamp with two closed switches in parallel is just on, not "twice on". In SystemVerilog the OR operator is `|` (a vertical bar). Do not write `+` there: in SystemVerilog, `+` is real addition, which a later lesson uses for adding numbers.
 
 ```systemverilog
 module or_demo(input logic a, b, output logic y);
@@ -193,7 +193,7 @@ module or_demo(input logic a, b, output logic y);
 endmodule
 ```
 
-The key line is `assign y = a | b;`. It looks like AND's line with one character changed, so check which row each gate disagrees on: only the rows with exactly one 1.
+The key line is `assign y = a | b;`. It differs from AND's line by one character. The two gates disagree only in the rows with exactly one 1 (`0 1` and `1 0`).
 
 ```code
 title: A 2-input OR gate

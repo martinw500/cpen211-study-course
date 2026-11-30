@@ -15,6 +15,15 @@ By the end of this lesson you can recognise NAND, NOR, XOR and XNOR by their tru
 
 In gate drawings, a small circle (a **bubble**) on a wire means "invert this bit". So NAND is the AND shape with a bubble on its output, and NOR is the OR shape with a bubble.
 
+```text
+      ____                 ____
+a ---|    \          a ---|    \
+     |     )--- y         |     )o--- y
+b ---|____/          b ---|____/
+
+      AND                  NAND (the o is the bubble)
+```
+
 Here are all four, with each output column read top to bottom in row order:
 
 ```text
@@ -35,7 +44,7 @@ module nand_demo(input logic a, b, output logic y);
 endmodule
 ```
 
-The key line is `assign y = ~(a & b);`. The `a & b` part is worked out first, because it is in parentheses. Then `~` flips it.
+The key line is `assign y = ~(a & b);`. The `a & b` part is worked out first, because it is in parentheses. Then `~` flips it. Without the parentheses, `~` flips only the one input right next to it: `~a & b` means "NOT `a`, then AND with `b`", which is a different gate.
 
 ```code
 title: A 2-input NAND gate
@@ -100,12 +109,12 @@ endmodule
 ```
 
 ```quiz
-A student writes NAND as `assign y = ~a & b;`. Which input row shows that this is not a NAND?
+A student writes NAND as `assign y = ~a & b;`. In which input rows does the student's gate give a different output from a real NAND? Select all that apply.
 
-- [ ] `a=1 b=1`, where the student's gate gives a different answer. :: `~1 & 1` is `0 & 1`, which is 0, and NAND(1,1) is also 0. They agree here.
-- [ ] `a=0 b=1`, where the student's gate gives a different answer. :: `~0 & 1` is `1 & 1`, which is 1, and NAND(0,1) is also 1. They agree here.
-- [x] `a=1 b=0`: the student's gate gives 0, but NAND gives 1.
-- [ ] None. `~a & b` and `~(a & b)` always agree. :: The `~` sits right next to `a` and flips only `a`. Without parentheses it does not cover the AND.
+- [x] `a=0 b=0`
+- [ ] `a=0 b=1` :: `~0 & 1` is `1 & 1`, which is 1, and NAND gives 1 here too. They agree.
+- [x] `a=1 b=0`
+- [ ] `a=1 b=1` :: `~1 & 1` is `0 & 1`, which is 0, and NAND gives 0 here too. They agree.
 
 > `~` applies to the thing right next to it, so `~a & b` means `(~a) & b`. That is 1 only when `a=0` and `b=1`. A NAND is 1 in three rows. The two disagree at `a=0 b=0` and at `a=1 b=0`. Parentheses decide what the NOT flips.
 ```

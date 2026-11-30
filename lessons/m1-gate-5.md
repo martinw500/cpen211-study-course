@@ -65,7 +65,7 @@ endmodule
 In `buffer2`, what does the line `logic n1;` do?
 
 - [ ] It makes `n1` a new input pin of the module. :: A pin needs `input` or `output` in the port list. `n1` is declared inside the module, so nothing outside can connect to it.
-- [x] It names a wire inside the module that joins the two gates.
+- [x] It names a wire inside the module, between gates.
 - [ ] It stores the value of `a` until the next line runs. :: Nothing is stored. `n1` is a wire, and it carries the NOT of `a` continuously.
 - [ ] It runs the first NOT gate. :: That is the job of `assign n1 = ~a;`. The `logic` line only gives the wire a name.
 
@@ -144,9 +144,9 @@ endmodule
 
 ## Step 3: NAND can make NOT and AND
 
-[NAND, NOR, XOR and XNOR](#/m1-gate-3) gave you NAND. It is special: **NAND is a universal gate**. Using only NAND gates, you can build any digital circuit. Lab 1 supplies chips with NAND gates for this reason. Here are the first two building blocks:
+[NAND, NOR, XOR and XNOR](#/m1-gate-3) gave you NAND. It is special: **NAND is a universal gate**. Using only NAND gates, you can build any digital circuit. The lecture says it ("you can build everything out of NAND gates"), and so does the Lab 1 handout. Here are the first two building blocks:
 
-**NOT from NAND.** Tie both inputs of a NAND together and treat them as one input. NAND is 0 only when all its inputs are 1. With both inputs equal to `a`, the output is 0 when `a = 1` and 1 when `a = 0`: that is NOT.
+**NOT from NAND.** Tie both inputs of a NAND together and treat them as one input. NAND is 0 only when all its inputs are 1. With both inputs equal to `a`, the output is 0 when `a = 1` and 1 when `a = 0`: that is NOT. (The lecture shows a second way: tie one input to 1 for good. Then the NAND is 0 only when the other input is 1, which is also a NOT.)
 
 ```text
 a | NAND(a, a)
@@ -306,7 +306,7 @@ module two_gates(input logic a, b, output logic y1, y2);
 endmodule
 ```
 
-This is the style on the lecture's slide (`not g1(y1, a);`, `nand g4(y4, b, c);`). It means the same as `assign`. You only need to be able to read it: this course writes `assign`.
+This is the style on Lecture 2's slide 56 (Sep 15): `not g1(y1, a);`, `nand g4(y4, b, c);`. It means the same as `assign`. You only need to be able to read it: this course writes `assign`.
 
 ```quiz
 In the line `nand g4(y4, b, c);`, which wire does the gate drive?
@@ -324,18 +324,15 @@ Now build NOR from NANDs only. NOR is OR with a NOT on the end. You already have
 ```code
 title: NOR from NAND gates only
 lang: sv
-hint: Make NOT from NAND for each input: `na = ~(a & a)`, and the same for `b`.
-hint: Then `o` is the OR: `~(na & nb)`. One more NAND with its inputs tied to `o` flips it into NOR.
-hint: `assign o = ~(na & nb);` and `assign y = ~(o & o);`
-Write the module `nor_from_nand` using **only** NAND expressions of the form `~(x & y)`. Use internal wires `na`, `nb` and `o`: two NAND-NOTs, a NAND that makes the OR, and a last NAND-NOT that makes the NOR.
+hint: Build it in two halves: first the OR from Step 4, then a NOT on its output. Every gate must be a NAND.
+hint: Make NOT from NAND for each input: `na = ~(a & a)`, and the same for `b`. Then `o = ~(na & nb)` is the OR.
+hint: One more NAND with both inputs tied to `o` flips the OR into a NOR: `assign y = ~(o & o);`
+Write the module `nor_from_nand` using **only** NAND expressions of the form `~(x & y)`: four NAND gates in all. Use internal wires `na`, `nb` and `o`: two NAND-NOTs, a NAND that makes the OR, and a last NAND-NOT that makes the NOR. (The check can only test the outputs, so keep yourself honest: no `|` and no plain `~a`.)
 
 ~~~starter
 module nor_from_nand(input logic a, b, output logic y);
   logic na, nb, o;
-  assign na = ~(a & a);
-  assign nb = ~(b & b);
-  assign o = ~(na & nb);
-  assign y = o;
+  // four NAND gates here, each one ~(x & y)
 endmodule
 ~~~
 ~~~check

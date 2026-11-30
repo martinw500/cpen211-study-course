@@ -50,7 +50,7 @@ hint: Start with N = 1. A one-input truth table has 2 rows. Each row's output ca
 hint: With N = 2 there are 4 rows, and each can be 0 or 1: 2 × 2 × 2 × 2 = 16 tables. That is 2 to the power 4, and 4 is 2^2.
 hint: With N inputs there are 2^N rows. Each row's output has 2 choices.
 
-> A table with N inputs has 2^N rows, and each row's output can be chosen as 0 or 1 on its own. That gives 2 choices multiplied together 2^N times, which is 2^(2^N). For N = 1 that is 4 tables (0, 1, wire, NOT). For N = 2 it is 16 tables. This is why there are 16 two-input gates in the lecture's count, and six of them have names.
+> A table with N inputs has 2^N rows, and each row's output can be chosen as 0 or 1 on its own. That gives 2 choices multiplied together 2^N times, which is 2^(2^N). For N = 1 that is 4 tables (0, 1, wire, NOT). For N = 2 it is 16 tables. So there are 16 possible two-input gates. Six of them are the named gates from this unit; the others include a constant 0, a constant 1, and a copy or NOT of just one input.
 ```
 
 ## From the lecture
@@ -98,7 +98,9 @@ endmodule
 ## From Lab 1
 
 ```quiz
-From Lab 1, Step 3. The circuit is a NOT gate on each switch, followed by a NAND gate that drives the LED. An open switch gives the gate a 0 and a closed switch gives a 1. Write the LED output (1 = on, 0 = off) for the four settings in this order: SW3 open / SW4 open, SW3 open / SW4 closed, SW3 closed / SW4 open, SW3 closed / SW4 closed. Type the four bits with no spaces.
+From Lab 1, Step 3. The circuit is a NOT gate on each of two switches, SW3 and SW4, followed by a NAND gate that drives the LED. The lab asks: "Complete the truth table to indicate the output by observing when the LED is ON or OFF. Remember that an OPEN switch provides the logic gate with a 0 input, but a CLOSED switch provides the logic gate with a 1 input."
+
+Predict the LED output (1 = on, 0 = off) for the four settings in this order: SW3 open / SW4 open, SW3 open / SW4 closed, SW3 closed / SW4 open, SW3 closed / SW4 closed. Type the four bits with no spaces.
 
 = 0111
 hint: Work out each row: NOT each switch, then NAND the two results.
@@ -194,12 +196,12 @@ endmodule
 ```quiz
 NAND is universal, so NAND gates alone can build any circuit. XOR gates alone cannot build an AND gate. Why not?
 
-- [ ] XOR gives 1 for `1 1`, but AND gives 0 there. :: It is the other way round. AND gives 1 for `1 1`, and XOR gives 0. But a difference in one row does not prove nothing could fix it by adding more gates.
-- [ ] XOR has no bubble, and only gates with a bubble are universal. :: A bubble just means NOT. NOR also has one, but the reason here is about how XOR behaves, not about bubbles.
-- [x] Flipping one input of an XOR circuit always flips its output, but flipping `a` in an AND sometimes changes nothing.
-- [ ] XOR gates can only be used with two inputs. :: XOR chains to any number of inputs, as in the parity lesson. The limit is in what they can compute.
+- [ ] XOR gives 0 for `1 1`, where AND gives 1, and no extra gate fixes that. :: The first half is true, but one different row proves nothing. NAND differs from AND in every row, and it still builds AND once you add a second NAND.
+- [ ] XOR has no bubble, and only gates with a bubble are universal. :: A bubble just means NOT, and an XOR with a bubble (XNOR) is no better. The reason is how XOR behaves.
+- [x] In an XOR circuit, flipping an input flips the output always or never.
+- [ ] XOR gates only work with two inputs, and AND needs more. :: AND needs only two inputs, and XOR chains to any number of inputs, as in the parity lesson.
 
-> Take any circuit built only from XOR gates, where the output depends on input `a`. Flipping `a` flips the output every time, because each XOR passes a flip along. In AND, flipping `a` changes the output only when `b = 1`. (When `b = 0`, the output stays 0.) No XOR circuit behaves that way. A NAND does not have this problem, which is why it can build NOT, AND and OR.
+> Each XOR is a "flip it if told to" gate, so a flip on one of its inputs always flips its output. In a circuit built only from XORs, a flip of `a` travels to the output and flips it every time (or, if two copies of the flip meet in one XOR, they cancel and the output never changes). AND is different: flipping `a` changes the output only when `b = 1`. When `b = 0`, the output stays 0. No XOR circuit can do "sometimes". A NAND can, which is why it can build NOT, AND and OR.
 ```
 
 ## Recap

@@ -98,7 +98,7 @@ endmodule
 ```
 
 ```quiz
-A 3-input OR gate has one row of its truth table with output 0. How many of its 8 rows have output 1?
+A 3-input OR gate has 8 rows in its truth table. In how many of them is the output 1?
 
 = 7
 hint: OR is 0 only when every input is 0.
@@ -182,19 +182,19 @@ hint: There are three 1s. Is three odd or even?
 ```quiz
 Someone says a 3-input XOR is "1 when exactly one input is 1". Which row proves they are wrong?
 
-- [ ] `0 0 0`, where XOR3 is 1. :: XOR3 is 0 here, since zero ones is an even count. Both the rule and the real gate give 0.
-- [ ] `0 1 1`, where XOR3 is 1. :: Two ones is an even count, so XOR3 is 0 here, which matches their rule.
-- [x] `1 1 1`, where XOR3 is 1 but three inputs are 1.
-- [ ] `0 0 1`, where XOR3 is 0. :: One 1 is an odd count, so XOR3 is 1 here, which matches their rule.
+- [ ] `0 0 0`, because zero ones is a special case. :: Zero ones is an even count, so XOR3 is 0. Their rule also gives 0, so they agree here.
+- [ ] `0 1 1`, because two inputs are 1 at once. :: Two ones is an even count, so XOR3 is 0. Their rule also gives 0, so they agree here.
+- [x] `1 1 1`, because three ones is an odd count.
+- [ ] `0 0 1`, because only the last input is 1. :: One 1 is an odd count, so XOR3 is 1. Their rule also gives 1, so they agree here.
 
 > "Exactly one" and "an odd number" agree for 0, 1 and 2 ones, but not at 3 ones. `1 1 1` has three ones (odd), so XOR3 is 1 even though it is not exactly one.
 ```
 
 ## Step 3: A gate described in words
 
-Real chips come with gates defined by a sentence. You turn the sentence into a truth table, then into an `assign`.
+Some gates are defined by a sentence instead of a table. You turn the sentence into a truth table, then into an `assign`.
 
-From DDCA Exercise 1.73: "A majority gate produces a TRUE output if and only if more than half of its inputs are TRUE." With three inputs, more than half means **at least two** of the three are 1. The rows are `0 1 1`, `1 0 1`, `1 1 0` and `1 1 1`. In words: `A` and `B` are both 1, **or** `A` and `C` are, **or** `B` and `C` are. In SystemVerilog, put each AND pair in parentheses and join them with `|`:
+From DDCA Exercise 1.73: "A majority gate produces a TRUE output if and only if more than half of its inputs are TRUE." (TRUE means 1.) The exercise asks you to complete its truth table; here you build it as hardware. With three inputs, more than half means **at least two** of the three are 1. The rows are `0 1 1`, `1 0 1`, `1 1 0` and `1 1 1`. In words: `A` and `B` are both 1, **or** `A` and `C` are, **or** `B` and `C` are. In SystemVerilog, put each AND pair in parentheses and join them with `|`:
 
 ```systemverilog
 assign y = (a & b) | (a & c) | (b & c);
@@ -286,7 +286,7 @@ A majority gate has three inputs, `a=1`, `b=0`, `c=1`. A student says the output
 
 ## Step 4: Put it together
 
-Last, three gates of different sizes in one module. This is DDCA Exercise 1.71, which asks for the symbol, the equation and the truth table of: a three-input OR, a three-input XOR and a four-input XNOR. You have the truth tables from this lesson, so write them as hardware instead.
+Last, three gates of different sizes in one module. From DDCA Exercise 1.71: "Draw the symbol, Boolean equation, and truth table for (a) a three-input OR gate (b) a three-input exclusive OR (XOR) gate (c) a four-input XNOR gate". You know how each of these behaves from this lesson, so here you write them as hardware instead of drawing them.
 
 The four-input XNOR is the NOT of the four-input XOR. XOR is 1 when the count of ones is odd, so XNOR is 1 when the count is **even** (including zero).
 
