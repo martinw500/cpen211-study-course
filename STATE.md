@@ -22,9 +22,10 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - DONE: M3 outline `docs/outlines/m3.md` (29 lessons, 6 units; Opus writers for Units 2 reg, 3 fsm, 4 hdl). BEFORE M3 writers: re-check every video's length/views (YouTube rate-limited the outliner; ids pass oEmbed only), drop long or little-watched ones; check Lab 3 overlap with M1 (spec gave Lab 3 to M1, M3 outline also uses its SR latch/shift register ideas); Ex 4.21/4.23/Q4.1/Q4.3 sit in m3-review-1 unless M2 used them.
 - Running: M6 outline (Opus, resumed), M5 outline (resumed), M7 outline (started 04:4x).
 - M1 Unit 1 (`m1-gate-*`): written, validated, not `coming` any more, commit 9c437f5. Reviewed (all ship), commit c8cb28a.
-- Writers running: M1 Unit 3 (`m1-sign-*`, Opus), M1 Unit 2 (`m1-num-*`, Sonnet).
+- M1 Units 2 (`m1-num-*`) and 3 (`m1-sign-*`): written, validated, not `coming`, commit 921b4d2. Reviewers (Opus high) running since 04:31.
+- Writers running since 04:31: M1 Unit 4 (`m1-volt-*`, Sonnet), M1 Unit 5 (`m1-cmos-*`, Opus).
 - Gotcha: after editing `app/runner.py`, restart the 8211 server (it keeps the old module). When done: validate, flip `coming` off in course.json, then one Opus reviewer per unit, commit.
-- M1 units left to write after these: 4 volt (Sonnet), 5 cmos (Opus), 6 time (Sonnet), 7 review (Sonnet, last).
+- M1 units left to write after these: 6 time (Sonnet), 7 review (Sonnet, last).
 - Opus agent: Module 1 outline `docs/outlines/m1.md` + model lesson (first m1 lesson) + real `lessons/course.json` (deletes smoke-1).
 - Opus agent: Module 2 outline `docs/outlines/m2.md`.
 - Opus agent: Module 3 outline `docs/outlines/m3.md`.
