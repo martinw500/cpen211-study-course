@@ -192,38 +192,31 @@
           "lessons": [
             {
               "id": "m2-bool-1",
-              "title": "From a sentence to an equation",
-              "coming": true
+              "title": "From a sentence to an equation"
             },
             {
               "id": "m2-bool-2",
-              "title": "Sum of products: cover the ones",
-              "coming": true
+              "title": "Sum of products: cover the ones"
             },
             {
               "id": "m2-bool-3",
-              "title": "Product of sums: cover the zeros",
-              "coming": true
+              "title": "Product of sums: cover the zeros"
             },
             {
               "id": "m2-bool-4",
-              "title": "The rules of Boolean algebra",
-              "coming": true
+              "title": "The rules of Boolean algebra"
             },
             {
               "id": "m2-bool-5",
-              "title": "Simplifying an equation",
-              "coming": true
+              "title": "Simplifying an equation"
             },
             {
               "id": "m2-bool-6",
-              "title": "De Morgan's theorem",
-              "coming": true
+              "title": "De Morgan's theorem"
             },
             {
               "id": "m2-bool-practice",
-              "title": "Course practice: Boolean equations and algebra",
-              "coming": true
+              "title": "Course practice: Boolean equations and algebra"
             }
           ]
         },
