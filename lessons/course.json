@@ -172,13 +172,11 @@
           "lessons": [
             {
               "id": "m1-review-1",
-              "title": "Review: numbers",
-              "coming": true
+              "title": "Review: numbers"
             },
             {
               "id": "m1-review-2",
-              "title": "Review: gates, transistors and timing",
-              "coming": true
+              "title": "Review: gates, transistors and timing"
             }
           ]
         }
