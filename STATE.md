@@ -18,6 +18,9 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 ## In flight (2026-11-29 ~23:45)
 - Opus agent: Module 1 outline `docs/outlines/m1.md` + model lesson (first m1 lesson) + real `lessons/course.json` (deletes smoke-1).
 - Opus agent: Module 2 outline `docs/outlines/m2.md`.
+- Opus agent: Module 3 outline `docs/outlines/m3.md`.
+- Opus agent: Module 5 outline `docs/outlines/m5.md`.
+- DONE: Module 4 outline `docs/outlines/m4.md` (33 lessons, 7 units; Opus writers for Units 2 ALU and 4 FP). To check later: several videos run 18-25 min (over the ~15 min rule) and two come from small channels.
 If a resume finds these files missing or half-written (an agent died at the usage limit), rerun that agent with `docs/pipeline/outliner.md`.
 
 ## Next

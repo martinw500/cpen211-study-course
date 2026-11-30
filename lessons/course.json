@@ -1,16 +1,216 @@
 {
   "modules": [
     {
-      "n": 0,
-      "title": "Smoke test",
-      "blurb": "Temporary: one lesson per check language.",
+      "n": 1,
+      "title": "Numbers, gates and transistors",
+      "blurb": "What a bit is on a wire, binary and hex numbers, negative numbers, logic gates in SystemVerilog, logic levels, CMOS transistors, delay and clocks.",
       "units": [
         {
-          "title": "Smoke",
+          "title": "Bits, gates and SystemVerilog",
           "lessons": [
             {
-              "id": "smoke-1",
-              "title": "Smoke test"
+              "id": "m1-gate-1",
+              "title": "A bit on a wire: your first SystemVerilog module"
+            },
+            {
+              "id": "m1-gate-2",
+              "title": "AND, OR and the truth table",
+              "coming": true
+            },
+            {
+              "id": "m1-gate-3",
+              "title": "NAND, NOR, XOR and XNOR",
+              "coming": true
+            },
+            {
+              "id": "m1-gate-4",
+              "title": "Gates with three or more inputs",
+              "coming": true
+            },
+            {
+              "id": "m1-gate-5",
+              "title": "Building gates from other gates",
+              "coming": true
+            },
+            {
+              "id": "m1-gate-practice",
+              "title": "Course practice: gates",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Binary and hexadecimal",
+          "lessons": [
+            {
+              "id": "m1-num-1",
+              "title": "Place value: reading binary numbers",
+              "coming": true
+            },
+            {
+              "id": "m1-num-2",
+              "title": "Decimal to binary, and how many bits you need",
+              "coming": true
+            },
+            {
+              "id": "m1-num-3",
+              "title": "Hexadecimal: binary in groups of four",
+              "coming": true
+            },
+            {
+              "id": "m1-num-4",
+              "title": "Bytes, words and big powers of two",
+              "coming": true
+            },
+            {
+              "id": "m1-num-5",
+              "title": "Adding binary numbers, and overflow",
+              "coming": true
+            },
+            {
+              "id": "m1-num-practice",
+              "title": "Course practice: binary and hexadecimal",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Negative numbers",
+          "lessons": [
+            {
+              "id": "m1-sign-1",
+              "title": "Sign/magnitude: the obvious way, and why it fails",
+              "coming": true
+            },
+            {
+              "id": "m1-sign-2",
+              "title": "Two's complement: the top bit is negative",
+              "coming": true
+            },
+            {
+              "id": "m1-sign-3",
+              "title": "Reversing the sign, and subtracting by adding",
+              "coming": true
+            },
+            {
+              "id": "m1-sign-4",
+              "title": "Signed overflow",
+              "coming": true
+            },
+            {
+              "id": "m1-sign-5",
+              "title": "Sign extension and zero extension",
+              "coming": true
+            },
+            {
+              "id": "m1-sign-practice",
+              "title": "Course practice: negative numbers",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Voltages and logic levels",
+          "lessons": [
+            {
+              "id": "m1-volt-1",
+              "title": "Logic levels and the forbidden zone",
+              "coming": true
+            },
+            {
+              "id": "m1-volt-2",
+              "title": "Noise margins and the static discipline",
+              "coming": true
+            },
+            {
+              "id": "m1-volt-3",
+              "title": "Transfer characteristics: why gates clean up signals",
+              "coming": true
+            },
+            {
+              "id": "m1-volt-practice",
+              "title": "Course practice: logic levels",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Transistors and CMOS gates",
+          "lessons": [
+            {
+              "id": "m1-cmos-1",
+              "title": "The transistor is a switch",
+              "coming": true
+            },
+            {
+              "id": "m1-cmos-2",
+              "title": "The CMOS NOT gate",
+              "coming": true
+            },
+            {
+              "id": "m1-cmos-3",
+              "title": "CMOS NAND and NOR: series and parallel",
+              "coming": true
+            },
+            {
+              "id": "m1-cmos-4",
+              "title": "Designing bigger CMOS gates",
+              "coming": true
+            },
+            {
+              "id": "m1-cmos-5",
+              "title": "Transmission gates",
+              "coming": true
+            },
+            {
+              "id": "m1-cmos-practice",
+              "title": "Course practice: transistors",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Delay, clocks and power",
+          "lessons": [
+            {
+              "id": "m1-time-1",
+              "title": "Gates take time: propagation delay",
+              "coming": true
+            },
+            {
+              "id": "m1-time-2",
+              "title": "The ring oscillator",
+              "coming": true
+            },
+            {
+              "id": "m1-time-3",
+              "title": "Clock signals, and why a button is a bad clock",
+              "coming": true
+            },
+            {
+              "id": "m1-time-4",
+              "title": "Where the power goes",
+              "coming": true
+            },
+            {
+              "id": "m1-time-practice",
+              "title": "Course practice: delay, clocks and power",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Module review",
+          "lessons": [
+            {
+              "id": "m1-review-1",
+              "title": "Review: numbers",
+              "coming": true
+            },
+            {
+              "id": "m1-review-2",
+              "title": "Review: gates, transistors and timing",
+              "coming": true
             }
           ]
         }
