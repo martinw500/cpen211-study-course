@@ -212,12 +212,12 @@ Take `(A + BC)'`. The top bar covers a **sum** of two terms, `A` and `BC`. So th
           = A'B' + A'C'        T8: Distributivity
 ```
 
-Why go one level at a time? A shortcut like "flip every operator and bar every letter in one go" happens to work for `(A + BC)'`. But on `(AB + C)'` it gives `A' + B'C'`, which is wrong. One bar at a time always works.
+Why go one level at a time? If you flip every operator and bar every letter in one go, it is easy to lose a group. On `(AB + C)'` that shortcut usually comes out as `A' + B'C'`. The new `+` from inside `AB` has no parentheses, so the `·` grabs only `B'`, and that is a different function. One bar at a time keeps each term whole, so the parentheses come out right.
 
 ```quiz
 What is `(AB + C)'` with no bars over groups?
 
-- [ ] `A' + B'C'`, flipping each operator and barring each letter at once. :: This flips the `·` inside `AB` and the `+` at the same time, but they sit at different levels. Row `A=0, B=1, C=1`: the original is `(0 + 1)' = 0`, and this gives `1 + 0 = 1`.
+- [ ] `A' + B'C'`, flipping each operator and barring each letter at once. :: Doing it all at once lost a group: `(AB)'` becomes `A' + B'`, and that sum needs parentheses before it is ANDed with `C'`. Row `A=0, B=1, C=1`: the original is `(0 + 1)' = 0`, and this gives `1 + 0 = 1`.
 - [ ] `A'B'C'`, since every letter gets a bar and every operator becomes AND. :: A bar over a sum gives a product of the **terms'** bars. `(AB)'` is not `A'B'`.
 - [x] `A'C' + B'C'`, from `(AB)'·C'` and then `(A' + B')C'`.
 - [ ] `(A' + B')C`, from `(AB)'·C`. :: Step 3 bars every term, so `C` must become `C'`.

@@ -186,41 +186,7 @@ B C | B + C | B(B + C) | B
 
 The last two columns match on all four rows, so T9 is proved. Why does it hold physically? If B is 0, the AND has a 0 input, so the output is 0 = B. If B is 1, then `B + C` is 1 too, and the AND outputs 1 = B. C never matters.
 
-The check on this page does perfect induction for you: it runs every row. So you can prove a theorem by writing both sides as outputs.
-
-```code
-title: Prove T10, combining
-lang: sv
-hint: `y_left` is the left side `BC + BC'`. `y_right` is just `B`.
-hint: `assign y_left = b & c | b & ~c;`
-hint: `assign y_right = b;`
-Prove T10, `BC + BC' = B`, by perfect induction. Write both sides as outputs of the module `t10`. The check runs all 4 rows and checks that `y_left` and `y_right` agree with each other and with `B`.
-
-~~~starter
-module t10(input logic b, c, output logic y_left, y_right);
-  assign y_left = b & c;
-  assign y_right = c;
-endmodule
-~~~
-~~~check
-logic b, c, y_left, y_right;
-t10 dut(.b(b), .c(c), .y_left(y_left), .y_right(y_right));
-initial begin
-  for (int i = 0; i < 4; i++) begin
-    {b, c} = i[1:0]; #1
-    `CHECK($sformatf("b=%b c=%b -> y_left", b, c), y_left, b)
-    `CHECK($sformatf("b=%b c=%b -> y_right", b, c), y_right, b)
-  end
-  $finish;
-end
-~~~
-~~~solution
-module t10(input logic b, c, output logic y_left, y_right);
-  assign y_left = b & c | b & ~c;
-  assign y_right = b;
-endmodule
-~~~
-```
+The check on this page does perfect induction for you: it runs every row. So you can prove a theorem by writing both sides as outputs, as you did for T8' above. Try it on the strangest theorem in the table, T11.
 
 ```quiz
 T11, consensus, says `BC + B'D + CD = BC + B'D`: the `CD` term adds nothing. Take a row where `CD = 1`, so C = 1 and D = 1. Why is the right side already 1 there?
@@ -282,17 +248,6 @@ B(B + C) = B·B + B·C      T8:  Distributivity
 
 Each line is **equal** to the one before it, so every line has the same truth table as the start. That gives you a way to catch a bad step: if one line's truth table differs from the start, the step that produced it is wrong.
 
-```quiz
-In the proof above, which theorem turns `B·B + B·C` into `B + B·C`?
-
-- [ ] T5, complements: `B·B = 0`. :: T5 is about `B·B'`, a bit and its opposite. `B·B` is a bit ANDed with itself.
-- [x] T3, idempotency: `B·B = B`.
-- [ ] T9, covering: `B + B·C = B`. :: Covering is the theorem being proved. Using it in its own proof would be circular. And this step does not remove `B·C`.
-- [ ] T1, identity: `B·1 = B`. :: Identity needs a constant 1. There is no 1 in `B·B`.
-
-> Only the first product changes, from `B·B` to `B`. An AND gate with both inputs on the same wire just copies that wire: T3, `B·B = B`.
-```
-
 Here is the dual, T9' `B + BC = B`, with the middle missing.
 
 ```code
@@ -340,45 +295,45 @@ endmodule
 A student writes this proof. Which line is the first wrong step?
 
 ~~~text
-Y = A + AB + A'C
-  = A + B + A'C     (step 1)
-  = A + B + C       (step 2)
+Y = A + AB + CD + CD'
+  = A + B + CD + CD'    (step 1)
+  = A + B + C           (step 2)
 ~~~
 
 - [x] Step 1. `A + AB` is `A` by covering, not `A + B`.
-- [ ] Step 2. `A + A'C` is not `A + C`; the `A'` can't just vanish. :: Step 2 is fine. `A + A'C = A + C` is a real theorem (Lecture 4 calls it the "simplification" theorem). Split on A: if A = 1 both sides are 1; if A = 0 both are C.
-- [ ] Neither. Both steps follow theorems, so the proof is correct. :: Check step 1 with a row: `A=0, B=1, C=0`. `A + AB = 0`, but `A + B = 1`. The step changed the function.
-- [ ] Both. Each step drops a literal, which is never allowed. :: Dropping a literal is allowed when a theorem says so. Step 2 drops `A'` correctly; step 1 drops `A` from `AB` with no theorem behind it.
+- [ ] Step 2. `CD + CD'` can't lose the D, since D is in both. :: Step 2 is fine. It is T10, combining: `CD + CD' = C`. D is plain in one product and primed in the other, so it drops out.
+- [ ] Neither. Both steps follow a theorem, so the proof is right. :: Test step 1 on one row: `A=0, B=1, C=0, D=0`. Before it, Y is 0. After it, Y is 1. The step changed the function.
+- [ ] Both. Each step drops a letter, which is never allowed. :: Dropping a letter is fine when a theorem says so. Step 2 drops D by T10. Step 1 drops A from `AB` with no theorem behind it.
 
-> Step 1 used a "personal theorem". Covering says `A + AB = A`: the `AB` term vanishes. The student confused it with `A + A'B = A + B`, which needs the prime. The row `A=0, B=1, C=0` gives 0 before step 1 and 1 after, so the step is wrong. The right answer is `A + C`.
+> Step 1 used a "personal theorem". Covering says `A + AB = A`: the **whole** `AB` term goes, because it can only be 1 when A is already 1. Keeping B changes the function: on row `A=0, B=1, C=0, D=0` the start gives 0, but the line after step 1 gives 1. Step 2 is a correct use of T10.
 ```
 
 ```code
 title: Finish the proof correctly
 lang: sv
-hint: Covering first: `A + AB = A`. That leaves `A + A'C`.
-hint: Then the "simplification" theorem: `A + A'C = A + C`.
+hint: Covering first: `A + AB = A`. That leaves `A + CD + CD'`.
+hint: Then T10, combining: `CD + CD' = C`.
 hint: `assign y = a | c;`
-Simplify `Y = A + AB + A'C` correctly and write the result as the module `fixed_proof`. The check compares your `y` with the original on all 8 rows.
+Redo the proof of `Y = A + AB + CD + CD'` with the right theorems, and write the end result as the module `fixed_proof`. The starter is the student's wrong answer. The check compares your `y` with the original on all 16 rows.
 
 ~~~starter
-module fixed_proof(input logic a, b, c, output logic y);
+module fixed_proof(input logic a, b, c, d, output logic y);
   assign y = a | b | c;
 endmodule
 ~~~
 ~~~check
-logic a, b, c, y;
-fixed_proof dut(.a(a), .b(b), .c(c), .y(y));
+logic a, b, c, d, y;
+fixed_proof dut(.a(a), .b(b), .c(c), .d(d), .y(y));
 initial begin
-  for (int i = 0; i < 8; i++) begin
-    {a, b, c} = i[2:0]; #1
-    `CHECK($sformatf("a=%b b=%b c=%b", a, b, c), y, 1'(a | (a & b) | (~a & c)))
+  for (int i = 0; i < 16; i++) begin
+    {a, b, c, d} = i[3:0]; #1
+    `CHECK($sformatf("a=%b b=%b c=%b d=%b", a, b, c, d), y, 1'(a | (a & b) | (c & d) | (c & ~d)))
   end
   $finish;
 end
 ~~~
 ~~~solution
-module fixed_proof(input logic a, b, c, output logic y);
+module fixed_proof(input logic a, b, c, d, output logic y);
   assign y = a | c;
 endmodule
 ~~~

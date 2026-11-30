@@ -261,9 +261,9 @@ endmodule
 ```code
 title: From DDCA Exercise 2.17 (c)
 lang: sv
-hint: Every product that contains `A` is covered once `A` is a term. De Morgan gives `(A + D + E)' = A'D'E'`.
-hint: With `A` alone, `A'D'E'` becomes `D'E'` (simplification theorem), and then `D'E'` covers `B'D'E'` and `C'D'E'`. `B'C'D + B'C'E` stays for now.
-hint: `D'E'` covers `B'C'D'E'`, so you may add that term. Then `B'C'D + B'C'E + B'C'D'E' = B'C'(D + E + D'E')`, and `D + E + D'E' = 1`. Answer: `a | ~b & ~c | ~d & ~e`.
+hint: Split on A, the way the rules lesson checked T8'. With A = 1, try the four cases of B and C: Y is 1 every time (for example B = 1, C = 0 leaves `D + E + D'E'`, which is 1). So `A` is a term of the answer.
+hint: With A = 0, De Morgan gives `(A + D + E)' = D'E'`, and every product with A in it is 0. That leaves `D'E' + B'C'D + B'C'E + B'D'E' + C'D'E'`. `D'E'` covers the last two. `B'C'D + B'C'E = B'C'(D + E)`, and `D + E = (D'E')'`, so the simplification theorem gives `D'E' + B'C'`.
+hint: A = 1 gives 1 and A = 0 gives `B'C' + D'E'`, which is exactly `A + B'C' + D'E'` on both halves. Answer: `a | ~b & ~c | ~d & ~e`.
 Simplify (c) to three products and write it as the module `ex2_17c`. The check counts the rows (out of 32) that don't match the original.
 
 ~~~starter

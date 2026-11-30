@@ -315,7 +315,7 @@ lang: sv
 hint: Replace `(A + C')'` with `A'C`. Now every product has `A'` in it: factor it out.
 hint: Inside you get `B' + BC' + C`. `B' + BC' = B' + C'`, and `C' + C = 1`.
 hint: `assign y = ~a;`
-Simplify `Y = A'B' + A'BC' + (A + C')'` and write it as the module `ex2_13b`.
+Simplify `Y = A'B' + A'BC' + (A + C')'` and write it as the module `ex2_13b`. Keep going until it is a single literal: the check only proves your answer is equal, not that it is that short.
 
 ~~~starter
 module ex2_13b(input logic a, b, c, output logic y);
