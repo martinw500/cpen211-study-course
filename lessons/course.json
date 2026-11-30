@@ -147,28 +147,23 @@
           "lessons": [
             {
               "id": "m1-time-1",
-              "title": "Gates take time: propagation delay",
-              "coming": true
+              "title": "Gates take time: propagation delay"
             },
             {
               "id": "m1-time-2",
-              "title": "The ring oscillator",
-              "coming": true
+              "title": "The ring oscillator"
             },
             {
               "id": "m1-time-3",
-              "title": "Clock signals, and why a button is a bad clock",
-              "coming": true
+              "title": "Clock signals, and why a button is a bad clock"
             },
             {
               "id": "m1-time-4",
-              "title": "Where the power goes",
-              "coming": true
+              "title": "Where the power goes"
             },
             {
               "id": "m1-time-practice",
-              "title": "Course practice: delay, clocks and power",
-              "coming": true
+              "title": "Course practice: delay, clocks and power"
             }
           ]
         },
