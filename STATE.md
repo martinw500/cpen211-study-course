@@ -15,7 +15,10 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - Docs: `CLAUDE.md`, `CLAUDE.local.md`, `docs/spec.md` (modules 1-7, check formats), `docs/sources.md`, `docs/pipeline/{writer,reviewer,fresh-student,outliner}.md`, rubric. `../CLAUDE.md` points to the course.
 - CPEN 221: Module 3 review fixes committed and pushed (67f3873). Nothing left there.
 
-## In flight (2026-11-29 ~23:45)
+## In flight (updated 2026-11-30 ~00:30)
+- DONE: M1 outline `docs/outlines/m1.md` (35 lessons, 7 units; Opus writers for Unit 3 sign and Unit 5 cmos) and model lesson `m1-gate-1` (validated, commit 6a3b915). `course.json` holds Module 1, rest `coming`.
+- Writers running: M1 Unit 1 (`m1-gate-2..5`, `-practice`, Sonnet) and M1 Unit 3 (`m1-sign-*`, Opus). When done: validate, flip `coming` off in course.json, then one Opus reviewer per unit, commit.
+- M1 units left to write after these: 2 num (Sonnet), 4 volt (Sonnet), 5 cmos (Opus), 6 time (Sonnet), 7 review (Sonnet, last).
 - Opus agent: Module 1 outline `docs/outlines/m1.md` + model lesson (first m1 lesson) + real `lessons/course.json` (deletes smoke-1).
 - Opus agent: Module 2 outline `docs/outlines/m2.md`.
 - Opus agent: Module 3 outline `docs/outlines/m3.md`.
