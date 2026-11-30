@@ -33,6 +33,7 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - DONE: Module 4 outline `docs/outlines/m4.md` (33 lessons, 7 units; Opus writers for Units 2 ALU and 4 FP). To check later: several videos run 18-25 min (over the ~15 min rule) and two come from small channels.
 If a resume finds these files missing or half-written (an agent died at the usage limit), rerun that agent with `docs/pipeline/outliner.md`.
 
+- DONE 04:3x: M5 outline `docs/outlines/m5.md` (42 lessons, 8 units; Opus writers for Units 1 cpu and 6 fn). Its "Notes for every writer" lists RARS limits; one is now fixed: `expect a0 = 0xFFFFFFFF` matches -1 (runner compares 32-bit values). It also lists errors in the official slides (Ch6B slides 76, 81; L14 slide 9) and in the official solutions to Ex 6.23, 6.33 and Q6.5: writers fix them rather than copy. Encoding is in the Ch6B deck (L15 slides 51-85), not Ch6C. Several RISC-V videos are from small channels (marked droppable).
 - Deferred: DDCA Exercise 1.69 (binary-to-decimal program) goes in the Module 6 (C) practice.
 
 ## Next

@@ -176,7 +176,7 @@ def run_riscv(code, check, mode):
                         fails.append(f"expected output {want!r}, got {printed!r}")
                 elif reg not in got:
                     fails.append(f"could not read register {reg}")
-                elif int(got[reg]) != int(want, 0):
+                elif (int(got[reg]) - int(want, 0)) % 2**32:  # 32-bit compare: 0xFFFFFFFF matches -1
                     fails.append(f"expected {reg} = {int(want, 0)}, got {got[reg]}")
             result["cases"].append({"name": name, "passed": not fails, "message": "; ".join(fails)[:CAP]})
     return _finish(result)
@@ -241,4 +241,6 @@ if __name__ == "__main__":  # self-check: python3 app/runner.py
     assert run_check(c_ok, 'CHECK("sq(3)", 9, sq(3));', "function", "c")["ok"]
     assert not run_check("int sq(int x) { return x + x; }\n", 'CHECK("sq(3)", 9, sq(3));', "function", "c")["ok"]
     assert "crashed" in run_check("int f(void) { int *p = 0; return *p; }\n", 'CHECK("f", 0, f());', "function", "c")["error"]
+    neg = run_check("inc:\n  addi a0, a0, 1\n  ret\n", "case: inc(-2)\n  li a0, -2\n  call inc\nexpect a0 = 0xFFFFFFFF\n", "function", "riscv")
+    assert neg["ok"], neg
     print("runner self-check ok")
