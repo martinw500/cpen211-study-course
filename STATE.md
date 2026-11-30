@@ -15,7 +15,8 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - Docs: `CLAUDE.md`, `CLAUDE.local.md`, `docs/spec.md` (modules 1-7, check formats), `docs/sources.md`, `docs/pipeline/{writer,reviewer,fresh-student,outliner}.md`, rubric. `../CLAUDE.md` points to the course.
 - CPEN 221: Module 3 review fixes committed and pushed (67f3873). Nothing left there.
 
-## In flight (updated 2026-11-30 ~00:30)
+## In flight (updated 2026-11-30 04:25)
+- 00:00-ish: the 5-hour limit hit; every running agent died mid-task (work so far is on disk). 04:22: all six resumed via SendMessage (M1 Unit 3 writer, M1 Unit 2 writer, M1 Unit 1 reviewer, M2/M5/M6 outliners). The limit message said 4:20 America/Vancouver = 5:20 on this Mac (MST), so they may fail again until then; if so, resume them again after 5:20. Partial files committed by accident in the state commits: m1-sign-1/2 and m2.md may be unfinished.
 - DONE: M1 outline `docs/outlines/m1.md` (35 lessons, 7 units; Opus writers for Unit 3 sign and Unit 5 cmos) and model lesson `m1-gate-1` (validated, commit 6a3b915). `course.json` holds Module 1, rest `coming`.
 - DONE: M3 outline `docs/outlines/m3.md` (29 lessons, 6 units; Opus writers for Units 2 reg, 3 fsm, 4 hdl). BEFORE M3 writers: re-check every video's length/views (YouTube rate-limited the outliner; ids pass oEmbed only), drop long or little-watched ones; check Lab 3 overlap with M1 (spec gave Lab 3 to M1, M3 outline also uses its SR latch/shift register ideas); Ex 4.21/4.23/Q4.1/Q4.3 sit in m3-review-1 unless M2 used them.
 - Running: M6 outline (Opus). Still to start: M7 outline.
