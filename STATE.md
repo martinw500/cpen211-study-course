@@ -46,6 +46,7 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - Writer running since 12:1x: M2 Unit 1 (`m2-bool-*`, Opus).
 - DONE 12:2x: M7 outline `docs/outlines/m7.md` (33 lessons, 6 units; Opus writers for Units 3 multi and 5 haz; model lesson m7-dp-2, write it first with Opus). Never a full CPU on a page (Lab 11 policy: students type the textbook CPU themselves). Control hazards/prediction taught from slides only (no lecture after Nov 24). Videos: Sarah Harris's official DDCA Ch7 series (small view counts but exact match). iverilog rejects `?:` between enum states: FSM next-state uses if/else. m7 recalls `extend` from m5-enc-4: check ImmSrc encoding matches (00 I, 01 S, 10 B, 11 J) when M5 is written. Outline lists source typos (Ex 7.3 srl row, Ex 7.5 ALUSrc, Ex 7.31 stage).
 - All 7 outlines done. Before each module's writers: reconcile its outline with what earlier modules actually teach (as done for M2), then add it to course.json.
+- Next to launch (blocked 12:5x by the usage gate, waiting on Martin's /usage): M3 prep agent (Opus high): reconcile m3.md with M1 lessons and revised m2.md, recheck M3 video lengths/views, add Module 3 to course.json. Then M2 reviewers as M2 units land, two M2 writers at a time.
 - Deferred: DDCA Exercise 1.69 (binary-to-decimal program): placed in m6-c-practice.
 
 ## Next
