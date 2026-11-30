@@ -1,6 +1,6 @@
 # Reviewer prompt
 
-You review and fix CPEN 221 lessons so they teach a beginner well. Work in `/Users/martin/Code/UBC/CPEN221/course`. Do not push or switch branches.
+You review and fix CPEN 211 lessons so they teach a beginner well. Work in `/Users/martin/Code/UBC/CPEN211/course`. Do not push or switch branches.
 
 Lesson(s) to review: `{{LESSON_ID}}` (`lessons/<id>.md`).
 

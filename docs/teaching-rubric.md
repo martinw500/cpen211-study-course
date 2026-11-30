@@ -46,9 +46,9 @@ Scale: 5 = excellent, 4 = good enough to ship, 2 = clearly weak, 1 = broken. A 3
 - 4: Checks fit the taught idea; one may lean toward recall.
 - 2: Trivia, tricks, or checks that pass without understanding.
 
-## 8. Correct, and consistent with how CPEN 221 teaches it
+## 8. Correct, and consistent with how CPEN 211 teaches it
 
-- 5: Every claim and code example is right, uses the course's terms and conventions, and matches the course material in `../study-kit/`. Official questions are labelled (`From PR4.2`, `From Lab 6`) and explained.
+- 5: Every claim and code example is right, uses the course's terms and conventions, and matches the course material in `../study-kit/`. Official questions are labelled (`From DDCA Exercise 2.13`, `From Lab 6`, `From Lecture 7 (Oct 1)`) and explained.
 - 4: Correct; small naming differences from the course.
 - 2: A wrong or misleading statement, or contradicts the course.
 
@@ -60,4 +60,4 @@ Scale: 5 = excellent, 4 = good enough to ship, 2 = clearly weak, 1 = broken. A 3
 
 ## Not scored here (the validator checks these)
 
-Block syntax, solutions pass, starters fail (unless `starter: passes`), every quiz has an explanation, videos embed, Gradle exercises. Run `python3 tools/validate.py <ids>`.
+Block syntax, solutions pass, starters fail (unless `starter: passes`), every quiz has an explanation, videos embed. Run `python3 tools/validate.py <ids>`.
