@@ -1,0 +1,20 @@
+{
+  "modules": [
+    {
+      "n": 0,
+      "title": "Smoke test",
+      "blurb": "Temporary: one lesson per check language.",
+      "units": [
+        {
+          "title": "Smoke",
+          "lessons": [
+            {
+              "id": "smoke-1",
+              "title": "Smoke test"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

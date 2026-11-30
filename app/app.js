@@ -1,0 +1,324 @@
+// CPEN 211 course page. Lessons are markdown in /lessons; ```quiz and ```exercise
+// blocks become interactive. Progress lives in localStorage.
+const KEY = "cpen211-progress";
+const state = { quiz: {}, ex: {}, seen: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+let course, practiceRoot, lessons = [], counts = {};
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---- block parsing ----
+const countBlocks = (md, stepped) => (md.match(stepped ? /^```(quiz|code)\s*$/gm : /^```(quiz|exercise|code)\s*$/gm) || []).length;
+
+// ---- progress ----
+function lessonDone(id) {
+  const stepped = lessons.find(l => l.id === id).stepped;  // exercises don't block a stepped lesson
+  const ids = Object.keys(state.quiz).concat(stepped ? [] : Object.keys(state.ex));
+  return ids.filter(k => k.startsWith(id + ":") && (state.quiz[k] || state.ex[k] === "done")).length;
+}
+function dotClass(id) {
+  const n = counts[id], d = lessonDone(id);
+  if (n === 0) return state.seen[id] ? "done" : "";
+  return d >= n ? "done" : d > 0 || state.seen[id] ? "part" : "";
+}
+
+// ---- sidebar + home ----
+function renderToc(current) {
+  const cur = lessons.find(l => l.id === current);
+  const open = cur ? cur.module : (course.modules.find(m => lessons.some(l => l.module === m.n && dotClass(l.id) !== "done")) || course.modules[0]).n;
+  const item = l => l.coming
+    ? `<li><span><i class="dot"></i>${esc(l.title)} (coming)</span></li>`
+    : `<li><a href="#/${l.id}" ${l.id === current ? 'aria-current="page"' : ""}><i class="dot ${dotClass(l.id)}"></i>${esc(l.title)}</a></li>`;
+  $("#toc").innerHTML = course.modules.map(m => `
+    <details class="mod" ${m.n === open ? "open" : ""}><summary><h2>Module ${m.n}<b>${esc(m.title)}</b></h2></summary>
+      ${(m.units || [{ lessons: m.lessons }]).map(u => {
+        const ls = u.lessons.filter(l => !l.coming);
+        return `${u.title ? `<h3>${esc(u.title)} <small>${ls.filter(l => dotClass(l.id) === "done").length}/${ls.length}</small></h3>` : ""}<ol>${u.lessons.map(item).join("")}</ol>`;
+      }).join("")}
+    </details>`).join("");
+}
+function renderHome() {
+  renderToc(null);
+  const next = lessons.find(l => dotClass(l.id) !== "done") || lessons[0];
+  $("#main").innerHTML = `<article class="sheet">
+    <p class="kicker">UBC CPEN 211, Fall 2026</p>
+    <h1>Learn it by writing the code.</h1>
+    <p>Each lesson explains one idea, asks you a few questions, then hands you a Java file with failing tests. Open it in VS Code, make the tests pass, and come back here to check.</p>
+    <p><a href="#/${next.id}"><b>Continue: ${esc(next.title)}</b></a></p>
+    <div class="mods">${course.modules.map(m => {
+      const ls = (m.lessons || m.units.flatMap(u => u.lessons)).filter(l => !l.coming);
+      const total = ls.reduce((a, l) => a + Math.max(counts[l.id], 1), 0);
+      const done = ls.reduce((a, l) => a + (counts[l.id] ? lessonDone(l.id) : state.seen[l.id] ? 1 : 0), 0);
+      const first = ls[0];
+      return `<a class="modcard" href="${first ? "#/" + first.id : "#/"}"><span class="n">${m.n}</span><div>
+        <h3>${esc(m.title)}</h3><p>${esc(m.blurb)}</p>
+        <div class="meter"><span style="width:${total ? Math.round(100 * done / total) : 0}%"></span></div></div></a>`;
+    }).join("")}</div></article>`;
+}
+
+// ---- lesson ----
+async function renderLesson(id) {
+  const i = lessons.findIndex(l => l.id === id);
+  if (i < 0) return renderHome();
+  const lesson = lessons[i], md = await (await fetch(`/lessons/${id}.md`, { cache: "no-cache" })).text();
+  const quizzes = [], exercises = [], codes = [];
+  const renderer = {
+    code({ text, lang }) {
+      if (lang === "quiz") { quizzes.push(parseQuiz(text)); return `<div class="quiz" data-i="${quizzes.length - 1}"></div>`; }
+      if (lang === "exercise") { exercises.push(parseKV(text)); return `<div class="ex" data-i="${exercises.length - 1}"></div>`; }
+      if (lang === "code") { codes.push(parseCode(text)); return `<div class="codeblock" data-i="${codes.length - 1}"></div>`; }
+      if (lang === "video") return `<div class="videos"><p class="kicker">Watch first</p>${text.trim().split("\n").map(l => {
+        const [vid, title] = l.split("|").map(s => s.trim());
+        return `<figure><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}" title="${esc(title)}" loading="lazy" allowfullscreen
+          allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><figcaption>${esc(title)} · <a href="https://www.youtube.com/watch?v=${encodeURIComponent(vid)}" target="_blank" rel="noopener">watch on YouTube ↗</a></figcaption></figure>`;
+      }).join("")}</div>`;
+      return false;
+    },
+  };
+  const html = new marked.Marked({ renderer }).parse(md);
+  const prev = lessons[i - 1], next = lessons[i + 1];
+  $("#main").innerHTML = `<article class="sheet"><p class="kicker">Module ${lesson.module}</p>${html}
+    <nav class="pager">${prev ? `<a href="#/${prev.id}">Back: ${esc(prev.title)}</a>` : "<span></span>"}
+    ${next ? `<a href="#/${next.id}">Next: ${esc(next.title)}</a>` : `<a href="#/">All modules</a>`}</nav></article>`;
+  document.querySelectorAll(".quiz").forEach(el => mountQuiz(el, quizzes[el.dataset.i], `${id}:q${el.dataset.i}`));
+  document.querySelectorAll(".ex").forEach(el => mountExercise(el, exercises[el.dataset.i], `${id}:e${el.dataset.i}`, lesson));
+  document.querySelectorAll(".codeblock").forEach(el => mountCode(el, codes[el.dataset.i], `${id}:c${el.dataset.i}`));
+  document.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
+  state.seen[id] = true; save();
+  renderToc(id);
+  window.scrollTo(0, 0); $("#main").focus({ preventScroll: true });
+}
+
+function mountQuiz(el, quiz, key) {
+  const multi = quiz.opts.filter(o => o.right).length > 1, typed = quiz.accept.length > 0;
+  el.innerHTML = `<div class="q">${marked.parse(quiz.q)}</div>
+    ${typed ? `<input type="text" aria-label="Your answer" placeholder="Type your answer">`
+      : `<div class="opts" role="group">${quiz.opts.map((o, j) => `<label><input type="${multi ? "checkbox" : "radio"}" name="${key}" value="${j}"> <span>${marked.parseInline(o.text)}</span></label>`).join("")}</div>`}
+    ${multi ? "<p><small>Select every correct answer.</small></p>" : ""}
+    <button>Check</button> <button class="quiet" data-ask>Ask Claude about this</button> <div class="verdict" hidden></div>`;
+  if (state.quiz[key]) el.classList.add("solved");
+  el.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
+  $("[data-ask]", el).onclick = () => {
+    const mine = typed ? $("input", el).value : [...el.querySelectorAll("input:checked")].map(x => quiz.opts[+x.value].text).join("; ");
+    openAsk(`About this quiz question:\n\n${quiz.q.trim()}\n${quiz.opts.map(o => "- " + o.text).join("\n")}\n\nMy answer: ${mine || "(none yet)"}\n\nI don't get `);
+  };
+  let tries = 0;
+  const norm = s => s.toLowerCase().replace(/\s+/g, "");
+  $("button", el).onclick = () => {
+    let right;
+    if (typed) right = quiz.accept.some(a => norm(a) === norm($("input", el).value));
+    else {
+      const picked = [...el.querySelectorAll("input:checked")].map(x => +x.value);
+      right = quiz.opts.every((o, j) => o.right === picked.includes(j));
+      el.querySelectorAll("label").forEach((lab, j) => {
+        lab.classList.toggle("right", quiz.opts[j].right && picked.includes(j));
+        lab.classList.toggle("wrong", !quiz.opts[j].right && picked.includes(j));
+      });
+    }
+    const v = $(".verdict", el);
+    v.hidden = false;
+    let why = "", hint = "";
+    if (!right && !typed) why = quiz.opts.filter((o, j) => o.why && !o.right && el.querySelectorAll("input")[j].checked).map(o => `<p>${marked.parseInline(o.why)}</p>`).join("");
+    if (!right && multi && quiz.opts.some((o, j) => o.right && !el.querySelectorAll("input")[j].checked)) why += "<p>At least one more option is also right. Check each one you left out.</p>";
+    if (!right && typed) { tries++; hint = quiz.hints.slice(0, tries).map(h => `<p><i>Hint:</i> ${marked.parseInline(h)}</p>`).join(""); }
+    v.className = "verdict " + (right ? "right" : "wrong");
+    v.innerHTML = right
+      ? `<strong>Correct.</strong>${marked.parse(quiz.why)}`
+      : `<strong>Not yet.</strong>${why}${hint || (why ? "" : "<p>Read the code again stage by stage, then try once more.</p>")}<button class="quiet">Show the answer</button>`;
+    if (!right) $("button", v).onclick = () => {
+      const ans = typed ? `<p>Answer: <code>${esc(quiz.accept[0])}</code></p>` : "";
+      v.innerHTML = `<strong>Answer</strong>${ans}${marked.parse(quiz.why)}`;
+      if (!typed) el.querySelectorAll("label").forEach((lab, j) => lab.classList.toggle("right", quiz.opts[j].right));
+    };
+    if (!right) el.classList.add("tried");
+    if (right) { state.quiz[key] = true; el.classList.add("solved"); save(); renderToc(location.hash.slice(2)); }
+  };
+}
+
+const CM_MODE = { sv: "text/x-systemverilog", riscv: "gas", c: "text/x-csrc" };
+const HL = { sv: "verilog", riscv: "x86asm", c: "c" };
+const cmOpts = { mode: "text/x-systemverilog", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity, extraKeys: { Tab: cm => cm.replaceSelection("    ") } };
+
+function mountCode(el, b, key) {
+  el.innerHTML = `<h3>${esc(b.title)}</h3><div class="prompt">${marked.parse(b.prompt)}</div>
+    <textarea aria-label="Your code"></textarea>
+    <div class="bar"><button data-check>Check</button> <button class="quiet" data-reset>Reset</button>
+      <button class="quiet" data-sol hidden>Show solution</button></div>
+    <div class="hints"></div><div class="status"></div><ul class="results"></ul><div class="solution"></div>`;
+  el.querySelectorAll(".prompt pre code").forEach(c => hljs.highlightElement(c));
+  let saved = null; try { saved = localStorage.getItem("code:" + key); } catch {}
+  const cm = CodeMirror.fromTextArea($("textarea", el), { ...cmOpts, mode: CM_MODE[b.lang] || cmOpts.mode });
+  cm.setValue(saved ?? b.starter);
+  cm.on("change", () => { try { localStorage.setItem("code:" + key, cm.getValue()); } catch {} });
+  if (state.quiz[key]) el.classList.add("solved");
+  let fails = 0;
+  const sol = $("[data-sol]", el);
+  const showSol = () => { if (b.solution) sol.hidden = false; };
+  $("[data-reset]", el).onclick = () => cm.setValue(b.starter);
+  sol.onclick = () => {
+    $(".solution", el).innerHTML = `<pre><code class="language-${HL[b.lang] || "plaintext"}">${esc(b.solution)}</code></pre>`;
+    hljs.highlightElement($(".solution code", el));
+  };
+  $("[data-check]", el).onclick = async e => {
+    const btn = e.target, st = $(".status", el), res = $(".results", el);
+    btn.disabled = true; st.className = "status"; st.textContent = "Compiling and running…"; res.innerHTML = "";
+    let r;
+    try {
+      r = await (await fetch("/api/check", { method: "POST", body: JSON.stringify({ code: cm.getValue(), check: b.check, mode: b.mode, lang: b.lang }) })).json();
+    } catch {
+      r = { ok: false, error: "The course server is not running. Double-click start.command in the course folder." };
+    }
+    btn.disabled = false;
+    if (r.ok) {
+      st.textContent = "All checks pass."; st.classList.add("win");
+      state.quiz[key] = true; el.classList.add("solved"); save(); renderToc(location.hash.slice(2)); showSol();
+    } else {
+      el.classList.add("tried"); fails++;
+      st.textContent = r.error || (r.compileError ? "It did not compile." : "Not yet.");
+      if (fails >= 2) showSol();
+      $(".hints", el).innerHTML = b.hints.slice(0, fails).map(h => `<p><i>Hint:</i> ${marked.parseInline(h)}</p>`).join("");
+    }
+    if (r.compileError) res.innerHTML = `<li><pre class="err">${esc(r.compileError)}</pre></li>`;
+    else res.innerHTML = (r.cases || []).map(c => `<li class="${c.passed ? "p" : "f"}"><b>${esc(c.name)}</b>${c.message ? `<pre>${esc(c.message)}</pre>` : ""}</li>`).join("");
+  };
+}
+
+const exerciseSavers = new Set();  // a run saves every edited editor first (multi-file exercises share one project)
+
+function mountExercise(el, ex, key, lesson) {
+  const vs = p => `vscode://file${practiceRoot}/${p}`;
+  el.innerHTML = `<h3>${esc(ex.title)}</h3><div class="file">${esc(ex.file)}</div>
+    <textarea aria-label="${esc(ex.file)}"></textarea>
+    <div class="bar">
+      <button data-t="test">Run quick tests</button>
+      ${ex.grade ? `<button data-t="grade">Run full grading tests</button>` : ""}
+      <button class="quiet" data-reset>Reset to starter</button>
+      <button class="quiet" data-copy>Ask Claude for a hint</button>
+      <a class="vs quiet-link" href="${vs(ex.file)}">Open in VS Code</a>
+      ${ex.solution ? `<a class="vs sol" href="${vs(ex.solution)}" hidden style="background:transparent;border:1.5px solid #6c7f94">Compare with the solution</a>` : ""}</div>
+    <div class="strip"></div><div class="status">${state.ex[key] === "done" ? "Passed before. Run again any time." : "Not run yet. The tests fail until you write the code."}</div>
+    <ul class="results"></ul>`;
+  let last = "not run yet", runs = 0, disk = "";
+  const cm = CodeMirror.fromTextArea($("textarea", el), cmOpts);
+  const load = async () => {
+    try { const r = await (await fetch("/api/file?path=" + encodeURIComponent(ex.file))).json(); disk = r.text; cm.setValue(disk); }
+    catch { cm.setValue("// The course server is not running."); }
+  };
+  load();
+  const saveMine = async () => {
+    if (!el.isConnected) return exerciseSavers.delete(saveMine);
+    if (cm.getValue() === disk) return;
+    const w = await (await fetch("/api/file", { method: "PUT", body: JSON.stringify({ path: ex.file, text: cm.getValue() }) })).json();
+    if (w.ok) disk = cm.getValue();
+  };
+  exerciseSavers.add(saveMine);
+  window.addEventListener("focus", function f() {  // pick up edits made in VS Code
+    if (!el.isConnected) return window.removeEventListener("focus", f);
+    if (cm.getValue() === disk) fetch("/api/file?path=" + encodeURIComponent(ex.file)).then(r => r.json()).then(r => { if (r.text !== disk && cm.getValue() === disk) cm.setValue(disk = r.text); });
+  });
+  $("[data-reset]", el).onclick = async () => {
+    if (cm.getValue() !== disk && !confirm("Replace your code with the starter?")) return;
+    const r = await (await fetch("/api/file/reset", { method: "POST", body: JSON.stringify({ path: ex.file }) })).json();
+    if (r.ok) cm.setValue(disk = r.text);
+  };
+  el.querySelectorAll("button[data-t]").forEach(b => b.onclick = async () => {
+    const full = b.dataset.t === "grade";
+    el.querySelectorAll("button").forEach(x => x.disabled = true);
+    $(".status", el).className = "status";
+    $(".status", el).textContent = "Compiling and running tests…";
+    const classes = full ? [ex.smoke, ex.grade] : [ex.smoke];
+    let r;
+    try {
+      for (const save of [...exerciseSavers]) await save();
+      r = await (await fetch("/api/run", { method: "POST", body: JSON.stringify({ task: full ? "grade" : "test", classes }) })).json();
+    } catch {
+      r = { ok: false, compileError: "The course server is not running. Double-click start.command in the course folder." };
+    }
+    el.querySelectorAll("button").forEach(x => x.disabled = false);
+    if (!r.ok) {
+      el.classList.add("tried");
+      $(".strip", el).innerHTML = "";
+      $(".status", el).textContent = "It did not compile. All exercises share one project, so an error in ANY exercise file (check the file name below) stops every test, like on the quiz.";
+      $(".results", el).innerHTML = `<li><pre class="err">${esc(r.compileError)}</pre></li>`;
+      last = "compile error:\n" + r.compileError;
+      return;
+    }
+    const pass = r.tests.filter(t => t.passed).length, all = pass === r.tests.length;
+    $(".strip", el).innerHTML = r.tests.map(t => `<i class="${t.passed ? "p" : "f"}" title="${esc(t.name)}"></i>`).join("");
+    const s = $(".status", el);
+    s.textContent = `${pass} of ${r.tests.length} ${full ? "grading" : "quick"} tests pass.` + (all ? (full || !ex.grade ? " Done." : " Now run the full grading tests.") : "");
+    s.classList.toggle("win", all);
+    const human = n => n.replace(/([A-Z])/g, " $1").toLowerCase();
+    $(".results", el).innerHTML = r.tests.map(t => `<li class="${t.passed ? "p" : "f"}"><b>${esc(t.cls.replace(/(Smoke|Grade)Test$/, ""))}: ${esc(human(t.name))}</b>
+      ${t.message ? `<pre>${esc(t.message)}</pre>` : ""}</li>`).join("");
+    last = r.tests.map(t => `${t.passed ? "PASS" : "FAIL"} ${t.cls}.${t.name}${t.message ? "\n  " + t.message.split("\n")[0] : ""}`).join("\n");
+    if (!all) el.classList.add("tried");
+    if (all && (full || !ex.grade)) { state.ex[key] = "done"; save(); renderToc(lesson.id); }
+    const sol = $(".sol", el); if (sol && (all || ++runs >= 3)) sol.hidden = false;  // peek only after a real attempt
+  });
+  $("[data-copy]", el).onclick = () => {
+    openAsk(
+      `I'm doing the CPEN 211 practice lesson "${lesson.title}", exercise "${ex.title}" in course/practice/${ex.file}.\n` +
+      `My latest test results:\n${last}\n\nGive me a hint about the one idea I'm missing. Don't write the code for me.`);
+  };
+}
+
+// ---- Ask Claude panel: /api/ask runs Claude Code in the course folder ----
+let askSession = sessionStorage.getItem("ask-session");
+$("#ask-log").innerHTML = sessionStorage.getItem("ask-log") || "";
+function openAsk(text) {
+  $("#ask").hidden = false; $("#ask-toggle").setAttribute("aria-expanded", "true");
+  if (text) $("#ask-input").value = text;
+  $("#ask-input").focus();
+}
+function closeAsk() { $("#ask").hidden = true; $("#ask-toggle").setAttribute("aria-expanded", "false"); $("#ask-toggle").focus(); }
+function addMsg(who, html) {
+  const d = document.createElement("div");
+  d.className = "msg " + who; d.innerHTML = html;
+  $("#ask-log").append(d); d.scrollIntoView({ block: "end" });
+  return d;
+}
+for (const id of ["ask-model", "ask-effort"]) {  // remembered across visits
+  $("#" + id).value = localStorage.getItem(id) || "";
+  $("#" + id).onchange = e => localStorage.setItem(id, e.target.value);
+}
+$("#ask-toggle").onclick = () => $("#ask").hidden ? openAsk() : closeAsk();
+$("#ask-close").onclick = closeAsk;
+$("#ask-new").onclick = () => { askSession = null; $("#ask-log").innerHTML = ""; sessionStorage.removeItem("ask-session"); sessionStorage.removeItem("ask-log"); $("#ask-input").focus(); };
+$("#ask").onkeydown = e => { if (e.key === "Escape") closeAsk(); };
+$("#ask-input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#ask-form").requestSubmit(); } };
+$("#ask-form").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("#ask-input").value.trim(), send = $("#ask-form button");
+  if (!text || send.disabled) return;
+  $("#ask-input").value = ""; send.disabled = true;
+  addMsg("me", `<p>${esc(text).replace(/\n/g, "<br>")}</p>`);
+  const wait = addMsg("claude", "<p><i>Thinking…</i></p>");
+  const id = location.hash.slice(2);
+  const where = id ? `(I'm on the course site, lesson course/lessons/${id}.md.)\n\n` : "(I'm on the course site home page.)\n\n";
+  try {
+    const r = await (await fetch("/api/ask", { method: "POST", body: JSON.stringify({ message: where + text, session: askSession, model: $("#ask-model").value, effort: $("#ask-effort").value }) })).json();
+    if (r.session) sessionStorage.setItem("ask-session", askSession = r.session);
+    wait.innerHTML = r.ok ? marked.parse(r.reply) : `<p class="err">${esc(r.error || "Claude did not answer.")}</p>`;
+  } catch {
+    wait.innerHTML = "<p>The course server is not running. Double-click start.command in the course folder.</p>";
+  }
+  wait.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
+  wait.scrollIntoView({ block: "end" });
+  sessionStorage.setItem("ask-log", $("#ask-log").innerHTML);
+  send.disabled = false; $("#ask-input").focus();
+};
+
+// ---- boot ----
+async function boot() {
+  [course, { practiceRoot }] = await Promise.all([
+    fetch("/lessons/course.json", { cache: "no-cache" }).then(r => r.json()),
+    fetch("/api/config").then(r => r.json()),
+  ]);
+  lessons = flattenCourse(course);
+  await Promise.all(lessons.map(async l => counts[l.id] = countBlocks(await (await fetch(`/lessons/${l.id}.md`, { cache: "no-cache" })).text(), l.stepped)));
+  const route = () => { const id = location.hash.slice(2); id ? renderLesson(id) : renderHome(); };
+  window.onhashchange = route;
+  route();
+}
+boot();

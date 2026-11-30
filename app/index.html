@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPEN 211</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><rect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%231e2b3a%22/><rect x=%223%22 y=%2210%22 width=%2210%22 height=%223%22 fill=%22%2349b57a%22/></svg>">
+<link rel="stylesheet" href="/app/vendor/codemirror.min.css">
+<link rel="stylesheet" href="/app/style.css">
+</head>
+<body>
+<nav id="side" aria-label="Lessons">
+  <a class="brand" href="#/">CPEN 211<small>Introduction to Microcomputers</small></a>
+  <div id="toc"></div>
+  <p class="tutor-note">Stuck? Press <b>Ask Claude</b> (bottom right). It knows which lesson you are on.</p>
+</nav>
+<main id="main" tabindex="-1"></main>
+<button id="ask-toggle" aria-expanded="false" aria-controls="ask">Ask Claude</button>
+<aside id="ask" hidden aria-label="Ask Claude">
+  <header><b>Ask Claude</b><button class="quiet" id="ask-new">New chat</button><button class="quiet" id="ask-close" aria-label="Close">×</button></header>
+  <div id="ask-opts"><label>Model <select id="ask-model"><option value="">Default</option><option>sonnet</option><option>opus</option><option>fable</option><option>haiku</option></select></label>
+    <label>Effort <select id="ask-effort"><option value="">Default</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></label></div>
+  <div id="ask-log" aria-live="polite"></div>
+  <form id="ask-form"><textarea id="ask-input" rows="3" aria-label="Your question" placeholder="Ask about this lesson. Enter sends, Shift+Enter adds a line."></textarea><button>Send</button></form>
+</aside>
+<script src="/app/vendor/marked.min.js"></script>
+<script src="/app/vendor/highlight.min.js"></script>
+<script src="/app/vendor/codemirror.min.js"></script>
+<script src="/app/vendor/clike.min.js"></script>
+<script src="/app/vendor/verilog.min.js"></script>
+<script src="/app/vendor/gas.min.js"></script>
+<script src="/app/parse.js"></script>
+<script src="/app/app.js"></script>
+</body>
+</html>

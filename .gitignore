@@ -1,0 +1,14 @@
+# personal / local only
+CLAUDE.local.md
+HANDOFF.md
+_grok-notes/
+.claude/settings.local.json
+.DS_Store
+# build output
+practice/.gradle/
+practice/build/
+practice/bin/
+.vscode/
+__pycache__/
+.playwright-mcp/
+.sleep-job.log
