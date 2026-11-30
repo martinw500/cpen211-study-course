@@ -23,6 +23,8 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - DONE: Module 4 outline `docs/outlines/m4.md` (33 lessons, 7 units; Opus writers for Units 2 ALU and 4 FP). To check later: several videos run 18-25 min (over the ~15 min rule) and two come from small channels.
 If a resume finds these files missing or half-written (an agent died at the usage limit), rerun that agent with `docs/pipeline/outliner.md`.
 
+- Deferred: DDCA Exercise 1.69 (binary-to-decimal program) goes in the Module 6 (C) practice.
+
 ## Next
 1. Review the M1 outline and model lesson (validate, read it). Then M1 writers: one per unit, two at a time (`docs/pipeline/writer.md`, MODEL_LESSON = the model lesson), then one Opus reviewer per unit (`docs/pipeline/reviewer.md`). Commit when M1 validates.
 2. Outlines for M3-M7 (two at a time, `docs/pipeline/outliner.md`), then their writers and reviewers, in module order. Add each module to `lessons/course.json` (lessons `coming` until written).

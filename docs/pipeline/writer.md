@@ -181,3 +181,5 @@ Sources and labels are in `docs/sources.md`: DDCA problem-set exercises (Canvas 
 2. Run `python3 tools/validate.py {{LESSON_ID}}` until it prints no problems. Fix the lesson, not the validator.
 3. Check every computed answer (conversions, truth tables, register values) with a script or the simulator, and check the right-answer-length rule with a script.
 4. Do not commit. Report: files written, validator output, anything you were unsure of.
+
+- Code blocks: the button is **Check** (not "Run").

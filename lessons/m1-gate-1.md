@@ -13,9 +13,9 @@ The video uses Verilog, the older language SystemVerilog grew from. Its `module`
 A digital circuit is made of wires. At any moment, each wire has a **voltage**: how hard the power supply pushes on it, measured in volts (V). In this course the supply is 3.3 V. Its two sides have names:
 
 - **VDD** is the + side, 3.3 V.
-- **GND** (ground) is the − side, 0 V. Every voltage is measured from it.
+- **GND** (ground) is the − side, 0 V.
 
-A **bit** is one binary digit, 0 or 1. A wire near 0 V carries a **0**. A wire near 3.3 V carries a **1**. We only care which of the two it is. That is the **digital abstraction**: we ignore the exact voltage and keep just the bit.
+A **bit** is one binary digit, 0 or 1. A wire near 0 V carries a **0**, and a wire near 3.3 V carries a **1**. Ignoring the exact voltage and keeping just the bit is called the **digital abstraction**.
 
 Here is the first circuit you would build in Lab 1. It has a switch, a **NOT gate** and an LED (a small light). A NOT gate outputs the opposite bit from its input.
 
@@ -32,7 +32,7 @@ Here is the first circuit you would build in Lab 1. It has a switch, a **NOT gat
 ```
 
 - **Switch closed:** n2 connects straight to 3.3 V, so n2 = 1. The NOT gate outputs 0, n1 is at 0 V, and the LED is off.
-- **Switch open:** nothing connects n2 to 3.3 V. The resistor connects it to GND. No current flows through the resistor, so there is no voltage across it, and n2 sits at 0 V, so n2 = 0. Now n1 = 1 and the LED lights.
+- **Switch open:** only the resistor touches n2, and it leads to GND. No current flows through it, so there is no voltage across it: n2 sits at 0 V, so n2 = 0. Now n1 = 1 and the LED lights.
 
 A resistor used like this is called a **pull-down resistor**. It holds the wire at 0 when nothing else drives it.
 
@@ -55,8 +55,8 @@ In the circuit above, the switch is **closed**. What does the LED do?
 ```quiz
 The switch is **open**. Why is wire n2 at 0 V rather than at some random voltage?
 
-- [ ] The switch remembers it was opened and outputs a 0. :: A switch has no memory. Open, it simply connects nothing to nothing.
-- [x] The resistor joins n2 to GND, and with no current through it, n2 is at GND's 0 V.
+- [ ] The open switch remembers its last state and now outputs a 0. :: A switch has no memory. Open, it simply connects nothing to nothing.
+- [x] The resistor ties n2 to GND, and no current flows through it.
 - [ ] The NOT gate pulls its own input wire down to 0 V. :: A gate input only listens. It draws almost no current and does not set the voltage on its input wire.
 - [ ] The battery's − side reaches n2 through the open switch. :: An open switch connects nothing. The only path from n2 to anything is through the resistor.
 
@@ -92,7 +92,7 @@ hint: Change the `assign` line so the right side is just `a`.
 hint: `assign y = a;`
 Lab 1 starts with the LED wired straight to the switch, with no gate between them. Write the module `plain_wire`: its output `y` is always the same bit as its input `a`.
 
-The starter has a NOT gate in it. Press Run first and see which rows fail, then fix it.
+The starter has a NOT gate in it. Press Check first and see which rows fail, then fix it.
 
 ~~~starter
 module plain_wire(input logic a, output logic y);
@@ -148,7 +148,7 @@ endmodule
 
 ## Step 3: Reading the check
 
-When you press Run, your module is plugged into a second module called a **testbench**. A testbench is like a lab partner with a power supply and a meter. It sets your inputs, waits, measures your output, and compares it with the right answer. Here is the testbench for the NOT gate:
+When you press Check, your module is plugged into a second module called a **testbench**. A testbench is like a lab partner with a power supply and a meter. It sets your inputs, waits, measures your output, and compares it with the right answer. Here is the testbench for the NOT gate:
 
 ```systemverilog
 logic a, y;
@@ -173,7 +173,7 @@ a=1   fail   expected 0 (binary 0), got 1 (binary 1)
 A failing row names the inputs, the right answer, and what your circuit gave. If a row says `got x`, your output has no value at all: nothing drives it. Usually the `assign` is missing, or it names the wrong port.
 
 ```quiz
-You wrote a module `buf_gate` whose output should equal its input. Run gives:
+You wrote a module `buf_gate` whose output should equal its input. Check gives:
 
 ~~~text
 a=0   fail   expected 0 (binary 0), got 1 (binary 1)
@@ -184,7 +184,7 @@ What is wrong?
 
 - [ ] Nothing drives the output, so it reads as the wrong bit. :: An output with no driver shows `got x`, not a 0 or a 1. This output has a value. It is just the wrong one.
 - [ ] The testbench waited only `#1`, which is too short for the gate. :: The NOT gate in Step 2 passed with the same `#1` wait. And a slow output would still show the old value, not the opposite one.
-- [x] The output is always the opposite of the input, so there is a `~` that should not be there.
+- [x] The output is always flipped, so there is an extra `~`.
 - [ ] Only the `a=1` row is wrong, and the first failure caused the second. :: Each row is checked on its own. Both rows fail, and in both the output is flipped.
 
 > In both rows the circuit gives the opposite of the expected bit: 1 for input 0, and 0 for input 1. That is exactly what a NOT gate does, so the `assign` has a `~` it should not have. Reading what you *got* in every row, not only that a row failed, usually points straight at the bug.
@@ -193,10 +193,10 @@ What is wrong?
 ```code
 title: Fix it from the failing row
 lang: sv
-hint: Press Run on the starter and read the row. `got x` means nothing drives `y`.
+hint: Press Check on the starter and read the row. `got x` means nothing drives `y`.
 hint: Look at the left side of the `assign`. Which wire is it driving? It should be the output, `y`.
 hint: `assign y = ~a;`
-Someone wrote this NOT gate, but every row fails. Run it, read what the rows say, and fix the one line that is wrong.
+Someone wrote this NOT gate, but every row fails. Press Check, read what the rows say, and fix the one line that is wrong.
 
 ~~~starter
 module not_fix(input logic a, output logic y, output logic spare);
@@ -278,7 +278,7 @@ In `three_nots`, you move the `assign yc = ~c;` line to the top, above the other
 
 - [ ] `yc` now updates first, and the others one step later. :: The lines are not steps. All three gates react to their inputs at the same time, whatever order they are written in.
 - [ ] It stops working, because `yc` is declared last in the ports. :: The port list only names the pins. An `assign` can come in any order.
-- [x] Nothing. Each `assign` is a gate wired in place, so their order doesn't matter.
+- [x] Nothing. The three gates work at once, in any order.
 - [ ] Only the first `assign` runs, so `ya` and `yb` show `x`. :: Every `assign` is always active. None of them is skipped.
 
 > An `assign` describes hardware, not a step in a program. Three gates on a breadboard work at once, wherever they sit. In the same way, three `assign` lines work at once, in any order. As the instructor says in Lecture 2: this looks like software, but it is not software.
