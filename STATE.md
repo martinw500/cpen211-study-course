@@ -29,7 +29,7 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - M1 Unit 6 (`m1-time-*`): written, validated, not `coming`; reviewed (all ship).
 - M1 Unit 7 (`m1-review-1/2`): written, validated, not `coming`; reviewed (all ship; reviewer replaced 11 of 21 checks that copied unit questions).
 - **MODULE 1 DONE** (35 lessons, all reviewed), 12:5x.
-- Writer running since 12:3x: M2 Unit 2 (`m2-gates-*`, Sonnet).
+- M2 Unit 2 (`m2-gates-*`): written, validated, not `coming`. Reviewer NOT started yet (usage gate). Writer notes for the reviewer: primitives need `output wire`/`wire` (iverilog rejects primitives driving `logic`); Ex 2.25 skipped (figure too dense); 2.49 (a)(b) and 2.15 (a) only; Ex 2.27/4.17 equation `ABC + D' + E'F' + E'G'` read from the figure (solutions text drops bars; its 4.17 HDL doesn't match the figure); hand-drawn bubble-pushing and wire-junction diagrams need a visual check.
 - Gotcha: after editing `app/runner.py`, restart the 8211 server (it keeps the old module). When done: validate, flip `coming` off in course.json, then one Opus reviewer per unit, commit.
 - M1: all units written once Unit 7 lands; then its review (give Unit 7 to an Opus reviewer).
 - Opus agent: Module 1 outline `docs/outlines/m1.md` + model lesson (first m1 lesson) + real `lessons/course.json` (deletes smoke-1).

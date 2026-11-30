@@ -232,28 +232,23 @@
           "lessons": [
             {
               "id": "m2-gates-1",
-              "title": "From an equation to a schematic",
-              "coming": true
+              "title": "From an equation to a schematic"
             },
             {
               "id": "m2-gates-2",
-              "title": "Bubble pushing and NAND-only circuits",
-              "coming": true
+              "title": "Bubble pushing and NAND-only circuits"
             },
             {
               "id": "m2-gates-3",
-              "title": "Two drivers on one wire: contention and tristates",
-              "coming": true
+              "title": "Two drivers on one wire: contention and tristates"
             },
             {
               "id": "m2-gates-4",
-              "title": "Operators on whole buses: bitwise and reduction",
-              "coming": true
+              "title": "Operators on whole buses: bitwise and reduction"
             },
             {
               "id": "m2-gates-practice",
-              "title": "Course practice: gates, schematics and wires",
-              "coming": true
+              "title": "Course practice: gates, schematics and wires"
             }
           ]
         },
