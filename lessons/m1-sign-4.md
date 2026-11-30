@@ -19,7 +19,7 @@ The big win of two's complement is that it needs no special adder. The plain add
 
 In both sums a carry comes out of the top column. The output has only four wires, so that carry is simply dropped, and the four bits kept are the right answer. In the lecture: "with two's complement numbers I can do addition the exact same way as I do it for unsigned numbers ... All I do is add it."
 
-The same adder gives the right bits for unsigned numbers too: 1110 + 0011 is 14 + 3 = 17, which wraps to 1 in four bits. The adder makes one bit pattern. You decide which rule to read it with.
+For unsigned numbers it is the very same adder. Read as unsigned, 1110 + 0011 is 14 + 3 = 17. That needs five bits, so the four wires keep 0001, and the carry out warns that it didn't fit. Either way, the adder makes one bit pattern. You decide which rule to read it with.
 
 ```quiz
 A 4-bit adder adds −3 (1101) and 5 (0101). Give the 4 bits it outputs.

@@ -299,10 +299,12 @@ This circuit uses two ideas from this lesson: reading the magnitude, and treatin
 
 "The magnitude is not zero" means at least one magnitude wire is 1: an OR of the three wires.
 
+A constant can sit inside `{ }` too. `{1'b0, a[2:0]}` is a 4-wire bus: one wire tied to 0, then the three magnitude wires.
+
 ```code
 title: Magnitude and a true "is negative" flag
 lang: sv
-hint: `mag` is a 1-bit 0 glued in front of the magnitude wires: `{1'b0, ...}`.
+hint: `mag` is a 0 wire glued in front of the three magnitude wires, as in the example above.
 hint: `neg` is the sign bit AND "the magnitude is not zero". The magnitude is not zero when `a[2]`, `a[1]` or `a[0]` is 1.
 hint: `assign mag = {1'b0, a[2:0]};` and `assign neg = a[3] & (a[2] | a[1] | a[0]);`
 Write the module `sm_info` as described above. The check tries all 16 patterns. Watch the row for `a=1000`.

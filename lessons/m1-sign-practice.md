@@ -238,7 +238,7 @@ Part (b) overflows as unsigned (210 + 182 = 392, more than 255) but not as two's
 
 **From DDCA Exercise 1.61 (c)-(d).** "Convert the following decimal numbers to 6-bit two's complement binary numbers and subtract them. Indicate whether the difference overflows a 6-bit result. (c) −28₁₀ − 3₁₀ (d) −16₁₀ − 21₁₀"
 
-Subtraction has its own overflow rule. Subtracting a negative number is adding a positive one, so `a − b` can only overflow when `a` and `b` have **different** signs, and then the result has the wrong sign if its sign differs from `a`'s.
+Subtraction has its own overflow rule. Taking away a negative number moves you up, and taking away a positive number moves you down. So `a − b` pushes away from zero only when `a` and `b` have **different** signs: −16 − 21 goes further below zero, like adding two negatives. When the signs are the same, as in 5 − 7, the two partly cancel, just like adding a positive and a negative, so the answer always fits. So subtraction overflows only when `a` and `b` have different signs **and** the difference's sign differs from `a`'s.
 
 ```code
 title: A 6-bit subtractor with an overflow flag
@@ -303,9 +303,9 @@ There is one catch: |−8| = 8 doesn't fit in 4-bit two's complement. Your circu
 ```code
 title: Absolute value, with the −8 edge case
 lang: sv
-hint: `assign y = (a ^ {4{a[3]}}) + {3'b000, a[3]};` is the absolute value.
+hint: The starter has the first bullet (the XOR) but not the second. `y` is the XOR, in parentheses, plus the 0-or-1 from the second bullet.
 hint: `ok` is 0 only for the pattern 1000, so it is NOT (a[3] AND NOT a[2] AND NOT a[1] AND NOT a[0]).
-hint: `assign ok = ~(a[3] & ~a[2] & ~a[1] & ~a[0]);`
+hint: `assign y = (a ^ {4{a[3]}}) + {3'b000, a[3]};` and `assign ok = ~(a[3] & ~a[2] & ~a[1] & ~a[0]);`
 Write the module `abs4`: `y` is the absolute value of the 4-bit two's complement number `a`, and `ok` is 1 when that absolute value fits in 4-bit two's complement. For a = 1000, `y` should still come out as 1000 (the circuit just reverses the sign), with `ok` = 0. The check tries all 16 values.
 
 ~~~starter

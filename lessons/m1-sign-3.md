@@ -34,13 +34,13 @@ assign y = ~a + 4'd1;   // 4-bit: reverse the sign of a
 ```
 
 ```quiz
-Reverse the sign of 6, which is 0110 in 4 bits. Give the 4-bit result.
+**From Lecture 1 (Sep 10), slide 42.** Reverse the sign of 6, which is 0110 in 4 bits. Give the 4-bit result.
 
 = 1010
 hint: Invert first: every 0 becomes 1 and every 1 becomes 0.
 hint: 0110 inverted is 1001. Now add 1.
 
-> Invert 0110 to get 1001, then add 1 to get 1010. Check it with the weights: −8 + 2 = −6. This is the Lecture 1 (slide 42) example: reverse the sign of 6 to get −6.
+> Invert 0110 to get 1001, then add 1 to get 1010. Check it with the weights: −8 + 2 = −6.
 ```
 
 ```code
@@ -99,7 +99,7 @@ Reverse the sign of 1000 (−8) in 4 bits. What do you get?
 - [x] 1000 again, because +8 does not fit in 4 bits.
 - [ ] 1111, which is −1, the nearest negative value. :: Inverting 1000 gives 0111, not 1111, and adding 1 gives 1000.
 
-> Invert 1000 to get 0111, then add 1 to get 1000: the same pattern you started with. The right answer, +8, is outside the 4-bit range of −8 to 7, so it can't come out. In Lecture 1 the instructor calls this the one special number: the most negative value gives itself back, for any number of bits.
+> Invert 1000 to get 0111, then add 1 to get 1000: the same pattern you started with. The right answer, +8, is outside the 4-bit range of −8 to 7, so it can't come out. In Lecture 1 the instructor calls it a special number: the most negative value gives itself back, for any number of bits. (Zero gives itself back too, but for zero that is the right answer.)
 ```
 
 ```code

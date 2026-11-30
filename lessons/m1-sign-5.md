@@ -138,7 +138,7 @@ The bits don't say which rule to use, so the circuit must choose. Both mistakes 
   1011 is 11 (unsigned):          sign-extend -> 1111 1011 = 251   wrong
 ```
 
-So a circuit that widens numbers needs to know whether they are signed. Real processors have both kinds. RISC-V, the processor in this course, has one instruction that loads a byte with sign extension and another that loads it with zero extension.
+So a circuit that widens numbers needs to know whether they are signed. Real processors have both kinds. (A preview of Module 5, nothing to learn yet: RISC-V, the processor you program later in this course, has one instruction that loads a byte with sign extension and another that loads it with zero extension.)
 
 ```quiz
 A 4-bit two's complement input holds 1011 (−5). A circuit **zero**-extends it to 8 bits and adds it to 0000 0101 (5). What 8-bit result does it get?
@@ -294,7 +294,7 @@ endmodule
 ```quiz
 In `add4to8`, why must `a` be extended before the adder at all? Couldn't the adder just use its four bits?
 
-- [ ] It could. The adder fills missing bits with copies of the top bit by itself. :: The starter shows otherwise. A 4-bit value in an 8-bit sum gets zeros in front, which is zero extension, wrong for −3.
+- [ ] It could. The adder fills missing bits with copies of the top bit by itself. :: It doesn't. A plain `a + b` fills `a`'s missing bits with zeros, just like the starter. That is zero extension, wrong for −3.
 - [x] An 8-bit adder has 8 columns, so `a`'s top 4 columns must hold something.
 - [ ] It could, but the sum would come out 4 bits wide and lose the top half. :: The output `s` is 8 bits, so the sum is 8 bits. The question is what `a` puts in the top four columns.
 - [ ] Only so that the sum fits. The value of `a` would be the same either way. :: The value is not the same: 0000 1101 is 13, but 1111 1101 is −3. What fills the top columns changes the number.
