@@ -300,13 +300,13 @@ In the OR circuit, `A = 1` and `B = 0`. What are the wires `nA`, `nB` and the ou
 Gates can be written a second way, as **primitives**: gates the language already has. The gate name comes first, then a name for this copy of the gate, then the wires in brackets, with the **output first**:
 
 ```systemverilog
-module two_gates(input logic a, b, output logic y1, y2);
+module two_gates(input logic a, b, output wire y1, y2);
   nand g1(y1, a, b);   // y1 = ~(a & b)
   xor  g2(y2, a, b);   // y2 = a ^ b
 endmodule
 ```
 
-This is the style on Lecture 2's slide 56 (Sep 15): `not g1(y1, a);`, `nand g4(y4, b, c);`. It means the same as `assign`. You only need to be able to read it: this course writes `assign`.
+This is the style on Lecture 2's slide 56 (Sep 15): `not g1(y1, a);`, `nand g4(y4, b, c);`. It means the same as `assign`. You only need to be able to read it: this course writes `assign`. (Notice the outputs are `wire`, not `logic`: the simulator only lets a gate primitive drive a `wire`. Module 2 comes back to this.)
 
 ```quiz
 In the line `nand g4(y4, b, c);`, which wire does the gate drive?

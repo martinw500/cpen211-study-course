@@ -29,7 +29,7 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - M1 Unit 6 (`m1-time-*`): written, validated, not `coming`; reviewed (all ship).
 - M1 Unit 7 (`m1-review-1/2`): written, validated, not `coming`; reviewed (all ship; reviewer replaced 11 of 21 checks that copied unit questions).
 - **MODULE 1 DONE** (35 lessons, all reviewed), 12:5x.
-- M2 Unit 2 (`m2-gates-*`): written, validated, not `coming`. Opus reviewer running. Writer notes for the reviewer: primitives need `output wire`/`wire` (iverilog rejects primitives driving `logic`); Ex 2.25 skipped (figure too dense); 2.49 (a)(b) and 2.15 (a) only; Ex 2.27/4.17 equation `ABC + D' + E'F' + E'G'` read from the figure (solutions text drops bars; its 4.17 HDL doesn't match the figure); hand-drawn bubble-pushing and wire-junction diagrams need a visual check.
+- M2 Unit 2 (`m2-gates-*`): written, validated, not `coming`; reviewed (all ship; gate drawings redrawn as boxes with separate pins).
 - Gotcha: after editing `app/runner.py`, restart the 8211 server (it keeps the old module). When done: validate, flip `coming` off in course.json, then one Opus reviewer per unit, commit.
 - M1: all units written once Unit 7 lands; then its review (give Unit 7 to an Opus reviewer).
 - Opus agent: Module 1 outline `docs/outlines/m1.md` + model lesson (first m1 lesson) + real `lessons/course.json` (deletes smoke-1).
@@ -47,7 +47,7 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - DONE 12:2x: M7 outline `docs/outlines/m7.md` (33 lessons, 6 units; Opus writers for Units 3 multi and 5 haz; model lesson m7-dp-2, write it first with Opus). Never a full CPU on a page (Lab 11 policy: students type the textbook CPU themselves). Control hazards/prediction taught from slides only (no lecture after Nov 24). Videos: Sarah Harris's official DDCA Ch7 series (small view counts but exact match). iverilog rejects `?:` between enum states: FSM next-state uses if/else. m7 recalls `extend` from m5-enc-4: check ImmSrc encoding matches (00 I, 01 S, 10 B, 11 J) when M5 is written. Outline lists source typos (Ex 7.3 srl row, Ex 7.5 ALUSrc, Ex 7.31 stage).
 - All 7 outlines done. Before each module's writers: reconcile its outline with what earlier modules actually teach (as done for M2), then add it to course.json.
 - Usage gate hook removed from ~/.claude/settings.json at Martin's OK (backup settings.json.bak-usage-gate): this account may hit the 5-hour limit; resume agents with SendMessage after the reset.
-- Running: M2 Unit 3 writer (`m2-kmap-*`, Opus), M2 Unit 5 writer (`m2-proc-*`, Opus), M2 Unit 2 reviewer (Opus high), M3 prep (Opus high: reconcile m3.md, recheck videos, add Module 3 to course.json).
+- Running: M2 Unit 3 writer (`m2-kmap-*`, Opus), M2 Unit 5 writer (`m2-proc-*`, Opus), M3 prep (Opus high: reconcile m3.md, recheck videos, add Module 3 to course.json).
 - M2 Unit 4 (`m2-block-*`): written, validated, not `coming`; Opus reviewer running. Unit 6 writer (`m2-hier-*`, Sonnet) running.
 - Next: M2 Unit 7 review (Sonnet, last); reviewers per unit; then M3 writers.
 - Deferred: DDCA Exercise 1.69 (binary-to-decimal program): placed in m6-c-practice.

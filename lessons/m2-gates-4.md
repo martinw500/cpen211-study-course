@@ -16,7 +16,7 @@ a | b = 1110
 a ^ b = 0110
 ```
 
-Lecture 3's `gates` module does this with five gates at once:
+From Lecture 3 (Sep 17), the `gates` module does this with five gates at once:
 
 ```systemverilog
 module gates(input logic [3:0] a, b,
@@ -42,47 +42,42 @@ hint: Then flip every bit of 1000.
 ```
 
 ```code
-title: From Lecture 3 (Sep 17): the gates module
+title: Three more gates on 4-bit buses
 lang: sv
-hint: Each output is one bitwise operator. They work on all four bits at once.
-hint: `y2` is OR, `y3` is XOR, `y4` is the NAND and `y5` is the NOR of `a` and `b`.
-hint: `assign y3 = a ^ b;` `assign y4 = ~(a & b);` `assign y5 = ~(a | b);`
-From Lecture 3 (Sep 17): write the module `gates` for 4-bit buses, as shown above. The starter has the first two outputs and the other three are wrong.
+hint: Each output is one line with bitwise operators. They work on all four bits at once.
+hint: XNOR is XOR with a NOT on the output: `~(a ^ b)`. "`a` but not `b`" is `a & ~b`.
+hint: `assign y1 = ~(a ^ b);` `assign y2 = a & ~b;` `assign y3 = ~a | b;`
+Write `more_gates` in the style of the `gates` module above, for 4-bit buses: `y1` is the XNOR of `a` and `b`, `y2` is `a` AND NOT `b` (each bit is 1 where `a` is 1 and `b` is 0), and `y3` is NOT `a` OR `b`. The starter copies `a` to every output.
 
 ~~~starter
-module gates(input logic [3:0] a, b,
-             output logic [3:0] y1, y2, y3, y4, y5);
-  assign y1 = a & b;
-  assign y2 = a | b;
-  assign y3 = a & b;
-  assign y4 = a & b;
-  assign y5 = a & b;
+module more_gates(input logic [3:0] a, b,
+                  output logic [3:0] y1, y2, y3);
+  assign y1 = a;
+  assign y2 = a;
+  assign y3 = a;
 endmodule
 ~~~
 ~~~check
-logic [3:0] a, b, y1, y2, y3, y4, y5;
-gates dut(.a(a), .b(b), .y1(y1), .y2(y2), .y3(y3), .y4(y4), .y5(y5));
+logic [3:0] a, b, y1, y2, y3;
+more_gates dut(.a(a), .b(b), .y1(y1), .y2(y2), .y3(y3));
 initial begin
   a = 4'b1100; b = 4'b1010; #1
-  `CHECK("y1 (AND)", y1, 4'b1000)
-  `CHECK("y2 (OR)", y2, 4'b1110)
-  `CHECK("y3 (XOR)", y3, 4'b0110)
-  `CHECK("y4 (NAND)", y4, 4'b0111)
-  `CHECK("y5 (NOR)", y5, 4'b0001)
-  a = 4'b0101; b = 4'b0011; #1
-  `CHECK("a=0101 b=0011: y3", y3, 4'b0110)
-  `CHECK("a=0101 b=0011: y5", y5, 4'b1000)
+  `CHECK("a=1100 b=1010: y1 (XNOR)", y1, 4'b1001)
+  `CHECK("a=1100 b=1010: y2 (a and not b)", y2, 4'b0100)
+  `CHECK("a=1100 b=1010: y3 (not a or b)", y3, 4'b1011)
+  a = 4'b0111; b = 4'b0010; #1
+  `CHECK("a=0111 b=0010: y1 (XNOR)", y1, 4'b1010)
+  `CHECK("a=0111 b=0010: y2 (a and not b)", y2, 4'b0101)
+  `CHECK("a=0111 b=0010: y3 (not a or b)", y3, 4'b1010)
   $finish;
 end
 ~~~
 ~~~solution
-module gates(input logic [3:0] a, b,
-             output logic [3:0] y1, y2, y3, y4, y5);
-  assign y1 = a & b;
-  assign y2 = a | b;
-  assign y3 = a ^ b;
-  assign y4 = ~(a & b);
-  assign y5 = ~(a | b);
+module more_gates(input logic [3:0] a, b,
+                  output logic [3:0] y1, y2, y3);
+  assign y1 = ~(a ^ b);
+  assign y2 = a & ~b;
+  assign y3 = ~a | b;
 endmodule
 ~~~
 ```
@@ -288,43 +283,41 @@ Lecture 3's table of number formats has two things Module 1 left out.
 
 **Octal** is base 8, with the letter `o`. Each octal digit stands for three bits, like each hex digit stands for four ([Hexadecimal](#/m1-num-3)). So `6'o42` has digits 4 and 2: `100` and `010`, which are stored as `100010`. (That is 34 in decimal.)
 
-**Unsized numbers** have no width, like the plain `42`. They are treated as **32 bits** wide. That is fine when the signal is 32 bits, but in a narrower or wider context it can surprise you. Give a size whenever the width matters.
+**Unsized numbers** have no width in front, like the plain `42`. Lecture 3's table says such a number is 32 bits. When you assign it to a signal, it is fitted to that signal's wires: zeros are added on the left if the signal is wider, and the top bits are **cut off** if it is narrower. Nothing warns you when bits are cut:
+
+```systemverilog
+logic [3:0] w;
+assign w = 42;     // 42 is 101010, but w has only 4 wires, so w = 1010 (10)
+```
+
+So give a size whenever the width matters: `8'd42`.
 
 ```text
-Written    | Bits | Base    | Decimal | Stored
-3'b101     |  3   | binary  |   5     | 101
-6'o42      |  6   | octal   |  34     | 100010
-8'hAB      |  8   | hex     | 171     | 10101011
-42         | 32   | decimal |  42     | 00000000000000000000000000101010
+Written    | Bits         | Base    | Decimal | Stored
+3'b101     |  3           | binary  |   5     | 101
+6'o42      |  6           | octal   |  34     | 100010
+8'hAB      |  8           | hex     | 171     | 10101011
+42         | unsized (32) | decimal |  42     | 00...00101010
 ```
 
 ```quiz
-What bits are stored for `6'o42`? Type the six bits.
+What bits are stored for `6'o17`? Type the six bits.
 
-= 100010
-hint: Each octal digit is three bits. The digit 4 is 100.
-hint: The digit 2 is 010. Put the two groups together.
+= 001111
+hint: Each octal digit is three bits, even when the digit is small. The digit 1 is `001`, not just `1`.
+hint: The digit 7 is `111`. Put the two groups together.
 
-> Octal 4 is `100` and octal 2 is `010`, so `6'o42` stores `100 010`.
+> Octal 1 is `001` and octal 7 is `111`, so `6'o17` stores `001 111` (15 in decimal). Each digit always fills exactly three wires, so the leading zeros matter.
 ```
 
 ```quiz
-What bits are stored for `8'hAB`? Type the eight bits.
+`logic [2:0] w;` and `assign w = 13;`. What bits does `w` hold? Type the three bits.
 
-= 10101011
-hint: Each hex digit is four bits. A is ten, which is 1010.
-hint: B is eleven, which is 1011.
+= 101
+hint: 13 in binary is `1101`.
+hint: `w` has only three wires, so it keeps the lowest three bits.
 
-> Hex A is `1010` and hex B is `1011`, so `8'hAB` stores `1010 1011`.
-```
-
-```quiz
-How many bits wide is the unsized number `42`?
-
-= 32
-hint: Lecture 3's table lists the width of a number with no size in front of it.
-
-> A number with no size is 32 bits wide. `42` is stored as 26 zeros followed by `101010`. When the width matters, write the size: `8'd42`.
+> `13` is unsized, so it starts as 32 bits: `...0001101`. `w` has three wires, so only the bottom three bits, `101`, reach it. `w` is 5, not 13. Writing `3'd13` would not help either, since 13 does not fit in 3 bits. The real fix is a wider `w`.
 ```
 
 ```code
@@ -363,38 +356,8 @@ endmodule
 
 **From DDCA Exercise 2.19:** "Give an example of a truth table requiring between 3 billion and 5 billion rows that can be constructed using fewer than 40 (but at least 1) two-input gates." A truth table with N inputs has 2^N rows ([AND, OR and the truth table](#/m1-gate-2)). 2^32 is about 4.3 billion, so you need a function of **32 inputs**. An example is a 32-input AND: it is 1 only on the last row. It takes 31 two-input ANDs, because each two-input AND joins two wires into one, and you must join 32 wires into 1.
 
-In SystemVerilog the whole thing is one reduction:
+In SystemVerilog the whole thing is one reduction, `assign y = &a;` with a 32-bit `a`.
 
-```code
-title: A 32-input AND
-lang: sv
-hint: The output is 1 only when every bit of the 32-bit bus is 1.
-hint: Use the reduction operator that ANDs every bit.
-hint: `assign y = &a;`
-Write `and32`: `y` is 1 only when all 32 bits of `a` are 1. The starter looks at one bit only.
-
-~~~starter
-module and32(input logic [31:0] a, output logic y);
-  assign y = a[31];
-endmodule
-~~~
-~~~check
-logic [31:0] a; logic y;
-and32 dut(.a(a), .y(y));
-initial begin
-  a = 32'hFFFFFFFF; #1 `CHECK("all ones", y, 1'b1)
-  a = 32'h7FFFFFFF; #1 `CHECK("top bit 0", y, 1'b0)
-  a = 32'hFFFFFFFE; #1 `CHECK("bottom bit 0", y, 1'b0)
-  a = 32'h00000000; #1 `CHECK("all zeros", y, 1'b0)
-  $finish;
-end
-~~~
-~~~solution
-module and32(input logic [31:0] a, output logic y);
-  assign y = &a;
-endmodule
-~~~
-```
 
 ```quiz
 `assign y = &a;` with a 32-bit `a` stands for a tree of two-input AND gates. How many two-input gates does it take? Type the number.
@@ -468,4 +431,4 @@ endmodule
 - `a & b`, `a | b`, `a ^ b` and `~a` on buses are one gate per bit, so the result is as wide as the buses.
 - A mask picks bits: AND keeps (or clears), OR sets, XOR flips. `data & {32{sel}}` gates a whole bus with one bit.
 - `&a`, `|a`, `^a`, `~&a`, `~|a` squash a bus into **one bit**. `a & b` and `&a` are different things.
-- `6'o42` is octal: each digit is three bits. A number with no size, like `42`, is 32 bits wide, so give sizes when the width matters.
+- `6'o42` is octal: each digit is three bits. A number with no size, like `42`, starts as 32 bits and is cut to fit a narrower signal without warning, so give sizes when the width matters.

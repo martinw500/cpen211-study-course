@@ -28,17 +28,17 @@ a  b | gate 1 pulls y to | gate 2 pulls y to | y
 1  1 | GND (0)           | GND (0)           | 0   they agree
 ```
 
-In row `a=0, b=1`, gate 1's pMOS is on and gate 2's nMOS is on. Together they make a wire from VDD straight to GND. A big current flows, the chip heats up, and the voltage on `y` lands somewhere in the forbidden zone ([Logic levels](#/m1-volt-1)). This is the instructor's rule: **never connect two outputs together**. It is on the test.
+In row `a=0, b=1`, gate 1's pMOS is on and gate 2's nMOS is on. Together they make a wire from VDD straight to GND. A big current flows, the chip heats up, and the voltage on `y` often lands in the forbidden zone ([Logic levels](#/m1-volt-1)). This is the instructor's rule: **never connect two outputs together**. It is on the test.
 
 ```quiz
-Two NOT gates have their outputs joined into one wire `y`. Which input rows make `y` unreliable (`x`)?
+Now change gate 2 into a plain buffer: `y` is driven by a NOT gate on `a` **and** by a buffer on `b` (a buffer copies its input). Which input rows make `y` unreliable (`x`)?
 
-- [ ] `a = 0, b = 0` and `a = 1, b = 1` :: In these rows both gates push `y` the same way, so they agree and `y` is a clean 1 or 0.
-- [x] `a = 0, b = 1` and `a = 1, b = 0`
-- [ ] Only `a = 1, b = 1`, because two 0s add up to too little voltage. :: Voltages do not add here. Two gates pulling to GND is still GND.
-- [ ] All four rows, because any joined outputs are always wrong. :: When both gates want the same value, nothing fights. The danger is only when they disagree.
+- [ ] `a = 0, b = 1` and `a = 1, b = 0` :: That was the answer for two NOT gates. Here gate 2 drives `b` itself, not `b'`. Check each row: for `a = 0, b = 1`, both gates push 1.
+- [x] `a = 0, b = 0` and `a = 1, b = 1`
+- [ ] Only `a = 0, b = 0`, because a buffer cannot drive a 0. :: A buffer drives 0 just as hard as 1. In `a = 1, b = 1` the NOT pushes 0 and the buffer pushes 1, so that row fights too.
+- [ ] None, because a buffer does not invert, so it never fights the NOT. :: Fighting does not depend on the gate type. Any two outputs fight in a row where one wants 0 and the other wants 1.
 
-> The wire is unreliable exactly when the gates disagree, since one pulls toward VDD while the other pulls toward GND. When they agree it works, but a design that works only for some inputs is still broken.
+> Gate 1 wants `a'` and gate 2 wants `b`. They disagree when `a' ≠ b`, which is when `a = b`: rows `00` and `11`. In each of those rows one gate pulls `y` to VDD and the other to GND.
 ```
 
 The simulator can model this too. A `wire` may have several drivers ([The transistor is a switch](#/m1-cmos-1)), so two `assign`s on one `wire` are two gates tied together. Step 2 looks at that closely. For now, build the drawing above.
@@ -198,7 +198,7 @@ In SystemVerilog, with the `? :` you know from [Transfer characteristics](#/m1-v
 assign y = en ? a : 1'bz;
 ```
 
-When `en` is 0 the output is `1'bz`. The buffer is a [transmission gate](#/m1-cmos-5) that is switched off, so nothing touches the wire. For a bus, `4'bz` is four floating wires.
+When `en` is 0 the output is `1'bz`. The buffer acts like a [transmission gate](#/m1-cmos-5) that is switched off: nothing touches the wire. For a bus, `4'bz` is four floating wires.
 
 ```code
 title: A 4-bit tristate buffer

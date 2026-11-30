@@ -13,9 +13,11 @@ By the end of this lesson you can read the equation of a gate circuit by pushing
 ```text
 NAND, first face             NAND, second face
 
-A ─┐                         A ──o─┐
-   ├─[AND]─o── Y                   ├─[OR]──── Y
-B ─┘                         B ──o─┘
+     ┌─────┐                      ┌─────┐
+A ───┤     │                 A ──o┤     │
+     │ AND ├o── Y                 │ OR  ├─── Y
+B ───┤     │                 B ──o┤     │
+     └─────┘                      └─────┘
 
 Y = (AB)'                    Y = A' + B'
 ```
@@ -75,39 +77,48 @@ To read the equation of a circuit, start at the output and push bubbles until th
 ```text
 Start: n = NOR(a, b), y = NAND(n, c)
 
-a ─┐
-   ├─[OR]─o──┐
-b ─┘         ├─[AND]─o── y
-c ───────────┘
+     ┌─────┐
+a ───┤     │
+     │ OR  ├o── n ──┐   ┌─────┐
+b ───┤     │        └───┤     │
+     └─────┘            │ AND ├o── y
+c ──────────────────────┤     │
+                        └─────┘
 
 Push the NAND's output bubble back to its inputs (AND becomes OR):
 
-a ─┐
-   ├─[OR]─o──o─┐
-b ─┘           ├─[OR]── y
-c ──────────o──┘
+     ┌─────┐
+a ───┤     │
+     │ OR  ├o── n ──┐   ┌─────┐
+b ───┤     │        └──o┤     │
+     └─────┘            │ OR  ├─── y
+c ─────────────────────o┤     │
+                        └─────┘
 ```
 
-After the push, the wire between the gates has two bubbles, and they cancel. What is left is a plain OR of `a` and `b`, feeding an OR with `c'`:
+After the push, the wire `n` has a bubble at each end, and the pair cancels. What is left is a plain OR of `a` and `b`, feeding an OR with `c'`:
 
 ```text
-a ─┐
-   ├─[OR]──┐
-b ─┘       ├─[OR]── Y        Y = a + b + c'
-c ──o──────┘
+     ┌─────┐
+a ───┤     │
+     │ OR  ├─── n ──┐   ┌─────┐
+b ───┤     │        └───┤     │
+     └─────┘            │ OR  ├─── Y        Y = a + b + c'
+c ─────────────────────o┤     │
+                        └─────┘
 ```
 
 You can read the equation straight off: `Y = a + b + c'`. No algebra needed.
 
 ```quiz
-A circuit has `n = NOR(a, b)` and `y = NAND(n, c)`. Read it as above. What is `y`?
+Now the first gate is a NAND: `n = NAND(a, b)` and `y = NAND(n, c)`. Push bubbles the same way. What is `y`?
 
-- [x] `a + b + c'`
-- [ ] `a'b' + c'` :: This keeps the NOR's two input bubbles, but it forgets the bubble on the NOR's output, which cancels against the NAND's input bubble.
-- [ ] `(a + b)c'` :: The NAND's second face is an OR body with input bubbles, so the last gate joins its inputs with `+`, not with AND.
-- [ ] `a' + b' + c'` :: That inverts all three inputs, but after the bubbles cancel only `c` is still inverted.
+- [x] `ab + c'`
+- [ ] `a' + b' + c'` :: That keeps a bubble on `a` and `b`. But the first NAND's output bubble cancels against the second NAND's input bubble, so only `c` stays inverted.
+- [ ] `abc'` :: The second NAND's other face is an OR body, so its two inputs are joined with `+`, not with AND.
+- [ ] `(ab + c)'` :: That puts a bubble on the output of an OR, which is a NOR. After the push, the bubbles sit on the OR's inputs, not its output.
 
-> The NAND turns into an OR with bubbles on its inputs. The bubble on `n` meets the NOR's output bubble and the pair cancels. So the OR of `a` and `b` feeds the OR with `c'`, giving `a + b + c'`.
+> Push the second NAND's output bubble back: it becomes an OR with bubbles on both inputs. The bubble on `n` meets the first NAND's output bubble and the pair cancels, leaving a plain AND of `a` and `b`. The bubble on `c` stays. So `y = ab + c'`.
 ```
 
 ```code
@@ -146,19 +157,24 @@ endmodule
 Take the two-level AND-OR circuit for `Y = AB + CD` ([From an equation to a schematic](#/m2-gates-1)). Add a pair of bubbles on each wire between the two layers. A pair cancels, so the circuit does not change:
 
 ```text
-AND-OR                       Add bubble pairs                 Push, and read
+Add a bubble pair on each inner wire    Read each gate by its face
 
-A ─┐                         A ─┐                             A ─┐
-   ├─[AND]──┐                   ├─[AND]─o──o─┐                   ├─[NAND]─┐
-B ─┘        ├─[OR]── Y      B ─┘            ├─[OR]── Y      B ─┘        ├─[NAND]── Y
-C ─┐        │               C ─┐            │               C ─┐        │
-   ├─[AND]──┘                  ├─[AND]─o──o─┘                  ├─[NAND]─┘
-D ─┘                         D ─┘                           D ─┘
+     ┌──────┐                                ┌──────┐
+A ───┤      │                           A ───┤      │
+     │ AND  ├o───┐                           │ NAND ├────┐
+B ───┤      │    │   ┌──────┐           B ───┤      │    │   ┌──────┐
+     └──────┘    └──o┤      │                └──────┘    └───┤      │
+                     │ OR   ├─── Y                           │ NAND ├─── Y
+     ┌──────┐    ┌──o┤      │                ┌──────┐    ┌───┤      │
+C ───┤      │    │   └──────┘           C ───┤      │    │   └──────┘
+     │ AND  ├o───┘                           │ NAND ├────┘
+D ───┤      │                           D ───┤      │
+     └──────┘                                └──────┘
 ```
 
 The AND with an output bubble is a NAND. The OR with bubbles on its inputs is also a NAND. So the circuit is two layers of NANDs and `Y` is still `AB + CD`. Check with numbers: `A = B = 1`, `C = D = 0`. First layer: NAND(1,1) = 0 and NAND(0,0) = 1. Second layer: NAND(0,1) = 1. And `AB + CD = 1`. Correct.
 
-**Why build it this way?** In CMOS a NAND has four transistors, and an AND is a NAND followed by a NOT, which is six ([CMOS NAND and NOR](#/m1-cmos-3)). NAND is the cheapest gate, so one gate type for the whole circuit is smaller and easier to build.
+**Why build it this way?** In CMOS a NAND has four transistors, and an AND is a NAND followed by a NOT, which is six ([CMOS NAND and NOR](#/m1-cmos-3)). CMOS favours the inverting gates, NAND and NOR, because they are built in one stage. NAND-NAND uses three 4-transistor gates (12 transistors), while AND-OR uses three 6-transistor gates (18). One gate type for the whole circuit is also easier to build.
 
 The same trick works for a product of sums: OR-AND becomes NOR-NOR, since a NOR is an OR with a bubble, and an AND with input bubbles is a NOR.
 
@@ -167,10 +183,10 @@ Why is the AND-OR circuit for `Y = AB + CD` usually built as NAND-NAND?
 
 - [ ] NAND-NAND computes a different function, and that function is faster. :: It computes exactly the same function. The bubbles cancel in pairs, so nothing about the logic changes.
 - [ ] NAND gates give a 1 more often, so the output signal is stronger. :: Strength is not the reason. The answer is the same bits, just built from different gates.
-- [x] A NAND is the smallest CMOS gate, and every gate can then be a NAND.
+- [x] A NAND needs fewer transistors than an AND, and one type does it all.
 - [ ] A circuit with no AND gates in it can never short out. :: Shorts come from two drivers on one wire. Swapping AND for NAND does not change that.
 
-> A NAND uses four transistors and an AND uses six, because it is a NAND plus a NOT. Pushing bubbles shows that the two circuits compute the same `Y`, so you can pick the cheaper one.
+> A 2-input NAND uses four transistors and an AND uses six, because it is a NAND plus a NOT. Pushing bubbles shows that the two circuits compute the same `Y`, so you can pick the cheaper one.
 ```
 
 ```code
@@ -220,7 +236,7 @@ nand g1(y, a, b);    // gate type, a name you choose, then (output, input, input
 
 The **first** signal is the output and the rest are inputs. The names are `and`, `or`, `nand`, `nor`, `xor`, `xnor`, `not`, and `buf`. A gate can have more than two inputs: `nand g2(y, a, b, c);` is a three-input NAND. `not g3(y, a);` has one input. Every gate needs its own instance name (`g1`, `g2`, ...).
 
-One new rule: a primitive drives its output the way a transistor does ([The transistor is a switch](#/m1-cmos-1)), so the output, and any internal wire it drives, must be a `wire`, not a `logic`. Write `output wire y` and `wire n1;`. (An `assign` can drive a `logic`; a primitive cannot.) Inputs stay `input logic`.
+One new rule: the output of a primitive must be a `wire`, not a `logic`, just like the transistor outputs in [The transistor is a switch](#/m1-cmos-1). That goes for the module's output and for every internal wire a primitive drives. If a primitive drives a `logic`, the simulator stops with an error before any check runs. So write `output wire y` and `wire n1;`. Inputs stay `input logic`, and an `assign` can still drive a `logic`.
 
 ```code
 title: Y = AB + CD from three NAND primitives
@@ -297,7 +313,29 @@ endmodule
 
 ## Step 5: Put it together: a bigger circuit
 
-From DDCA Exercise 2.27: "Repeat Exercise 2.26 for the circuit in Figure 2.84", that is, redraw it with bubble pushing so you can find the equation by looking. And from Exercise 4.17: "Write an HDL module that implements the circuit from Exercise 2.27." Here is Figure 2.84, redrawn as a gate list (7 inputs, 6 gates):
+From DDCA Exercise 2.27: "Repeat Exercise 2.26 for the circuit in Figure 2.84", that is, redraw it with bubble pushing so you can find the equation by looking. And from Exercise 4.17: "Write an HDL module that implements the circuit from Exercise 2.27." Here is Figure 2.84, redrawn (7 inputs, 6 gates). An `o` right after a box is an output bubble, so an AND box with `o` is a NAND and an OR box with `o` is a NOR. The last gate's two inputs both come from `n5` through a T junction.
+
+```text
+     ┌─────┐
+A ───┤     │
+B ───┤ AND ├o── n1 ──┐
+C ───┤     │         │   ┌─────┐
+     └─────┘         └───┤     │
+                         │ AND ├o── n2 ──┐
+D ───────────────────────┤     │         │
+                         └─────┘         │   ┌─────┐
+                                         └───┤     │             ┌─────┐
+                                             │ OR  ├o── n5 ──┬───┤     │
+                         ┌─────┐         ┌───┤     │         │   │ AND ├o── Y
+E ───────────────────────┤     │         │   └─────┘         └───┤     │
+     ┌─────┐             │ OR  ├o── n4 ──┘                       └─────┘
+F ───┤     │         ┌───┤     │
+     │ AND ├─── n3 ──┘   └─────┘
+G ───┤     │
+     └─────┘
+```
+
+The same circuit as a gate list:
 
 ```text
 n1 = NAND(A, B, C)
@@ -308,10 +346,34 @@ n5 = NOR(n2, n4)
 Y  = NAND(n5, n5)     (both inputs tied together, so it is a NOT)
 ```
 
-Push the bubbles. `n5 = NOR(n2, n4)` followed by a NOT is an OR, because the two bubbles cancel. So `Y = n2 + n4`.
+Read it from the output, one gate at a time. The last gate is a NAND with both inputs on `n5`, so it is a NOT ([Building gates from other gates](#/m1-gate-5)).
 
-- `n2 = NAND(n1, D) = n1' + D'`, and `n1' = ABC`, so `n2 = ABC + D'`.
-- `n4 = NOR(E, n3) = E' n3' = E'(F' + G')`, so `n4 = E'F' + E'G'`.
+```quiz
+`n5 = NOR(n2, n4)` feeds a NAND whose two inputs are both `n5`. Together, those two gates act as which single gate on `n2` and `n4`?
+
+- [ ] NOR, because both gates start with N :: The NAND with both inputs tied is a NOT, and it undoes the NOR's output bubble. That leaves the OR, not a NOR.
+- [ ] AND, because the NAND is built on AND :: Look at the body of the first gate. It is a NOR, so the pair is built on OR, not AND.
+- [x] OR, since the two bubbles cancel
+- [ ] XOR, because it compares the two inputs :: The two gates do not compare their inputs. A NOR followed by a NOT only ever gives the OR.
+
+> A NAND with both inputs tied together is a NOT gate. A NOR followed by a NOT is an OR, because the two bubbles cancel.
+```
+
+So `Y = n2 + n4`. Now push bubbles into each input of that OR:
+
+- `n2 = NAND(n1, D)`. Its other face is an OR with input bubbles: `n2 = n1' + D'`. The bubble on `n1` cancels the first NAND's output bubble, so `n1' = ABC`, and `n2 = ABC + D'`.
+- `n4 = NOR(E, n3)`, with `n3 = FG`. That one is yours.
+
+```quiz
+`n4 = NOR(E, n3)` and `n3 = FG`. Write `n4` as a sum of products, using `'` for NOT (for example `A'B + C`).
+
+= E'F' + E'G'
+= E'G' + E'F'
+hint: A NOR's other face is an AND with bubbles on its inputs, so `n4 = E' n3'`.
+hint: `n3' = (FG)' = F' + G'` by De Morgan. Then multiply `E'` into both terms.
+
+> `n4 = E'·(FG)' = E'(F' + G') = E'F' + E'G'`. The AND gate `n3` has no output bubble, so the NOR's input bubble on `n3` does not cancel: it stays as the bar over `FG`.
+```
 
 So `Y = ABC + D' + E'F' + E'G'`.
 
@@ -398,20 +460,9 @@ endmodule
 ~~~
 ```
 
-```quiz
-In the last circuit, `n5 = NOR(n2, n4)` feeds a NAND whose two inputs are both `n5`. Together, those two gates act as which single gate on `n2` and `n4`?
-
-- [ ] NOR, because both gates start with N :: The NAND with both inputs tied is a NOT, and it undoes the NOR's output bubble. That leaves the OR, not a NOR.
-- [ ] AND, because the NAND is built on AND :: Look at the body of the first gate. It is a NOR, so the pair is built on OR, not AND.
-- [x] OR, since the two bubbles cancel
-- [ ] XOR, because it compares the two inputs :: The two gates do not compare their inputs. A NOR followed by a NOT only ever gives the OR.
-
-> A NAND with both inputs tied together is a NOT gate. A NOR followed by a NOT is an OR, because the two bubbles cancel.
-```
-
 ## Recap
 
 - Every gate has two faces. NAND is an AND with an output bubble, or an OR with input bubbles. Pushing a bubble across a gate changes AND to OR and flips the bubbles on the other side.
 - A pair of bubbles on one wire cancels. Read a circuit from the output by pushing bubbles until they pair off.
-- AND-OR becomes NAND-NAND, and OR-AND becomes NOR-NOR. It is still a sum of products (or a product of sums). NAND is the smallest CMOS gate.
+- AND-OR becomes NAND-NAND, and OR-AND becomes NOR-NOR. It is still a sum of products (or a product of sums). CMOS favours NAND and NOR because they need fewer transistors.
 - A primitive is written `nand g1(y, a, b);`: the output comes first, and every gate needs a name.

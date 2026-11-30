@@ -15,7 +15,7 @@ A schematic is only useful if everyone reads it the same way. The course uses a 
 - Inputs go on the left, outputs on the right, and signals flow left to right.
 - Where one wire **ends on** another wire, that is a **T junction**, and the wires are **always connected**.
 - Where two wires **cross** in a plus shape, they are **never connected**. Do not draw a dot at a crossing. A smudged photocopy can fake a dot, and then the circuit reads wrong. The instructor's advice: do not trust dots.
-- Every wire is either an input or is driven by exactly **one** gate output.
+- Recall rule 2 from [From a sentence to an equation](#/m2-bool-1): every wire is either an input or is driven by exactly **one** gate output.
 
 ```text
 Drawing 1                 Drawing 2
@@ -40,23 +40,29 @@ Which statement about the two drawings above is true?
 > A T junction (a wire ending on another wire) always connects. A plain crossing never does. That is why you should draw a T where you want a connection, and a clean crossing where you do not.
 ```
 
-The last rule, one driver per wire, matters most. Look at this drawing:
+From here on, a gate is drawn as a box with its name inside. Each wire that ends on the box's left edge goes into its own input pin. The wire leaving the right edge is the output. Wires that end on a box are not joined to each other.
+
+The junction rules and the one-driver rule work together. Here the output of the top NOT gate runs down and **crosses** the output wire of the bottom NOT gate:
 
 ```text
-A ──[NOT]──┐
-           ├──── Y
-B ──[NOT]──┘
+     ┌─────┐
+A ───┤ NOT ├────┐
+     └─────┘    │
+     ┌─────┐    │
+B ───┤ NOT ├────┼──── Y
+     └─────┘    │
+                └──── Z
 ```
 
 ```quiz
-In the drawing above, the outputs of two NOT gates are joined into one wire `Y`. What is wrong?
+Does the drawing above break the one-driver rule?
 
-- [ ] Nothing. `Y` is the OR of the two gate outputs, since either gate can make it 1. :: A wire is not an OR gate. Joining outputs does not combine them with a gate. It lets the gates fight over the wire.
-- [x] Two gates are driving one wire. When they disagree, `Y` has no sensible value.
-- [ ] A NOT gate may only be used once in a schematic, so one must go. :: You can use as many NOT gates as you like. The problem is where their outputs go, not how many there are.
-- [ ] The inputs `A` and `B` should be on the right, so that the signals flow left to right. :: Inputs are on the left already, and the signals do flow left to right. The fault is the joined outputs.
+- [ ] Yes. The two NOT outputs touch where the wires cross, so `Y` has two drivers. :: Crossing wires never connect. The top gate's wire passes over `Y` without touching it.
+- [x] No. `Y` is driven only by the bottom NOT, and `Z` only by the top one.
+- [ ] Yes. A gate output may not change direction, so the bend joins it to `Y`. :: A bend is just one wire turning a corner. It joins nothing new.
+- [ ] No, but only if someone draws a dot at the crossing to show it is safe. :: A dot at a crossing is exactly what you must not draw or trust. Without it the wires are already separate.
 
-> Every wire needs exactly one driver. When `A` is 0 and `B` is 1, one gate pushes the wire to 1 and the other pushes it to 0. [Two drivers on one wire](#/m2-gates-3) shows what the simulator does with that.
+> The plus shape is a crossing, so the two output wires are separate: `Y` = `B'` and `Z` = `A'`, one driver each. If the top wire instead **ended** on the `Y` wire in a T, the two outputs would be joined, and that breaks the rule. [Two drivers on one wire](#/m2-gates-3) shows what happens then.
 ```
 
 ## Step 2: Two-level logic: ANDs then one OR
@@ -66,16 +72,20 @@ Any equation written as a sum of products (the form you met in [Boolean equation
 Here is `Y = AB' + CDE`:
 
 ```text
-A ────────────┐
-              ├─[AND]──┐
-B ──[NOT]─────┘        │
-                       ├─[OR]── Y
-C ────────────┐        │
-D ────────────┼─[AND]──┘
-E ────────────┘
+               ┌─────┐
+A ─────────────┤     │
+               │ AND ├───┐
+B ──[NOT]──────┤     │   │   ┌─────┐
+               └─────┘   └───┤     │
+                             │ OR  ├─── Y
+               ┌─────┐   ┌───┤     │
+C ─────────────┤     │   │   └─────┘
+D ─────────────┤ AND ├───┘
+E ─────────────┤     │
+               └─────┘
 ```
 
-The first AND gets `A` and the inverted `B`. The second AND is a three-input gate for `C`, `D` and `E`. In SystemVerilog the whole drawing is one line, because `&` goes before `|` ([precedence](#/m2-bool-1)):
+The first AND gets `A` and the inverted `B`. The second AND is a three-input gate for `C`, `D` and `E`. (`[NOT]` is a one-input NOT gate drawn small.) In SystemVerilog the whole drawing is one line, because `&` goes before `|` ([precedence](#/m2-bool-1)):
 
 ```systemverilog
 assign y = a & ~b | c & d & e;
@@ -130,13 +140,22 @@ A schematic has three AND gates, and their outputs all go into one OR gate. Whic
 Take this circuit. It is the "carry" part of Lab 2's adder, but you only need to read the wiring:
 
 ```text
-a, b ──> XOR ──> p ──┐
-                     ├─> AND ──> q ──┐
-c ───────────────────┘               ├─> OR ──> y
-a, b ──> AND ──> g ──────────────────┘
+     ┌─────┐
+a ───┤     │
+     │ XOR ├── p ──┐   ┌─────┐
+b ───┤     │       └───┤     │
+     └─────┘           │ AND ├── q ──┐
+c ─────────────────────┤     │       │   ┌─────┐
+                       └─────┘       └───┤     │
+                                         │ OR  ├─── y
+     ┌─────┐                         ┌───┤     │
+a ───┤     │                         │   └─────┘
+     │ AND ├── g ────────────────────┘
+b ───┤     │
+     └─────┘
 ```
 
-There are four gates and three internal wires, `p`, `q` and `g`. Write one `assign` per gate, with the gate's output wire on the left:
+The inputs `a` and `b` are drawn twice to keep the picture tidy. Both copies are the same input wire. There are four gates and three internal wires, `p`, `q` and `g`. Write one `assign` per gate, with the gate's output wire on the left:
 
 ```systemverilog
 logic p, q, g;
@@ -149,8 +168,13 @@ assign y = q | g;
 Read the drawing from the right to find the output, or from the left to follow the signals. Either way, each gate becomes one `assign`.
 
 ```text
-a, b ──> XOR ──> n1 ──> AND ──> n2 ──> NOT ──> y
-c ─────────────────────┘
+     ┌─────┐
+a ───┤     │
+     │ XOR ├── n1 ──┐   ┌─────┐
+b ───┤     │        └───┤     │
+     └─────┘            │ AND ├── n2 ──[NOT]── y
+c ──────────────────────┤     │
+                        └─────┘
 ```
 
 ```code
@@ -192,21 +216,29 @@ endmodule
 ```
 
 ```text
-a, b' ──> AND ──> p ──┐
-                      ├─> NOR ──> y
-a', b ──> AND ──> q ──┘
+            ┌─────┐
+a ──────────┤     │
+            │ AND ├── p ──┐   ┌─────┐
+b ──[NOT]───┤     │       └───┤     │
+            └─────┘           │ NOR ├─── y
+            ┌─────┐       ┌───┤     │
+a ──[NOT]───┤     │       │   └─────┘
+            │ AND ├── q ──┘
+b ──────────┤     │
+            └─────┘
 ```
 
 ```code
 title: Two wires of your own
 lang: sv
-hint: A drawing with two internal wires needs two `logic` names, and three gates.
+hint: The starter already declares `p` and `q`. Give each one an `assign`, then drive `y` from them.
 hint: `p` is `a` AND NOT `b`. `q` is NOT `a` AND `b`. `y` is NOT of (`p` OR `q`).
 hint: `assign p = a & ~b;` `assign q = ~a & b;` `assign y = ~(p | q);`
-Write the module `same_bit` from the drawing above (`b'` means `b` through a NOT gate). The check looks at `p` and `q` too.
+Write the module `same_bit` from the drawing above. Name the two internal wires `p` and `q`, as in the drawing: the check looks at them too. (A NOT on an input can go inside the `assign` as `~`.)
 
 ~~~starter
 module same_bit(input logic a, b, output logic y);
+  logic p, q;
   assign y = a;
 endmodule
 ~~~
@@ -235,21 +267,31 @@ endmodule
 
 ## Step 4: Multilevel logic and what a circuit costs
 
-Two-level logic is not always the cheapest. A circuit with more layers is called **multilevel**. To compare circuits, count two things: the number of **gates**, and the number of **gate inputs** (every input pin on every gate). Fewer of both means a smaller, cheaper circuit. NOT gates count too.
+Two-level logic is not always the cheapest. To compare circuits, count two things: the number of **gates**, and the number of **gate inputs** (every input pin on every gate). Fewer of both means a smaller, cheaper circuit. NOT gates count too.
 
 Compare two drawings of the same function, `Y = ABC + ABD`:
 
 ```text
-Two-level:   ABC + ABD                 Factored:   AB(C + D)
+Sum of products: ABC + ABD           Factored: AB(C + D)
 
-A,B,C ──> AND3 ──┐                     C, D ──> OR2 ──┐
-                 ├─> OR2 ──> Y                        ├─> AND3 ──> Y
-A,B,D ──> AND3 ──┘                     A, B ──────────┘
+     ┌──────┐                             ┌──────┐
+A ───┤      │                        C ───┤      │
+B ───┤ AND3 ├───┐                         │ OR2  ├───┐
+C ───┤      │   │   ┌──────┐         D ───┤      │   │   ┌──────┐
+     └──────┘   └───┤      │              └──────┘   └───┤      │
+                    │ OR2  ├── Y     A ──────────────────┤ AND3 ├── Y
+     ┌──────┐   ┌───┤      │         B ──────────────────┤      │
+A ───┤      │   │   └──────┘                             └──────┘
+B ───┤ AND3 ├───┘
+D ───┤      │
+     └──────┘
 
-gates: 3   inputs: 3 + 3 + 2 = 8       gates: 2   inputs: 2 + 3 = 5
+gates: 3   inputs: 3 + 3 + 2 = 8     gates: 2   inputs: 2 + 3 = 5
 ```
 
-Factoring out the shared `AB` saved a gate and three inputs. The price is one more level, so the signal passes through more gates and is a little slower. A later lesson measures that.
+Factoring out the shared `AB` saved a gate and three inputs. The factored circuit is an OR feeding an AND, so it is no longer a sum of products.
+
+Circuits built in other shapes than "one AND layer, then one OR layer" are called **multilevel**. They often have more layers of gates in a row. The classic win is the 3-input XOR. As a sum of products it is `A'B'C + A'BC' + AB'C' + ABC`: three NOTs, four AND3s and an OR4, so 8 gates and 19 inputs. As a chain of two XOR2 gates ([Gates with three or more inputs](#/m1-gate-4)) it is 2 gates and 4 inputs. The price of more layers is speed: a signal passes through more gates in a row. A later lesson measures that.
 
 ```quiz
 Count the cost of `Y = AC + AD + BC + BD` drawn as two-level logic: four AND2 gates feeding one OR4 gate. How many gate inputs are there in total?
@@ -258,7 +300,7 @@ Count the cost of `Y = AC + AD + BC + BD` drawn as two-level logic: four AND2 ga
 hint: Count every input pin. Each AND2 has two inputs.
 hint: Four AND gates with 2 inputs each is 8 pins, plus the OR gate's inputs.
 
-> Four AND2 gates have 4 x 2 = 8 inputs, and the OR4 has 4 more, so 12 in total and 5 gates. Factored as `(A + B)(C + D)` it is two OR2 gates feeding one AND2: 3 gates and 6 inputs. Factoring halved the cost here.
+> Four AND2 gates have 4 x 2 = 8 inputs, and the OR4 has 4 more, so 12 in total and 5 gates. Factored as `(A + B)(C + D)` it is two OR2 gates feeding one AND2: 3 gates and 6 inputs. Factoring halved the number of inputs here.
 ```
 
 ```code
@@ -304,7 +346,7 @@ endmodule
 
 ## Step 5: Put it together: a circuit with four outputs
 
-One circuit can have several outputs, each with its own equation and its own gates. A **priority circuit** has four request inputs `a3, a2, a1, a0`, and `a3` is the most important. Exactly one output turns on: the one for the highest-numbered input that is 1. (This is DDCA Example 2.7.)
+One circuit can have several outputs, each with its own equation and its own gates. A **priority circuit** has four request inputs `a3, a2, a1, a0`, and `a3` is the most important. At most one output turns on: the one for the highest-numbered input that is 1. If no input is 1, no output is on. (This is DDCA Example 2.7.)
 
 ```text
 a3 a2 a1 a0 | y3 y2 y1 y0
@@ -393,5 +435,5 @@ In the priority circuit, the inputs are `a3 a2 a1 a0 = 0 1 0 1`. Which output is
 - Draw inputs on the left and outputs on the right. A T junction always connects. A crossing never does. Every wire has exactly one driver.
 - Two-level logic is ANDs feeding one OR, which is a sum of products.
 - Describe a drawing in code with one `logic` name per gate-to-gate wire and one `assign` per gate.
-- Cost is gates plus gate inputs. Factoring out a shared term (`AB(C + D)` instead of `ABC + ABD`) makes a circuit smaller but adds a level.
+- Cost is gates plus gate inputs. Factoring out a shared term (`AB(C + D)` instead of `ABC + ABD`) makes a circuit smaller. Multilevel circuits can be much smaller, but a signal may pass through more gates in a row.
 - A circuit can have many outputs. Share the wires, like the inverted inputs, that several outputs need.

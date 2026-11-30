@@ -97,8 +97,8 @@ endmodule
 ```code
 title: From DDCA Exercise 2.11(a): NOT, NAND, NOR only
 lang: sv
-hint: A + B' is an OR with one inverted input. An OR with a bubble on that input is a NAND (bubble pushing).
-hint: `A + B' = (A' B)'`. That is a NAND of `A'` and `B`.
+hint: A NAND's other face is an OR with a bubble on **each** input. Write `A + B'` as `(A')' + B'`: an OR of two inverted signals, `A'` and `B`.
+hint: So `A + B' = (A'B)'`. That is a NAND of `A'` and `B`.
 hint: `not g1(na, a);` `nand g2(y, na, b);`
 From DDCA Exercise 2.11: "Repeat Exercise 2.7 using NOT gates and NAND and NOR gates." Build function (a), `Y = A + B'`, using one `not` and one `nand`, and no `or`. The starter has the right pieces, but one input of the NAND is wrong.
 
