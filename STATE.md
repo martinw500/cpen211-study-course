@@ -24,9 +24,10 @@ Usage resets 4:20 am (Nov 30, laptop local time). A cron job resumes at ~4:22 am
 - M1 Unit 1 (`m1-gate-*`): written, validated, not `coming` any more, commit 9c437f5. Reviewed (all ship), commit c8cb28a.
 - M1 Units 2 (`m1-num-*`) and 3 (`m1-sign-*`): written, validated, not `coming`, commit 921b4d2. Unit 2 reviewed (all ship; fixes commit b51bc0b). Unit 3 reviewed (all ship).
 - Open question for Martin (not urgent): a failed check prints the expected value, so a "write this constant" block can be passed by copying it from the message. Same as 221. Fix later in the runner if he wants (e.g. hide the expected value for constant-only blocks).
-- Writers running since 04:31: M1 Unit 4 (`m1-volt-*`, Sonnet), M1 Unit 5 (`m1-cmos-*`, Opus).
+- M1 Unit 4 (`m1-volt-*`): written, validated, not `coming`; reviewer running since 04:37.
+- Writers running: M1 Unit 5 (`m1-cmos-*`, Opus, since 04:31), M1 Unit 6 (`m1-time-*`, Sonnet, since 04:37).
 - Gotcha: after editing `app/runner.py`, restart the 8211 server (it keeps the old module). When done: validate, flip `coming` off in course.json, then one Opus reviewer per unit, commit.
-- M1 units left to write after these: 6 time (Sonnet), 7 review (Sonnet, last).
+- M1 units left to write after these: 7 review (Sonnet, last).
 - Opus agent: Module 1 outline `docs/outlines/m1.md` + model lesson (first m1 lesson) + real `lessons/course.json` (deletes smoke-1).
 - Opus agent: Module 2 outline `docs/outlines/m2.md`.
 - Opus agent: Module 3 outline `docs/outlines/m3.md`.

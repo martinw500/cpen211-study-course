@@ -97,23 +97,19 @@
           "lessons": [
             {
               "id": "m1-volt-1",
-              "title": "Logic levels and the forbidden zone",
-              "coming": true
+              "title": "Logic levels and the forbidden zone"
             },
             {
               "id": "m1-volt-2",
-              "title": "Noise margins and the static discipline",
-              "coming": true
+              "title": "Noise margins and the static discipline"
             },
             {
               "id": "m1-volt-3",
-              "title": "Transfer characteristics: why gates clean up signals",
-              "coming": true
+              "title": "Transfer characteristics: why gates clean up signals"
             },
             {
               "id": "m1-volt-practice",
-              "title": "Course practice: logic levels",
-              "coming": true
+              "title": "Course practice: logic levels"
             }
           ]
         },
