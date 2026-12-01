@@ -267,7 +267,7 @@ logic [1:8] as = 8'b01100101;
 logic [1:8] st = 8'b01100101;
 fsm_e dut(.clk(clk), .reset(reset), .a(a), .out1(out1), .out2(out2));
 initial begin
-  reset = 1; a = 0;
+  reset = 1; a = 1;
   @(posedge clk); #1 reset = 0;
   `CHECK("after reset (state 0): out1", out1, 1'b1)
   `CHECK("after reset (state 0): out2", out2, 1'b0)
@@ -453,9 +453,9 @@ endmodule
 logic clk = 0; always #5 clk = ~clk;
 logic reset, go;
 logic [2:0] lamps;
-logic [1:15] gs = 15'b111111011001111;
-logic [2:0] ls [1:15] = '{3'b001, 3'b011, 3'b111, 3'b000, 3'b001, 3'b011, 3'b000, 3'b001,
-                          3'b011, 3'b000, 3'b000, 3'b001, 3'b011, 3'b111, 3'b000};
+logic [1:15] gs = 15'b111001101001111;
+logic [2:0] ls [1:15] = '{3'b001, 3'b011, 3'b111, 3'b000, 3'b000, 3'b001, 3'b011, 3'b000,
+                          3'b001, 3'b000, 3'b000, 3'b001, 3'b011, 3'b111, 3'b000};
 turn_seq dut(.clk(clk), .reset(reset), .go(go), .lamps(lamps));
 initial begin
   reset = 1; go = 0;
@@ -463,6 +463,7 @@ initial begin
   `CHECK("after reset: lamps", lamps, 3'b000)
   for (int i = 1; i <= 15; i++) begin
     go = gs[i];
+    #1 `CHECK($sformatf("cycle %0d, go just changed to %b: lamps wait for the edge", i, gs[i]), lamps, (i == 1) ? 3'b000 : ls[i-1])
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (go=%b): lamps", i, gs[i]), lamps, ls[i])
   end
   $finish;

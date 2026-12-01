@@ -65,7 +65,7 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - M3 Unit 2 (`m3-reg-*`): written, validated, not `coming`; reviewed (all ship). I replaced m3-reg-3's put-together (it was Lab 5's own password/attempt register block at 4 bits) with a generic score-register task; writer guide now forbids lab pieces with names changed.
 - M3 Unit 5 (`m3-time-*`): written, validated, not `coming`; reviewed (all ship; C blocks kept with a 'C reads like Java' note). Later: m3-time-4 Step 4 could also link m3-hdl-3 once it exists.
 - M3 Unit 3 (`m3-fsm-*`): written, validated, not `coming`; reviewed (all ship; ~90 mutants run, checks tightened; Ex 3.29(a) moved from fsm-4 to practice).
-- M3 Unit 4 (`m3-hdl-*`): written, validated, not `coming` (a17d3ac); Opus reviewer running (checks hdl-4 scale_rx vs m3-time-4 sensor_rx overlap).
+- M3 Unit 4 (`m3-hdl-*`): written, validated, not `coming`; reviewed (all ship; 114 mutants; Moore checks now change inputs mid-cycle; m3-time-4 Step 4 recalls hdl-4's scale_rx). Note: 4.39 uses the 2-state PREV0/PREV1 machine from m3-fsm-4, textbook uses 4 states.
 - M3 Unit 6 (`m3-review-*`): written, validated, not `coming` (62615f9); Opus reviewer running. After it + Unit 4 review, MODULE 3 is done.
 - Writer running: M4 Unit 4 (`m4-num-*`, Opus).
 - Next: reviewers per unit; then M3 writers.

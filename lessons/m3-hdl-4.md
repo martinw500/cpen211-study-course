@@ -270,7 +270,7 @@ lang: sv
 hint: Same shape as `blinker`: a timer `cnt` that clears on `done`, and an FSM that leaves each state on `done`. Here `done` is the same for every state.
 hint: `assign done = (cnt == N - 1);` Next state: D0 → D1 → D2 → D0, each `if (done)`.
 hint: `D0: if (done) nextstate = D1;` `D1: if (done) nextstate = D2;` `D2: if (done) nextstate = D0;` and the timer `if (reset | done) cnt <= 0; else cnt <= cnt + 1;`
-Finish `digit_scan`. The state register and the output are done. Write `done`, the timer and the next-state arrows. The check uses N = 3.
+Finish `digit_scan`. The state register and the output are done. Write `done`, the timer and the next-state arrows. The check runs two copies, one with N = 3 and one with N = 2.
 
 ~~~starter
 module digit_scan #(parameter N = 4)
@@ -307,12 +307,16 @@ logic clk = 0; always #5 clk = ~clk;
 logic reset;
 logic [2:0] dig_n;
 logic [2:0] ds [1:10] = '{3'b110, 3'b110, 3'b110, 3'b101, 3'b101, 3'b101, 3'b011, 3'b011, 3'b011, 3'b110};
+logic [2:0] dig2;
+logic [2:0] d2 [1:7] = '{3'b110, 3'b110, 3'b101, 3'b101, 3'b011, 3'b011, 3'b110};
 digit_scan #(.N(3)) dut(.clk(clk), .reset(reset), .dig_n(dig_n));
+digit_scan #(.N(2)) dut2(.clk(clk), .reset(reset), .dig_n(dig2));
 initial begin
   reset = 1;
   @(posedge clk); #1 reset = 0;
   for (int i = 1; i <= 10; i++) begin
-    `CHECK($sformatf("cycle %0d after reset: dig_n", i), dig_n, ds[i])
+    `CHECK($sformatf("N=3, cycle %0d after reset: dig_n", i), dig_n, ds[i])
+    if (i <= 7) `CHECK($sformatf("N=2, cycle %0d after reset: dig_n", i), dig2, d2[i])
     @(posedge clk); #1;
   end
   reset = 1;
@@ -444,7 +448,9 @@ initial begin
   #1 `CHECK("reading 1 (120 g, sent with done)", weight, 8'd120)
   done = 1;
   @(posedge clk); #1 grams = 8'd75;
-  repeat (4) @(posedge clk);
+  `CHECK("reading 2, first edge with done=1 (IDLE -> SEEN): weight not loaded yet", weight, 8'd120)
+  @(posedge clk); #1 `CHECK("reading 2, the next edge ends the SEEN cycle and loads: weight", weight, 8'd75)
+  repeat (3) @(posedge clk);
   #1 done = 0;
   repeat (3) @(posedge clk);
   #1 `CHECK("reading 2 (75 g, arriving a cycle after done)", weight, 8'd75)
@@ -504,7 +510,7 @@ Why not skip the FSM and write `else if (done) weight <= grams;`?
 
 An old rotary phone sends a digit as **pulses**: dial a 3 and a switch inside opens and closes 3 times, then the line goes quiet until the next digit. Build a receiver that turns pulses into a 2-digit number.
 
-The input `pulse` is clean and in step with the clock. Each pulse is high for one or more cycles. Between pulses of one digit it is low for fewer than GAP cycles. Between digits it is low for GAP cycles or more. Only digits 1 to 9 are sent.
+The input `pulse` is clean and in step with the clock. Each pulse is high for one or more cycles. Between pulses of one digit it is low for at most GAP cycles. After the last pulse of a digit it stays low for longer than that. Only digits 1 to 9 are sent.
 
 The datapath:
 
@@ -524,15 +530,15 @@ The controller has three states and two **Mealy** outputs, `inc` and `store`, wr
            quiet == GAP-1, pulse=0 / store=1
 ```
 
-`inc` is on the arrow *into* HIGH, so a pulse counts once, however long it stays high. HIGH is a wait-for-release state. In LOW, a new pulse wins; otherwise, when `quiet` reaches GAP − 1 the digit is finished, so store it and go back to IDLE.
+`inc` is on the arrow *into* HIGH, so a pulse counts once, however long it stays high. HIGH is a wait-for-release state. In LOW, a new pulse wins; otherwise, when `quiet` reaches GAP − 1 the digit is finished, so store it and go back to IDLE. (The first low cycle is spent in HIGH, and `quiet` starts at 0 in LOW, so this is low cycle number GAP + 1: longer than any gap inside a digit.)
 
 ```code
 title: A rotary dial receiver
 lang: sv
-hint: In the `always_comb`: `nextstate = state; inc = 1'b0; store = 1'b0;` first. IDLE and LOW go to HIGH with `inc = 1'b1` when `pulse` is 1. HIGH goes to LOW when `pulse` is 0.
-hint: LOW: `if (pulse) begin nextstate = HIGH; inc = 1'b1; end else if (quiet == GAP - 1) begin nextstate = IDLE; store = 1'b1; end`
-hint: Datapath: `if (reset) begin cnt <= 0; number <= 0; end else if (store) begin number <= {number[3:0], cnt}; cnt <= 0; end else if (inc) cnt <= cnt + 1;`
-Finish `dial_rx`. The state register and the `quiet` timer are done. Write the controller's `always_comb` (next state, `inc`, `store`) and the `always_ff` for `cnt` and `number`. The check uses GAP = 4.
+hint: Start the `always_comb` with `nextstate = state; inc = 1'b0; store = 1'b0;`. IDLE goes to HIGH with `inc = 1'b1;` when `pulse` is 1. HIGH goes to LOW when `pulse` is 0.
+hint: LOW has two leaving arrows: a new pulse (to HIGH, with `inc`), or `quiet == GAP - 1` (to IDLE, with `store`). Test `pulse` first.
+hint: `LOW: if (pulse) begin nextstate = HIGH; inc = 1'b1; end else if (quiet == GAP - 1) begin nextstate = IDLE; store = 1'b1; end`
+Finish `dial_rx`. The state register, the `quiet` timer and the datapath are done. Write the controller's `always_comb`: the next state and the Mealy outputs `inc` and `store`, each with a default first. The check uses GAP = 4 and tries gaps of exactly 4 low cycles inside a digit.
 
 ~~~starter
 module dial_rx #(parameter GAP = 8)
@@ -551,9 +557,19 @@ module dial_rx #(parameter GAP = 8)
     if (reset | state != LOW) quiet <= 0;
     else                      quiet <= quiet + 1;
 
-  // controller: next state, inc, store
+  // datapath (done): count pulses, shift in a finished digit
+  always_ff @(posedge clk)
+    if (reset) begin
+      cnt <= 0;
+      number <= 0;
+    end
+    else if (store) begin
+      number <= {number[3:0], cnt};
+      cnt <= 0;
+    end
+    else if (inc) cnt <= cnt + 1;
 
-  // datapath: cnt and number
+  // controller: next state, inc, store
 
 endmodule
 ~~~
@@ -562,29 +578,26 @@ logic clk = 0; always #5 clk = ~clk;
 logic reset, pulse;
 logic [7:0] number;
 dial_rx #(.GAP(4)) dut(.clk(clk), .reset(reset), .pulse(pulse), .number(number));
-task automatic send(input int high);   // one pulse, then 2 low cycles
+task automatic send(input int high, input int low);   // one pulse, then low cycles
   pulse = 1; repeat (high) @(posedge clk); #1;
-  pulse = 0; repeat (2) @(posedge clk); #1;
+  pulse = 0; repeat (low) @(posedge clk); #1;
 endtask
 initial begin
   reset = 1; pulse = 0;
   @(posedge clk); #1 reset = 0;
   repeat (2) @(posedge clk); #1;
-  send(2); send(2); send(2);
-  `CHECK("dial 3, mid-gap: number not changed yet", number, 8'h00)
-  repeat (6) @(posedge clk); #1;
-  `CHECK("dial 3, after the gap: number", number, 8'h03)
-  send(2); send(4); send(1); send(2); send(3);
-  repeat (6) @(posedge clk); #1;
-  `CHECK("dial 5 (one pulse held 4 cycles): number", number, 8'h35)
-  send(2); send(2);
+  send(2, 2); send(3, 4); send(1, 4);
+  `CHECK("dial 3, low for 4 cycles (= GAP): digit not finished yet", number, 8'h00)
+  @(posedge clk); #1 `CHECK("dial 3, low for a 5th cycle: number", number, 8'h03)
+  repeat (3) @(posedge clk); #1;
+  send(2, 1); send(4, 3); send(1, 4); send(2, 2); send(3, 5);
+  `CHECK("dial 5 (one pulse held 4 cycles, gaps of 1 to 4): number", number, 8'h35)
+  send(2, 2); send(2, 4);
   `CHECK("dial 2, mid-gap: number still 35", number, 8'h35)
-  repeat (6) @(posedge clk); #1;
-  `CHECK("dial 2, after the gap: number", number, 8'h52)
+  @(posedge clk); #1 `CHECK("dial 2, after the gap: number", number, 8'h52)
   repeat (20) @(posedge clk); #1;
   `CHECK("a long quiet line changes nothing: number", number, 8'h52)
-  send(1);
-  repeat (6) @(posedge clk); #1;
+  send(1, 5);
   `CHECK("dial 1 (one 1-cycle pulse): number", number, 8'h21)
   $finish;
 end

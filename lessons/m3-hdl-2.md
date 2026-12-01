@@ -41,7 +41,7 @@ always_comb
 assign smile = (state == S2);
 ```
 
-The output line reads only `state`. The slide's rule: "Moore FSM outputs cannot depend upon inputs." So `smile` changes only just after an edge, and a check reads it at `@(posedge clk); #1` as usual.
+The output line reads only `state`. The slide's rule: "Moore FSM outputs cannot depend upon inputs." So `smile` changes only just after an edge, and a check reads it at `@(posedge clk); #1` as usual. The check below also changes `a` in the middle of each cycle and makes sure `smile` does *not* move until the edge.
 
 ```code
 title: The Moore sequence detector
@@ -73,8 +73,8 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic reset, a, smile;
-logic [1:12] as = 12'b101100101110;
-logic [1:12] ss = 12'b001000101000;
+logic [1:12] as = 12'b101011001110;
+logic [1:12] ss = 12'b001010001000;
 seq_moore dut(.clk(clk), .reset(reset), .a(a), .smile(smile));
 initial begin
   reset = 1; a = 0;
@@ -82,6 +82,7 @@ initial begin
   `CHECK("after reset: smile", smile, 1'b0)
   for (int i = 1; i <= 12; i++) begin
     a = as[i];
+    #1 `CHECK($sformatf("cycle %0d, a just changed to %b: smile must wait for the edge", i, as[i]), smile, (i == 1) ? 1'b0 : ss[i-1])
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (a=%b): smile", i, as[i]), smile, ss[i])
   end
   $finish;
@@ -120,74 +121,6 @@ hint: Track the state. A 0 always leads to S1. From S1, a 1 goes to S2, the smil
 hint: Edges 1 to 3 take S0 → S1 → S2 → S0: the second 1 in a row leaves S2.
 
 > States after each edge: S1, S2, S0, S1, S2, S1, S1, S2, S0. Smile is 1 only in S2: 010010010. The 1s at edges 3 and 9 do not smile again: S2 sends a 1 back to S0, which waits for a fresh 0.
-```
-
-Now the mirror image: smile after a 1 followed by a 0. Swap the roles of 0 and 1 in every arrow, and the shape of the code stays the same.
-
-```code
-title: Smile on 1 then 0
-lang: sv
-hint: S0 waits for a 1, S1 has seen the 1, S2 has seen 1 then 0. Every `if (a)` from the diagram above becomes `if (~a)`.
-hint: S0: a 1 goes to S1, a 0 stays. S1: a 0 goes to S2, a 1 stays. S2: a 0 goes back to S0, a 1 goes to S1.
-hint: `S1: if (a) nextstate = S1; else nextstate = S2;` and `S2: if (a) nextstate = S1; else nextstate = S0;`
-Write the next-state block of `seq10`: `smile` is 1 in S2, after a 1 followed by a 0. After a smile it waits for a fresh 1.
-
-~~~starter
-module seq10(input logic clk, reset, a, output logic smile);
-  typedef enum logic [1:0] {S0, S1, S2} statetype;
-  statetype state, nextstate;
-
-  always_ff @(posedge clk)
-    if (reset) state <= S0;
-    else       state <= nextstate;
-
-  always_comb
-    case (state)
-      default: nextstate = S0;
-    endcase
-
-  assign smile = (state == S2);
-endmodule
-~~~
-~~~check
-logic clk = 0; always #5 clk = ~clk;
-logic reset, a, smile;
-logic [1:12] as = 12'b010011010001;
-logic [1:12] ss = 12'b001000101000;
-seq10 dut(.clk(clk), .reset(reset), .a(a), .smile(smile));
-initial begin
-  reset = 1; a = 0;
-  @(posedge clk); #1 reset = 0;
-  for (int i = 1; i <= 12; i++) begin
-    a = as[i];
-    @(posedge clk); #1 `CHECK($sformatf("edge %0d (a=%b): smile", i, as[i]), smile, ss[i])
-  end
-  $finish;
-end
-~~~
-~~~solution
-module seq10(input logic clk, reset, a, output logic smile);
-  typedef enum logic [1:0] {S0, S1, S2} statetype;
-  statetype state, nextstate;
-
-  always_ff @(posedge clk)
-    if (reset) state <= S0;
-    else       state <= nextstate;
-
-  always_comb
-    case (state)
-      S0:      if (a) nextstate = S1;
-               else   nextstate = S0;
-      S1:      if (a) nextstate = S1;
-               else   nextstate = S2;
-      S2:      if (a) nextstate = S1;
-               else   nextstate = S0;
-      default:        nextstate = S0;
-    endcase
-
-  assign smile = (state == S2);
-endmodule
-~~~
 ```
 
 ## Step 2: A Mealy machine in code
@@ -259,8 +192,8 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic reset, a, smile;
-logic [1:12] as = 12'b101100101110;
-logic [1:12] ss = 12'b001000101000;
+logic [1:12] as = 12'b101011001110;
+logic [1:12] ss = 12'b001010001000;
 seq_mealy dut(.clk(clk), .reset(reset), .a(a), .smile(smile));
 initial begin
   reset = 1; a = 0;
@@ -299,7 +232,7 @@ endmodule
 ~~~
 ```
 
-The check used the same inputs as Step 1's, and the bits of `smile` came out the same, 001000101000. But the Moore smile appears just *after* edge 3, and the Mealy smile *during* cycle 3, before edge 3: one cycle earlier.
+The check used the same inputs as Step 1's, and the bits of `smile` came out the same, 001010001000. But the Moore smile appears just *after* edge 3, and the Mealy smile *during* cycle 3, before edge 3: one cycle earlier.
 
 ```quiz
 Which of these give a correct Mealy `smile` for `seq_mealy`? Select all that apply.
@@ -543,7 +476,7 @@ As in that lesson, the state only needs to remember last cycle's `a`. Name the t
 - PREV1 (last `a` was 1): `a AND 1` is `a`, and `a OR 1` is 1. So `z = 1` when `a = 1` or `b = 1`.
 - From either state, `a = 1` goes to PREV1 and `a = 0` goes to PREV0.
 
-Each state has 4 input combinations, so 8 arrows. The check walks all 8 and reads `z` before each edge.
+Each state has 4 input combinations, so 8 arrows. The check walks all 8, and after each one it picks an input that gives a different `z` in PREV0 and PREV1, so a wrong arrow shows up. It reads `z` before each edge.
 
 ```code
 title: From DDCA Exercise 4.39
@@ -562,14 +495,14 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic reset, a, b, z;
-logic [1:10] as = 10'b0010101110;
-logic [1:10] bs = 10'b0100110010;
-logic [1:10] zs = 10'b0000110110;
+logic [1:11] as = 11'b00111011001;
+logic [1:11] bs = 11'b11110100000;
+logic [1:11] zs = 11'b00111101000;
 detect_o_rama dut(.clk(clk), .reset(reset), .a(a), .b(b), .z(z));
 initial begin
   reset = 1; a = 0; b = 0;
   @(posedge clk); #1 reset = 0;
-  for (int i = 1; i <= 10; i++) begin
+  for (int i = 1; i <= 11; i++) begin
     a = as[i]; b = bs[i];
     #1 `CHECK($sformatf("cycle %0d, before the edge (a=%b b=%b): z", i, as[i], bs[i]), z, zs[i])
     @(posedge clk); #1;
@@ -604,17 +537,6 @@ module detect_o_rama(input logic clk, reset, a, b, output logic z);
   end
 endmodule
 ~~~
-```
-
-```quiz
-In the check, cycle 6 is PREV1 with `a = 0`, `b = 1` (so `z = 1`), and cycle 7 is PREV0 with `a = 1`, `b = 0`. Which bug is cycle 7 placed to catch?
-
-- [x] A missing `z = 1'b0;` default, which would keep a latched 1.
-- [ ] A wrong arrow out of PREV0, because cycle 7 is the first visit to PREV0. :: PREV0 is the reset state, so cycles 1 to 3 already used its arrows. Cycle 7 is placed for the output.
-- [ ] A missing `default:` item in the `case`, which only matters in cycle 7. :: The `case` default catches unused state codes. A 1-bit state with two names has none.
-- [ ] Nothing in particular: the rows were chosen at random. :: Every row of a good FSM check has a reason: an arrow to take, or a path to tell apart.
-
-> In cycle 7 no line sets `z` to 1, so the only thing that makes it 0 is the default at the top. Right after a cycle where `z` was 1, a latch would show up as a stuck 1. That is the Mealy-latch test from Step 2, placed where the latch would be visible.
 ```
 
 ## Recap

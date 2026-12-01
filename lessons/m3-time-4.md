@@ -242,7 +242,9 @@ There is a catch. Each of the 5 synchronizers can be hit on its own, so one sign
 
 Say the synchronized `ready` first reads 1 in cycle 3. Then the reading bits are all there by cycle 4, and the sender is still holding them.
 
-To find the cycle where `ready` is *first* seen, keep last cycle's value in one more flip-flop, `rprev <= s2[4];`. Then `~rprev & s2[4]` is 1 only when `ready` is 1 now and was 0 one edge ago. This is a **rising-edge detector**, the same idea as the Mealy machine in [Moore and Mealy machines](#/m3-fsm-4). A trace, after each edge:
+You already followed the second rule in [FSMs that drive registers and counters](#/m3-hdl-4): `scale_rx` used a 3-state controller (IDLE, SEEN, WAIT) to load once, one cycle after `done`. Now you know the reason for that extra cycle. This time, build the same behaviour from two flip-flops instead of an FSM.
+
+To find the cycle where `ready` is *first* seen, keep last cycle's value in one more flip-flop, `rprev <= s2[4];`. Then `~rprev & s2[4]` is 1 only when `ready` is 1 now and was 0 one edge ago. This is a **rising-edge detector**, the Mealy machine from [Moore and Mealy machines](#/m3-fsm-4) and the `btn & ~prev` shortcut from [Buttons: waiting for the release](#/m3-hdl-3). A trace, after each edge:
 
 ```text
 edge              1  2  3  4  5

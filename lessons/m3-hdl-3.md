@@ -131,7 +131,7 @@ lang: sv
 hint: Four states, four leaving arrows. OFF and ON leave on `btn`; GO_ON and GO_OFF leave on `~btn`.
 hint: The light is on in GO_ON and in ON.
 hint: `OFF: if (btn) nextstate = GO_ON;` `GO_ON: if (~btn) nextstate = ON;` `ON: if (btn) nextstate = GO_OFF;` `GO_OFF: if (~btn) nextstate = OFF;` and `assign light = (state == GO_ON) | (state == ON);`
-Finish `toggle_light` from the diagram. The check holds the button for 4, 1 and 6 cycles, and checks the light at every edge, held and released.
+Finish `toggle_light` from the diagram. The check holds the button for 4, 3 and 1 cycles, and checks the light at every edge, held and released.
 
 ~~~starter
 module toggle_light(input logic clk, reset, btn, output logic light);
@@ -157,7 +157,7 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic reset, btn, light;
-int holds [1:3] = '{4, 1, 6};
+int holds [1:3] = '{4, 3, 1};
 toggle_light dut(.clk(clk), .reset(reset), .btn(btn), .light(light));
 initial begin
   reset = 1; btn = 0;
@@ -165,10 +165,12 @@ initial begin
   `CHECK("after reset: light", light, 1'b0)
   for (int p = 1; p <= 3; p++) begin
     btn = 1;
+    #1 `CHECK($sformatf("press %0d, button just went down, before the edge: light waits", p), light, (p % 2 == 0))
     for (int c = 1; c <= holds[p]; c++) begin
       @(posedge clk); #1 `CHECK($sformatf("press %0d, held, edge %0d: light", p, c), light, (p % 2 == 1))
     end
     btn = 0;
+    #1 `CHECK($sformatf("press %0d, button just released, before the edge: light", p), light, (p % 2 == 1))
     for (int c = 1; c <= 3; c++) begin
       @(posedge clk); #1 `CHECK($sformatf("press %0d, released, edge %0d: light", p, c), light, (p % 2 == 1))
     end
@@ -231,7 +233,7 @@ The textbook's answer is a Moore machine with three states:
                └───────────────────────┘
 ```
 
-S0 is "input low". S1 is "just rose": the output is 1, for one cycle only, since from S1 the next edge always leaves. S2 is "still high": the wait-for-release state, with the output back to 0. (The textbook's printed equations don't match its own table; with names in the code you don't need them.)
+S0 is "input low". S1 is "just rose": the output is 1, for one cycle only, since from S1 the next edge always leaves. S2 is "still high": the wait-for-release state, with the output back to 0. (The textbook's solution prints the equations S'1 = A·S1 and Q = S1, which don't match its own table. The row 01 with A = 1 goes to 10, so S'1 = A·(S1 + S0), and Q is 1 only in S1 = 01, so Q = S0 with code 11 unused. With names in the code you don't need equations at all.)
 
 ```code
 title: From DDCA Question 3.5
@@ -239,7 +241,7 @@ lang: sv
 hint: S0 leaves on `a = 1`. S1 always leaves: to S2 if `a` is still 1, to S0 if not. S2 leaves on `a = 0`.
 hint: Only S1 outputs 1: `assign q = (state == S1);`
 hint: `S0: if (a) nextstate = S1;` `S1: if (a) nextstate = S2; else nextstate = S0;` `S2: if (~a) nextstate = S0;`
-Write `edge_moore`: `q` is 1 for exactly one cycle after `a` goes from 0 to 1, however long `a` stays 1.
+Write `edge_moore`: `q` is 1 for exactly one cycle after `a` goes from 0 to 1, however long `a` stays 1. After reset, count `a` as having been 0.
 
 ~~~starter
 module edge_moore(input logic clk, reset, a, output logic q);
@@ -263,8 +265,8 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic reset, a, q;
-logic [1:12] as = 12'b011101001110;
-logic [1:12] qs = 12'b010001001000;
+logic [1:12] as = 12'b101110011010;
+logic [1:12] qs = 12'b101000010010;
 edge_moore dut(.clk(clk), .reset(reset), .a(a), .q(q));
 initial begin
   reset = 1; a = 0;
@@ -272,6 +274,7 @@ initial begin
   `CHECK("after reset: q", q, 1'b0)
   for (int i = 1; i <= 12; i++) begin
     a = as[i];
+    #1 `CHECK($sformatf("cycle %0d, a just changed to %b: q must wait for the edge", i, as[i]), q, (i == 1) ? 1'b0 : qs[i-1])
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (a=%b): q", i, as[i]), q, qs[i])
   end
   $finish;

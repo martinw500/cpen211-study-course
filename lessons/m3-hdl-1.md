@@ -211,79 +211,11 @@ endmodule
 ~~~
 ```
 
-An enum variable is strict about what it accepts. In iverilog, `nextstate = start ? RUN : IDLE;` fails with "This assignment requires an explicit cast": the `?:` result is no longer treated as a `statetype`. Write each arrow with `if` / `else` instead, which is also how the course slides write them:
+One warning before you write arrows with inputs. An enum variable is strict about what it accepts. In iverilog, `nextstate = start ? RUN : IDLE;` fails with "This assignment requires an explicit cast": the `?:` result is no longer treated as a `statetype`. Write each arrow with `if` / `else` instead, which is also how the course slides write them:
 
 ```systemverilog
 IDLE: if (start) nextstate = RUN;
       else       nextstate = IDLE;
-```
-
-```code
-title: Arrows with if and else
-lang: sv
-hint: Press Check. The compiler stops at the `?:` lines with "requires an explicit cast".
-hint: Rewrite each `?:` as an `if` and an `else`, one arrow each.
-hint: `IDLE: if (start) nextstate = RUN; else nextstate = IDLE;` and `RUN: if (stop) nextstate = IDLE; else nextstate = RUN;`
-`standby` has two states. In IDLE, `start = 1` moves it to RUN. In RUN, `stop = 1` moves it back to IDLE. Otherwise it stays. `busy` is 1 in RUN. Make it compile.
-
-~~~starter
-module standby(input logic clk, reset, start, stop, output logic busy);
-  typedef enum logic {IDLE, RUN} statetype;
-  statetype state, nextstate;
-
-  always_ff @(posedge clk)
-    if (reset) state <= IDLE;
-    else       state <= nextstate;
-
-  always_comb
-    case (state)
-      IDLE:    nextstate = start ? RUN : IDLE;
-      RUN:     nextstate = stop ? IDLE : RUN;
-      default: nextstate = IDLE;
-    endcase
-
-  assign busy = (state == RUN);
-endmodule
-~~~
-~~~check
-logic clk = 0; always #5 clk = ~clk;
-logic reset, start, stop, busy;
-logic [1:7] starts = 7'b0110100;
-logic [1:7] stops  = 7'b0001001;
-logic [1:7] bs     = 7'b0110110;
-standby dut(.clk(clk), .reset(reset), .start(start), .stop(stop), .busy(busy));
-initial begin
-  reset = 1; start = 0; stop = 0;
-  @(posedge clk); #1 reset = 0;
-  `CHECK("after reset: busy", busy, 1'b0)
-  for (int i = 1; i <= 7; i++) begin
-    start = starts[i]; stop = stops[i];
-    @(posedge clk); #1 `CHECK($sformatf("edge %0d (start=%b stop=%b): busy", i, starts[i], stops[i]), busy, bs[i])
-  end
-  $finish;
-end
-~~~
-~~~solution
-module standby(input logic clk, reset, start, stop, output logic busy);
-  typedef enum logic {IDLE, RUN} statetype;
-  statetype state, nextstate;
-
-  always_ff @(posedge clk)
-    if (reset) state <= IDLE;
-    else       state <= nextstate;
-
-  always_comb
-    case (state)
-      IDLE:    if (start) nextstate = RUN;
-               else       nextstate = IDLE;
-      RUN:     if (stop)  nextstate = IDLE;
-               else       nextstate = RUN;
-      default: nextstate = IDLE;
-    endcase
-
-  assign busy = (state == RUN);
-endmodule
-~~~
 ```
 
 ## Step 3: `default` goes to a safe state
@@ -470,10 +402,10 @@ hint: S4 is the right end: `taken = 0` goes to S3, `taken = 1` stays in S4.
 ```code
 title: From DDCA Exercise 4.25: the course's version
 lang: sv
-hint: One `case` item per state, each with an `if (taken)` / `else`. The arrows are the ones you just typed.
-hint: Reset goes to S2, and so does the `default`. The output is `(state == S4) | (state == S3) | (state == S2 & back)`.
-hint: `S2: if (taken) nextstate = S3; else nextstate = S1;` and so on for S0, S1, S3, S4.
-Write `predictor`, the same machine with an `enum` (default codes are fine) and a synchronous reset to S2.
+hint: Press Check. The starter resets to S0, but the code above resets to S2.
+hint: Add S2, S3 and S4 like S0 and S1, each with an `if (taken)` / `else`: the arrows you just typed. The output is `(state == S4) | (state == S3) | (state == S2 & back)`.
+hint: `S2: if (taken) nextstate = S3; else nextstate = S1;` and so on for S3 and S4.
+Finish `predictor`, the same machine with an `enum` (default codes are fine) and a synchronous reset. S0 and S1 are done. Fix the reset state, add S2 to S4, and write the output.
 
 ~~~starter
 module predictor(input  logic clk, reset, taken, back,
@@ -487,7 +419,11 @@ module predictor(input  logic clk, reset, taken, back,
 
   always_comb
     case (state)
-      default: nextstate = S2;
+      S0: if (taken) nextstate = S1;
+          else       nextstate = S0;
+      S1: if (taken) nextstate = S2;
+          else       nextstate = S0;
+      default:       nextstate = S2;
     endcase
 
   assign predicttaken = 1'b0;
@@ -499,6 +435,7 @@ logic reset, taken, back, predicttaken;
 logic [1:12] ts = 12'b111100001100;
 // state after each edge: 3 4 4 4 3 2 1 0 1 2 1 0
 logic [1:12] p0 = 12'b111110000000;   // predicttaken with back = 0
+logic [1:12] p1 = 12'b111111000100;   // predicttaken with back = 1
 predictor dut(.clk(clk), .reset(reset), .taken(taken), .back(back), .predicttaken(predicttaken));
 initial begin
   reset = 1; taken = 0; back = 0;
@@ -509,10 +446,9 @@ initial begin
   for (int i = 1; i <= 12; i++) begin
     taken = ts[i];
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (taken=%b), back=0: predicttaken", i, ts[i]), predicttaken, p0[i])
+    back = 1; #1 `CHECK($sformatf("edge %0d (taken=%b), back=1: predicttaken", i, ts[i]), predicttaken, p1[i])
+    back = 0;
   end
-  back = 1; #1 `CHECK("in S0, back=1: predicttaken", predicttaken, 1'b0)
-  taken = 1; @(posedge clk); #1 `CHECK("S0 -> S1, back=1: predicttaken", predicttaken, 1'b0)
-  @(posedge clk); #1 `CHECK("S1 -> S2, back=1: predicttaken", predicttaken, 1'b1)
   $finish;
 end
 ~~~
@@ -587,7 +523,8 @@ initial begin
     @(posedge clk); #1 `CHECK($sformatf("edge %0d: q", i), q, gs[i])
   end
   reset = 1;
-  @(posedge clk); #1 `CHECK("reset again: q", q, 3'b000)
+  #1 `CHECK("reset just went to 1, before the edge: q waits (synchronous reset)", q, 3'b011)
+  @(posedge clk); #1 `CHECK("reset again, after the edge: q", q, 3'b000)
   $finish;
 end
 ~~~
