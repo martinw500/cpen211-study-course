@@ -26,7 +26,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat: writers on M5 Unit 1 (`m5-cpu-*`, Opus) and M6 Unit 1 (`m6-c-*`, Sonnet). C checks must pass the same on Windows gcc without sanitizers (told the M6 writer).
+- Second chat: writers on M5 Unit 1 (`m5-cpu-*`, Opus) and M6 Unit 1 (`m6-c-*`, Sonnet), resumed after one account hit its weekly limit (resets Dec 5, 5pm). C checks must pass the same on Windows gcc without sanitizers.
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
