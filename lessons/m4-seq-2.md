@@ -97,7 +97,7 @@ The clock is 50 MHz and the LED is driven by the top bit of a 20-bit counter. Ho
 hint: Divide 50,000,000 by 2^20 = 1,048,576.
 hint: 50,000,000 / 1,048,576 is about 47.7.
 
-> 50,000,000 / 1,048,576 = 47.68, so about 48 Hz. That is still too fast to see as blinking: the eye merges anything above about 20 flashes a second. This is why the slide uses 24 bits.
+> 50,000,000 / 1,048,576 = 47.68, so about 48 Hz. That is far too fast to count: the LED looks lit, perhaps with a slight flicker. Each extra bit halves the rate, so 24 bits give 2.98 Hz, slow enough to see each blink. This is why the slide uses 24 bits.
 ```
 
 ```code
@@ -146,7 +146,7 @@ endmodule
 ~~~
 ```
 
-## Step 3: Count by P for a finer dial
+## Step 3: Count by P: a digitally controlled oscillator
 
 Dividing by 2^N is coarse. You can get 2.98 Hz or 1.49 Hz, but nothing in between. The fix is the counter from [Counters and shift registers with a load](#/m4-seq-1): make it add **P** at each edge instead of 1. The counter then wraps around P times faster, so the top bit toggles at
 
@@ -156,59 +156,12 @@ f_out = f_clk x P / 2^N
 
 P can be any whole number, not just a power of two. Lecture 10's example: make 200 Hz from a 50 MHz clock. Solve for P: P = 200 x 2^N / 50,000,000.
 
-| N | P (rounded) | f_out actually made |
-| --- | --- | --- |
-| 24 | 67 | 199.676 Hz |
-| 32 | 17179 | 199.990 Hz |
+| N | exact P | P on the slide | f_out actually made |
+| --- | --- | --- | --- |
+| 24 | 67.11 | 67 | 199.676 Hz |
+| 32 | 17179.87 | 17179 | 199.990 Hz |
 
-A wider counter makes the steps finer, so P rounds with a smaller error. Check the first row: 50,000,000 x 67 / 16,777,216 = 199.676.
-
-Try the counting part on its own first. With N = 4 bits and P = 5, the counter goes 0, 5, 10, 15, then 15 + 5 = 20, which wraps (mod 16) to 4, then 9, 14, 3, ...
-
-```code
-title: A counter that adds P
-lang: sv
-hint: Press Check. The starter adds 1.
-hint: Add the parameter `P` instead of 1.
-hint: `else q <= q + P;`
-Write `countby #(P)`: a 4-bit counter. Reset loads 0, otherwise each edge adds `P`. The check uses P = 5.
-
-~~~starter
-module countby #(parameter P = 1)
-  (input logic clk, reset, output logic [3:0] q);
-  always_ff @(posedge clk)
-    if (reset) q <= 0;
-    else       q <= q + 1;
-endmodule
-~~~
-~~~check
-logic clk = 0; always #5 clk = ~clk;
-logic reset;
-logic [3:0] q;
-logic [3:0] want [0:7];
-countby #(5) dut(.clk(clk), .reset(reset), .q(q));
-initial begin
-  want[0] = 4'd0; want[1] = 4'd5; want[2] = 4'd10; want[3] = 4'd15;
-  want[4] = 4'd4; want[5] = 4'd9; want[6] = 4'd14; want[7] = 4'd3;
-  reset = 1;
-  @(posedge clk); #1 reset = 0;
-  `CHECK("edge 0: q", q, want[0])
-  for (int e = 1; e <= 7; e++) begin
-    @(posedge clk); #1
-    `CHECK($sformatf("edge %0d: q", e), q, want[e])
-  end
-  $finish;
-end
-~~~
-~~~solution
-module countby #(parameter P = 1)
-  (input logic clk, reset, output logic [3:0] q);
-  always_ff @(posedge clk)
-    if (reset) q <= 0;
-    else       q <= q + P;
-endmodule
-~~~
-```
+P must be a whole number, so the fraction is lost. A wider counter makes the steps finer, so the error is smaller. Check the first row: 50,000,000 x 67 / 16,777,216 = 199.676. (The slide drops the fraction. Rounding 17179.87 to the nearest whole number, 17180, would give 200.002 Hz, even closer. The questions below ask for the nearest whole number.)
 
 ```quiz
 The clock is 50 MHz, N = 24, and you want the top bit to toggle at 1000 Hz. What whole number P is closest? Type it.
@@ -231,11 +184,9 @@ A counter has N = 8 bits and adds P = 128 at each edge. How does its top bit beh
 > f_out = f_clk x 128 / 256 = f_clk / 2. That is the fastest the top bit can go, since it can change at most once per edge.
 ```
 
-## Step 4: A digitally controlled oscillator
-
 A counter that adds P, with P an input, is a **digitally controlled oscillator** (DCO): change the number P and the output frequency changes in proportion. It is the circuit behind a tone generator.
 
-Count the toggles to check one. With N = 8 and P = 16, the counter goes 16, 32, 48, ..., 240, 0, so it wraps every 256 / 16 = 16 edges, and the top bit has a period of 16 edges. In 64 edges the top bit rises 4 times. With P = 32 it wraps every 8 edges and rises 8 times in 64 edges.
+Count the toggles to check one. With N = 8 and P = 16, the counter goes 16, 32, 48, ..., 240, 0, so it wraps every 256 / 16 = 16 edges, and the top bit has a period of 16 edges. In 256 edges it wraps 16 times, so the top bit rises 16 times. In general, in 2^N edges the top bit rises exactly P times: that is f_out = f_clk x P / 2^N, counted.
 
 ```code
 title: A digitally controlled oscillator
@@ -243,7 +194,7 @@ lang: sv
 hint: Press Check. The starter adds 1 at every edge, whatever `p` is.
 hint: Add the input `p` instead of 1, and make the output the top bit.
 hint: `else q <= q + p;` and `assign out = q[N-1];`
-Write `dco #(N)`. Reset loads 0. Otherwise the counter adds `p` at each edge. The output `out` is the top bit. The check counts rising edges of `out` in 64 clock cycles for three values of `p`.
+Write `dco #(N)`. Reset loads 0. Otherwise the counter adds `p` at each edge. The output `out` is the top bit. The check counts rising edges of `out` in 256 clock cycles for four values of `p`: it should be exactly `p`.
 
 ~~~starter
 module dco #(parameter N = 8)
@@ -265,13 +216,13 @@ always @(posedge out) rises++;
 task automatic run(input logic [7:0] pv, input int want);
   reset = 1; p = pv;
   @(posedge clk); #1 reset = 0; rises = 0;
-  repeat (64) @(posedge clk);
-  #1 `CHECK($sformatf("p=%0d: rising edges of out in 64 cycles", pv), rises, want)
+  repeat (256) @(posedge clk);
+  #1 `CHECK($sformatf("p=%0d: rising edges of out in 256 cycles", pv), rises, want)
 endtask
 initial begin
-  run(8'd16, 4);
-  run(8'd32, 8);
-  run(8'd40, 10);
+  run(8'd16, 16);
+  run(8'd32, 32);
+  run(8'd40, 40);
   run(8'd0, 0);
   $finish;
 end
@@ -290,9 +241,9 @@ endmodule
 
 The output is not a perfect even square wave when P does not divide 2^N. For P = 40 the period is 6.4 edges, so real periods alternate between 6 and 7 edges. On average the frequency is right, which is all an LED blinker needs.
 
-## Step 5: Put it together: slow the logic, not the clock
+## Step 4: Slow the logic, not the clock
 
-One more way to use a divided signal looks natural, and is the thing to avoid. Say you want a register to update only once every 4 cycles. You could take `q[1]` of a counter and use it as that register's clock: `always_ff @(posedge q[1])`. The simulator accepts it. But `q[1]` comes out of a flip-flop a little late, so the new register's clock arrives later than the main clock, and the data crossing between the two domains can violate setup and hold. The rules in [Synchronous design: logic between registers](#/m3-reg-2) say it plainly: never make a clock from logic. A divided counter bit is a clock made from logic.
+One more way to use a divided signal looks natural, and is the thing to avoid. Say you want a register to update only once every 4 cycles. You could take `q[1]` of a counter and use it as that register's clock: `always_ff @(posedge q[1])`. The simulator accepts it. But `q[1]` comes out of a flip-flop a little late, so the new register's clock arrives later than the main clock. Data passing between registers on `clk` and registers on `q[1]` can then break setup and hold ([Setup, hold and clock-to-Q](#/m3-time-1)). The rules in [Synchronous design: logic between registers](#/m3-reg-2) say it plainly: never make a clock from logic. A divided counter bit is a clock made from logic.
 
 The course's answer is the **clock enable**. Keep every register on the one real clock. Let a counter produce a one-cycle pulse, `tick`, that is 1 once every M cycles. Use `tick` as the enable of the registers that should move slowly, exactly as [Enable and reset](#/m3-reg-3) taught: `else if (tick) ...`. The clock never changes. The register is just told to ignore most edges.
 
@@ -310,18 +261,71 @@ You want a register to update once every 8 cycles. Which design follows the cour
 - [ ] Clock it from `q[2]` of an 8-cycle counter, so that it sees only one rising edge in every 8 cycles. :: That makes a clock from logic. It arrives late and unevenly compared with the main clock, so signals between the two groups of registers can break setup and hold.
 - [x] Keep it on the main clock, and use a counter's one-cycle `tick` as its enable.
 - [ ] Put a delay on `clk` for this register, so that it only ever sees every 8th edge of the clock. :: A delay does not remove edges. It only shifts them, and the register would still see every one.
-- [ ] Give it a second, slower clock from a PLL, and connect it to the rest of the design with plain wires. :: This is a different clock domain, with the same crossing problem as a logic-made clock. The course keeps everything on one clock.
+- [ ] Give it its own slower clock from a second oscillator, and connect it to the rest with plain wires. :: Two clocks that are not lined up have the same problem as a clock made from logic: data passing between them can break setup and hold. The course keeps everything on one clock.
 
 > The clock-enable pattern keeps one clock edge everywhere and decides what the register loads. A divided clock changes the clock itself, which the synchronous design rules forbid.
 ```
 
+`tick` comes from a counter that counts 0, 1, ..., M−1 and then starts again at 0. `tick` is 1 while the count is M−1, the last value. At that edge the counter goes back to 0, so `tick` lasts exactly one cycle. The counter needs enough bits to hold M−1. `$clog2(M)` gives that number of bits: `$clog2(4)` is 2 (0 to 3 fits in 2 bits), and `$clog2(5)` is 3.
+
 ```code
-title: A tick every M cycles, and a slow counter
+title: A tick every M cycles
 lang: sv
-hint: Press Check. The starter's `slowcount` adds 1 at every edge, ignoring `tick`.
-hint: Use `tick` as the enable: count only on the edges where `tick` is 1.
-hint: `else if (tick) q <= q + 1;`
-`ticker` (given) outputs `tick`, which is 1 for one cycle in every M. Write `slowcount`: a 4-bit counter on the same clock that adds 1 only when `tick` is 1. Reset loads 0. The check uses M = 3, so `q` rises once every 3 edges.
+hint: Press Check. The starter's `tick` is never 1, and its counter never starts again.
+hint: `tick` is 1 when the count is M − 1, the last value. Clear the counter at that edge, so the next count is 0.
+hint: `assign tick = (cnt == M - 1);` and `if (reset | tick) cnt <= 0; else cnt <= cnt + 1;`
+Write `ticker #(M)`. Reset loads 0 into `cnt`. Otherwise `cnt` counts 0, 1, ..., M−1, then goes back to 0. `tick` is 1 exactly while `cnt` is M−1. The check uses M = 3 and M = 5, and looks at `tick` after every edge.
+
+~~~starter
+module ticker #(parameter M = 4)
+  (input logic clk, reset, output logic tick);
+  logic [$clog2(M)-1:0] cnt;
+  assign tick = 0;
+  always_ff @(posedge clk)
+    if (reset) cnt <= 0;
+    else       cnt <= cnt + 1;
+endmodule
+~~~
+~~~check
+logic clk = 0; always #5 clk = ~clk;
+logic reset, t3, t5;
+ticker #(3) a(.clk(clk), .reset(reset), .tick(t3));
+ticker #(5) b(.clk(clk), .reset(reset), .tick(t5));
+initial begin
+  reset = 1;
+  @(posedge clk); #1 reset = 0;
+  `CHECK("edge 0 (reset): M=3 tick", t3, 1'b0)
+  for (int e = 1; e <= 11; e++) begin
+    @(posedge clk); #1
+    `CHECK($sformatf("edge %0d: M=3 tick", e), t3, (e % 3 == 2) ? 1'b1 : 1'b0)
+    `CHECK($sformatf("edge %0d: M=5 tick", e), t5, (e % 5 == 4) ? 1'b1 : 1'b0)
+  end
+  $finish;
+end
+~~~
+~~~solution
+module ticker #(parameter M = 4)
+  (input logic clk, reset, output logic tick);
+  logic [$clog2(M)-1:0] cnt;
+  assign tick = (cnt == M - 1);
+  always_ff @(posedge clk)
+    if (reset | tick) cnt <= 0;
+    else              cnt <= cnt + 1;
+endmodule
+~~~
+```
+
+## Step 5: Put it together: a slow counter on the real clock
+
+Now use the tick. `slowcount` should count once every M cycles, the safe way: an instance of `ticker` ([Building a module from modules](#/m2-hier-1)) makes `tick`, and `tick` is the enable of the counter. Nothing but `clk` goes into any `@(posedge ...)`.
+
+```code
+title: A slow counter with a clock enable
+lang: sv
+hint: Press Check. In the starter `tick` is stuck at 1 and the counter ignores it, so `q` counts at every edge.
+hint: Replace the `assign` with an instance `ticker #(M) t(...)` that drives `tick`. Then count only when `tick` is 1.
+hint: `ticker #(M) t(.clk(clk), .reset(reset), .tick(tick));` and `else if (tick) q <= q + 1;`
+`ticker` is given (the solution of the block above). Write `slowcount #(M)`: a 4-bit counter on `clk` that adds 1 only on the edges where `tick` is 1. Reset loads 0. The check uses M = 3, so `q` goes up once every 3 edges.
 
 ~~~starter
 module ticker #(parameter M = 4)
@@ -336,7 +340,7 @@ endmodule
 module slowcount #(parameter M = 4)
   (input logic clk, reset, output logic [3:0] q);
   logic tick;
-  ticker #(M) t(.clk(clk), .reset(reset), .tick(tick));
+  assign tick = 1'b1;
   always_ff @(posedge clk)
     if (reset) q <= 0;
     else       q <= q + 1;
@@ -384,4 +388,4 @@ endmodule
 - Bit k of a counter has a period of 2^(k+1) clock cycles. The top bit of an N-bit counter is the clock divided by 2^N, so 50 MHz and 24 bits give 2.98 Hz.
 - Adding P instead of 1 gives f_out = f_clk x P / 2^N, a finer dial. A counter with P as an input is a digitally controlled oscillator.
 - A divided counter bit is fine for a signal you only look at (an LED). Never use it as another register's clock.
-- To make logic act slowly, keep one clock and use a one-cycle `tick` from a counter as an enable.
+- To make logic act slowly, keep one clock and use a one-cycle `tick` as an enable. `tick` comes from a counter that counts 0 to M−1 and is 1 at M−1.

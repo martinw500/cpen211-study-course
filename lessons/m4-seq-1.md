@@ -266,10 +266,18 @@ initial begin
   `CHECK("cycle 2: done", done, 1'b0)
   load = 0;
   @(posedge clk); #1 `CHECK("cycle 3: q", q, 4'd2)
-  @(posedge clk); #1 `CHECK("cycle 4: q", q, 4'd1)
-  @(posedge clk); #1 `CHECK("cycle 5: q reaches 0", q, 4'd0)
-  `CHECK("cycle 5: done", done, 1'b1)
-  @(posedge clk); #1 `CHECK("cycle 6: q holds at 0, no wrap", q, 4'd0)
+  load = 1; d = 4'd5;
+  @(posedge clk); #1 `CHECK("cycle 4, load=1 d=5 while counting: q", q, 4'd5)
+  load = 0;
+  @(posedge clk); #1 `CHECK("cycle 5: q", q, 4'd4)
+  repeat (4) @(posedge clk);
+  #1 `CHECK("cycle 9: q reaches 0", q, 4'd0)
+  `CHECK("cycle 9: done", done, 1'b1)
+  @(posedge clk); #1 `CHECK("cycle 10: q holds at 0, no wrap", q, 4'd0)
+  load = 1; d = 4'd7;
+  @(posedge clk); #1 `CHECK("cycle 11, load=1 d=7: q", q, 4'd7)
+  reset = 1;
+  @(posedge clk); #1 `CHECK("cycle 12, reset=1 load=1: reset wins", q, 4'd0)
   $finish;
 end
 ~~~
@@ -299,7 +307,7 @@ In [Shift registers and counters](#/m3-reg-5), bits only entered one at a time a
  sout
 ```
 
-The Lecture 10 slide writes the whole thing as a parameterized module. The course version uses a synchronous reset, as everywhere in this course ([Enable and reset](#/m3-reg-3)); the slide itself writes `posedge reset`.
+The Lecture 10 slide writes the whole thing as a parameterized module. The slide's code says `always_ff @(posedge clk, posedge reset)`, an asynchronous reset, but in the lecture the instructor said "let's get rid of the asynchronous reset". So the version here uses a synchronous reset, as everywhere in this course ([Enable and reset](#/m3-reg-3)).
 
 ```systemverilog
 always_ff @(posedge clk)
@@ -336,16 +344,16 @@ logic [3:0] d, q;
 shiftreg #(4) dut(.clk(clk), .reset(reset), .load(load), .sin(sin),
                   .d(d), .q(q), .sout(sout));
 initial begin
-  reset = 1; load = 0; sin = 0; d = 4'b1011;
+  reset = 1; load = 0; sin = 0; d = 4'b1010;
   @(posedge clk); #1 `CHECK("cycle 1 (reset): q", q, 4'b0000)
   reset = 0; load = 1;
-  @(posedge clk); #1 `CHECK("cycle 2, load=1 d=1011: q", q, 4'b1011)
+  @(posedge clk); #1 `CHECK("cycle 2, load=1 d=1010: q", q, 4'b1010)
   `CHECK("cycle 2: sout is the top bit", sout, 1'b1)
   load = 0; sin = 0;
-  @(posedge clk); #1 `CHECK("cycle 3, shift sin=0: q", q, 4'b0110)
+  @(posedge clk); #1 `CHECK("cycle 3, shift sin=0: q", q, 4'b0100)
   `CHECK("cycle 3: sout", sout, 1'b0)
   sin = 1;
-  @(posedge clk); #1 `CHECK("cycle 4, shift sin=1: q", q, 4'b1101)
+  @(posedge clk); #1 `CHECK("cycle 4, shift sin=1: q", q, 4'b1001)
   `CHECK("cycle 4: sout", sout, 1'b1)
   load = 1; d = 4'b0001;
   @(posedge clk); #1 `CHECK("cycle 5, load while shifting: q", q, 4'b0001)
@@ -378,92 +386,7 @@ The receiving end of a USB-style link gets one bit per cycle on one wire, and ne
 > Serial in, parallel out: bits enter at `sin`, shift along, and after 32 edges the first bit has reached the top and all 32 bits are in `q`. Parallel in, serial out is the reverse: load `d` once, then read `sout` for each shift. A counter that counts to 32 tells the receiver when a full word is ready.
 ```
 
-## Step 5: The Johnson counter, again
-
-[Shift registers and counters](#/m3-reg-5) showed the twisted-tail (Johnson) counter: a shift register whose top bit is inverted and fed back in. Here are the book's own questions about it.
-
-From DDCA Exercise 5.54 (no solution in the book): "An N-bit Johnson counter consists of an N-bit shift register with a reset signal. The output of the shift register (Sout) is inverted and fed back to the input (Sin). When the counter is reset, all of the bits are cleared to 0." Part (a): "Show the sequence of outputs, Q3:0, produced by a 4-bit Johnson counter starting immediately after the counter is reset." Part (b): "How many cycles elapse until an N-bit Johnson counter repeats its sequence? Explain."
-
-The sequence, written Q3 Q2 Q1 Q0, starts at 0000 right after reset. Each edge shifts left and puts the inverted top bit in at the bottom.
-
-```quiz
-Part (a): the counter has just been reset to 0000. What is Q3:0 after 7 more clock edges? Type four bits.
-
-= 1000
-hint: Shift left, put `~q[3]` in at the bottom. Start 0001, 0011, 0111, ...
-hint: The fifth state is 1111. After that the 1s drain out from the right: 1110, 1100, ...
-
-> The sequence is 0000, 0001, 0011, 0111, 1111, 1110, 1100, 1000, then 0000 again. After 7 edges it is at 1000. Only one bit changes at each step, a property you will see used in the practice lesson.
-```
-
-```code
-title: From DDCA Exercise 5.54: a Johnson counter of any width
-lang: sv
-hint: Press Check. The starter feeds the top bit back without inverting it, so it never leaves 0.
-hint: Shift in the inverted top bit: `~q[N-1]`.
-hint: `else q <= {q[N-2:0], ~q[N-1]};`
-Write `johnson #(N)`: reset loads all 0s. Otherwise each edge shifts left and `~q[N-1]` enters at `q[0]`. The check runs N = 3 and N = 5, and finds out how many edges pass before each repeats.
-
-~~~starter
-module johnson #(parameter N = 4)
-  (input logic clk, reset, output logic [N-1:0] q);
-  always_ff @(posedge clk)
-    if (reset) q <= 0;
-    else       q <= {q[N-2:0], q[N-1]};
-endmodule
-~~~
-~~~check
-logic clk = 0; always #5 clk = ~clk;
-logic reset;
-logic [2:0] q3;
-logic [4:0] q5;
-johnson #(3) a(.clk(clk), .reset(reset), .q(q3));
-johnson #(5) b(.clk(clk), .reset(reset), .q(q5));
-logic [2:0] want3 [0:6];
-int period3, period5;
-initial begin
-  want3[0] = 3'b000; want3[1] = 3'b001; want3[2] = 3'b011; want3[3] = 3'b111;
-  want3[4] = 3'b110; want3[5] = 3'b100; want3[6] = 3'b000;
-  reset = 1;
-  @(posedge clk); #1 reset = 0;
-  `CHECK("after reset: 3-bit q", q3, want3[0])
-  for (int i = 1; i <= 6; i++) begin
-    @(posedge clk); #1
-    `CHECK($sformatf("edge %0d: 3-bit q", i), q3, want3[i])
-  end
-  // 5-bit: count edges until q5 is 00000 again
-  reset = 1;
-  @(posedge clk); #1 reset = 0;
-  period5 = 0;
-  do begin
-    @(posedge clk); #1 period5++;
-  end while (q5 !== 5'b00000 && period5 < 40);
-  `CHECK("5-bit counter repeats after this many edges", period5, 10)
-  $finish;
-end
-~~~
-~~~solution
-module johnson #(parameter N = 4)
-  (input logic clk, reset, output logic [N-1:0] q);
-  always_ff @(posedge clk)
-    if (reset) q <= 0;
-    else       q <= {q[N-2:0], ~q[N-1]};
-endmodule
-~~~
-```
-
-```quiz
-Part (b): how many clock cycles pass before an N-bit Johnson counter repeats its sequence?
-
-- [ ] N, because there is one state per flip-flop. :: That is a ring counter with a single 1 going round. The inverted feedback makes the chain fill with 1s and then with 0s, which takes twice as long.
-- [x] 2N: N edges to fill with 1s, then N edges to fill with 0s.
-- [ ] 2^N, because N bits have 2^N patterns. :: Only some patterns ever appear. The counter visits the ones where the 1s form a block against one end, and it never reaches the others.
-- [ ] 2N, but only for even N. :: The same argument works for any N: N edges to fill, N to empty.
-
-> Starting at all 0s, each edge adds one more 1 until the register is all 1s (N edges), then adds one more 0 each edge until it is all 0s again (N more). Total 2N states, as the 4-bit sequence above shows: 8 states.
-```
-
-## Step 6: Put it together: a byte sender
+## Step 5: Put it together: a byte sender
 
 Build the sending direction. A **sender** takes an 8-bit byte and puts it on one wire, one bit per clock cycle, top bit first. A `busy` output is 1 while it works.
 
@@ -532,7 +455,7 @@ initial begin
   start = 1; data = 8'b00010000;
   @(posedge clk); #1 start = 0;
   repeat (4) @(posedge clk);
-  #1 `CHECK("second byte, edge 4: still busy though sh is all zeros after 4 more shifts", busy, 1'b1)
+  #1 `CHECK("second byte 00010000, 4 shifts in (sh is now all 0s): busy", busy, 1'b1)
   repeat (4) @(posedge clk);
   #1 `CHECK("second byte, edge 8: done", busy, 1'b0)
   $finish;
@@ -577,4 +500,4 @@ Why does `sender` keep a counter `cnt`? Could `busy` just be `(sh != 0)`, "some 
 - When two `<=` to one signal run at the same edge, the later line wins, so a second `if` after `if (reset)` can undo the reset. Use `else if`.
 - A load is one more branch: `else if (load) q <= d;`, after reset and before counting.
 - A shift register with a parallel load puts a mux before each flip-flop. Serial in and parallel out receives, and parallel in and serial out sends.
-- An N-bit Johnson counter has 2N states. A sender needs a counter, because zeros shifted in look like data zeros.
+- A sender is a shift register with a parallel load plus a counter of bits left. It needs the counter, because zeros shifted in look like data zeros.

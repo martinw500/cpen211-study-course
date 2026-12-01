@@ -43,9 +43,11 @@ hint: 2^32 = 4,294,967,296. The result is about 37795.7.
 
 ## From the textbook problem set
 
-### Exercise 5.54 (c) and (d)
+### Exercise 5.54
 
 **From DDCA Exercise 5.54 (no solution in the book):** "(c) Design a decimal counter using a 5-bit Johnson counter, ten AND gates, and inverters. The decimal counter has a clock, a reset, and ten one-hot outputs Y9:0. When the counter is reset, Y0 is asserted. On each subsequent cycle, the next output should be asserted. After ten cycles, the counter should repeat. Sketch a schematic of the decimal counter. (d) What advantages might a Johnson counter have over a conventional counter?"
+
+Parts (a) and (b) are what [Shift registers and counters](#/m3-reg-5) worked out for the twisted-tail counter: (a) 0000, 0001, 0011, 0111, 1111, 1110, 1100, 1000, then 0000 again; (b) 2N cycles, N to fill with 1s and N to empty. Parts (c) and (d) are new.
 
 The idea for (c): a 5-bit Johnson counter has 10 states, and in each state a block of 1s touches one end. Each state can be recognised by looking at just **two** neighbouring bits, where the 1s turn into 0s (or the other way round). So each output needs just one two-input AND gate, plus inverters on the inputs that must be 0. Work out which two bits.
 
