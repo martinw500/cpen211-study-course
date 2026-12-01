@@ -250,23 +250,19 @@
           "lessons": [
             {
               "id": "m2-kmap-1",
-              "title": "Karnaugh maps: combining on a grid",
-              "coming": true
+              "title": "Karnaugh maps: combining on a grid"
             },
             {
               "id": "m2-kmap-2",
-              "title": "Minimizing with K-maps",
-              "coming": true
+              "title": "Minimizing with K-maps"
             },
             {
               "id": "m2-kmap-3",
-              "title": "Don't cares",
-              "coming": true
+              "title": "Don't cares"
             },
             {
               "id": "m2-kmap-practice",
-              "title": "Course practice: Karnaugh maps",
-              "coming": true
+              "title": "Course practice: Karnaugh maps"
             }
           ]
         },
@@ -365,6 +361,183 @@
             {
               "id": "m2-review-2",
               "title": "Mixed review",
+              "coming": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "title": "Sequential logic and FSMs",
+      "blurb": "Latches and flip-flops, registers in SystemVerilog with always_ff, enable, reset and nonblocking assignment, Moore and Mealy FSMs designed on paper and in code, buttons, and timing: setup, hold, clock skew and metastability.",
+      "units": [
+        {
+          "title": "Latches and flip-flops",
+          "lessons": [
+            {
+              "id": "m3-mem-1",
+              "title": "A loop that remembers: the SR latch",
+              "coming": true
+            },
+            {
+              "id": "m3-mem-2",
+              "title": "The D latch",
+              "coming": true
+            },
+            {
+              "id": "m3-mem-3",
+              "title": "The D flip-flop",
+              "coming": true
+            },
+            {
+              "id": "m3-mem-practice",
+              "title": "Course practice: latches and flip-flops",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Clocked SystemVerilog",
+          "lessons": [
+            {
+              "id": "m3-reg-1",
+              "title": "Flip-flops in SystemVerilog",
+              "coming": true
+            },
+            {
+              "id": "m3-reg-2",
+              "title": "Synchronous design: logic between registers",
+              "coming": true
+            },
+            {
+              "id": "m3-reg-3",
+              "title": "Enable and reset",
+              "coming": true
+            },
+            {
+              "id": "m3-reg-4",
+              "title": "Blocking and nonblocking assignment",
+              "coming": true
+            },
+            {
+              "id": "m3-reg-5",
+              "title": "Shift registers and counters",
+              "coming": true
+            },
+            {
+              "id": "m3-reg-practice",
+              "title": "Course practice: clocked SystemVerilog",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Designing an FSM on paper",
+          "lessons": [
+            {
+              "id": "m3-fsm-1",
+              "title": "What an FSM is",
+              "coming": true
+            },
+            {
+              "id": "m3-fsm-2",
+              "title": "State tables and state encoding",
+              "coming": true
+            },
+            {
+              "id": "m3-fsm-3",
+              "title": "Next-state equations with K-maps",
+              "coming": true
+            },
+            {
+              "id": "m3-fsm-4",
+              "title": "Moore and Mealy machines",
+              "coming": true
+            },
+            {
+              "id": "m3-fsm-5",
+              "title": "Designing from a word description",
+              "coming": true
+            },
+            {
+              "id": "m3-fsm-practice",
+              "title": "Course practice: designing FSMs",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "FSMs in SystemVerilog",
+          "lessons": [
+            {
+              "id": "m3-hdl-1",
+              "title": "The three-block FSM",
+              "coming": true
+            },
+            {
+              "id": "m3-hdl-2",
+              "title": "Moore and Mealy in code, and testing an FSM",
+              "coming": true
+            },
+            {
+              "id": "m3-hdl-3",
+              "title": "Buttons: waiting for the release",
+              "coming": true
+            },
+            {
+              "id": "m3-hdl-4",
+              "title": "FSMs that drive registers and counters",
+              "coming": true
+            },
+            {
+              "id": "m3-hdl-practice",
+              "title": "Course practice: FSMs in SystemVerilog",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Timing",
+          "lessons": [
+            {
+              "id": "m3-time-1",
+              "title": "Setup, hold and clock-to-Q",
+              "coming": true
+            },
+            {
+              "id": "m3-time-2",
+              "title": "How fast can the clock go?",
+              "coming": true
+            },
+            {
+              "id": "m3-time-3",
+              "title": "Hold time and clock skew",
+              "coming": true
+            },
+            {
+              "id": "m3-time-4",
+              "title": "Metastability and synchronizers",
+              "coming": true
+            },
+            {
+              "id": "m3-time-practice",
+              "title": "Course practice: timing",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Module review",
+          "lessons": [
+            {
+              "id": "m3-review-1",
+              "title": "Review: memory, registers and clocked code",
+              "coming": true
+            },
+            {
+              "id": "m3-review-2",
+              "title": "Review: FSMs and timing",
               "coming": true
             }
           ]
