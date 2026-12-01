@@ -159,14 +159,15 @@ endmodule
 logic clk = 0; always #5 clk = ~clk;
 logic reset, up;
 logic [2:0] q;
-logic [1:10] ups = 10'b1110000110;
-logic [2:0] gs [1:10] = '{3'b001, 3'b011, 3'b010, 3'b011, 3'b001, 3'b000, 3'b100, 3'b000, 3'b001, 3'b000};
+logic [1:22] ups = 22'b1110000000000111111111;
+logic [2:0] gs [1:22] = '{3'b001, 3'b011, 3'b010, 3'b011, 3'b001, 3'b000, 3'b100, 3'b101, 3'b111, 3'b110,
+                          3'b010, 3'b011, 3'b001, 3'b011, 3'b010, 3'b110, 3'b111, 3'b101, 3'b100, 3'b000, 3'b001, 3'b011};
 gray_ud dut(.clk(clk), .reset(reset), .up(up), .q(q));
 initial begin
   reset = 1; up = 0;
   @(posedge clk); #1 reset = 0;
   `CHECK("after reset: q", q, 3'b000)
-  for (int i = 1; i <= 10; i++) begin
+  for (int i = 1; i <= 22; i++) begin
     up = ups[i];
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (up=%b): q", i, ups[i]), q, gs[i])
   end
@@ -258,6 +259,28 @@ module twos(input logic clk, start, a, output logic q);
   assign q = a ^ y;
 endmodule
 ~~~
+```
+
+## From the textbook: Detect-o-rama's waveform
+
+From DDCA Exercise 3.29 (a) (the textbook has a solution). The machine is the one you built in [Moore and Mealy machines](#/m3-fsm-4): "The output in cycle n, Zn, is either the Boolean AND or OR of the corresponding input An and the previous input An−1, depending on the other input, Bn: Zn = An An−1 if Bn = 0, Zn = An + An−1 if Bn = 1. (a) Sketch the waveform for Z, given the inputs shown in Figure 3.71."
+
+Figure 3.71 as a table. Each value is the input at the end of the cycle, just before the next edge, and `A` was 0 before cycle 1. (In the figure, `A` rises late in cycle 6, so the Mealy `Z` rises mid-cycle there too.)
+
+```text
+cycle  1  2  3  4  5  6  7  8
+A      0  1  1  0  0  1  1  0
+B      0  0  0  0  1  1  1  1
+```
+
+```quiz
+Type `Z` for cycles 1 to 8 (8 bits).
+
+= 00100111
+hint: For each cycle, find `An−1`: the `A` of the cycle before.
+hint: Cycles 1-4 have `B = 0`, so `Z` is `A AND A-previous`. Cycles 5-8 have `B = 1`, so `Z` is `A OR A-previous`.
+
+> Cycles 1-4 (AND): 0·0 = 0, 1·0 = 0, 1·1 = 1, 0·1 = 0. Cycles 5-8 (OR): 0+0 = 0, 1+0 = 1, 1+1 = 1, 0+1 = 1. So Z = 00100111, which matches the textbook's waveform.
 ```
 
 ## From the textbook: a soda machine (a longer challenge)
@@ -358,14 +381,14 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic reset, w, z;
-logic [1:13] ws = 13'b1000001001000;
-logic [1:13] zs = 13'b0010000010010;
+logic [1:15] ws = 15'b001000001001000;
+logic [1:15] zs = 15'b010010000010010;
 quiet2 dut(.clk(clk), .reset(reset), .w(w), .z(z));
 initial begin
   reset = 1; w = 0;
   @(posedge clk); #1 reset = 0;
   `CHECK("after reset: z", z, 1'b0)
-  for (int i = 1; i <= 13; i++) begin
+  for (int i = 1; i <= 15; i++) begin
     w = ws[i];
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (w=%b): z", i, ws[i]), z, zs[i])
   end

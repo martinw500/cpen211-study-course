@@ -88,14 +88,14 @@ endmodule
 logic clk = 0; always #5 clk = ~clk;
 logic reset, u;
 logic [1:0] count;
-logic [1:10] us = 10'b1111010001;
-logic [1:0] cs [1:10] = '{2'd1, 2'd2, 2'd3, 2'd3, 2'd2, 2'd3, 2'd2, 2'd1, 2'd0, 2'd1};
+logic [1:12] us = 12'b011110100010;
+logic [1:0] cs [1:12] = '{2'd0, 2'd1, 2'd2, 2'd3, 2'd3, 2'd2, 2'd3, 2'd2, 2'd1, 2'd0, 2'd1, 2'd0};
 sat2 dut(.clk(clk), .reset(reset), .u(u), .count(count));
 initial begin
   reset = 1; u = 0;
   @(posedge clk); #1 reset = 0;
   `CHECK("after reset: count", count, 2'd0)
-  for (int i = 1; i <= 10; i++) begin
+  for (int i = 1; i <= 12; i++) begin
     u = us[i];
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (u=%b): count", i, us[i]), count, cs[i])
   end

@@ -86,7 +86,7 @@ b: u·y1     (rows 11 and 10, column u=1)
 c: y1·y0    (row 11, both columns)
 ```
 
-So `Y1 = u·y0 + u·y1 + y1·y0`. In words: the high bit becomes 1 when counting up from 1 or more, or when sitting at 3. These are the instructor's answer too, re-derived and checked by simulating the diagram.
+So `Y1 = u·y0 + u·y1 + y1·y0`. In words: the high bit becomes 1 when counting up from 1 or more, or when sitting at 3. That is the instructor's answer in Lecture 8 too.
 
 For `Y0` you need the wrap-around rule: the top row (00) and bottom row (10) are neighbours.
 
@@ -113,14 +113,14 @@ endmodule
 logic clk = 0; always #5 clk = ~clk;
 logic reset, u;
 logic [1:0] count;
-logic [1:11] us = 11'b01111010001;
-logic [1:0] cs [1:11] = '{2'd0, 2'd1, 2'd2, 2'd3, 2'd3, 2'd2, 2'd3, 2'd2, 2'd1, 2'd0, 2'd1};
+logic [1:12] us = 12'b011110100010;
+logic [1:0] cs [1:12] = '{2'd0, 2'd1, 2'd2, 2'd3, 2'd3, 2'd2, 2'd3, 2'd2, 2'd1, 2'd0, 2'd1, 2'd0};
 sat2eq dut(.clk(clk), .reset(reset), .u(u), .count(count));
 initial begin
   reset = 1; u = 0;
   @(posedge clk); #1 reset = 0;
   `CHECK("after reset: count", count, 2'd0)
-  for (int i = 1; i <= 11; i++) begin
+  for (int i = 1; i <= 12; i++) begin
     u = us[i];
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (u=%b): count", i, us[i]), count, cs[i])
   end
@@ -187,14 +187,14 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic reset, w, z;
-logic [1:10] ws = 10'b1011101100;
-logic [1:10] zs = 10'b0001100100;
+logic [1:11] ws = 11'b10111101100;
+logic [1:11] zs = 11'b00011100100;
 two_ones dut(.clk(clk), .reset(reset), .w(w), .z(z));
 initial begin
   reset = 1; w = 0;
   @(posedge clk); #1 reset = 0;
   `CHECK("after reset: z", z, 1'b0)
-  for (int i = 1; i <= 10; i++) begin
+  for (int i = 1; i <= 11; i++) begin
     w = ws[i];
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (w=%b): z", i, ws[i]), z, zs[i])
   end
@@ -225,7 +225,7 @@ Why is it safe to treat the code 10 as a don't care here?
 > The machine starts at 00 and only ever moves along arrows, which all lead to 00, 01 or 11. So the state bits are never 10, and whatever the equations would do there never happens. That is the same reason as the "codes that never happen" don't cares in Module 2.
 ```
 
-The instructor's own notes used C = 10 instead (and 11 unused). In class a student suggested C = 11, and he said "the new version I just did was way easier than the version I have in my notes". Try the notes version: same machine, different codes.
+The instructor's own notes used C = 10 instead (with 11 unused). The version worked out in class came out "way easier than the version I have in my notes", and a student pointed out that C = 11 is what lets the don't care remove so much. Try the notes version: same machine, different codes.
 
 ```code
 title: The same detector with C = 10
@@ -250,15 +250,15 @@ endmodule
 logic clk = 0; always #5 clk = ~clk;
 logic reset, w, z;
 logic [1:0] state;
-logic [1:10] ws = 10'b1011101100;
-logic [1:10] zs = 10'b0001100100;
+logic [1:11] ws = 11'b10111101100;
+logic [1:11] zs = 11'b00011100100;
 two_ones10 dut(.clk(clk), .reset(reset), .w(w), .z(z));
 assign state = dut.y;
 initial begin
   reset = 1; w = 0;
   @(posedge clk); #1 reset = 0;
   `CHECK("after reset: z", z, 1'b0)
-  for (int i = 1; i <= 10; i++) begin
+  for (int i = 1; i <= 11; i++) begin
     w = ws[i];
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (w=%b): z", i, ws[i]), z, zs[i])
     `CHECK_TRUE($sformatf("edge %0d: state code is 00, 01 or 10", i), state !== 2'b11, "the state reached 11, which is not one of the codes A = 00, B = 01, C = 10")
@@ -340,14 +340,14 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic reset, w, z;
-logic [1:10] ws = 10'b1011101100;
-logic [1:10] zs = 10'b0001100100;
+logic [1:11] ws = 11'b10111101100;
+logic [1:11] zs = 11'b00011100100;
 two_ones_sch dut(.clk(clk), .reset(reset), .w(w), .z(z));
 initial begin
   reset = 1; w = 0;
   @(posedge clk); #1 reset = 0;
   `CHECK("after reset: z", z, 1'b0)
-  for (int i = 1; i <= 10; i++) begin
+  for (int i = 1; i <= 11; i++) begin
     w = ws[i];
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (w=%b): z", i, ws[i]), z, zs[i])
   end

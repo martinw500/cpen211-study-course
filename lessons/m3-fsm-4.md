@@ -119,7 +119,7 @@ state   | w=0   w=1  | w=0  w=1
   B     |  A     B   |  0    1
 ```
 
-With A = 0 and B = 1: `Y = w` and `z = w·y`. One flip-flop and one AND gate. "The flip flop captures the previous input. If the new input's a one and the previous a one, the output's a one."
+Now encode A = 0 and B = 1. In both rows the next state is B exactly when `w = 1`, and `z` is 1 only in row B with `w = 1`. Turn those two facts into equations yourself in the code block below. The answer is one flip-flop and one AND gate. In the instructor's words: "The flip flop captures the previous input. If the new input's a one and the previous a one, the output's a one."
 
 ```quiz
 Why could states B and C be merged into one?
@@ -357,7 +357,7 @@ From DDCA Exercise 3.29: "Your company, Detect-o-rama, would like to design an F
 Zn = An An−1 if Bn = 0
 Zn = An + An−1 if Bn = 1
 
-(a) Sketch the waveform for Z, given the inputs shown in Figure 3.71. (b) Is this FSM a Moore or a Mealy machine? (c) Design the FSM. Show your state transition diagram, encoded state transition table, next state and output equations, and schematic."
+(a) Sketch the waveform for Z, given the inputs shown in Figure 3.71. (b) Is this FSM a Moore or a Mealy machine? (c) Design the FSM. Show your state transition diagram, encoded state transition table, next state and output equations, and schematic." Part (a) is in [Course practice: designing FSMs](#/m3-fsm-practice); (b) and (c) are below.
 
 ```quiz
 Which of these are Mealy machines? Select all that apply.
@@ -368,25 +368,7 @@ Which of these are Mealy machines? Select all that apply.
 - [ ] The Moore "two 1s in a row" detector from the last lesson. :: Its output `z = y1` reads only a state bit. It answers a cycle after the second 1.
 - [ ] The sticky detector from [What an FSM is](#/m3-fsm-1). :: Its output is the state bit `y`. Nothing reads `w` directly.
 
-> Figure 3.70 writes its outputs on the arrows (`AB/1`), so `Q` depends on the inputs. Detect-o-rama's `Zn` uses `An`, the input in the *same* cycle; the textbook's answer to (b) is "a Mealy FSM because the output depends on the current value of the input as well as the current state". The edge detector reads `w` directly. The other two output state bits only.
-```
-
-Figure 3.71 as a table. Each value is the input at the end of the cycle, just before the next edge, and `A` was 0 before cycle 1. (In the figure, `A` rises late in cycle 6, so a Mealy `Z` would rise mid-cycle there too.)
-
-```text
-cycle  1  2  3  4  5  6  7  8
-A      0  1  1  0  0  1  1  0
-B      0  0  0  0  1  1  1  1
-```
-
-```quiz
-From DDCA Exercise 3.29 (a): type `Z` for cycles 1 to 8 (8 bits).
-
-= 00100111
-hint: For each cycle, find `An−1`: the `A` of the cycle before.
-hint: Cycles 1-4 have `B = 0`, so `Z` is `A AND A-previous`. Cycles 5-8 have `B = 1`, so `Z` is `A OR A-previous`.
-
-> Cycles 1-4 (AND): 0·0 = 0, 1·0 = 0, 1·1 = 1, 0·1 = 0. Cycles 5-8 (OR): 0+0 = 0, 1+0 = 1, 1+1 = 1, 0+1 = 1. So Z = 00100111, which matches the textbook's waveform.
+> Figure 3.70 puts its outputs on the arrows (`AB/1`), so `Q` reads the inputs. In words: after `A` at one edge and `B` at the next, it sits in S2, where `Q` is 1 for as long as `A` and `B` are both 1. The moment either drops, `Q` falls mid-cycle and the next edge takes it back to S0. Detect-o-rama's `Zn` uses `An`, the input in the *same* cycle; the textbook's answer to (b) is "a Mealy FSM because the output depends on the current value of the input as well as the current state". The edge detector reads `w` directly. The other two output state bits only.
 ```
 
 For (c), the textbook draws a 4-state machine, then notes a smaller design: store `A` in a flip-flop (`Aprev`) and pick AND or OR with `B`. That is a 2-state Mealy machine.
@@ -435,62 +417,6 @@ module detectorama(input logic clk, reset, a, b, output logic z);
     else       y <= Y;
   assign Y = a;
   assign z = b ? (a | y) : (a & y);
-endmodule
-~~~
-```
-
-Now Figure 3.70 itself. The textbook encodes S0 = 00, S1 = 01, S2 = 10 and gets, writing the state bits as `y1 y0`:
-
-`Y1 = y1'·y0·B + y1·A·B`, `Y0 = y1'·y0'·A`, `Q = y1·A·B`.
-
-In words: once it has seen `A` at one edge and `B` at the next, it reaches S2; there `Q` is 1 for as long as `A` and `B` are both 1, and it falls back to S0 the moment either drops.
-
-```code
-title: From DDCA Exercise 3.23
-lang: sv
-hint: Copy the three equations, with `y[1]` for `y1` and `~` for a prime.
-hint: `Q` has no flip-flop of its own. It reads `a` and `b` directly, so the check reads it before each edge.
-hint: `assign Y[1] = (~y[1] & y[0] & b) | (y[1] & a & b);` `assign Y[0] = ~y[1] & ~y[0] & a;` `assign q = y[1] & a & b;`
-Write `ex3_23` from the equations above (S0 = 00, S1 = 01, S2 = 10).
-
-~~~starter
-module ex3_23(input logic clk, reset, a, b, output logic q);
-  logic [1:0] y, Y;
-  always_ff @(posedge clk)
-    if (reset) y <= 2'b00;
-    else       y <= Y;
-  assign Y[1] = y[0] & b;
-  assign Y[0] = ~y[1] & ~y[0] & a;
-  assign q = y[1];
-endmodule
-~~~
-~~~check
-logic clk = 0; always #5 clk = ~clk;
-logic reset, a, b, q;
-logic [1:10] as = 10'b1011110111;
-logic [1:10] bs = 10'b0111011011;
-logic [1:10] qs = 10'b0011000000;
-ex3_23 dut(.clk(clk), .reset(reset), .a(a), .b(b), .q(q));
-initial begin
-  reset = 1; a = 0; b = 0;
-  @(posedge clk); #1 reset = 0;
-  for (int i = 1; i <= 10; i++) begin
-    a = as[i]; b = bs[i];
-    #1 `CHECK($sformatf("cycle %0d, before the edge (a=%b b=%b): q", i, as[i], bs[i]), q, qs[i])
-    @(posedge clk); #1;
-  end
-  $finish;
-end
-~~~
-~~~solution
-module ex3_23(input logic clk, reset, a, b, output logic q);
-  logic [1:0] y, Y;
-  always_ff @(posedge clk)
-    if (reset) y <= 2'b00;
-    else       y <= Y;
-  assign Y[1] = (~y[1] & y[0] & b) | (y[1] & a & b);
-  assign Y[0] = ~y[1] & ~y[0] & a;
-  assign q = y[1] & a & b;
 endmodule
 ~~~
 ```

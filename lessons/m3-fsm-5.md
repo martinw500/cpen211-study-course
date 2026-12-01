@@ -308,14 +308,14 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic reset, w, z;
-logic [1:19] ws = 19'b1001010100101011010;
-logic [1:19] zs = 19'b0000001010000100000;
+logic [1:22] ws = 22'b1001010100100101011010;
+logic [1:22] zs = 22'b0000001010000000100000;
 det01010 dut(.clk(clk), .reset(reset), .w(w), .z(z));
 initial begin
   reset = 1; w = 0;
   @(posedge clk); #1 reset = 0;
   `CHECK("after reset: z", z, 1'b0)
-  for (int i = 1; i <= 19; i++) begin
+  for (int i = 1; i <= 22; i++) begin
     w = ws[i];
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (w=%b): z", i, ws[i]), z, zs[i])
   end

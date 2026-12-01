@@ -42,7 +42,7 @@ module div2(input logic clk, reset, output logic z);
 endmodule
 ```
 
-The `if (reset)` line is the synchronous reset from [Enable and reset](#/m3-reg-3). `z` is a clock at half the frequency, so this circuit is called a divide-by-two counter.
+The `if (reset)` line is the synchronous reset from [Enable and reset](#/m3-reg-3). Every FSM needs one: as [Shift registers and counters](#/m3-reg-5) showed, a flip-flop starts as `x` in simulation and `~x` stays `x`, so the reset is what puts the machine in its start state. `z` is a clock at half the frequency, so this circuit is called a divide-by-two counter.
 
 ```quiz
 `div2` has a loop: `y` goes through an inverter to `Y`, and `Y` comes back as `y`. A single inverter in a loop is an odd ring, and [The ring oscillator](#/m1-time-2) showed that an odd ring never settles. Why does `div2` change only once per clock cycle?
@@ -56,18 +56,19 @@ The `if (reset)` line is the synchronous reset from [Enable and reset](#/m3-reg-
 ```
 
 ```code
-title: An FSM needs a known start
+title: Three separate parts
 lang: sv
-hint: Press Check. `z` is `x` in every row: the trap from the T flip-flop in [Shift registers and counters](#/m3-reg-5). A flip-flop starts as `x` in simulation, and `~x` is still `x`.
-hint: Add a synchronous reset to the state register: when `reset` is 1, load 0; otherwise load `Y`.
-hint: `if (reset) y <= 0; else y <= Y;` inside the `always_ff`.
-This is `div2` from above with one thing missing. Fix it so that after `reset` the output goes 0, then 1, 0, 1, ... at the following edges.
+hint: The state `y` must still go 0, 1, 0, 1, ... from reset. Only what the machine shows on `z` changes.
+hint: The output logic is the last `assign`. In state 0 it must give 1, and in state 1 it must give 0.
+hint: `assign z = ~y;` (leave the reset and `Y = ~y` alone)
+This version of `div2` must show `z = 1` right after reset, then 0, 1, 0, ... at the following edges. The state register and the next-state logic are already right: the state must still reset to 0 and flip at every edge. Change only the output logic. (The check also looks at the state `y` inside your module.)
 
 ~~~starter
-module div2(input logic clk, reset, output logic z);
+module div2_inv(input logic clk, reset, output logic z);
   logic y, Y;
   always_ff @(posedge clk)
-    y <= Y;
+    if (reset) y <= 0;
+    else       y <= Y;
   assign Y = ~y;
   assign z = y;
 endmodule
@@ -75,26 +76,28 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic reset, z;
-logic [1:6] zs = 6'b101010;
-div2 dut(.clk(clk), .reset(reset), .z(z));
+logic [1:6] zs = 6'b010101;
+div2_inv dut(.clk(clk), .reset(reset), .z(z));
 initial begin
   reset = 1;
-  @(posedge clk); #1 `CHECK("after the reset edge: z", z, 1'b0)
+  @(posedge clk); #1 `CHECK("after the reset edge: z", z, 1'b1)
+  `CHECK("after the reset edge: state y", dut.y, 1'b0)
   reset = 0;
   for (int i = 1; i <= 6; i++) begin
     @(posedge clk); #1 `CHECK($sformatf("edge %0d after reset: z", i), z, zs[i])
+    `CHECK($sformatf("edge %0d after reset: state y", i), dut.y, ~zs[i])
   end
   $finish;
 end
 ~~~
 ~~~solution
-module div2(input logic clk, reset, output logic z);
+module div2_inv(input logic clk, reset, output logic z);
   logic y, Y;
   always_ff @(posedge clk)
     if (reset) y <= 0;
     else       y <= Y;
   assign Y = ~y;
-  assign z = y;
+  assign z = ~y;
 endmodule
 ~~~
 ```
@@ -384,7 +387,7 @@ lang: sv
 hint: Read the column 0111 you just typed: Y is 1 when `y` is 1 **or** `w` is 1.
 hint: The output is the state bit, because B = 1.
 hint: `assign Y = w | y;` and `assign z = y;`
-Write `sticky` in the FSM style. The state register is given.
+Write `sticky` in the FSM style. The state register is given. The check also reads `z` in the middle of each cycle, just after `w` changes: a Moore output must not move until the edge.
 
 ~~~starter
 module sticky(input logic clk, reset, w, output logic z);
@@ -408,6 +411,7 @@ initial begin
   `CHECK("after reset: z", z, 1'b0)
   for (int i = 1; i <= 7; i++) begin
     w = ws[i];
+    #1 `CHECK($sformatf("cycle %0d, w=%b just set, before the edge: z", i, ws[i]), z, i == 1 ? 1'b0 : zs[i-1])
     @(posedge clk); #1 `CHECK($sformatf("edge %0d (w=%b): z", i, ws[i]), z, zs[i])
   end
   reset = 1;

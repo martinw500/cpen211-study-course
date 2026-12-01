@@ -60,7 +60,7 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - Writer running: M4 Unit 2 (`m4-alu-*`, Opus).
 - M3 Unit 2 (`m3-reg-*`): written, validated, not `coming`; reviewed (all ship). I replaced m3-reg-3's put-together (it was Lab 5's own password/attempt register block at 4 bits) with a generic score-register task; writer guide now forbids lab pieces with names changed.
 - M3 Unit 5 (`m3-time-*`): written, validated, not `coming`; reviewed (all ship; C blocks kept with a 'C reads like Java' note). Later: m3-time-4 Step 4 could also link m3-hdl-3 once it exists.
-- M3 Unit 3 (`m3-fsm-*`): written, validated, not `coming` (bd2597c); Opus reviewer running.
+- M3 Unit 3 (`m3-fsm-*`): written, validated, not `coming`; reviewed (all ship; ~90 mutants run, checks tightened; Ex 3.29(a) moved from fsm-4 to practice).
 - Writer running: M3 Unit 4 (`m3-hdl-*`, Opus). Told: m3-fsm-4 has the Mealy edge detector, m3-time-4 Step 5 has the press counter, so hdl-3 changes its put-together; lab-distance rule for the Lab 6-based steps of hdl-4.
 - Next: reviewers per unit; then M3 writers.
 - 17:4x Nov 30: 5-hour limit hit (resets 9:40 pm Vancouver = 10:40 pm MST). Stopped mid-task, resume each with SendMessage (resumed 17:5x, requests work): M2 Unit 6 writer (`m2-hier-*`),  Partial lesson files may be on disk (uncommitted).
