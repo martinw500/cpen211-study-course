@@ -445,28 +445,23 @@
           "lessons": [
             {
               "id": "m3-hdl-1",
-              "title": "The three-block FSM",
-              "coming": true
+              "title": "The three-block FSM"
             },
             {
               "id": "m3-hdl-2",
-              "title": "Moore and Mealy in code, and testing an FSM",
-              "coming": true
+              "title": "Moore and Mealy in code, and testing an FSM"
             },
             {
               "id": "m3-hdl-3",
-              "title": "Buttons: waiting for the release",
-              "coming": true
+              "title": "Buttons: waiting for the release"
             },
             {
               "id": "m3-hdl-4",
-              "title": "FSMs that drive registers and counters",
-              "coming": true
+              "title": "FSMs that drive registers and counters"
             },
             {
               "id": "m3-hdl-practice",
-              "title": "Course practice: FSMs in SystemVerilog",
-              "coming": true
+              "title": "Course practice: FSMs in SystemVerilog"
             }
           ]
         },
