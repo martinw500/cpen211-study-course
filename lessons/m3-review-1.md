@@ -65,62 +65,77 @@ A register that must sometimes hold its value gets an **enable**, a signal teste
 
 ```text
 t       5    10   15   20
-clk     ‾‾‾‾‾____‾‾‾‾‾____
-en      __________‾‾‾‾‾‾‾‾      (en rises at t = 16, clk is high)
-clk&en  _____________‾‾‾‾‾      (a new rising edge at t = 16)
+clk     ‾‾‾‾‾_____‾‾‾‾‾_____
+en      ___________‾‾‾‾‾‾‾‾‾    (en rises at t = 16, clk is high)
+clk&en  ___________‾‾‾‾_____    (a new rising edge at t = 16)
 ```
 
-Fix the register below. The check changes `en` while `clk` is high.
+Now the reset. A **synchronous** reset is tested inside `always_ff @(posedge clk)`, so it acts only at an edge. An **asynchronous** reset is in the sensitivity list (`@(posedge clk, posedge reset)`), so it acts the moment it goes high. The course writes only the synchronous one.
+
+The difference shows best on a register whose value keeps changing, such as a counter, and a reset pulse that ends before the next edge.
+
+```quiz
+A counter adds 1 at every rising edge. Edges are at t = 5, 15, 25 and 35, and the counter reads 3 just after the edge at t = 5. `reset` goes high at t = 18 and low again at t = 22, so no edge comes while it is high. What does the counter read at t = 28, with a synchronous reset and with an asynchronous one?
+
+- [ ] Synchronous 5, asynchronous 0. :: The asynchronous reset cleared the counter at t = 18, but reset was low again by the edge at t = 25, so that edge counted from 0 to 1.
+- [x] Synchronous 5, asynchronous 1.
+- [ ] Synchronous 1, asynchronous 1. :: A synchronous reset looks at `reset` only at an edge, and no edge came while it was 1. It never saw the pulse.
+- [ ] Synchronous 0, asynchronous 1. :: Reset was already 0 at the edge at t = 25, so the synchronous counter did not clear there. It counted 4, 5.
+
+> Edge 15 gives 4. The synchronous counter never sees the pulse (no edge while `reset` is 1), so edge 25 gives 5. The asynchronous one drops to 0 at t = 18, in the middle of a cycle, and edge 25 counts it to 1. So a synchronous reset must be held across an edge to work. The asynchronous one works at any moment, and that is the trouble: a register that changes mid-cycle gives the logic after it less than a full cycle to settle.
+```
+
+The register below, `laps`, breaks both rules at once: it makes its own clock from `clk & en`, and it resets asynchronously. Fix both. The check changes `en` while `clk` is high, raises `reset` between edges, and also resets at an edge where `en` is 0.
 
 ```code
-title: Enable without gating the clock
+title: A lap counter that keeps the clock clean
 lang: sv
-hint: Press Check. The failing line says `q` took `d` at an odd moment, when `en` rose in the middle of a cycle.
-hint: Give the register the real clock and test `en` inside the block.
-hint: `always_ff @(posedge clk) if (en) q <= d;`
-Write the module `keep`. At each rising edge of `clk`, `q` loads `d` if `en` is 1 and holds otherwise. Do not build a new clock from `clk` and `en`.
+hint: Press Check. The first failing line says whether `n` moved between edges or missed a reset.
+hint: Clock the block with `clk` itself (delete `gclk`), and take `posedge reset` out of the list so the reset waits for an edge. Then test `reset` before `en`, so a reset works even when `en` is 0.
+hint: `always_ff @(posedge clk) if (reset) n <= 0; else if (en) n <= n + 1;`
+Fix `laps`. At each rising edge of `clk`: if `reset` is 1, `n` becomes 0, even when `en` is 0. Otherwise, if `en` is 1, `n` goes up by 1. Between edges, `n` must never change.
 
 ~~~starter
-module keep(input logic clk, en, input logic [3:0] d, output logic [3:0] q);
+module laps(input logic clk, reset, en, output logic [3:0] n);
   logic gclk;
   assign gclk = clk & en;
-  always_ff @(posedge gclk) q <= d;
+  always_ff @(posedge gclk, posedge reset)
+    if (reset) n <= 0;
+    else       n <= n + 1;
 endmodule
 ~~~
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
-logic en, q_unused;
-logic [3:0] d, q;
-keep dut(.clk(clk), .en(en), .d(d), .q(q));
+logic reset, en;
+logic [3:0] n;
+laps dut(.clk(clk), .reset(reset), .en(en), .n(n));
 initial begin
-  en = 1; d = 4'd1;
-  @(posedge clk); #1 `CHECK("edge 1, en=1: q loads 1", q, 4'd1)
-  en = 0; d = 4'd9;
-  @(posedge clk); #1 `CHECK("edge 2, en=0: q holds 1", q, 4'd1)
-  en = 1; #1 `CHECK("en rose while clk was high: q must not move yet", q, 4'd1)
-  @(posedge clk); #1 `CHECK("edge 3, en=1: q loads 9", q, 4'd9)
+  reset = 1; en = 0;
+  @(posedge clk); #1 `CHECK("edge 1, reset=1 and en=0: n clears", n, 4'd0)
+  reset = 0; en = 1;
+  repeat (3) @(posedge clk); #1 `CHECK("3 edges with en=1: n", n, 4'd3)
+  en = 0;
+  @(posedge clk); #1 `CHECK("edge with en=0: n holds", n, 4'd3)
+  en = 1; #1 `CHECK("en rose while clk was high: n must not move yet", n, 4'd3)
+  @(posedge clk); #1 `CHECK("next edge, en=1: n", n, 4'd4)
+  en = 0; #3 reset = 1; #1 `CHECK("reset rose between edges: n waits for the edge", n, 4'd4)
+  @(posedge clk); #1 `CHECK("edge with reset=1 and en=0: n clears", n, 4'd0)
+  reset = 1; en = 1;
+  @(posedge clk); #1 `CHECK("edge with reset=1 and en=1: reset wins, n stays 0", n, 4'd0)
+  reset = 0;
+  @(posedge clk); #1 `CHECK("counting again: n", n, 4'd1)
+  #2 reset = 1; #3 reset = 0;
+  @(posedge clk); #1 `CHECK("a reset pulse that ended before the edge is not seen: n", n, 4'd2)
   $finish;
 end
 ~~~
 ~~~solution
-module keep(input logic clk, en, input logic [3:0] d, output logic [3:0] q);
+module laps(input logic clk, reset, en, output logic [3:0] n);
   always_ff @(posedge clk)
-    if (en) q <= d;
+    if (reset)   n <= 0;
+    else if (en) n <= n + 1;
 endmodule
 ~~~
-```
-
-Now the reset. A **synchronous** reset is tested inside `always_ff @(posedge clk)`, so it acts only at an edge. An **asynchronous** reset is in the sensitivity list, so it acts the moment it goes high. The course writes only the synchronous one.
-
-```quiz
-Edges are at t = 5, 15 and 25. A register holds `q = 9` and `d = 9` all the time. `reset` goes high at t = 12 and low again at t = 16, so edge 15 happens while reset is high. What is `q` at t = 13, in the synchronous version and in the asynchronous version?
-
-- [ ] 9 in both: reset does nothing until the next edge after it ends. :: Only the synchronous one waits for an edge. The asynchronous reset clears `q` when it goes high.
-- [ ] 0 in both: edge 15 comes while reset is high, so both are cleared. :: Edge 15 is at t = 15. At t = 13 the synchronous register has not seen an edge yet.
-- [x] Synchronous 9, asynchronous 0.
-- [ ] Synchronous 0, asynchronous 9. :: This is backwards. A synchronous reset needs an edge to act, so at t = 13 it has not acted.
-
-> The asynchronous register is cleared at t = 12. The synchronous one keeps 9 until edge 15, where it sees reset = 1 and loads 0. At t = 17 both read 0, and at edge 25 both load 9 again. The difference is only visible in the middle of a cycle, and a reset that can act at any moment is one the clock-edge rules cannot protect. That is why the course avoids it.
 ```
 
 ## Step 3: What `<=` does, and a shift register
@@ -201,6 +216,7 @@ initial begin
   `CHECK("again: N=3", q3, 3'b111)
   `CHECK("dout is q[0] for N=3", d3, 1'b1)
   resetn = 0; en = 0;
+  #1 `CHECK("resetn fell between edges: q waits for the edge", q3, 3'b111)
   @(posedge clk); #1
   `CHECK("resetn=0, en=0: N=3 clears", q3, 3'b000)
   `CHECK("dout after reset", d3, 1'b0)
@@ -220,9 +236,9 @@ endmodule
 
 ## Step 4: Put it together: restart when the input changes
 
-A selector knob on a machine has three positions, sent as a 2-bit number `knob`. When someone turns it, the signal can wobble for a while. The machine must not act on a position until `knob` has stayed the same for a while. The circuit below measures that: `stable` is 1 once `knob` has had the same value for 6 clock edges in a row.
+A selector knob on a machine has three positions, sent as a 2-bit number `knob`. When someone turns it, the signal can wobble for a while. The machine must not act on a position until `knob` has stayed the same for a while. The circuit below measures that: `stable` becomes 1 six edges after the last change is seen, and drops to 0 at the next change.
 
-The idea: keep a copy of last cycle's `knob` (`prev`). Each edge, if `knob != prev`, restart a counter at 0. If they are equal, count up, but stop at 6 (a **saturating** counter: it holds instead of wrapping). `stable` is `count == 6`. A change must restart the count even when the counter has already stopped, so test the change first.
+The idea: keep a copy of last cycle's `knob` (`prev`). Each edge, if `knob != prev`, restart a counter at 0. If they are equal, count up, but stop at 6 (a **saturating** counter: it holds instead of wrapping). `stable` is `count == 6`. A change must restart the count even when the counter has already stopped, so test the change first. (Lab 6 gives you a module, `kb_db`, that cleans up a keypad with a counter built the same way.)
 
 ```text
 edge       1  2  3  4  5  6  7  8  9
@@ -319,6 +335,6 @@ hint: The synchronizer shows the new value to `settle` two edges later.
 
 - A latch follows its input while it is open. A flip-flop is a master and a slave latch with opposite enables, so its output changes only at the rising edge.
 - Never make a clock by ANDing it with a signal. Use `if (en)` inside `always_ff @(posedge clk)`.
-- A synchronous reset acts at the next edge. An asynchronous one acts at once, which is the difference you see in the middle of a cycle.
+- A synchronous reset acts only at an edge, so it must be held across one. An asynchronous one acts at once, in the middle of a cycle, which is why the course avoids it.
 - With `<=`, every line reads the old values and all registers update together.
 - To restart a count when an input changes, keep a `prev` copy, compare it with the input, and test that change before counting, even when the counter is saturated.

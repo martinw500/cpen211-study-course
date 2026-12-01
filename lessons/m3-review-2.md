@@ -128,16 +128,18 @@ initial begin
   @(posedge clk); #1 reset = 0;
   `CHECK("after reset: lift", lift, 1'b0)
   `CHECK("after reset: alarm", alarm, 1'b0)
+  go("after reset, paid alone does nothing, so reset went to IDLE (010)", 3'b010, 1'b0, 1'b0);
   go("car arrives (100)", 3'b100, 1'b0, 1'b0);
+  paid = 1; #1 `CHECK("in WAIT, paid just rose: a Moore lift waits for the edge", lift, 1'b0)
   go("paid (010)", 3'b010, 1'b1, 1'b0);
   go("car moves under (001)", 3'b001, 1'b1, 1'b0);
   go("still under (001)", 3'b001, 1'b1, 1'b0);
   go("car has passed (000)", 3'b000, 1'b0, 1'b0);
+  under = 1; #1 `CHECK("in IDLE, under just rose: a Moore alarm waits for the edge", alarm, 1'b0)
   go("someone ducks under (001)", 3'b001, 1'b0, 1'b1);
   go("still under, alarm on (001)", 3'b001, 1'b0, 1'b1);
-  go("steps back (000)", 3'b000, 1'b0, 1'b0);
-  reset = 1;
-  go("reset in the middle (001, then reset)", 3'b001, 1'b0, 1'b0);
+  reset = 1; #1 `CHECK("reset rose mid-cycle: a synchronous reset waits for the edge", alarm, 1'b1)
+  go("edge with reset = 1 (001)", 3'b001, 1'b0, 1'b0);
   reset = 0;
   $finish;
 end
@@ -225,9 +227,11 @@ initial begin
   rst;
   go("IDLE stays (000)", 3'b000, 1'b0, 1'b0);
   go("IDLE still IDLE: paid alone does nothing (010)", 3'b010, 1'b0, 1'b0);
+  go("still IDLE, not WAIT: paid again raises nothing (010)", 3'b010, 1'b0, 1'b0);
   rst;
   go("IDLE to ALARM (001)", 3'b001, 1'b0, 1'b1);
   go("ALARM stays (001)", 3'b001, 1'b0, 1'b1);
+  go("ALARM stays even with a car and payment (111)", 3'b111, 1'b0, 1'b1);
   go("ALARM to IDLE (000)", 3'b000, 1'b0, 1'b0);
   go("that was IDLE, not WAIT (010)", 3'b010, 1'b0, 1'b0);
   rst;
@@ -247,6 +251,8 @@ initial begin
   go("IDLE to WAIT (100)", 3'b100, 1'b0, 1'b0);
   go("WAIT to IDLE (000)", 3'b000, 1'b0, 1'b0);
   go("that was IDLE (010)", 3'b010, 1'b0, 1'b0);
+  rst;
+  go("IDLE with a car and under: ALARM wins (101)", 3'b101, 1'b0, 1'b1);
   rst;
   go("IDLE to WAIT (100)", 3'b100, 1'b0, 1'b0);
   go("WAIT to ALARM (001)", 3'b001, 1'b0, 1'b1);
@@ -425,42 +431,39 @@ The controller's registers sit in a circuit with other registers. Two things can
 Define **skew** `d` as the arrival time of the second register's clock (R2) minus the first's (R1). A positive `d` means R2's clock is late. Then the rules from [How fast can the clock go?](#/m3-time-2) and [Hold time and clock skew](#/m3-time-3) become:
 
 - Setup: `Tc >= tpcq + tpd + tsetup - d`. A late R2 (positive `d`) gives the data more time.
-- Hold: `tccq + tcd > thold + d`. A late R2 holds its input longer, so the short path must be slower.
+- Hold: `tccq + tcd > thold + d`. A late R2 samples later, so new data from R1 must not reach it too soon: the short path must be slower.
 
 So the setup rule puts a lower bound on `d` and the hold rule puts an upper bound on it. Together they give a **window** of working skews. For the circuit between two of the controller's registers, with `tpcq` = 45, `tpd` = 210, `tsetup` = 35, `tccq` = 30, `tcd` = 25 and `thold` = 40 ps, and a clock period `Tc` of 300 ps: setup needs `d >= 45 + 210 + 35 - 300 = -10`, and hold needs `d < 30 + 25 - 40 = 15`, so any whole `d` from -10 to 14 ps works.
 
-Write the two ends of the window. All times are in ps. Because `d` is a whole number of ps, hold's strict `<` means the largest passing `d` is one less than the limit.
+[Hold time and clock skew](#/m3-time-3) planned for the worst case, so there skew made both rules harder. With a sign on `d`, one direction helps setup and the other helps hold. Write a test for this circuit that takes the period and a signed skew.
 
 ```code
-title: The window of working skews
+title: Does this skew work?
 lang: c
-hint: Press Check. The starter has the setup end with the wrong sign: the setup end is `tpcq + tpd + tsetup - Tc`.
-hint: Hold needs `d < tccq + tcd - thold`. The largest whole `d` that is strictly less is one lower.
-hint: `return tpcq_ps + tpd_ps + tsetup_ps - tc_ps;` and `return tccq_ps + tcd_ps - thold_ps - 1;`
-Write `int skew_min_ps(int tc_ps, int tpcq_ps, int tpd_ps, int tsetup_ps)`, the smallest `d` that meets setup (negative means R2's clock may even be early), and `int skew_max_ps(int tccq_ps, int tcd_ps, int thold_ps)`, the largest whole `d` that meets hold.
+hint: Press Check. The starter adds `d` on the setup side, as if a late R2 hurt setup. A late R2 gives the data more time, so `d` is subtracted.
+hint: Two tests joined with `&&`: setup is `tc_ps >= 45 + 210 + 35 - d_ps`, hold is `30 + 25 > 40 + d_ps`.
+hint: `return tc_ps >= 45 + 210 + 35 - d_ps && 30 + 25 > 40 + d_ps;`
+Write `int skew_ok(int tc_ps, int d_ps)` for the circuit above (`tpcq` = 45, `tpd` = 210, `tsetup` = 35, `tccq` = 30, `tcd` = 25, `thold` = 40, all in ps). Return 1 if a clock period of `tc_ps` and a skew of `d_ps` (R2 late is positive) meet both setup and hold, and 0 otherwise.
 
 ~~~starter
-int skew_min_ps(int tc_ps, int tpcq_ps, int tpd_ps, int tsetup_ps) {
-  return tc_ps - (tpcq_ps + tpd_ps + tsetup_ps);
-}
-int skew_max_ps(int tccq_ps, int tcd_ps, int thold_ps) {
-  return tccq_ps + tcd_ps - thold_ps;
+int skew_ok(int tc_ps, int d_ps) {
+  return tc_ps >= 45 + 210 + 35 + d_ps && 30 + 25 > 40 + d_ps;
 }
 ~~~
 ~~~check
-CHECK("setup end: Tc 300, 45 + 210 + 35", -10, skew_min_ps(300, 45, 210, 35));
-CHECK("setup end: Tc 250 needs R2 late by 40", 40, skew_min_ps(250, 45, 210, 35));
-CHECK("setup end: Tc 400 allows an early R2", -110, skew_min_ps(400, 45, 210, 35));
-CHECK("hold end: 30 + 25 - 40, minus 1", 14, skew_max_ps(30, 25, 40));
-CHECK("hold end: 50 + 50 - 20, minus 1", 79, skew_max_ps(50, 50, 20));
-CHECK("hold end: a short path that is too fast needs R2 early", -6, skew_max_ps(30, 25, 60));
+CHECK("Tc 300, d 0", 1, skew_ok(300, 0));
+CHECK("Tc 300, d -10: setup exactly met", 1, skew_ok(300, -10));
+CHECK("Tc 300, d -11: R2 too early, setup fails", 0, skew_ok(300, -11));
+CHECK("Tc 300, d 14: hold met by 1 ps", 1, skew_ok(300, 14));
+CHECK("Tc 300, d 15: hold needs 55 > 55, fails", 0, skew_ok(300, 15));
+CHECK("Tc 290, d 12: a late R2 helps setup", 1, skew_ok(290, 12));
+CHECK("Tc 400, d -20: an early R2 helps hold", 1, skew_ok(400, -20));
+CHECK("Tc 250, d 40: setup met, hold fails", 0, skew_ok(250, 40));
+CHECK("Tc 250, d 14: hold met, setup fails", 0, skew_ok(250, 14));
 ~~~
 ~~~solution
-int skew_min_ps(int tc_ps, int tpcq_ps, int tpd_ps, int tsetup_ps) {
-  return tpcq_ps + tpd_ps + tsetup_ps - tc_ps;
-}
-int skew_max_ps(int tccq_ps, int tcd_ps, int thold_ps) {
-  return tccq_ps + tcd_ps - thold_ps - 1;
+int skew_ok(int tc_ps, int d_ps) {
+  return tc_ps >= 45 + 210 + 35 - d_ps && 30 + 25 > 40 + d_ps;
 }
 ~~~
 ```
@@ -476,15 +479,15 @@ Same circuit, but the clock is faster: `Tc` = 250 ps. Setup now needs `d >= 40`,
 > At `d = 0` setup fails by 40 ps (250 − 290). Delaying R2's clock by 40 ps moves setup to a pass but takes the hold rule to `55 > 80`, which fails by 25. When the window is empty, no skew value rescues the circuit, so the only fixes are in the period or in the long path. Buffers go on the *short* path, and only for hold.
 ```
 
-Last, the controller's `under` sensor lives outside the board: it changes at any moment, not in step with the clock. Put it through a two-flip-flop synchronizer ([Metastability and synchronizers](#/m3-time-4)) before the controller sees it. `gate_top` below wraps the finished `gate_ctl`. The starter wires the raw sensor straight in.
+Last, the controller's `under` sensor lives outside the board: it changes at any moment, not in step with the clock. It must reach the controller through a two-flip-flop synchronizer ([Metastability and synchronizers](#/m3-time-4)). A teammate wrote `gate_top` below, which wraps the finished `gate_ctl`. They used one flip-flop and ORed the raw sensor back in, "so the alarm reacts at once". Before you press Check, ask yourself: through that OR, where does `under_raw` go without passing a flip-flop first?
 
 ```code
-title: Synchronize the sensor
+title: The teammate's faster synchronizer
 lang: sv
-hint: Press Check. The failing line says `alarm` rose one edge after the sensor changed. It should take three.
-hint: Two flip-flops in a row, with nothing between them, then use the second one: `n1 <= under_raw; under <= n1;` inside `always_ff @(posedge clk)`.
-hint: Delete the `assign under = under_raw;` line and write `always_ff @(posedge clk) begin n1 <= under_raw; under <= n1; end`.
-Write `gate_top` so that `gate_ctl` sees `under_raw` through two flip-flops. Leave `gate_ctl` alone. Only `under_raw` needs the synchronizer, because `car` and `paid` come from the same board.
+hint: Press Check. The failing line says `alarm` rose one edge after the sensor changed. A real synchronizer takes three: two flip-flops, then the state register.
+hint: Through the OR, `under_raw` goes straight into the next-state logic and so into the state flip-flops. A change near an edge can leave them metastable, which is what the synchronizer was there to stop. Nothing may read `under_raw` except the first flip-flop.
+hint: Replace the teammate's two lines (the one-flip-flop `always_ff` and the OR) with `always_ff @(posedge clk) begin n1 <= under_raw; under <= n1; end`.
+Fix `gate_top` so that `gate_ctl` sees `under_raw` only through two flip-flops in a row, with nothing between them. Leave `gate_ctl` alone. Only `under_raw` needs the synchronizer, because `car` and `paid` come from the same board.
 
 ~~~starter
 module gate_ctl(input logic clk, reset, car, paid, under,
@@ -519,7 +522,8 @@ endmodule
 module gate_top(input logic clk, reset, car, paid, under_raw,
                 output logic lift, alarm, receipt);
   logic n1, under;
-  assign under = under_raw;
+  always_ff @(posedge clk) n1 <= under_raw;
+  assign under = n1 | under_raw;   // "so the alarm reacts at once"
   gate_ctl ctl(.clk(clk), .reset(reset), .car(car), .paid(paid), .under(under),
                .lift(lift), .alarm(alarm), .receipt(receipt));
 endmodule
@@ -596,3 +600,4 @@ endmodule
 - A Mealy output sits on an arrow and can answer a cycle sooner. The Moore version needs an extra state and a cycle of delay.
 - Taking every arrow is not enough. After each arrow, apply an input that makes the next state show itself, or a wrong destination with the same outputs slips through.
 - With skew `d` (R2 late is positive), setup gives a lower bound on `d` and hold an upper bound. If the window is empty, change the period or the logic, not the skew.
+- An asynchronous input may reach only the first flip-flop of its synchronizer. Any path around it, even one meant to save a cycle, brings the metastability back.
