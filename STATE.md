@@ -12,13 +12,13 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 1. Numbers, gates and transistors | 35 | done |
 | 2. Combinational logic and SystemVerilog | 33 | done |
 | 3. Sequential logic and FSMs | 28 | done |
-| 4. Digital building blocks | 30 | Units 1-3 and 5 done; Units 4 and 6 being written; Unit 7 (review) next |
+| 4. Digital building blocks | 30 | Units 1-3 and 5 done; Unit 4 written, needs review; Unit 6 being written; Unit 7 (review) next |
 | 5. Stored-program computer, RISC-V assembly | 41 | outline reconciled, in course.json as `coming`; writers start after M4 |
 | 6. C, memory, devices, interrupts | 35 | outline reconciled, in course.json as `coming` |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
 Order of work from here:
-1. Finish M4: Unit 4 (`m4-num-*`) and Unit 6 (`m4-mem-*`) writers, then their reviews; then Unit 7 (`m4-review-1/2`, Sonnet writer, Opus reviewer).
+1. Finish M4: review Unit 4 (`m4-num-*`, written and committed; reviewer should check the writer's notes on Ex 5.45's odd official count, Ex 5.43(b)(c) only described, lessons at ~18 min); Unit 6 (`m4-mem-*`) writer, then its review; then Unit 7 (`m4-review-1/2`, Sonnet writer, Opus reviewer).
 2. M5: 8 units (Opus writers for Units 1 cpu and 6 fn), each reviewed.
 3. M6: 7 units (Opus writers for Units 2 ptr and 6 irq), each reviewed.
 4. M7 prep (reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep), then its 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
@@ -27,7 +27,6 @@ About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pac
 
 ## Running now (2026-12-01, ~02:00 Vancouver)
 These were started from the first build chat and are finished there; a new chat can't resume them. If a new chat finds their files half-written and uncommitted, rerun that unit from scratch.
-- M4 Unit 4 writer (`m4-num-*`, Opus).
 - M4 Unit 6 writer (`m4-mem-*`, Sonnet; told to check Lab 11 before building a 32x32 regfile).
 
 ## How to do one unit

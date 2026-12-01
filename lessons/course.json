@@ -582,33 +582,27 @@
           "lessons": [
             {
               "id": "m4-num-1",
-              "title": "Fixed-point numbers",
-              "coming": true
+              "title": "Fixed-point numbers"
             },
             {
               "id": "m4-num-2",
-              "title": "Fixed-point arithmetic and saturation",
-              "coming": true
+              "title": "Fixed-point arithmetic and saturation"
             },
             {
               "id": "m4-num-3",
-              "title": "Floating point: sign, exponent, fraction",
-              "coming": true
+              "title": "Floating point: sign, exponent, fraction"
             },
             {
               "id": "m4-num-4",
-              "title": "Zero, infinity, NaN, precision and rounding",
-              "coming": true
+              "title": "Zero, infinity, NaN, precision and rounding"
             },
             {
               "id": "m4-num-5",
-              "title": "Adding two floating-point numbers",
-              "coming": true
+              "title": "Adding two floating-point numbers"
             },
             {
               "id": "m4-num-practice",
-              "title": "Course practice: number formats",
-              "coming": true
+              "title": "Course practice: number formats"
             }
           ]
         },
