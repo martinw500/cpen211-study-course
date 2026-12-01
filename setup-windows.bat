@@ -1,0 +1,73 @@
+@echo off
+setlocal
+title CPEN 211 course setup
+echo.
+echo   CPEN 211 course setup
+echo   Installs Git, Python, Java, Icarus Verilog and a C compiler, then downloads the course.
+echo   Takes about 10 minutes. Click Yes on any "make changes to your device" prompt.
+echo.
+
+where winget >nul 2>nul
+if errorlevel 1 (
+  echo winget is missing. Install "App Installer" from the Microsoft Store, then run this again.
+  if not defined CI pause
+  exit /b 1
+)
+
+set "W=winget install -e --silent --accept-source-agreements --accept-package-agreements --id"
+echo [1/7] Git
+%W% Git.Git
+echo [2/7] Python
+%W% Python.Python.3.12
+echo [3/7] Java, for RARS, the RISC-V simulator
+%W% EclipseAdoptium.Temurin.21.JRE
+echo [4/7] C compiler: gcc from WinLibs, about 300 MB
+%W% BrechtSanders.WinLibs.POSIX.UCRT
+
+echo [5/7] Icarus Verilog
+if not exist "C:\iverilog\bin\iverilog.exe" (
+  curl -fL -o "%TEMP%\iverilog-setup.exe" https://bleyer.org/icarus/iverilog-v14-20260804-x64_setup.exe
+  "%TEMP%\iverilog-setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=C:\iverilog
+)
+if not exist "C:\iverilog\bin\iverilog.exe" %W% Icarus.Verilog
+if not exist "C:\iverilog\bin\iverilog.exe" (
+  echo Icarus Verilog did not install. Download it by hand from https://bleyer.org/icarus/ into C:\iverilog, then run this again.
+  if not defined CI pause
+  exit /b 1
+)
+powershell -NoProfile -Command "$u = [Environment]::GetEnvironmentVariable('Path','User'); if (-not $u) { $u = '' }; if ($u -notlike '*C:\iverilog\bin*') { [Environment]::SetEnvironmentVariable('Path', ($u.TrimEnd(';') + ';C:\iverilog\bin').TrimStart(';'), 'User') }"
+
+rem Pick up the PATH changes the installers just made.
+for /f "usebackq delims=" %%p in (`powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"`) do set "PATH=%%p"
+
+echo [6/7] The course
+if exist "%~dp0app\server.py" (set "COURSE=%~dp0") else (set "COURSE=%USERPROFILE%\cpen211-study-course")
+if "%COURSE:~-1%"=="\" set "COURSE=%COURSE:~0,-1%"
+if exist "%COURSE%\app\server.py" (
+  git -C "%COURSE%" pull --ff-only
+) else (
+  echo A browser window may open and ask you to sign in to GitHub. Sign in, then come back here.
+  git clone https://github.com/martinw500/cpen211-study-course.git "%COURSE%"
+)
+if not exist "%COURSE%\app\server.py" (
+  echo Downloading the course failed. Check that you are signed in to GitHub, then run this again.
+  if not defined CI pause
+  exit /b 1
+)
+
+echo [7/7] Desktop shortcut
+powershell -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\CPEN 211 course.lnk'); $s.TargetPath = '%COURSE%\start.bat'; $s.WorkingDirectory = '%COURSE%'; $s.Save()"
+
+if defined CI goto :eof
+where claude >nul 2>nul
+if errorlevel 1 (
+  choice /C YN /M "Also install Claude Code, for the Ask Claude panel? It needs a Claude Pro or Max plan"
+  if not errorlevel 2 powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex"
+)
+
+echo.
+echo   Done. The course is in %COURSE%
+echo   From now on, double-click "CPEN 211 course" on your desktop.
+echo   Starting it now...
+start "" "%COURSE%\start.bat"
+pause

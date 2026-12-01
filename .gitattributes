@@ -1,0 +1,4 @@
+# LF everywhere (the lesson parser splits on \n), except .bat files, which cmd wants as CRLF.
+# -text keeps CRLF in the repo too, so a raw download from GitHub has CRLF.
+* text=auto eol=lf
+*.bat -text

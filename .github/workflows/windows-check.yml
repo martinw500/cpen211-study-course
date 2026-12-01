@@ -1,0 +1,31 @@
+# Runs setup-windows.bat on a fresh Windows machine, then checks every lesson's starter and solution there.
+# Start it from the Actions tab (or `gh workflow run windows-check.yml`) after changing the setup or the runners.
+name: Windows setup check
+on: workflow_dispatch
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: setup-windows.bat
+        shell: cmd
+        run: setup-windows.bat
+      - name: Runner self-check and every lesson
+        shell: pwsh
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';C:\iverilog\bin'
+          Get-Command iverilog, vvp, gcc, java, git | Format-Table Name, Source
+          iverilog -V | Select-Object -First 1
+          python app/runner.py
+          python tools/validate.py --no-net
+      - name: start.bat serves the site
+        shell: pwsh
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+          $p = Start-Process python -ArgumentList 'app/server.py' -PassThru
+          Start-Sleep 3
+          (Invoke-WebRequest http://localhost:8211/).StatusCode
+          (Invoke-WebRequest http://localhost:8211/app/style.css).Headers['Content-Type']
+          (Invoke-WebRequest http://localhost:8211/lessons/m1-num-1.md).Content.Contains("`r") | Should -Not -BeTrue -ErrorAction SilentlyContinue
+          $p | Stop-Process

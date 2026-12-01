@@ -2,6 +2,7 @@
 
 Every check prints lines `@@CASE<TAB>pass|fail<TAB>name<TAB>message`; the page shows one row per case.
 """
+import os
 import re
 import shutil
 import subprocess
@@ -11,6 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RARS = ROOT / "tools" / "rars.jar"
 CAP = 20000
+WIN = os.name == "nt"
+INSTALL = "Run setup-windows.bat again." if WIN else "Install it with: brew install icarus-verilog"
 STEPS = 2_000_000  # RARS instruction limit per case, so an endless loop stops
 
 SV_HARNESS = r"""
@@ -70,7 +73,7 @@ def _run(cmd, cwd, timeout=10):
 def run_sv(code, check, mode):
     result = _result()
     if not shutil.which("iverilog"):
-        result["error"] = "iverilog not found. Install it with: brew install icarus-verilog"
+        result["error"] = f"iverilog not found. {INSTALL}"
         return result
     tb = (f"{SV_HARNESS}\nmodule __tb;\n{check}\n"
           "initial begin #100000000; $display(\"@@TIMEOUT\"); $finish; end\n"
@@ -186,22 +189,25 @@ def run_riscv(code, check, mode):
 
 def run_c(code, check, mode):
     result = _result()
-    cc = shutil.which("clang") or shutil.which("gcc")
+    # Windows: MinGW gcc (from setup-windows.bat). clang there needs Visual Studio, and MinGW has no AddressSanitizer.
+    cc = shutil.which("gcc") if WIN else shutil.which("clang") or shutil.which("gcc")
     if not cc:
-        result["error"] = "No C compiler found. On a Mac, run: xcode-select --install"
+        result["error"] = "No C compiler found. " + ("Run setup-windows.bat again." if WIN else "On a Mac, run: xcode-select --install")
         return result
     rename = "#define main student_main\n" if mode == "main" else ""
     src = (f'{C_HARNESS}\n{rename}#line 1 "your code"\n{code}\n#undef main\n'
            f'#line 1 "check"\nint main(void) {{\n{check}\nprintf("@@END\\n"); return 0;\n}}\n')
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "main.c").write_text(src, encoding="utf-8")
-        comp = _run([cc, "-std=c11", "-g", "-Wall", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
-                     "-o", "main", "main.c"], tmp, 30)
+        # ponytail: no sanitizers on Windows, so a bad pointer there says "crashed" without the AddressSanitizer detail
+        san = [] if WIN else ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined"]
+        exe = str(Path(tmp) / ("main.exe" if WIN else "main"))
+        comp = _run([cc, "-std=c11", "-g", "-Wall", *san, "-o", exe, "main.c"], tmp, 30)
         if comp is None or comp.returncode != 0:
             msg = "Compiling took too long." if comp is None else comp.stderr
             result["compileError"] = re.sub(r"your code:(\d+):\d+:", r"line \1:", msg)[:CAP]
             return result
-        proc = _run(["./main"], tmp)
+        proc = _run([exe], tmp)
     if proc is None:
         result["error"] = "Your program ran for over 10 seconds and was stopped. Look for an infinite loop."
         return result

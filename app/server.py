@@ -95,6 +95,7 @@ def run_tests(task, classes):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".css": "text/css", ".md": "text/markdown; charset=utf-8"}  # Windows registry can map these wrong
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(COURSE), **kw)
 
