@@ -26,7 +26,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Nothing. All agents from the first chat are finished and committed.
+- Second chat: Opus reviewers on M4 Unit 4 (`m4-num-*`) and Unit 6 (`m4-mem-*`); Sonnet writer on Unit 7 (`m4-review-1/2`). If they stopped at the limit, the chat that started them can resume them; otherwise rerun from the recipe.
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
