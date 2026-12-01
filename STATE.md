@@ -3,7 +3,7 @@
 Read this first when resuming. Keep it current: update "Running now" and the module table at every milestone, and commit it. The full history up to 2026-12-01 is in `docs/build-log.md`.
 
 ## Goal
-A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's pack in `../study-kit/` (permission given). Martin is treated as new to everything, labs included. Site: `start.command`, http://localhost:8211. Remote: private GitHub repo `martinw500/cpen211-study-course` (created 2026-12-01 at Martin's request); push after commits so his other computer can pull. Commit as `git -c user.name="Martin Wu"`, no Co-Authored-By line.
+A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's pack in `../study-kit/` (permission given). Martin is treated as new to everything, labs included. Site: `start.command`, http://localhost:8211. Remote: private GitHub repo `martinw500/cpen211-study-course` (created 2026-12-01 at Martin's request); push after commits so his other computer (Windows) can pull. Windows install: `setup-windows.bat` + `start.bat` (start pulls on launch); after changing either or `app/runner.py`, run `gh workflow run windows-check.yml` (installs on a Windows runner and validates every lesson; passed 2026-12-01 with Icarus 14). Commit as `git -c user.name="Martin Wu"`, no Co-Authored-By line.
 
 ## Roadmap
 
