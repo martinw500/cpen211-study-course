@@ -56,7 +56,8 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - DONE: M3 outline reconciled with M1/M2 (28 lessons; m3-mem-1 merged loop + SR latch; videos rechecked, many replaced with Harris DDCA series / Neso / Ben Eater). Module 3 in course.json, `coming`. Unsure: `q <= #2 d;` in always_ff untested; Neso fsm videos may use JK flip-flops.
 - M3 Unit 1 (`m3-mem-*`): written, validated, not `coming`; reviewed (all ship).
 - DONE 23:xx: M4 prep. m4.md reconciled (30 lessons: add-1/2 merged, old add-5 cut, seq-1/3 merged); Module 4 in course.json, `coming` (commit 5c9c652). Caveats: m4-shift-1 video GjmiiLzDzHI may be a Short (fallback nm_laES9rKk, not oEmbed-checked); m4-mem-3 video (Doug Shook) unwatched, check it matches slide 55's ports; m4-seq-1 must teach 'later `<=` wins' in two sentences.
-- Writer running: M4 Unit 1 (`m4-add-*`, Sonnet).
+- M4 Unit 1 (`m4-add-*`): written, validated, not `coming` (b4b29b9); Opus reviewer running (asked to decide whether m4-add-3's `geu` stays or moves to m4-alu-3).
+- Writer running: M4 Unit 2 (`m4-alu-*`, Opus).
 - M3 Unit 2 (`m3-reg-*`): written, validated, not `coming`; reviewed (all ship). I replaced m3-reg-3's put-together (it was Lab 5's own password/attempt register block at 4 bits) with a generic score-register task; writer guide now forbids lab pieces with names changed.
 - M3 Unit 5 (`m3-time-*`): written, validated, not `coming`; reviewed (all ship; C blocks kept with a 'C reads like Java' note). Later: m3-time-4 Step 4 could also link m3-hdl-3 once it exists.
 - M3 Unit 3 (`m3-fsm-*`): written, validated, not `coming` (bd2597c); Opus reviewer running.
