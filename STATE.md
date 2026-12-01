@@ -58,7 +58,7 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - DONE 23:xx: M4 prep. m4.md reconciled (30 lessons: add-1/2 merged, old add-5 cut, seq-1/3 merged); Module 4 in course.json, `coming` (commit 5c9c652). Caveats: m4-shift-1 video GjmiiLzDzHI may be a Short (fallback nm_laES9rKk, not oEmbed-checked); m4-mem-3 video (Doug Shook) unwatched, check it matches slide 55's ports; m4-seq-1 must teach 'later `<=` wins' in two sentences.
 - M4 Unit 1 (`m4-add-*`): written, validated, not `coming`; reviewed (all ship; `geu` kept in m4-add-3, so m4-alu-3 recalls C = no borrow; Lab 4 item now accumulating scores).
 - M4 Unit 2 (`m4-alu-*`): written, validated, not `coming`; reviewed (all ship; 72 mutants, all real ones fail).
-- M4 Unit 3 (`m4-shift-*`): written, validated, not `coming` (f0964d9); Opus reviewer running (checks Ex 5.26 derivation and `mulcost` count). Video for shift-1 is now nm_laES9rKk.
+- M4 Unit 3 (`m4-shift-*`): written, validated, not `coming`; reviewed (all ship; Ex 5.26 = t_AND + (3N-4) t_FA verified against Fig 5.21; mulcost N(N-1) consistent). Video for shift-1 is nm_laES9rKk.
 - M4 Unit 5 (`m4-seq-*`): written, validated, not `coming` (911374e); Opus reviewer running. Outline's 'slide-43 bug fixed in lecture' was wrong (slide nests else-if); page treats the two-if form as an easy mistake.
 - Writer running: M4 Unit 6 (`m4-mem-*`, Sonnet; told to check Lab 11 before building the 32x32 regfile).
 - Running: M6 prep (Opus high; appends Module 6 to course.json at the very end).

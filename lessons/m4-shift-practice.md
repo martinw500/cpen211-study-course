@@ -43,7 +43,7 @@ Part (c): a left shift of the 8-bit A by `shamt`. Which values of B, C and k wor
 > Put A in the top half: {A, 0}. Shifting that right by N - shamt = 8 - shamt leaves the low 8 bits as `A << shamt`: the bits of A move up and 0s from C come in at the bottom. A left shift by `shamt` is a right shift by `N - shamt` of the doubled-width number.
 ```
 
-Part (e), left rotate, is the same idea with `B = A` and `C = A` (so both halves hold A) and `k = N - shamt`. Try it. The funnel shifter is written for you, with a 4-bit `k` so that `k = 8` is possible:
+Part (d), right rotate, puts A in both halves: `B = A`, `C = A`, `k = shamt`. The bits that drop off the bottom of A in C are replaced by the same bits coming down from B, so they reappear at the top of Y. Part (e), left rotate, uses the same halves with `k = N - shamt`. Try it. The funnel shifter is written for you, with a 4-bit `k` so that `k = 8` is possible:
 
 ```code
 title: A left rotator from the funnel shifter
@@ -98,7 +98,21 @@ endmodule
 
 **From DDCA Exercise 5.26:** "Find the critical path for the unsigned 4 x 4 multiplier from Figure 5.21 in terms of an AND gate delay (t_AND) and a full adder delay (t_FA). What is the delay of an N x N multiplier built in the same way?"
 
-Use the array from [Multiplication: shift and add](#/m4-shift-3): 16 AND gates, then 3 rows of 4 full adders. Number the rows 1 to 3 from the top, and the cells in each row from the right (cell 0) to the left (cell 3). Each cell has three inputs: a partial-product bit, a sum bit from the row above (from the cell one place to the right; the left cell of a row takes the carry out of the left cell above), and a carry in from the cell on its right in the same row (0 for the right cell). The carry ripples right to left inside a row. All the AND gates work at the same time, so every partial-product bit is ready after t_AND. A cell finishes t_FA after its last input arrives.
+Use the array from [Multiplication: shift and add](#/m4-shift-3): 16 AND gates, then 3 rows of 4 full adders. Number the adder rows 1 to 3 from the top, and the cells in each row from the right (cell 0) to the left (cell 3). Each row sits one place further left than the row above, as the partial products do. Cell k of row r has three inputs:
+
+- its own partial-product bit (an AND gate);
+- the sum out of cell k+1 of the row above, which sits straight above it in the figure. For the left cell (cell 3) there is no cell 4, so it takes the carry out of the left cell above instead (row 1 has no row above: its second input is another AND gate, or 0 for its left cell);
+- the carry out of cell k-1, its right neighbour in the same row (0 for cell 0).
+
+```text
+row 1:           c3 <- c2 <- c1 <- c0 <- 0        carries move left inside a row
+                 |     |     |     |              each sum drops one row
+row 2:     c3 <- c2 <- c1 <- c0 <- 0              and lands one cell number lower
+           |     |     |     |
+row 3: c3 <- c2 <- c1 <- c0 <- 0
+```
+
+Cell 0 of rows 1 and 2 also hands its sum straight out as P1 and P2. Row 3 gives P3 to P6 as sums, and P7 is the carry out of its left cell. All the AND gates work at the same time, so every partial-product bit is ready after t_AND. A cell finishes t_FA after its last input arrives.
 
 ```quiz
 Following those rules, how many full-adder delays t_FA follow the AND gate on the longest path from the inputs to the product bit P7 (the carry out of the left cell of row 3)? Type a number.
@@ -171,7 +185,7 @@ endmodule
 The Chapter 5 slides (Lecture 10, Oct 13) give shifts as multiplication and division with five-bit values: `00001 << 3 = 01000` (1 x 2^3 = 8) and `10000 >>> 2 = 11100` (-16 / 2^2 = -4). Here are the same two shapes with new numbers.
 
 ```quiz
-From Lecture 10 (Oct 13), new values: the slide divides -16 by 4 with `10000 >>> 2`. Now compute `10100 >>> 2` in five-bit two's complement. Type the five-bit result.
+Based on Lecture 10 (Oct 13), new values: the slide divides -16 by 4 with `10000 >>> 2`. Now compute `10100 >>> 2` in five-bit two's complement. Type the five-bit result.
 
 = 11101
 hint: `10100` is -12. What is -12 divided by 4?
@@ -181,7 +195,7 @@ hint: Shift right by 2 with the sign bit (1) copied into the two new places on t
 ```
 
 ```quiz
-From Lecture 10 (Oct 13), new values: the slide multiplies -3 by 4 with `11101 << 2`. Now compute `11110 << 1` in five-bit two's complement. Type the **decimal value** of the five-bit result.
+Based on Lecture 10 (Oct 13), new values: the slide multiplies -3 by 4 with `11101 << 2`. Now compute `11110 << 1` in five-bit two's complement. Type the **decimal value** of the five-bit result.
 
 = -4
 hint: `11110` is -2. What does a shift left by 1 do to the value?

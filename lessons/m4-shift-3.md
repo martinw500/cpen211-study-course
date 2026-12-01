@@ -139,7 +139,7 @@ endmodule
 ~~~
 ```
 
-For 4 x 4 the same pattern grows. There are 4 rows of 4 AND gates (the partial products), and the rows are added by 3 rows of 4 adders, each adder a full adder ([Full adders](#/m4-add-1)). This is the **array multiplier** of the textbook, Figure 5.21. Count: 16 AND gates and 3 x 4 = 12 full adders.
+For 4 x 4 the same pattern grows. There are 4 rows of 4 AND gates (the partial products), and the rows are added by 3 rows of 4 adders, each adder a full adder ([Full adders](#/m4-add-1)). This is the **array multiplier** of the textbook, Figure 5.21. Count: 16 AND gates and 3 x 4 = 12 full adders. A few of those adders have an input tied to constant 0 (the carry into the right end of each row, for example). A full adder with one input at 0 does the job of a half adder, but the figure still draws it as a full adder, and the count of 12 includes it.
 
 ```text
 row 0:  a3b0 a2b0 a1b0 a0b0
@@ -223,38 +223,9 @@ assign row1 = ({8{b[1]}} & x) << 1;       // A if b[1] is 1, else 0; then shifte
 
 `{8{b[1]}}` is eight copies of `b[1]`. ANDing it with `x` keeps all of `x` when `b[1]` is 1, and gives all 0s when `b[1]` is 0.
 
-```code
-title: One partial-product row
-lang: sv
-hint: Press Check. The starter returns zero.
-hint: Make `a` 8 bits wide, AND with eight copies of `b[2]`, then shift left 2.
-hint: `assign row2 = (({8{b[2]}}) & {4'b0000, a}) << 2;`
-Write `pprow2`: `row2` is the partial product of `a` for bit `b[2]`, already shifted into place (8 bits).
+With real values, A = `0101` and B = `0110`: row 0 and row 3 are zero (B0 = B3 = 0), row 1 is `0000_1010`, row 2 is `0001_0100`, and the sum is `0001_1110` = 30 = 5 x 6.
 
-~~~starter
-module pprow2(input logic [3:0] a, b, output logic [7:0] row2);
-  assign row2 = 8'd0;
-endmodule
-~~~
-~~~check
-logic [3:0] a, b;
-logic [7:0] row2;
-pprow2 dut(.a(a), .b(b), .row2(row2));
-initial begin
-  a = 4'b0101; b = 4'b0100; #1 `CHECK("a=0101 b=0100 (b2=1)", row2, 8'b0001_0100)
-  a = 4'b0101; b = 4'b1011; #1 `CHECK("a=0101 b=1011 (b2=0)", row2, 8'd0)
-  a = 4'b1111; b = 4'b1111; #1 `CHECK("a=1111 b=1111", row2, 8'b0011_1100)
-  $finish;
-end
-~~~
-~~~solution
-module pprow2(input logic [3:0] a, b, output logic [7:0] row2);
-  assign row2 = ({8{b[2]}} & {4'b0000, a}) << 2;
-endmodule
-~~~
-```
-
-Now all four rows, added. This is a multiplier without `*`.
+Now write all four rows and add them. Rows 0 and 1 are written for you, in the same shape as the example above. This is a multiplier without `*`.
 
 ```code
 title: A 4x4 multiplier from partial products
@@ -359,7 +330,7 @@ endmodule
 A CPU can multiply in a few cycles but divide takes dozens. Which reason fits what you have seen?
 
 - [ ] Division needs many more AND gates than multiplication does, so it is far bigger. :: Gate count is not the cause. A divider is mostly subtractors and muxes, not more ANDs.
-- [x] Each divide step waits for the step before it.
+- [x] Each divide step needs the remainder left by the step before it.
 - [ ] Division works on much larger numbers than multiplication does, so each step takes longer. :: The numbers have the same width. The difference is in how the steps depend on each other.
 - [ ] Multiplication uses shifts and division cannot use shifts. :: Both use shifts. A divider shifts the remainder left at every step.
 

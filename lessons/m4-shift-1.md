@@ -147,7 +147,7 @@ assign y = a >>> 2;          // ??? with a = 8'b1000_0000
 With `a = 8'b1000_0000` on a plain `logic [7:0]`, what is `y = a >>> 2`?
 
 - [ ] `1110_0000`, because `>>>` copies the sign bit. :: That happens only when the left operand is signed. `a` is plain `logic`, which is unsigned.
-- [x] `0010_0000`, because `a` is unsigned.
+- [x] `0010_0000`, because `a` is unsigned, so 0s come in.
 - [ ] `0000_0000`, because both 1s are shifted out of an 8-bit bus. :: Only the bits that pass the right edge fall off. The top 1 moves two places and stays inside.
 - [ ] A compile error, because `>>>` needs a signed operand. :: It compiles. That is what makes it a trap: you get a logical shift without any warning.
 
@@ -286,7 +286,7 @@ endmodule
 ~~~
 ```
 
-## Step 4: Arithmetic shift is sign extension in reverse
+## Step 4: Arithmetic shift copies the sign, and rounds down
 
 [Sign extension](#/m1-sign-5) copies the sign bit into new top bits so a number keeps its value in a wider bus. `>>>` does the same move: the copies of the sign bit fill the places the shift opens up. Copying the sign bit never changes whether the number is negative.
 

@@ -8,7 +8,7 @@ By the end of this lesson you can build a shifter whose shift amount is an input
 
 ## Step 1: A fixed shift is only wires
 
-[The last lesson](#/m4-shift-1) shifted by an amount written in the code, like `a << 2`. When the amount is fixed, the circuit has no gates in it. Output bit `i` is connected straight to input bit `i - 2`, and the two lowest output bits are connected to constant 0 (ground). In SystemVerilog you write that wiring with concatenation, which is how the course's solutions write it:
+[The last lesson](#/m4-shift-1) shifted by an amount written in the code, like `a << 2`. When the amount is fixed, the circuit has no gates in it. Output bit `i` is connected straight to input bit `i - 2`, and the two lowest output bits are connected to constant 0 (ground). In SystemVerilog you write that wiring with concatenation, which is how the textbook's solution writes it:
 
 **From DDCA Exercise 5.21:** "Design a shifter that always shifts a 32-bit input left by 2 bits. The input and output are both 32 bits. Explain the design in words and sketch a schematic. Implement your design in your favorite HDL."
 
