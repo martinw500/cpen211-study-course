@@ -270,13 +270,13 @@ From DDCA Exercise 4.21: "Write an HDL module that implements the modified prior
 
 So `y` and `z` are bit **numbers**, not one-hot. For `a = 0010_0100`, the 1s are bits 5 and 2, so `y = 5` and `z = 2`.
 
-Think hardware first. Three pieces, in order:
+The plan has three pieces, in order:
 
-1. A priority encoder finds `y`: a `casez` with labels `8'b1???????` (7) down to `8'b0000001?` (1), and a `default` of 0.
-2. A mask clears bit `y` from `a`: `rest = a & ~(8'b1 << y);`. `8'b1 << y` is the one-hot decoder from [Decoders](#/m2-block-3), and `& ~` clears that one bit, as with the masks in [Operators on whole buses](#/m2-gates-4). For `0010_0100`, the mask is `1101_1111` and `rest = 0000_0100`.
-3. The same priority encoder on `rest` finds `z`, the top 1 that is left.
+1. A priority encoder finds `y`: a `casez` with labels from `8'b1???????` (7) down to `8'b0000001?` (1), and a `default` of 0.
+2. A mask clears bit `y` from `a`: `rest = a & ~(8'b1 << y);`. `8'b1 << y` has a single 1, in bit `y` ([Decoders](#/m2-block-3)). Flip it and AND it with `a` to clear that one bit ([masks](#/m2-gates-4)). For `0010_0100`, the mask is `1101_1111`, so `rest = 0000_0100`.
+3. The same encoder, run on `rest`, finds `z`: the top 1 that is left.
 
-The lines run top to bottom ([always_comb and if](#/m2-proc-1)), so step 2 can use the `y` that step 1 just set. (DDCA's own solution lists every pair of bits for `z`. The mask lets you reuse the same 8 labels.)
+The lines run top to bottom, so piece 2 can use the `y` that piece 1 just set. DDCA's own solution lists every pair of bits for `z` instead. The mask lets you reuse the same 8 labels.
 
 ```quiz
 Trace the plan for `a = 8'b0100_1010`. What is `rest`? Type the 8 bits.

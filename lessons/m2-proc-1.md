@@ -188,9 +188,9 @@ module gates(input  logic [3:0] a, b,
 endmodule
 ```
 
-Trace it. Start with `a = 1100`, `b = 1010`: `a` changed, so the block runs and `y1 = 1000`. Now only `b` changes, to `1111`. The block waits for `a` only, so it does not run. `y1` stays `1000`, but `a & b` is now `1100`. The simulated circuit is holding an old answer, which real gates never do. A synthesis tool usually ignores the list and builds plain gates (with a warning). Then the chip and the simulation you tested do different things.
+Trace it. Start with `a = 1100`, `b = 1010`: `a` changed, so the block runs and `y1 = 1000`. Now only `b` changes, to `1111`. The block waits for `a` only, so it does not run. `y1` stays `1000`, but `a & b` is now `1100`. The simulated circuit is holding an old answer, which real gates never do. Lecture 7 says a missing signal can build wrong logic, even memory. DDCA adds that some synthesis tools build the correct gates anyway. Then the chip and the simulation you tested do different things.
 
-`always_comb` builds the list itself, from every signal the block reads, so you cannot forget one. It also promises "no memory": if your code ever needs memory, Quartus stops with an error instead of building it (the next lesson shows how that happens). In Lecture 7 the instructor warns that if you use plain `always` for logic, there is "about a 40% chance you're going to get it wrong", and he will mark it wrong on a test. Use `always_comb`.
+`always_comb` builds the list itself, from every signal the block reads, so you cannot forget one. It also promises "no memory". Lecture 7 says that if your code ever needs memory, Quartus stops with an error instead of building it (the next lesson shows how that happens). The instructor also warns that if you use plain `always` for logic, there is "about a 40% chance you're going to get it wrong", and he will mark it wrong on a test. Use `always_comb`.
 
 ```quiz
 In Exercise 4.50(b) above, `a = 4'b1100` and `b = 4'b1010`, and the outputs have settled. Then `b` changes to `4'b0000` and `a` stays the same. What does the simulator show for `y2` (the OR)?
@@ -209,7 +209,7 @@ lang: sv
 hint: Run the starter first. The rows that change only `b` fail, because the outputs keep their old values.
 hint: Replace `always @(a)` with the block that builds its own sensitivity list.
 hint: `always_comb` in place of `always @(a)`. Keep the `begin ... end` and the five lines.
-This is Exercise 4.50(b) as printed. Fix it so every output follows both inputs. The check changes `b` on its own and expects the outputs to follow.
+This is Exercise 4.50(b) as printed. Fix it so every output follows both inputs. The check changes `b` on its own, then `a` on its own, and expects the outputs to follow.
 
 ~~~starter
 module gates(input  logic [3:0] a, b,
@@ -237,6 +237,8 @@ initial begin
   `CHECK("then only b changes to 0011: y3 (XOR)", y3, 4'b1111)
   `CHECK("then only b changes to 0011: y4 (NAND)", y4, 4'b1111)
   `CHECK("then only b changes to 0011: y5 (NOR)", y5, 4'b0000)
+  a = 4'b0101; #1
+  `CHECK("then only a changes to 0101: y1 (AND)", y1, 4'b0001)
   $finish;
 end
 ~~~

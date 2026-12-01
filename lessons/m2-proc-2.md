@@ -22,7 +22,7 @@ A **7-segment display** is seven LEDs, called `a` to `g`, arranged to draw a dig
   ddd
 ```
 
-Lecture 7 (and DDCA's HDL Example 4.24) drives one with a `case` statement. Here a 1 lights a segment, and the bits are in the order `abc_defg`: bit 6 is `a`, bit 0 is `g`. (The slide's comment says `gfe_dcba`, but its patterns are `abc_defg`: the 1 is `011_0000`, which lights only `b` and `c`.)
+Lecture 7 (and DDCA's HDL Example 4.24) drives one with a `case` statement. Here a 1 lights a segment, and the bits are in the order `abc_defg`: bit 6 is `a`, bit 0 is `g`. (The slide's comment says `gfe_dcba`, but its patterns are `abc_defg`. Look at the 7, `111_0000`: in `abc_defg` order it lights `a`, `b` and `c`, which draws a 7. In `gfe_dcba` order it would light `g`, `f` and `e`, which is not a digit.)
 
 ```systemverilog
 module sevenseg(input  logic [3:0] data,
@@ -127,7 +127,7 @@ Trace it. `n = 3`, so `y = 0111`. Now `n` changes to 6. No label matches, so no 
 
 Remembering needs memory. Synthesis adds a **latch**: a small loop of gates that holds a bit (Module 3 builds one). Memory that the tool adds because your code implied it is called an **inferred latch**.
 
-That is a bug. The output now depends on the past, not only on the inputs, so this is no longer combinational logic. If `n` starts at 6, there is no past value at all, and the simulator shows `x`. Latches also make timing hard, and FPGAs do not handle them well. With `always_comb`, Quartus stops with an "inferred latch" error. With plain `always`, it builds the latch without a word.
+That is a bug. The output now depends on the past, not only on the inputs, so this is no longer combinational logic. If `n` starts at 6, there is no past value at all, and the simulator shows `x`. Latches are also hard to time, and DDCA warns that not all tools handle them well. Lecture 7 says that with `always_comb`, Quartus stops with an "inferred latch" error. With plain `always`, it cannot tell you meant no memory, so it builds the latch without a word.
 
 ```quiz
 In `bar` with no `default`, `n` takes the values 2, then 7, then 4, then 5, waiting after each. What is `y` at the end?
@@ -303,7 +303,7 @@ Fix Exercise 4.50(f) so that `y` is `0000` when no input is 1. The check sets an
 
 ~~~starter
 module prio(input  logic [3:0] a,
-                output logic [3:0] y);
+            output logic [3:0] y);
   always_comb
     if      (a[3]) y = 4'b1000;
     else if (a[2]) y = 4'b0100;
@@ -326,7 +326,7 @@ end
 ~~~
 ~~~solution
 module prio(input  logic [3:0] a,
-                output logic [3:0] y);
+            output logic [3:0] y);
   always_comb
     if      (a[3]) y = 4'b1000;
     else if (a[2]) y = 4'b0100;

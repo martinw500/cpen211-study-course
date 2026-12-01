@@ -40,7 +40,7 @@ initial begin
     month = 4'd1; #1 month = v[3:0]; #1 after_long = y;
     month = 4'd2; #1 month = v[3:0]; #1 after_short = y;
     `CHECK_TRUE($sformatf("month=%0d (not a month) gives one answer", v),
-      after_long === after_short && (after_long === 1'b0 || after_long === 1'b1),
+      after_long === after_short,
       $sformatf("after January it gave %b, after February %b: the output remembers the month before (a latch)", after_long, after_short))
   end
   $finish;
@@ -69,7 +69,7 @@ endmodule
 ~~~
 ```
 
-Once it passes, try replacing the whole `case` with one line, `assign y = month[3] ^ month[0];`. It passes too. Of the real months, the 31-day ones are exactly those where bit 3 and bit 0 differ, and the `default` rows are free to be anything. That is the minimal equation Question 2.2 asks for, found with a K-map that uses the don't cares (see [Don't cares](#/m2-kmap-3)).
+Once it passes, try replacing the whole `case` with one line, `assign y = month[3] ^ month[0];`. It passes too. Of the real months, the 31-day ones are exactly those where bit 3 and bit 0 differ: January is `0001`, August is `1000`, and February (`0010`) has both bits 0. The values 0 and 13 to 15 are don't cares, so they may come out either way (see [Don't cares](#/m2-kmap-3)). Question 2.2 has no official solution. This equation is our own answer, found with a K-map that uses those don't cares, and checked on all 12 months.
 
 ## From the lectures
 
@@ -85,7 +85,7 @@ hint: A 1 lights a segment on this display. Which positions hold a 1?
 ```
 
 ```quiz
-From Lecture 7 (Oct 1): in simulation, the `data` input of `sevenseg` is connected to a wire nothing drives yet, so `data` is `4'bxxxx`. What does `segments` show?
+Based on a point from Lecture 7 (Oct 1): in simulation, the `data` input of `sevenseg` is connected to a wire nothing drives yet, so `data` is `4'bxxxx`. What does `segments` show?
 
 - [x] `000_0000`, from the `default` line.
 - [ ] `xxx_xxxx`, since an unknown input gives an unknown output :: `case` compares `data` with each label exactly, and `xxxx` equals none of 0 to 9. So the `default` line runs and sets a real value.
@@ -252,7 +252,7 @@ mode | speed | light
   3  |   3   |   1
 ~~~
 
-The starter forgets `light` in one branch. Fix it. The check visits mode 1 right after a mode that lights the light.
+The starter forgets `light` in one branch. Fix it. The check visits modes 1 and 0 right after a mode that turns the light on.
 
 ~~~starter
 module fan(input  logic [1:0] mode,
@@ -277,8 +277,9 @@ initial begin
   `CHECK("mode=1 right after mode=2: light", light, 1'b0)
   mode = 2'd3; #1 `CHECK("mode=3: light", light, 1'b1)
   mode = 2'd1; #1 `CHECK("mode=1 right after mode=3: light", light, 1'b0)
-  mode = 2'd0; #1 `CHECK("mode=0: speed", speed, 2'd0)
-  `CHECK("mode=0: light", light, 1'b0)
+  mode = 2'd2; #1
+  mode = 2'd0; #1 `CHECK("mode=0 right after mode=2: speed", speed, 2'd0)
+  `CHECK("mode=0 right after mode=2: light", light, 1'b0)
   $finish;
 end
 ~~~
