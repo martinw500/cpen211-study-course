@@ -677,33 +677,27 @@
           "lessons": [
             {
               "id": "m5-cpu-1",
-              "title": "An instruction is a set of control bits",
-              "coming": true
+              "title": "An instruction is a set of control bits"
             },
             {
               "id": "m5-cpu-2",
-              "title": "More instructions from one mux: MOV and constants",
-              "coming": true
+              "title": "More instructions from one mux: MOV and constants"
             },
             {
               "id": "m5-cpu-3",
-              "title": "LOAD, STORE and the output register",
-              "coming": true
+              "title": "LOAD, STORE and the output register"
             },
             {
               "id": "m5-cpu-4",
-              "title": "Programming SimpleCPU: you are the instruction memory",
-              "coming": true
+              "title": "Programming SimpleCPU: you are the instruction memory"
             },
             {
               "id": "m5-cpu-5",
-              "title": "The program counter: fetch, decode, execute",
-              "coming": true
+              "title": "The program counter: fetch, decode, execute"
             },
             {
               "id": "m5-cpu-practice",
-              "title": "Course practice: SimpleCPU",
-              "coming": true
+              "title": "Course practice: SimpleCPU"
             }
           ]
         },
