@@ -32,14 +32,14 @@ hint: The sum bits are 1, 1, 0 and 1, from column 0 up. Write them from column 3
 ```
 
 ```quiz
-From Lecture 7 (Oct 1): a student asked, "Would the first adder have been a half adder?" (the right-most column, where nothing comes in from the right). What is the answer?
+From Lecture 7 (Oct 1): after the ripple-carry slide, a student asked whether the first adder, in the right-most column, would have been a half adder. (The words are paraphrased: the auto-generated transcript garbles the question.) What did the instructor answer?
 
-- [ ] Always: nothing sits to the right of column 0, so there can be no carry-in. :: Many circuits do feed a carry-in to column 0. Subtraction does, with its "+ 1".
-- [ ] Never: a half adder cannot produce a carry, so it can't be the first column. :: A half adder produces a carry with its AND gate. It lacks only an input for a carry coming in.
-- [x] Yes without a carry-in. With one, it needs a full adder.
-- [ ] Yes, but only in adders that are narrower than 8 bits. :: The width does not matter. A column needs a full adder exactly when it has three bits to add.
+- [ ] Always: nothing sits to the right of column 0, so it can never have a carry-in. :: Many adders do feed a carry-in to column 0. Subtraction does, with its "+ 1".
+- [ ] Never: a half adder cannot make a carry, so it can't be the first column. :: A half adder makes a carry with its AND gate. It lacks only an input for a carry coming in.
+- [x] It depends: a half adder with no carry-in, a full adder with one.
+- [ ] Yes, but only in adders that are narrower than 8 bits wide. :: The width does not matter. A column needs a full adder exactly when it has three bits to add.
 
-> A half adder has two inputs, so it suits a column that adds only A and B. If the adder has a carry-in, column 0 adds three bits, and a full adder is needed. Most adders keep the carry-in because "there are times when it's handy to put it in there", as the instructor said (see [One adder that also subtracts](#/m4-add-3)).
+> The instructor: "It depends on the application. If we don't have this [carry-in], it's a half adder. If we do have it then [...] we need a full adder." A half adder has two inputs, so it suits a column that adds only A and B. With a carry-in, column 0 adds three bits. Most adders keep the carry-in because "there are times when it's handy to put it in there", as he said earlier: [One adder that also subtracts](#/m4-add-3) uses it for the "+ 1".
 ```
 
 The Lecture 7 SystemVerilog adder (slide 4) is `assign {cout, sum} = a + b + cin;` with 4-bit `a`, `b` and `sum`, and 1-bit `cin` and `cout`. The instructor spent time on how Verilog hides the widths.
@@ -56,32 +56,34 @@ From Lecture 7 (Oct 1): in `assign {cout, sum} = a + b + cin;`, what happens to 
 ```
 
 ```quiz
-From Lecture 7 (Oct 1): with a = `1001`, b = `0111` and cin = 1, type the 5-bit value of `{cout, sum}`.
+Lecture 7's adder (slide 4), with new values: a = `1010`, b = `0111` and cin = 1. Type the 5-bit value of `{cout, sum}`.
 
-= 10001
-hint: In decimal that is 9 + 7 + 1.
-hint: 17 is 16 + 1.
+= 10010
+hint: In decimal that is 10 + 7 + 1.
+hint: 18 is 16 + 2.
 
-> 9 + 7 + 1 = 17 = `10001`. So `cout` = 1 and `sum` = `0001`.
+> 10 + 7 + 1 = 18 = `10010`. So `cout` = 1 and `sum` = `0010`.
 ```
 
 ## Based on Lab 4
 
-Lab 4 builds a small calculator: two 4-bit registers that are loaded only when their enable is on, a synchronous active-low reset, and an adder that always shows the sum of the two. The practice below is only that core idea, in a different circuit: a scoreboard for a game between two teams. Each team's score sits in a register that loads only when told, and a 5-bit total is always their sum. A reset gives each team a handicap. Enable and reset work as in [Enable and reset](#/m3-reg-3): reset is tested first, then the enable.
+Lab 4 builds a small calculator: two 4-bit registers that load a number only when their enable is on, a synchronous active-low reset, and an adder that always shows the sum of the two. The practice below uses the same pieces (registers with an enable, that reset, and an adder whose output is always on) in a different circuit: a scoreboard for a game between two teams.
+
+Each team's score is a register that **adds** points to itself when told to, like the accumulator `acc <= acc + x` in [Synchronous design](#/m3-reg-2). Enable and reset work as in [Enable and reset](#/m3-reg-3): reset is tested first, then the enable. A play is worth 0 to 7 points (3 bits), each score fits in 6 bits (up to 63), and the total of the two needs 7 bits.
 
 ```code
 title: A two-team scoreboard
 lang: sv
-hint: Press Check. The starter loads `pts` into both registers at every edge, and has no reset.
-hint: Inside one `always_ff`, test `~rst_n` first. In the `else` part, use two separate `if`s, one per team.
-hint: `if (~rst_n) begin home <= 4'd3; away <= 4'd5; end else begin if (load_home) home <= pts; if (load_away) away <= pts; end`
-Write `scoreboard`. `home` and `away` are 4-bit registers. With `rst_n = 0` at an edge, `home` becomes 3 and `away` becomes 5. Otherwise `home` loads `pts` when `load_home` is 1, and `away` loads `pts` when `load_away` is 1. Both can load at the same edge. `total` is always `home + away`, 5 bits wide, so it never overflows.
+hint: Press Check. The starter copies `pts` into both scores at every edge. It has no reset, never adds, and ignores the two enables.
+hint: Inside one `always_ff`, test `~rst_n` first. In the `else` part, use two separate `if`s, one per team, and add `pts` to the old score.
+hint: `if (~rst_n) begin home <= 6'd0; away <= 6'd0; end else begin if (score_home) home <= home + pts; if (score_away) away <= away + pts; end`
+Write `scoreboard`. `home` and `away` are 6-bit registers. With `rst_n = 0` at an edge, both become 0. Otherwise `home` adds `pts` to itself when `score_home` is 1, and `away` adds `pts` to itself when `score_away` is 1. Both teams can score at the same edge. `total` is always `home + away`, 7 bits wide, so it never overflows.
 
 ~~~starter
-module scoreboard(input logic clk, rst_n, load_home, load_away,
-                  input logic [3:0] pts,
-                  output logic [3:0] home, away,
-                  output logic [4:0] total);
+module scoreboard(input logic clk, rst_n, score_home, score_away,
+                  input logic [2:0] pts,
+                  output logic [5:0] home, away,
+                  output logic [6:0] total);
   always_ff @(posedge clk) begin
     home <= pts;
     away <= pts;
@@ -91,55 +93,58 @@ endmodule
 ~~~
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
-logic rst_n, load_home, load_away;
-logic [3:0] pts, home, away;
-logic [4:0] total;
-scoreboard dut(.clk(clk), .rst_n(rst_n), .load_home(load_home), .load_away(load_away),
+logic rst_n, score_home, score_away;
+logic [2:0] pts;
+logic [5:0] home, away;
+logic [6:0] total;
+scoreboard dut(.clk(clk), .rst_n(rst_n), .score_home(score_home), .score_away(score_away),
                .pts(pts), .home(home), .away(away), .total(total));
 initial begin
-  rst_n = 0; load_home = 0; load_away = 0; pts = 4'd0;
+  rst_n = 0; score_home = 0; score_away = 0; pts = 3'd5;
   @(posedge clk); #1
-  `CHECK("cycle 1 (reset): home", home, 4'd3)
-  `CHECK("cycle 1 (reset): away", away, 4'd5)
-  `CHECK("cycle 1 (reset): total", total, 5'd8)
-  rst_n = 1; load_home = 1; load_away = 0; pts = 4'd9;
+  `CHECK("cycle 1 (reset): home", home, 6'd0)
+  `CHECK("cycle 1 (reset): away", away, 6'd0)
+  rst_n = 1; score_home = 1; score_away = 0; pts = 3'd3;
   @(posedge clk); #1
-  `CHECK("cycle 2 (load_home=1, pts=9): home", home, 4'd9)
-  `CHECK("cycle 2 (load_home=1, pts=9): away holds", away, 4'd5)
-  `CHECK("cycle 2 (load_home=1, pts=9): total", total, 5'd14)
-  load_home = 0; load_away = 1; pts = 4'd12;
+  `CHECK("cycle 2 (score_home=1, pts=3): home", home, 6'd3)
+  `CHECK("cycle 2 (score_home=1, pts=3): away holds", away, 6'd0)
+  `CHECK("cycle 2 (score_home=1, pts=3): total", total, 7'd3)
+  score_home = 0; score_away = 1; pts = 3'd7;
   @(posedge clk); #1
-  `CHECK("cycle 3 (load_away=1, pts=12): home holds", home, 4'd9)
-  `CHECK("cycle 3 (load_away=1, pts=12): away", away, 4'd12)
-  `CHECK("cycle 3 (load_away=1, pts=12): total needs 5 bits", total, 5'd21)
-  load_home = 0; load_away = 0; pts = 4'd1;
+  `CHECK("cycle 3 (score_away=1, pts=7): home holds", home, 6'd3)
+  `CHECK("cycle 3 (score_away=1, pts=7): away", away, 6'd7)
+  score_home = 1; score_away = 1; pts = 3'd2;
   @(posedge clk); #1
-  `CHECK("cycle 4 (no load, pts=1): home holds", home, 4'd9)
-  `CHECK("cycle 4 (no load, pts=1): away holds", away, 4'd12)
-  load_home = 1; load_away = 1; pts = 4'd15;
+  `CHECK("cycle 4 (both score, pts=2): home adds", home, 6'd5)
+  `CHECK("cycle 4 (both score, pts=2): away adds", away, 6'd9)
+  `CHECK("cycle 4 (both score, pts=2): total", total, 7'd14)
+  score_home = 0; score_away = 0; pts = 3'd7;
   @(posedge clk); #1
-  `CHECK("cycle 5 (both load, pts=15): home", home, 4'd15)
-  `CHECK("cycle 5 (both load, pts=15): away", away, 4'd15)
-  `CHECK("cycle 5 (both load, pts=15): total", total, 5'd30)
-  rst_n = 0; load_home = 1; load_away = 1; pts = 4'd7;
+  `CHECK("cycle 5 (no one scores, pts=7): home holds", home, 6'd5)
+  `CHECK("cycle 5 (no one scores, pts=7): away holds", away, 6'd9)
+  score_home = 1; score_away = 0; pts = 3'd7;
+  repeat (8) @(posedge clk); #1
+  `CHECK("cycles 6-13 (score_home=1, pts=7, 8 times): home", home, 6'd61)
+  `CHECK("cycles 6-13: total is 70, which needs 7 bits", total, 7'd70)
+  rst_n = 0; score_home = 1; score_away = 1; pts = 3'd4;
   @(posedge clk); #1
-  `CHECK("cycle 6 (reset and both loads): reset wins, home", home, 4'd3)
-  `CHECK("cycle 6 (reset and both loads): reset wins, away", away, 4'd5)
+  `CHECK("cycle 14 (reset while both score): reset wins, home", home, 6'd0)
+  `CHECK("cycle 14 (reset while both score): reset wins, away", away, 6'd0)
   $finish;
 end
 ~~~
 ~~~solution
-module scoreboard(input logic clk, rst_n, load_home, load_away,
-                  input logic [3:0] pts,
-                  output logic [3:0] home, away,
-                  output logic [4:0] total);
+module scoreboard(input logic clk, rst_n, score_home, score_away,
+                  input logic [2:0] pts,
+                  output logic [5:0] home, away,
+                  output logic [6:0] total);
   always_ff @(posedge clk) begin
     if (~rst_n) begin
-      home <= 4'd3;
-      away <= 4'd5;
+      home <= 6'd0;
+      away <= 6'd0;
     end else begin
-      if (load_home) home <= pts;
-      if (load_away) away <= pts;
+      if (score_home) home <= home + pts;
+      if (score_away) away <= away + pts;
     end
   end
   assign total = home + away;
@@ -152,7 +157,7 @@ endmodule
 ```quiz
 A 4-bit ripple-carry adder is built from four full adders. Which input-to-output path is its critical path?
 
-- [ ] From `a[3]` to `sum[3]`, the top column. :: That path goes through one full adder only. It is the shortest way to an output.
+- [ ] From `a[3]` to `sum[3]`, because the top column is the last to finish. :: The top column finishes last only because it waits for the carry. A change on `a[3]` itself goes through one full adder.
 - [ ] From `a[0]` to `sum[0]`, the bottom column. :: That path also goes through one full adder. The sum bit of column 0 is ready early.
 - [x] From `a[0]` or `cin`, through every carry, to `cout`.
 - [ ] From `cout` back to `cin`, along the carry wire. :: Carries move one way only, from low columns to high columns. `cout` is an output, not a starting point.

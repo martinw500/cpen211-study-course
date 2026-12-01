@@ -107,7 +107,7 @@ In Lecture 10 the instructor used a mux between `b` and `~b`. An XOR gate does t
         ^ all four XORs get "sub" as their second input
 ```
 
-In SystemVerilog the four XORs are one line, with `{4{sub}}` repeating `sub` four times ([Sign and zero extension](#/m1-sign-5)):
+In SystemVerilog the four XORs are one line, with `{4{sub}}` repeating `sub` four times ([Sign extension and zero extension](#/m1-sign-5)):
 
 ```systemverilog
 assign bx = b ^ {4{sub}};
@@ -167,12 +167,12 @@ No. After an addition, carry out = 1 meant that "the unsigned sum did not fit" (
 3 - 6:  0011 + 1001 + 1 = 0 1101    cout = 0,  d = 1101 = -3   (3 <  6)
 ```
 
-When `a ≥ b` (as unsigned numbers), the subtraction needs no borrow, and the carry out is 1. When `a < b`, a borrow is needed, and the carry out is 0. So after a subtraction, `cout = 1` means "no borrow". A subtractor reports a borrow by showing a *zero*. The next unit uses this, together with the overflow flag V for subtraction.
+When `a ≥ b` (as unsigned numbers), the subtraction needs no borrow, and the carry out is 1. When `a < b`, a borrow is needed, and the carry out is 0. So after a subtraction, `cout = 1` means "no borrow", which means `a >= b` as unsigned numbers. A subtractor reports a borrow by showing a *zero*: `cout = 0` means `a < b`. So one subtraction answers a comparison for free. The ALU in the next unit uses this rule for its carry flag.
 
 ```code
 title: Use the carry out to compare
 lang: sv
-hint: Press Check. The starter reports the opposite: it says a >= b exactly when a < b.
+hint: Press Check. The starter uses `~cout`, which is 1 exactly when `a < b`: the opposite question.
 hint: `cout = 1` after `a + ~b + 1` means no borrow, which means `a >= b`.
 hint: `assign ge = cout;`
 Write `geu`: `ge` is 1 when `a >= b` as unsigned numbers. Don't use `>=`. Subtract with the carry-in trick and read the carry out. The adder `ripple4` is already written.
@@ -313,5 +313,5 @@ hint: `1101` inverted is `0010`, plus 1 is `0011` = 3.
 
 - `a − b` is `a + ~b + 1`. The "+ 1" costs no second adder: it goes into the carry-in of column 0.
 - XOR with a control bit flips `b` when `sub = 1` and keeps it when `sub = 0`. Wire `sub` to both the XORs and `cin`, and one adder does both jobs.
-- After a subtraction, carry out = 1 means "no borrow" (`a >= b` as unsigned numbers). It does not mean the answer is wrong.
+- After a subtraction, carry out = 1 means "no borrow" (`a >= b` as unsigned numbers), and carry out = 0 means `a < b`. It does not mean the answer is wrong.
 - The same circuit serves signed and unsigned numbers. You choose how to read the result bits.

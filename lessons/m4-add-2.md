@@ -29,10 +29,10 @@ change a[0] at time T:
 ```code
 title: A full adder with a delay
 lang: sv
-hint: Press Check. Without a delay, the whole chain changes at once, so `cout` is already 1 at T+11.
+hint: Press Check. Without a delay, the whole chain changes at once, 0 units after T.
 hint: A delay goes right after `assign`: `assign #3 y = ...;`. Both outputs need it.
 hint: `assign #3 s = a ^ b ^ cin;` and `assign #3 cout = (a & b) | (a & cin) | (b & cin);`
-Give `fa_slow` a delay of 3 time units on both `s` and `cout`. The 4-bit adder `ripple4` built from it is already written. The check changes `a[0]` and looks at the adder while the carry ripples upward.
+Give `fa_slow` a delay of 3 time units on both `s` and `cout`. The 4-bit adder `ripple4` built from it is already written. The check changes `a[0]` at time T and records when `sum[0]`, `sum[2]` and `cout` change.
 
 ~~~starter
 module fa_slow(input logic a, b, cin, output logic s, cout);
@@ -55,19 +55,22 @@ endmodule
 logic [3:0] a, b, sum;
 logic cin, cout;
 ripple4 dut(.a(a), .b(b), .cin(cin), .sum(sum), .cout(cout));
+integer t_s0 = 0, t_s2 = 0, t_cout = 0;
+always @(sum[0]) t_s0 = $time;
+always @(sum[2]) t_s2 = $time;
+always @(cout) t_cout = $time;
 initial begin
   a = 4'b0000; b = 4'b1111; cin = 0;
   #100;
   `CHECK("settled before the change: sum", sum, 4'b1111)
   `CHECK("settled before the change: cout", cout, 1'b0)
   a = 4'b0001;          // T = 100: 1111 + 0001 = 10000
-  #1  `CHECK("T+1: sum[0] has not changed yet", sum[0], 1'b1)
-  #3  `CHECK("T+4: sum[0] changed after column 0 (3 units)", sum[0], 1'b0)
-  #4  `CHECK("T+8: sum[2] has not changed yet", sum[2], 1'b1)
-  #2  `CHECK("T+10: sum[2] changed after column 2 (9 units)", sum[2], 1'b0)
-  #1  `CHECK("T+11: cout has not changed yet", cout, 1'b0)
-  #2  `CHECK("T+13: cout changed after column 3 (12 units)", cout, 1'b1)
-  `CHECK("T+13: sum", sum, 4'b0000)
+  #30;
+  `CHECK("units from T until sum[0] changed (column 0)", t_s0 - 100, 3)
+  `CHECK("units from T until sum[2] changed (columns 0-2)", t_s2 - 100, 9)
+  `CHECK("units from T until cout changed (columns 0-3)", t_cout - 100, 12)
+  `CHECK("T+30: sum", sum, 4'b0000)
+  `CHECK("T+30: cout", cout, 1'b1)
   $finish;
 end
 ~~~
@@ -163,6 +166,8 @@ initial begin
   `CHECK("T+23: sum[7] has not changed yet", sum[7], 1'b1)
   #2  `CHECK("T+25: cout changed after 8 columns (24 units)", cout, 1'b1)
   `CHECK("T+25: sum", sum, 8'h00)
+  a = 8'h0F; b = 8'h00; cin = 1; #30
+  `CHECK("0F + 00 + cin=1: sum", sum, 8'h10)
   $finish;
 end
 ~~~
@@ -200,17 +205,6 @@ hint: The formula is `t_ripple = N · t_FA`.
 hint: 64 · 250 = ?
 
 > 64 · 250 ps = 16000 ps = 16 ns. Compare 32 bits with 300 ps: 9.6 ns. The time grows in step with N, so doubling the width doubles the time.
-```
-
-```quiz
-A designer widens an adder from 32 to 64 bits and keeps the same full adder. Why does the addition take about twice as long?
-
-- [ ] The clock has to run twice as fast to carry the extra bits. :: The adder is combinational and has no clock inside. The delay comes from the chain of gates.
-- [ ] Each full adder gets slower when it has more neighbours. :: A full adder's own delay does not depend on how many others are in the chain.
-- [x] The carry crosses twice as many full adders.
-- [ ] A 64-bit result needs twice as many output wires, which are each slow. :: Wires are not the bottleneck here. The sum bits are not computed one after another through wires. The carry is.
-
-> The worst-case path is the carry chain: one full-adder delay per column. With 64 columns instead of 32, the chain is twice as long.
 ```
 
 ## Step 3: Carry-select: do the work twice, then choose
@@ -322,43 +316,6 @@ The carry out of a column is then `Cout = G | (P & Cin)`: this column makes one,
 ```
 
 ```code
-title: Generate and propagate for one column
-lang: sv
-hint: Press Check. The starter has the two signals swapped.
-hint: Generate needs both bits to be 1, propagate needs at least one.
-hint: `assign g = a & b;` and `assign p = a | b;`
-Write `gp1`: for one column, `g` is 1 when both `a` and `b` are 1, and `p` is 1 when at least one of them is.
-
-~~~starter
-module gp1(input logic a, b, output logic g, p);
-  assign g = a | b;
-  assign p = a & b;
-endmodule
-~~~
-~~~check
-logic a, b, g, p;
-gp1 dut(.a(a), .b(b), .g(g), .p(p));
-initial begin
-  a = 0; b = 0; #1 `CHECK("a=0 b=0: g", g, 1'b0)
-                   `CHECK("a=0 b=0: p", p, 1'b0)
-  a = 0; b = 1; #1 `CHECK("a=0 b=1: g", g, 1'b0)
-                   `CHECK("a=0 b=1: p", p, 1'b1)
-  a = 1; b = 0; #1 `CHECK("a=1 b=0: g", g, 1'b0)
-                   `CHECK("a=1 b=0: p", p, 1'b1)
-  a = 1; b = 1; #1 `CHECK("a=1 b=1: g", g, 1'b1)
-                   `CHECK("a=1 b=1: p", p, 1'b1)
-  $finish;
-end
-~~~
-~~~solution
-module gp1(input logic a, b, output logic g, p);
-  assign g = a & b;
-  assign p = a | b;
-endmodule
-~~~
-```
-
-```code
 title: Carry out from generate and propagate
 lang: sv
 hint: Press Check. The starter ignores `g`, so a column with a=1 and b=1 and no carry in loses its carry out.
@@ -411,7 +368,7 @@ From the Chapter 5C slides (Lecture 11, Oct 15), slide 96, which sits after the 
 ```quiz
 A column has A = 1 and B = 0. What does it do with a carry?
 
-- [ ] It generates a carry out by itself. :: Generating needs both bits to be 1. With B = 0, the column makes no carry on its own.
+- [ ] It generates a carry out by itself, even with no carry in. :: Generating needs both bits to be 1. With B = 0, the column makes no carry on its own.
 - [x] It propagates a carry in, but makes none itself.
 - [ ] It generates and propagates. :: That happens only when both bits are 1, as in A = 1, B = 1.
 - [ ] Neither, since only one of the two bits is 1. :: At least one 1 is enough to propagate: with Cin = 1, the sum is `10` and Cout = 1.
