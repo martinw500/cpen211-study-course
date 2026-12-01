@@ -481,28 +481,23 @@
           "lessons": [
             {
               "id": "m3-time-1",
-              "title": "Setup, hold and clock-to-Q",
-              "coming": true
+              "title": "Setup, hold and clock-to-Q"
             },
             {
               "id": "m3-time-2",
-              "title": "How fast can the clock go?",
-              "coming": true
+              "title": "How fast can the clock go?"
             },
             {
               "id": "m3-time-3",
-              "title": "Hold time and clock skew",
-              "coming": true
+              "title": "Hold time and clock skew"
             },
             {
               "id": "m3-time-4",
-              "title": "Metastability and synchronizers",
-              "coming": true
+              "title": "Metastability and synchronizers"
             },
             {
               "id": "m3-time-practice",
-              "title": "Course practice: timing",
-              "coming": true
+              "title": "Course practice: timing"
             }
           ]
         },
