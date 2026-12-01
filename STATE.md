@@ -50,7 +50,7 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - Running: M2 Unit 5 writer (`m2-proc-*`, Opus).
 - M2 Unit 3 (`m2-kmap-*`): written, validated, not `coming`; reviewed (all ship). Course.json also holds Module 3 (28 lessons, `coming`) from the M3 prep agent.
 - M2 Unit 5 (`m2-proc-*`): written, validated, not `coming`; reviewed (all ship).
-- M2 Unit 6 (`m2-hier-*`): written, validated, not `coming`; Opus reviewer running. Unit 7 review writer (Sonnet) running.
+- M2 Unit 6 (`m2-hier-*`): written, validated, not `coming`; Opus reviewer running. Unit 7 (`m2-review-1/2`): written, validated, not `coming`; Opus reviewer running.
 - M2 Unit 4 (`m2-block-*`): written, validated, not `coming`; reviewed (all ship; m2-block-4 now explains `localparam` and `int`). Unit 6 writer (`m2-hier-*`, Sonnet) running.
 - DONE: M3 outline reconciled with M1/M2 (28 lessons; m3-mem-1 merged loop + SR latch; videos rechecked, many replaced with Harris DDCA series / Neso / Ben Eater). Module 3 in course.json, `coming`. Unsure: `q <= #2 d;` in always_ff untested; Neso fsm videos may use JK flip-flops.
 - M3 Unit 1 (`m3-mem-*`): written, validated, not `coming`; Opus reviewer running.

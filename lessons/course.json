@@ -346,13 +346,11 @@
           "lessons": [
             {
               "id": "m2-review-1",
-              "title": "From a word problem to tested hardware",
-              "coming": true
+              "title": "From a word problem to tested hardware"
             },
             {
               "id": "m2-review-2",
-              "title": "Mixed review",
-              "coming": true
+              "title": "Mixed review"
             }
           ]
         }
