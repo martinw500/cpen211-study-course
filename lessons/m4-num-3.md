@@ -10,7 +10,7 @@ By the end of this lesson you can encode a decimal number as a 32-bit IEEE 754 f
 
 Fixed point has a weakness: the point never moves. U4.4 cannot hold 300, or 0.001. A 32-bit fixed-point format can reach big numbers *or* fine fractions, but not both.
 
-Scientific notation solves this in decimal. 273 is written 2.73 × 10². In general a number is **±M × B^E**: a sign, a **mantissa** M (the significant digits), a **base** B and an **exponent** E. The exponent says where the point goes, so the point "floats". That is **floating point**. It covers a huge range, from tiny to enormous, in the same number of bits. The cost is harder hardware: before adding two numbers you must line up their points (the last lesson of this unit). So, from the slides: floating point wins in general-purpose computing, where programmer time matters most, and fixed point wins in signal processing (audio, video, images), where power and hardware cost matter most.
+Scientific notation solves this in decimal. 273 is written 2.73 × 10². In general a number is **±M × B^E**: a sign, a **mantissa** M (the significant digits), a **base** B and an **exponent** E. The exponent says where the point goes, so the point "floats". That is **floating point**. It covers tiny and enormous numbers in the same 32 bits. The cost is harder hardware (the points must be lined up before adding), so the slides say floating point wins in general-purpose computing and fixed point wins in signal processing, where power and hardware cost matter most.
 
 A computer uses base 2. Write the number in binary first, then move the point to just after the leading 1:
 
@@ -143,7 +143,9 @@ lang: sv
 hint: Press Check. The starter stores the exponent without the bias.
 hint: The exponent field holds E + 127.
 hint: `assign x = {s, ex + 8'd127, frac};`
-Write `fp_pack`: `s` is the sign, `ex` is the true exponent E (a signed number, −126 to 127), and `frac` is the 23 bits after the point. `x` is the 32-bit float.
+Write `fp_pack`: `s` is the sign, `ex` is the true exponent E (an 8-bit two's complement number, −126 to 127), and `frac` is the 23 bits after the point. `x` is the 32-bit float.
+
+A negative `ex` needs nothing special. The 8-bit adder wraps, just as in [Signed overflow](#/m1-sign-4)'s "the same adder works": E = −2 is `11111110`, and `11111110 + 01111111` keeps the low 8 bits `01111101` = 125 = −2 + 127.
 
 ~~~starter
 module fp_pack(input logic s, input logic [7:0] ex, input logic [22:0] frac,
@@ -197,18 +199,7 @@ Give part **(a)**, −13.5625.
 hint: 13.5625 = 1101.1001 in binary (8 + 4 + 1 + 1/2 + 1/16).
 hint: 1101.1001 = 1.1011001 × 2^3. Sign 1, exponent 130 = `10000010`, fraction `1011001` then zeros.
 
-> 13.5625 = 1101.1001 = 1.1011001 × 2^3. The bits are `1 10000010 1011001 0000...`: `1100 0001 0101 1001 0000 ...` = 0xC1590000.
-```
-
-```quiz
-Part **(c)** of the same exercise: −17.15625. (17.15625 = 10001.00101 in binary.)
-
-= C1894000
-= 0xC1894000
-hint: 10001.00101 = 1.000100101 × 2^4.
-hint: Sign 1, exponent 4 + 127 = 131 = `10000011`, fraction `000100101` then zeros.
-
-> 1.000100101 × 2^4 gives `1 10000011 000100101 00000000000000`, which groups as `1100 0001 1000 1001 0100 0000 ...` = 0xC1894000. Part (b), 42.3125 = 1.010100101 × 2^5, is 0x42294000.
+> 13.5625 = 1101.1001 = 1.1011001 × 2^3. The bits are `1 10000010 1011001 0000...`: `1100 0001 0101 1001 0000 ...` = 0xC1590000. The other parts: (b) 42.3125 = 1.010100101 × 2^5 = 0x42294000, (c) −17.15625 = −1.000100101 × 2^4 = 0xC1894000.
 ```
 
 Because the sign is a separate bit, negating a float is much easier than negating a two's complement number.

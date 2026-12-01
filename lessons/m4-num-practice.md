@@ -67,7 +67,20 @@ Type the result in hex. (One number is negative, but look at the exponents befor
 hint: `0xC0D20004` has exponent field `10000001` (E = 2). `0x72407020` has exponent field `11100100` (E = 101).
 hint: Line up the exponents: the smaller number's mantissa shifts right by 99 places. What is left of it?
 
-> The exponents differ by 101 − 2 = 99. Shifting the small number's 24-bit mantissa right by 99 leaves nothing, so the sum is the big number unchanged: 0x72407020. Its sign doesn't matter: a 0 subtracts as easily as it adds. Parts (b) and (c) of this exercise add numbers of opposite sign and similar size. Those need one more step that this unit's adder doesn't have: when the signs differ, *subtract* the smaller mantissa from the larger and give the result the larger one's sign (DDCA Exercise 5.44 asks for exactly that extension).
+> The exponents differ by 101 − 2 = 99. Shifting the small number's 24-bit mantissa right by 99 leaves nothing, so the sum is the big number unchanged: 0x72407020. Its sign doesn't matter: a 0 subtracts as easily as it adds. Parts (b) and (c) of this exercise add numbers of opposite sign and similar size. Those need one more step that this unit's adder doesn't have: when the signs differ, *subtract* the smaller mantissa from the larger and give the result the larger one's sign (DDCA Exercise 5.44 asks for exactly that extension). With that step, part (b) comes out as 0x3EA00000.
+```
+
+```quiz
+**From DDCA Exercise 5.43 (c):** "(c) (5FBE4000 + 3FF80000) + DFDE4000 (Why is the result counterintuitive? Explain.)"
+
+Decoded: `0x5FBE4000` = +1.011111001 × 2^64, `0x3FF80000` = +1.1111 × 2^0 = 1.9375, and `0xDFDE4000` = −1.101111001 × 2^64. The official result is `0xDE800000` = −1.0 × 2^62. What makes it counterintuitive?
+
+- [ ] The result is negative though two of the inputs are positive. :: That part is fine: `0xDFDE4000` is bigger in size than `0x5FBE4000`, so the total really is negative.
+- [x] The 1.9375 has no effect: it vanishes in the first add.
+- [ ] The big numbers should cancel, leaving just 1.9375. :: They don't cancel: their fractions differ (`011111001` vs `101111001`), so they differ by 0.01 × 2^64.
+- [ ] The first sum overflows to ∞ before the last add. :: 2^64 is far below single precision's limit, near 2^128. Nothing overflows.
+
+> The exponents of the first add differ by 64, far more than the 24 mantissa bits, so 1.9375 shifts out completely and the first sum is just `0x5FBE4000`. The second add (opposite signs, so the mantissas subtract) gives −0.01 × 2^64 = −1.0 × 2^62 = `0xDE800000`. On paper the answer is −2^62 + 1.9375, but the 1.9375 was lost: float addition throws away a number more than 2^24 times smaller, the same effect as 2^24 + 1 in [Adding two floating-point numbers](#/m4-num-5).
 ```
 
 **From DDCA Exercise 5.46:** "Consider the following decimal numbers: 245 and 0.0625. (a) Write the two numbers using single-precision floating-point notation. Give your answers in hexadecimal. (b) Perform a magnitude comparison of the two 32-bit numbers from part (a). In other words, interpret the two 32-bit numbers as two's complement numbers and compare them. Does the integer comparison give the correct result? (c) You decide to come up with a new single-precision floating-point notation. Everything is the same as the IEEE 754 single-precision floating-point standard, except that you represent the exponent using two's complement instead of a bias. Write the two numbers using your new standard. Give your answers in hexadecimal. (d) Does integer comparison work with your new floating-point notation from part (c)? (e) Why is it convenient for integer comparison to work with floating-point numbers?"
@@ -97,7 +110,7 @@ Parts (b) to (d). Read 0x43750000 (245) and 0x3D800000 (0.0625) as two's complem
 ```quiz
 Part (e): why is it convenient for integer comparison to work on floats?
 
-- [ ] It lets floats use more exponent bits than integers have. :: The exponent width is fixed by the format. Comparison doesn't change it.
+- [ ] It lets floats use more exponent bits than an integer has room for. :: The exponent width is fixed by the format. Comparison doesn't change it.
 - [x] The integer comparator, with no new hardware, can sort floats.
 - [ ] It makes float addition skip the alignment step. :: Adding still needs the exponents lined up. Only comparing gets the shortcut.
 - [ ] It turns every float into an exact integer. :: The bits are only *compared* as an integer. Their value is still a float.

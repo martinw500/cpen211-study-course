@@ -70,44 +70,6 @@ endmodule
 ~~~
 ```
 
-Going the other way, a whole number `n` becomes fixed point by putting it left of the point and filling the fraction with 0s: `{n, 4'b0000}`. Writing `{4'b0000, n}` instead puts `n` *right* of the point, so it means n/16. The bits are the same; only the agreed point differs.
-
-```code
-title: A whole number into fixed point
-lang: sv
-hint: Press Check. The starter put `n` to the right of the point, so 3 came out as 3/16.
-hint: `n` belongs in the top four bits. What goes in the four fraction bits of a whole number?
-hint: `assign x = {n, 4'b0000};` and `assign xhalf = {n, 4'b1000};`
-Write `fx_whole`: `x` is the 4-bit whole number `n` in the 4.4 format above, and `xhalf` is n + 0.5 in the same format.
-
-~~~starter
-module fx_whole(input logic [3:0] n, output logic [7:0] x, xhalf);
-  assign x = {4'b0000, n};
-  assign xhalf = {4'b0000, n};
-endmodule
-~~~
-~~~check
-logic [3:0] n;
-logic [7:0] x, xhalf;
-fx_whole dut(.n(n), .x(x), .xhalf(xhalf));
-initial begin
-  n = 4'd3; #1
-  `CHECK("n=3: x is 0011.0000", x, 8'b0011_0000)
-  `CHECK("n=3: xhalf is 0011.1000 (3.5)", xhalf, 8'b0011_1000)
-  n = 4'd12; #1
-  `CHECK("n=12: x is 1100.0000", x, 8'b1100_0000)
-  `CHECK("n=12: xhalf is 1100.1000 (12.5)", xhalf, 8'b1100_1000)
-  $finish;
-end
-~~~
-~~~solution
-module fx_whole(input logic [3:0] n, output logic [7:0] x, xhalf);
-  assign x = {n, 4'b0000};
-  assign xhalf = {n, 4'b1000};
-endmodule
-~~~
-```
-
 ## Step 2: The Ua.b formats
 
 The course names these formats **Ua.b**: an **u**nsigned number with `a` bits before the point and `b` bits after it. What we used above is U4.4. The slides write 6.75 in three formats:
@@ -191,16 +153,7 @@ Part (a) is 4 + 1 + 0.5 = 5.5. Give part **(b)**.
 hint: The top bit is 1, so start at −8.
 hint: −8 + 4 + 2 + 1 + 0.5 + 0.25 + 0.125 + 0.0625 = ?
 
-> −8 + 7.9375 = −0.0625. All 1s is −1 in any two's complement integer, and here that integer counts sixteenths, so it is −1/16, the negative number closest to 0.
-```
-
-```quiz
-Part **(c)** of the same exercise: what is `1000.0000` in Q4.4?
-
-= -8
-hint: Only the top column has a 1. What does the top column weigh in Q4.4?
-
-> Only the −8 column is set, so the value is −8. It is the most negative Q4.4 value. There is no +8 in Q4.4, for the same reason there is no +8 in a 4-bit integer.
+> −8 + 7.9375 = −0.0625. All 1s is −1 in any two's complement integer, and here that integer counts sixteenths, so it is −1/16, the negative number closest to 0. Part (c), `1000.0000`, has only the −8 column set, so it is −8, the most negative Q4.4 value.
 ```
 
 Signal processing often uses **Q1.15**: 16 bits, one bit before the point (the sign) and 15 after.
@@ -213,7 +166,7 @@ What range of values can Q1.15 hold?
 - [x] From −1 up to just under +1.
 - [ ] From −2 to just under +2. :: That would need two bits before the point (Q2.14). Q1.15 has only the sign bit there.
 
-> The single bit before the point is the sign bit, worth −1. With it set and all else 0 you get −1. With it clear and all 15 fraction bits set you get 1 − 2⁻¹⁵, the step just below 1. The slides write the range as [−1, 1).
+> The single bit before the point is the sign bit, worth −1. With it set and all else 0 you get −1. With it clear and all 15 fraction bits set you get 1 − 2⁻¹⁵, the step just below 1. Written as an interval, the range is [−1, 1): −1 is included, +1 is not.
 ```
 
 ## Step 4: Negating a Q number

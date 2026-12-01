@@ -138,7 +138,7 @@ The adder makes a carry out of the top column, but the bus has only 8 wires, so 
 
 Why is this so bad? In Lecture 11 (Oct 15) the instructor gave two examples. In audio, the samples are signed. A loud sound near the top of the range, made a bit louder, wraps to the most negative value. The speaker cone jumps from one end to the other in one sample, "and you hear a click in the audio and it sounds horrible". In a picture, a bright pixel made a little brighter wraps to a dark pixel: a black dot in a white sky.
 
-For a signed Q format, overflow uses the rule from [Signed overflow](#/m1-sign-4): two inputs with the same sign give a sum with the other sign. The binary point changes nothing. It is the same 8-bit adder.
+For a signed Q format, use the overflow rule from [Signed overflow](#/m1-sign-4): two inputs with the same sign give a sum with the other sign. At 8 bits it is `ovf = ~(a[7] ^ b[7]) & (s[7] ^ a[7])`. The binary point changes nothing. It is the same 8-bit adder.
 
 ```quiz
 An audio sample is 7.5 in Q4.4. A filter adds 1.0 to it. What does the 8-bit result hold, and what does the listener hear?
@@ -151,41 +151,45 @@ An audio sample is 7.5 in Q4.4. A filter adds 1.0 to it. What does the 8-bit res
 > 7.5 = `0111.1000` and 1.0 = `0001.0000`. The sum is `1000.1000`, whose top bit is now 1: −8 + 0.5 = −7.5. Two positive inputs gave a negative result, so it is signed overflow. The waveform jumps from the top of the range to near the bottom in one sample, and that sudden jump is the click.
 ```
 
+"Why not just add one more wire?" That works. Two Q4.4 numbers lie between −8 and 8, so their sum lies between −16 and 16, which always fits in **Q5.4** (9 bits). To widen a signed number by one bit, copy its sign bit on top: sign extension from [Sign extension and zero extension](#/m1-sign-5). The extra bit is often called a **guard bit**.
+
+```text
+ -6     1010.0000  ->  1 1010.0000
+ -5     1011.0000  ->  1 1011.0000
+ sum                 1 0101.0000   = -16 + 4 + 1 = -11   (Q5.4: the top column is -16)
+```
+
+The catch: the next adder in a chain needs 10 bits, the one after 11, and so on. Somewhere the result has to go back into 8 bits, and then the overflow problem is back.
+
 ```code
-title: Overflow flag for a Q4.4 adder
+title: One guard bit
 lang: sv
-hint: Press Check. The starter uses the carry out, which is the unsigned rule.
-hint: Overflow: `a` and `b` have the same sign bit, and `s` has a different one.
-hint: `assign ovf = ~(a[7] ^ b[7]) & (s[7] ^ a[7]);`
-Write `q44_add`: `s` is the 8-bit sum of two Q4.4 numbers, and `ovf` is 1 when the true sum does not fit in Q4.4. The 8-bit version of `ovf4` from [Signed overflow](#/m1-sign-4).
+hint: Press Check. The starter zero-extends both inputs (a 0 on top), so a negative input turns into a large positive one.
+hint: Widen each input to 9 bits by copying its sign bit, `{a[7], a}`, then add.
+hint: `assign s = {a[7], a} + {b[7], b};`
+Write `q44_add_wide`: `a` and `b` are Q4.4, and `s` is their exact sum in Q5.4 (9 bits).
 
 ~~~starter
-module q44_add(input logic [7:0] a, b, output logic [7:0] s, output logic ovf);
-  assign {ovf, s} = a + b;
+module q44_add_wide(input logic [7:0] a, b, output logic [8:0] s);
+  assign s = a + b;
 endmodule
 ~~~
 ~~~check
-logic [7:0] a, b, s;
-logic ovf;
-q44_add dut(.a(a), .b(b), .s(s), .ovf(ovf));
+logic [7:0] a, b;
+logic [8:0] s;
+q44_add_wide dut(.a(a), .b(b), .s(s));
 initial begin
-  a = 8'b0111_1000; b = 8'b0001_0000; #1
-  `CHECK("a=7.5 b=1.0: s", s, 8'b1000_1000)
-  `CHECK("a=7.5 b=1.0: ovf", ovf, 1'b1)
-  a = 8'b1110_0000; b = 8'b1111_0000; #1
-  `CHECK("a=-2 b=-1: s", s, 8'b1101_0000)
-  `CHECK("a=-2 b=-1: ovf (carry out is 1, but -3 fits)", ovf, 1'b0)
-  a = 8'b1010_0000; b = 8'b1011_0000; #1
-  `CHECK("a=-6 b=-5: ovf", ovf, 1'b1)
-  a = 8'b0011_0000; b = 8'b1011_0000; #1
-  `CHECK("a=3 b=-5: ovf", ovf, 1'b0)
+  a = 8'b1010_0000; b = 8'b1011_0000; #1 `CHECK("a=-6 b=-5 -> -11", s, 9'b1_0101_0000)
+  a = 8'b0111_1000; b = 8'b0001_0000; #1 `CHECK("a=7.5 b=1.0 -> 8.5", s, 9'b0_1000_1000)
+  a = 8'b0011_0000; b = 8'b1011_0000; #1 `CHECK("a=3 b=-5 -> -2", s, 9'b1_1110_0000)
+  a = 8'b1111_1000; b = 8'b0000_0100; #1 `CHECK("a=-0.5 b=0.25 -> -0.25", s, 9'b1_1111_1100)
+  a = 8'b1000_0000; b = 8'b1000_0000; #1 `CHECK("a=-8 b=-8 -> -16", s, 9'b1_0000_0000)
   $finish;
 end
 ~~~
 ~~~solution
-module q44_add(input logic [7:0] a, b, output logic [7:0] s, output logic ovf);
-  assign s = a + b;
-  assign ovf = ~(a[7] ^ b[7]) & (s[7] ^ a[7]);
+module q44_add_wide(input logic [7:0] a, b, output logic [8:0] s);
+  assign s = {a[7], a} + {b[7], b};
 endmodule
 ~~~
 ```
@@ -261,13 +265,13 @@ same signs in (1, 1), different sign out (0)  -> overflow
 a[7] = 1  -> too low  -> y = 1000.0000 (-8)
 ```
 
-Don't use `s[7]` to choose. After an overflow, `s` has the wrong sign: that is what overflow means.
+Careful with `s[7]`: after an overflow, `s` has the wrong sign (that is what overflow means). Choosing with `s[7] ? 8'h80 : 8'h7F` would saturate the wrong way every time.
 
 ```code
 title: A saturating Q4.4 adder
 lang: sv
 hint: Press Check. The starter wraps: 6.5 + 3 gives a negative answer.
-hint: First compute `s` and the overflow flag as in Step 3. On overflow, pick `8'h7F` or `8'h80` by the sign of `a`.
+hint: First compute `s` and `ovf` with the rule recalled in Step 3. On overflow, pick `8'h7F` or `8'h80` by the sign of `a`.
 hint: `assign y = ovf ? (a[7] ? 8'h80 : 8'h7F) : s;`
 Write `sat_add_q44`: `y` = a + b in Q4.4, but 7.9375 (`8'h7F`) if the true sum is too big, and −8 (`8'h80`) if it is too small.
 
@@ -318,4 +322,5 @@ Someone reuses the unsigned rule in the Q4.4 adder: "saturate to `8'h7F` wheneve
 - Adding two numbers in the same fixed-point format is a plain integer add. The point stays put. Different formats must be shifted to line up first.
 - Ua.b runs from 0 to 2^a − 2^−b. Qa.b runs from −2^(a−1) to 2^(a−1) − 2^−b, because the sign bit is one of the `a` bits.
 - A sum that doesn't fit wraps around: a click in audio, a dark pixel in a bright image.
+- One extra integer bit (sign-extend both inputs) makes any sum of two Q4.4 numbers fit, but each add in a chain needs another bit.
 - Saturating arithmetic outputs the largest (or most negative) value instead. Unsigned: saturate when the carry out is 1. Signed: saturate when the overflow rule fires, toward the inputs' sign.

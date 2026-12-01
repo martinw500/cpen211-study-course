@@ -4,7 +4,7 @@
 aPsSAEmwhgA | IEEE Floating Point Representation | Representation of Denormalised Numbers and Special Numbers · ALL ABOUT ELECTRONICS · 9 min
 ```
 
-By the end of this lesson you can recognise zero, infinity and NaN from a float's bits, compare single and double precision, and round a binary fraction with each rounding mode.
+By the end of this lesson you can recognise zero, infinity and NaN from a float's bits, compare single and double precision, and round a binary fraction with each rounding mode. All three are about the edges of the format: values a float cannot write as ±1.fraction × 2^E, how far its range and precision reach, and what happens to the bits that don't fit.
 
 The video also covers "denormalised" numbers. The course slides skip them, and so does this lesson, except to name them once in Step 5.
 
@@ -100,7 +100,7 @@ Answer part **(b)**. Type a whole number (no commas), or a power of 2 like `2^10
 hint: ±∞ and NaN are exactly the codes whose exponent field is all 1s.
 hint: With the exponent fixed at `11111111`, the sign bit (1 bit) and the fraction (23 bits) can be anything.
 
-> Every code with exponent `11111111` is ∞ or NaN: 2 sign values × 2^23 fractions = 2^24 = 16,777,216 codes. Freed up, they could be normal numbers. For part (a), the official solution counts the non-zero numbers: for each sign, 2^31 codes, minus the 2^23 with exponent all 1s, minus zero: 2 × (2^31 − 1 − 2^23) = 4,278,190,078. That is about 0.4% of the codes spent on ∞ and NaN.
+> Every code with exponent `11111111` is ∞ or NaN: 2 sign values × 2^23 fractions = 2^24 = 16,777,216 codes. Freed up, they could be normal numbers. For part (a), the official solution counts the non-zero numbers: for each sign, 2^31 codes, minus the 2^23 with exponent all 1s, minus zero: 2 × (2^31 − 1 − 2^23) = 4,278,190,078. That is about 0.4% of the codes spent on ∞ and NaN. Careful if you compare with the official solution: for (b) it prints 2(2^31 − 1) = 4,294,967,294, which is the new *total* with no codes reserved. The *additional* numbers the question asks for are the difference, 4,294,967,294 − 4,278,190,078 = 2^24.
 ```
 
 ```quiz
@@ -132,7 +132,7 @@ The two kinds of bits buy different things:
 
 In Lecture 11 the instructor noted that double did not double the exponent bits (only 8 to 11), because "you don't need really, really enormous numbers much".
 
-**From Lecture 11 (Oct 15):** machine learning stores trillions of numbers, so it wants floats of 16, 8 or even 4 bits. The instructor sits on the IEEE P3109 committee, which spent years writing a standard for these small formats. Industry would not wait: in 2023 the Open Compute Project shipped its own FP8, FP6 and FP4 formats, which today's GPUs use.
+**From Lecture 11 (Oct 15):** machine learning stores trillions of numbers, so it wants floats of 16, 8 or even 4 bits. The instructor sits on the IEEE P3109 committee, which spent years writing a standard for these small formats. Industry would not wait: in 2023 the Open Compute Project shipped its own FP8, FP6 and FP4 formats.
 
 ```quiz
 A physics simulation needs numbers from 10^−300 to 10^300 but only 3 significant digits. A graphics shader needs 7 significant digits but all its values lie between 0.001 and 1000. Which field matters most for each?
