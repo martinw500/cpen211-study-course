@@ -538,28 +538,23 @@
           "lessons": [
             {
               "id": "m4-alu-1",
-              "title": "Comparators",
-              "coming": true
+              "title": "Comparators"
             },
             {
               "id": "m4-alu-2",
-              "title": "The ALU: one box, four operations",
-              "coming": true
+              "title": "The ALU: one box, four operations"
             },
             {
               "id": "m4-alu-3",
-              "title": "The flags N, Z, C and V",
-              "coming": true
+              "title": "The flags N, Z, C and V"
             },
             {
               "id": "m4-alu-4",
-              "title": "Comparing with flags, and SLT",
-              "coming": true
+              "title": "Comparing with flags, and SLT"
             },
             {
               "id": "m4-alu-practice",
-              "title": "Course practice: the ALU",
-              "coming": true
+              "title": "Course practice: the ALU"
             }
           ]
         },
