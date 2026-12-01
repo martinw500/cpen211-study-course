@@ -1,0 +1,56 @@
+# CPEN 211 course build: roadmap and state
+
+Read this first when resuming. Keep it current: update "Running now" and the module table at every milestone, and commit it. The full history up to 2026-12-01 is in `docs/build-log.md`.
+
+## Goal
+A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's pack in `../study-kit/` (permission given). Martin is treated as new to everything, labs included. Site: `start.command`, http://localhost:8211. Local git only (no remote, don't push). Commit as `git -c user.name="Martin Wu"`, no Co-Authored-By line.
+
+## Roadmap
+
+| Module | Lessons | State |
+| --- | --- | --- |
+| 1. Numbers, gates and transistors | 35 | done |
+| 2. Combinational logic and SystemVerilog | 33 | done |
+| 3. Sequential logic and FSMs | 28 | done |
+| 4. Digital building blocks | 30 | Units 1-3 done; Unit 5 written, in review; Units 4 and 6 being written; Unit 7 (review) next |
+| 5. Stored-program computer, RISC-V assembly | 41 | outline reconciled, in course.json as `coming`; writers start after M4 |
+| 6. C, memory, devices, interrupts | 35 | outline reconciled, in course.json as `coming` |
+| 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
+
+Order of work from here:
+1. Finish M4: Unit 4 (`m4-num-*`) and Unit 6 (`m4-mem-*`) writers, then their reviews; Unit 5 review; then Unit 7 (`m4-review-1/2`, Sonnet writer, Opus reviewer).
+2. M5: 8 units (Opus writers for Units 1 cpu and 6 fn), each reviewed.
+3. M6: 7 units (Opus writers for Units 2 ptr and 6 irq), each reviewed.
+4. M7 prep (reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep), then its 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
+
+About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
+
+## Running now (2026-12-01, ~02:00 Vancouver)
+These were started from the first build chat and are finished there; a new chat can't resume them. If a new chat finds their files half-written and uncommitted, rerun that unit from scratch.
+- M4 Unit 4 writer (`m4-num-*`, Opus).
+- M4 Unit 6 writer (`m4-mem-*`, Sonnet; told to check Lab 11 before building a 32x32 regfile).
+- M4 Unit 5 reviewer (`m4-seq-*`, Opus high).
+
+## How to do one unit
+1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
+2. When it reports: `python3 tools/validate.py --no-net <ids>`, flip `coming` off in course.json (python load / pop('coming') / dump indent=2 ensure_ascii=False + newline), commit "content: module N unit K (...), not yet reviewed".
+3. **Reviewer** (Agent, background): Opus, effort high. Prompt: "Follow `docs/pipeline/reviewer.md`", no fresh-student report (it reads cold as the student), shape rules in `docs/spec.md` / `writer.md` / `sources.md`; ask it to run mutant (wrong) solutions through `app/runner.py`, check re-teaching against named earlier lessons, verify the writer's "unsure" items against `../study-kit/`, and keep scratch files in its own scratchpad subfolder.
+4. When it reports: validate, commit "content: review fixes for ...", update this file.
+5. Module prep (before a module's writers): one Opus-high agent reconciles the outline with what earlier modules actually teach (per-module concept lists, syntax table, one-line recalls), rechecks videos (oEmbed, under ~20 min, prefer well-known channels), and appends the module to course.json as `coming` in one load/append/dump step.
+
+If the 5-hour limit stops agents: SendMessage each one "Resume ..." with its agent id from the same chat. Trying right away has usually worked.
+
+## Rules learned the hard way
+- Checks: clocked checks sample at `@(posedge clk); #1`; Moore checks change inputs mid-cycle and expect no output change until the edge; Mealy outputs read mid-cycle; delay checks look before and after the change or record `$time`; reset checks raise reset between edges (catches async reset).
+- iverilog: primitives need `wire`; no SV keywords as names (`join`, `table`, `priority`, `final`, ...); `?:` between enum states fails (use if/else); `~b` inline in a wider sum widens first (use a separate wire); a signed reference inside `CHECK` becomes unsigned (compute it into a variable first); `$readmemb` can't read a file the check writes.
+- RARS: registers compare as 32-bit (`0xFFFFFFFF` matches -1); no absolute addresses; u-mode CSRs only.
+- Lab distance: no graded lab piece with names changed or bits cut; Lab 11 students type the textbook CPU themselves, so never a full CPU or the lab's own modules on a page.
+- Review lessons must not copy or resize unit questions (grep first).
+- Official questions are quoted word for word and labelled; a question with new values is "Based on ...", not "From ...".
+
+## Carry-over notes
+- M5: M6 owns DDCA Ex 6.43; Ex 6.47(c) official solution uses ImmSrc 11 for B (wrong). Several Harris RISC-V videos have empty descriptions; small-channel enc videos are droppable.
+- M6: Ex 1.69 is in m6-ptr-practice. Unit 1 assumes Java from CPEN 221. Writers should watch the new video picks (Ben Eater's is x86).
+- M7: check the `extend` ImmSrc encoding matches m5-enc-4 (00 I, 01 S, 10 B, 11 J).
+- m3-review-1 has no SR-latch waveform quiz (the outline wanted one); "The accidental latch" block is close to m3-reg-1. Optional later pass.
+- Open question for Martin: a failed check prints the expected value, so a "write this constant" block can be passed by copying it. Same as 221.
