@@ -321,28 +321,23 @@
           "lessons": [
             {
               "id": "m2-hier-1",
-              "title": "Building a module from modules",
-              "coming": true
+              "title": "Building a module from modules"
             },
             {
               "id": "m2-hier-2",
-              "title": "Parameterized modules",
-              "coming": true
+              "title": "Parameterized modules"
             },
             {
               "id": "m2-hier-3",
-              "title": "Self-checking testbenches",
-              "coming": true
+              "title": "Self-checking testbenches"
             },
             {
               "id": "m2-hier-4",
-              "title": "Test vectors",
-              "coming": true
+              "title": "Test vectors"
             },
             {
               "id": "m2-hier-practice",
-              "title": "Course practice: hierarchy and testbenches",
-              "coming": true
+              "title": "Course practice: hierarchy and testbenches"
             }
           ]
         },
