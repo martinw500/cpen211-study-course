@@ -416,33 +416,27 @@
           "lessons": [
             {
               "id": "m3-fsm-1",
-              "title": "What an FSM is",
-              "coming": true
+              "title": "What an FSM is"
             },
             {
               "id": "m3-fsm-2",
-              "title": "State tables and state encoding",
-              "coming": true
+              "title": "State tables and state encoding"
             },
             {
               "id": "m3-fsm-3",
-              "title": "Next-state equations with K-maps",
-              "coming": true
+              "title": "Next-state equations with K-maps"
             },
             {
               "id": "m3-fsm-4",
-              "title": "Moore and Mealy machines",
-              "coming": true
+              "title": "Moore and Mealy machines"
             },
             {
               "id": "m3-fsm-5",
-              "title": "Designing from a word description",
-              "coming": true
+              "title": "Designing from a word description"
             },
             {
               "id": "m3-fsm-practice",
-              "title": "Course practice: designing FSMs",
-              "coming": true
+              "title": "Course practice: designing FSMs"
             }
           ]
         },
