@@ -561,23 +561,19 @@
           "lessons": [
             {
               "id": "m4-shift-1",
-              "title": "Shifts and rotates",
-              "coming": true
+              "title": "Shifts and rotates"
             },
             {
               "id": "m4-shift-2",
-              "title": "Building a shifter from muxes",
-              "coming": true
+              "title": "Building a shifter from muxes"
             },
             {
               "id": "m4-shift-3",
-              "title": "Multiplication: shift and add",
-              "coming": true
+              "title": "Multiplication: shift and add"
             },
             {
               "id": "m4-shift-practice",
-              "title": "Course practice: shifters and multipliers",
-              "coming": true
+              "title": "Course practice: shifters and multipliers"
             }
           ]
         },
