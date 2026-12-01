@@ -628,33 +628,27 @@
           "lessons": [
             {
               "id": "m4-mem-1",
-              "title": "Memory arrays: rows, columns and bit cells",
-              "coming": true
+              "title": "Memory arrays: rows, columns and bit cells"
             },
             {
               "id": "m4-mem-2",
-              "title": "RAM and ROM in SystemVerilog",
-              "coming": true
+              "title": "RAM and ROM in SystemVerilog"
             },
             {
               "id": "m4-mem-3",
-              "title": "Register files",
-              "coming": true
+              "title": "Register files"
             },
             {
               "id": "m4-mem-4",
-              "title": "Logic from a lookup table",
-              "coming": true
+              "title": "Logic from a lookup table"
             },
             {
               "id": "m4-mem-5",
-              "title": "Logic arrays: PLAs and FPGAs",
-              "coming": true
+              "title": "Logic arrays: PLAs and FPGAs"
             },
             {
               "id": "m4-mem-practice",
-              "title": "Course practice: memories and logic arrays",
-              "coming": true
+              "title": "Course practice: memories and logic arrays"
             }
           ]
         },
