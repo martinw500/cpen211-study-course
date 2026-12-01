@@ -924,28 +924,23 @@
           "lessons": [
             {
               "id": "m6-c-1",
-              "title": "Your first C program",
-              "coming": true
+              "title": "Your first C program"
             },
             {
               "id": "m6-c-2",
-              "title": "Types and sizes",
-              "coming": true
+              "title": "Types and sizes"
             },
             {
               "id": "m6-c-3",
-              "title": "Operators, bits and shifts",
-              "coming": true
+              "title": "Operators, bits and shifts"
             },
             {
               "id": "m6-c-4",
-              "title": "Loops and functions",
-              "coming": true
+              "title": "Loops and functions"
             },
             {
               "id": "m6-c-practice",
-              "title": "Course practice: C basics",
-              "coming": true
+              "title": "Course practice: C basics"
             }
           ]
         },
