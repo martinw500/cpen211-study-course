@@ -27,7 +27,8 @@ echo [4/7] C compiler: gcc from WinLibs, about 300 MB
 echo [5/7] Icarus Verilog
 if not exist "C:\iverilog\bin\iverilog.exe" (
   curl -fL -o "%TEMP%\iverilog-setup.exe" https://bleyer.org/icarus/iverilog-v14-20260804-x64_setup.exe
-  "%TEMP%\iverilog-setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=C:\iverilog
+  rem An NSIS installer: /S is silent, /D= must come last and has no quotes.
+  "%TEMP%\iverilog-setup.exe" /S /D=C:\iverilog
 )
 if not exist "C:\iverilog\bin\iverilog.exe" %W% Icarus.Verilog
 if not exist "C:\iverilog\bin\iverilog.exe" (

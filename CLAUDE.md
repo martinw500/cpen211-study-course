@@ -8,7 +8,7 @@ If `CLAUDE.local.md` exists, it holds notes about this particular student; follo
 
 The site is a copy of the CPEN 221 course (`../../CPEN221/course`) with different check languages. `docs/spec.md` has the design.
 
-- `start.command` runs `app/server.py`, which serves the site at http://localhost:8211 and runs the coding checks on the page. Needs iverilog (`brew install icarus-verilog`), Java (for `tools/rars.jar`, the RISC-V simulator) and a C compiler (clang).
+- `start.command` (Mac) or `start.bat` (Windows; `setup-windows.bat` installs the tools there, and `.github/workflows/windows-check.yml` tests that on a Windows runner) runs `app/server.py`, which serves the site at http://localhost:8211 and runs the coding checks on the page. Needs iverilog (`brew install icarus-verilog`), Java (for `tools/rars.jar`, the RISC-V simulator) and a C compiler (clang).
 - `lessons/course.json` lists modules: `units: [{title, lessons: [{id, title}]}]`, ids like `m3-fsm-2`. Each unit ends with a Course practice lesson (id ending `-practice`); each module ends with a "Module review" unit. Lessons marked `"coming": true` are not written yet.
 - `lessons/<id>.md` is one lesson, with `## Step N: title` headings. Custom fenced blocks:
   - ` ```code `: code checked on the page. Keys `title:`, `lang:` (`sv` default, `riscv`, `c`), `mode:`, `hint:` (one per line, revealed per failed check), `starter: passes`; sections `~~~starter`, `~~~check`, `~~~solution`; other lines are the prompt. The starter must fail and the solution pass. How to write a check for each language is in `docs/spec.md` ("Code blocks").

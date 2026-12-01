@@ -9,12 +9,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: setup-windows.bat
+        timeout-minutes: 25
         shell: cmd
         run: setup-windows.bat
       - name: Runner self-check and every lesson
         shell: pwsh
         run: |
           $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';C:\iverilog\bin'
+          Get-ChildItem C:\iverilog, C:\iverilog\bin | Select-Object -First 30 FullName
           Get-Command iverilog, vvp, gcc, java, git | Format-Table Name, Source
           iverilog -V | Select-Object -First 1
           python app/runner.py
@@ -27,5 +29,5 @@ jobs:
           Start-Sleep 3
           (Invoke-WebRequest http://localhost:8211/).StatusCode
           (Invoke-WebRequest http://localhost:8211/app/style.css).Headers['Content-Type']
-          (Invoke-WebRequest http://localhost:8211/lessons/m1-num-1.md).Content.Contains("`r") | Should -Not -BeTrue -ErrorAction SilentlyContinue
+          if ((Invoke-WebRequest http://localhost:8211/lessons/m1-num-1.md).Content.Contains("`r")) { throw "lesson has CRLF line endings" }
           $p | Stop-Process
