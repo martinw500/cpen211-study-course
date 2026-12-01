@@ -495,13 +495,11 @@
           "lessons": [
             {
               "id": "m3-review-1",
-              "title": "Review: memory, registers and clocked code",
-              "coming": true
+              "title": "Review: memory, registers and clocked code"
             },
             {
               "id": "m3-review-2",
-              "title": "Review: FSMs and timing",
-              "coming": true
+              "title": "Review: FSMs and timing"
             }
           ]
         }
