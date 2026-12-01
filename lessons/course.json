@@ -932,6 +932,223 @@
           ]
         }
       ]
+    },
+    {
+      "n": 6,
+      "title": "C, memory, devices and interrupts",
+      "blurb": "C for someone who knows Java: types and sizes, bits, loops and functions; arrays, strings, pointers and structs; how C becomes RISC-V and where its variables live in memory; memory-mapped devices (LEDs, switches, keys, hex displays, VGA, the JTAG UART) and polling; timers; and exceptions, interrupt handlers and sharing data with an interrupt.",
+      "units": [
+        {
+          "title": "C from zero",
+          "lessons": [
+            {
+              "id": "m6-c-1",
+              "title": "Your first C program",
+              "coming": true
+            },
+            {
+              "id": "m6-c-2",
+              "title": "Types and sizes",
+              "coming": true
+            },
+            {
+              "id": "m6-c-3",
+              "title": "Operators, bits and shifts",
+              "coming": true
+            },
+            {
+              "id": "m6-c-4",
+              "title": "Loops and functions",
+              "coming": true
+            },
+            {
+              "id": "m6-c-practice",
+              "title": "Course practice: C basics",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Arrays, strings and pointers",
+          "lessons": [
+            {
+              "id": "m6-ptr-1",
+              "title": "Arrays and strings",
+              "coming": true
+            },
+            {
+              "id": "m6-ptr-2",
+              "title": "Addresses and pointers",
+              "coming": true
+            },
+            {
+              "id": "m6-ptr-3",
+              "title": "Pointers as parameters",
+              "coming": true
+            },
+            {
+              "id": "m6-ptr-4",
+              "title": "Pointer arithmetic",
+              "coming": true
+            },
+            {
+              "id": "m6-ptr-5",
+              "title": "Structs and typedef",
+              "coming": true
+            },
+            {
+              "id": "m6-ptr-practice",
+              "title": "Course practice: arrays, strings and pointers",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "How C becomes RISC-V",
+          "lessons": [
+            {
+              "id": "m6-asm-1",
+              "title": "Compiled loops and pointers",
+              "coming": true
+            },
+            {
+              "id": "m6-asm-2",
+              "title": "Function calls as the compiler writes them",
+              "coming": true
+            },
+            {
+              "id": "m6-asm-3",
+              "title": "The memory map",
+              "coming": true
+            },
+            {
+              "id": "m6-asm-practice",
+              "title": "Course practice: C and assembly",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Talking to devices",
+          "lessons": [
+            {
+              "id": "m6-io-1",
+              "title": "Memory-mapped I/O: devices at addresses",
+              "coming": true
+            },
+            {
+              "id": "m6-io-2",
+              "title": "volatile",
+              "coming": true
+            },
+            {
+              "id": "m6-io-3",
+              "title": "Bits in device registers: keys and hex displays",
+              "coming": true
+            },
+            {
+              "id": "m6-io-4",
+              "title": "Drawing on the VGA screen",
+              "coming": true
+            },
+            {
+              "id": "m6-io-5",
+              "title": "Polling: waiting for a slow device",
+              "coming": true
+            },
+            {
+              "id": "m6-io-practice",
+              "title": "Course practice: devices",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Timers",
+          "lessons": [
+            {
+              "id": "m6-time-1",
+              "title": "Delay loops and counting cycles",
+              "coming": true
+            },
+            {
+              "id": "m6-time-2",
+              "title": "The machine timer mtime",
+              "coming": true
+            },
+            {
+              "id": "m6-time-3",
+              "title": "Steady time steps by polling mtime",
+              "coming": true
+            },
+            {
+              "id": "m6-time-4",
+              "title": "Interval timers: counting down",
+              "coming": true
+            },
+            {
+              "id": "m6-time-practice",
+              "title": "Course practice: timers",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Exceptions and interrupts",
+          "lessons": [
+            {
+              "id": "m6-irq-1",
+              "title": "Exceptions: traps and interrupts",
+              "coming": true
+            },
+            {
+              "id": "m6-irq-2",
+              "title": "Control registers and how to set them",
+              "coming": true
+            },
+            {
+              "id": "m6-irq-3",
+              "title": "The exception handler",
+              "coming": true
+            },
+            {
+              "id": "m6-irq-4",
+              "title": "Timer interrupts",
+              "coming": true
+            },
+            {
+              "id": "m6-irq-5",
+              "title": "Key interrupts and edge capture",
+              "coming": true
+            },
+            {
+              "id": "m6-irq-6",
+              "title": "Sharing data with an interrupt",
+              "coming": true
+            },
+            {
+              "id": "m6-irq-practice",
+              "title": "Course practice: exceptions and interrupts",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Module review",
+          "lessons": [
+            {
+              "id": "m6-review-1",
+              "title": "Review: C, pointers and the machine",
+              "coming": true
+            },
+            {
+              "id": "m6-review-2",
+              "title": "Review: devices, timers and interrupts",
+              "coming": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }
