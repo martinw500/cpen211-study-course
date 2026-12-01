@@ -96,7 +96,7 @@ In the circuit above, the clock period is 10. Suppose the gates were much slower
 
 ## Step 2: Checking a drawing against the rules
 
-In drawings, a box marked **CL** is any combinational logic, a slash on a wire means a bus, and a box with a triangle is a register. Check each loop: does it pass through a register?
+In the drawing below, `[CL]` is any block of combinational logic and `[REG]` is a register (the book draws a register as a box with a small triangle where the clock goes in). For each circuit, follow every loop: does it pass through a register?
 
 From DDCA Exercise 3.18 (no solution in the book): "Which of the circuits in Figure 3.68 are synchronous sequential circuits? Explain." (Figure redrawn.)
 
@@ -108,15 +108,14 @@ in --+--[CL]----[CL]--> out           +----------+
                                                             ^ CLK
 
 (c)                                   (d)
-     +--------------------------------+     +-------------------+
-     |                                |     v                   |
-in --+--+--[CL]--[REG]--[CL]--> out   | in -[CL]--[REG]---------+--> out
-        |          ^ CLK              |             ^ CLK
-        +--[CL]--[REG]----------------+
-                   ^ CLK
+in ----+-->[CL]--[REG]--[CL]--> out          +------------------+
+       |  s->[  ]   ^ CLK                    v                  |
+       |                                in -[CL]--[REG]---------+--> out
+       +-->[CL]--[REG]--+--> s                     ^ CLK
+          s->[  ]   ^ CLK
 ```
 
-In (c), the input and the lower register's output both feed both CL boxes, and both registers share CLK.
+In (c), `s` is the lower register's output. It is wired back into both left CL boxes, next to the input. Both registers share CLK.
 
 ```quiz
 Select every circuit in the figure that is a synchronous sequential circuit.
@@ -325,14 +324,13 @@ endmodule
 From DDCA Exercise 4.31 (solution in the book): "Write an HDL module describing the circuit in Figure 3.42." (Figure redrawn.)
 
 ```text
-        CLK                                CLK
- a --[REG]-- areg --+                       |
-                    [AND]-- n1 --+          |
- b --[REG]-- breg --+            [OR]-- n2 -+--[REG]--> x
-                                 |          |
- c --[REG]-- creg ---------------+          +--[NOR]--[REG]--> y
-                                               |
- d --[REG]-- dreg -----------------------------+
+ a --[REG]-- areg --+
+                    [AND]-- n1 --+
+ b --[REG]-- breg --+            [OR]-- n2 --+--[REG]--> x
+                                 |           |
+ c --[REG]-- creg ---------------+           +--[NOR]--[REG]--> y
+                                                |
+ d --[REG]-- dreg ------------------------------+
 ```
 
 All six registers share CLK. The four inputs are registered first. Between the registers sit three gates: `n1 = areg & breg`, `n2 = n1 | creg`, and the NOR of `n2` and `dreg`. Then `x` and `y` are registered. This exact circuit comes back in [How fast can the clock go?](#/m3-time-2), where you find its fastest clock.

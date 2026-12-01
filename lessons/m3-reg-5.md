@@ -164,13 +164,14 @@ endmodule
 ```
 
 ```quiz
-Lab 3 says a twisted-tail counter "with N bits of state ... can count to 2N". How many different states does a 5-bit twisted-tail counter go through before it repeats? Type the number.
+Lab 3 says a twisted-tail counter "with N bits of state ... can count to 2N". How many different states does a 5-bit twisted-tail counter go through before it repeats?
 
-= 10
-hint: With 4 bits there were 8 states: 4 filling with 1s, then 4 filling with 0s.
-hint: 2 × 5.
+- [ ] 5: one state per flip-flop, as the 1 moves along. :: That is a ring counter, where a single 1 circulates. Here the NOT makes the chain fill with 1s and then empty again, which takes twice as long.
+- [x] 10: five edges to fill with 1s, five more to empty.
+- [ ] 32: five bits can hold 2^5 = 32 patterns. :: Five bits *can* hold 32 patterns, but this counter only visits the ones that look like 1s filling from the right, then 0s. A binary counter visits all 32.
+- [ ] 8: the same as before, because there is still one NOT gate. :: The 8 came from 4 bits: 2 × 4. Each extra flip-flop adds one edge of filling and one of emptying.
 
-> Starting from all 0s, it takes N edges to fill with 1s and N more to fill with 0s again: 2N = 10 states for N = 5. A normal binary counter with 5 bits has 2^5 = 32 states, but it needs an adder. The twisted-tail counter needs only one NOT gate, which is why Lab 3 uses it.
+> Starting from all 0s, it takes N edges to fill with 1s and N more to fill with 0s again: 2N = 10 states for N = 5. A binary counter with 5 bits has 2^5 = 32 states, but it needs an adder. The twisted-tail counter needs only one NOT gate, which is why Lab 3 uses it.
 ```
 
 ## Step 3: Binary counters, and a counter that stops
@@ -192,7 +193,7 @@ always_ff @(posedge clk)
 assign debounceOK = counter[DELAY];
 ```
 
-A counter that stops at a limit instead of wrapping is called a **saturating** counter.
+`!` is **logical NOT**: `!debounceOK` is 1 when `debounceOK` is 0. On a single bit it does the same as `~`. A counter that stops at a limit instead of wrapping is called a **saturating** counter.
 
 ```code
 title: A binary counter that wraps

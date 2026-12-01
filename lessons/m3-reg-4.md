@@ -185,7 +185,7 @@ endmodule
 
 ## Step 3: Does line order matter?
 
-With `<=`, every right side is read before anything changes. So the order of the lines in the block does not matter. With `=`, each line sees the lines above it, so order can change the hardware.
+With `<=`, every right side is read before anything changes. So the order of the lines in the block does not matter. The book's own answer to Exercise 4.47 writes `q <= n1;` above `n1 <= d;`, and it is still two flip-flops. With `=`, each line sees the lines above it, so order can change the hardware.
 
 From DDCA Exercise 4.48: "Consider the following two SystemVerilog modules. Do they have the same function? Sketch the hardware each one implies."
 
@@ -287,7 +287,7 @@ From the Lecture 7 slides ("Rules for Signal Assignment"):
 - More complicated combinational logic: `always_comb` with `=` only (that `=` lines run in order there, and why that helps, was in [always_comb and if](#/m2-proc-1)).
 - Assign each signal in only **one** `always` block or `assign`.
 
-Why is `=` wrong in `always_ff`? You just saw it: it makes the hardware depend on line order, and it can silently remove a register, as in `syncbad`. With `<=`, every flip-flop loads at the same instant from values that were already there, which is what real flip-flops sharing a clock do. The instructor's rule: "If it's always flip-flop, I want you to use this operator", meaning `<=`.
+Why is `=` wrong in `always_ff`? You just saw it: it makes the hardware depend on line order, and it can silently remove a register, as in `syncbad`. Mixing the two in one block (`n1 <= d; q = n1;`) is also against the rule, even when the result happens to come out right: the next person to reorder the lines gets different hardware. With `<=`, every flip-flop loads at the same instant from values that were already there, which is what real flip-flops sharing a clock do. The instructor's rule: "If it's always flip-flop, I want you to use this operator", meaning `<=`.
 
 The classic example is a **swap**. With `<=`, `a <= b; b <= a;` reads both old values first, so the two registers trade places. With `=`, `a = b` overwrites `a` first, and then `b = a` copies the new `a`, so both end up equal.
 
@@ -407,6 +407,8 @@ endmodule
 ```
 
 ```quiz
+The last rule, one signal in one block, is taught by a quiz rather than a code block for an honest reason: iverilog, the simulator behind the Check button, accepts two blocks that assign the same signal without any error. Quartus does not: in Lecture 7 the instructor said "this will get flagged by the compiler". So no check on this page could catch the mistake; you have to catch it yourself.
+
 A design has two blocks that both assign `q`:
 
 ~~~systemverilog
@@ -421,12 +423,12 @@ What is wrong?
 - [x] Two blocks drive the same register. Put both in one block.
 - [ ] It needs `=` so that the two blocks update `q` in order. :: `=` doesn't order separate blocks either, and it is the wrong operator for `always_ff`.
 
-> A register has one D input, so one block must decide what it loads. Two blocks are like two gates wired to the same flip-flop input: when they disagree, the result is undefined (iverilog even accepts it without an error). The fix is one block: `if (reset) q <= 0; else if (en) q <= d;`
+> A register has one D input, so one block must decide what it loads. Two blocks are like two gates wired to the same flip-flop input. Quartus rejects the design with an error. iverilog accepts it, and at each edge whichever block happens to run last wins, so the result depends on the simulator, not on your design. The rule: assign each signal in only one `always` block or one `assign`. The fix is one block: `if (reset) q <= 0; else if (en) q <= d;`
 ```
 
 ## Step 5: Put it together
 
-A **delay line** passes a value along a chain of flip-flops, one step per edge: `d → q1 → q2 → q3`. With `<=`, three lines in one block build three flip-flops, whatever their order. With `=`, the same three lines (in this order) collapse into one flip-flop, and all three outputs copy `d` at the same edge.
+A **delay line** passes a value along a chain of flip-flops, one step per edge: `d → q1 → q2 → q3`. With `<=`, three lines in one block build three flip-flops, whatever their order. With `=`, the same three lines (in this order) collapse into one flip-flop, and all three outputs copy `d` at the same edge. (Written backwards, `q3 = q2; q2 = q1; q1 = d;` happens to work, because each line reads its neighbour before that neighbour changes. One reorder breaks it again. With `<=` the order never matters, so use `<=`.)
 
 ```code
 title: A 3-stage delay line
@@ -434,7 +436,7 @@ lang: sv
 hint: Press Check. After one edge, `q1`, `q2` and `q3` all equal `d`: the `=` lines pass the value straight through.
 hint: Use `<=` in all three lines, so each stage takes the value its neighbour had before the edge.
 hint: `q1 <= d; q2 <= q1; q3 <= q2;`
-Fix `delay3` so a value on `d` reaches `q1` after one edge, `q2` after two and `q3` after three.
+Fix `delay3` so a value on `d` reaches `q1` after one edge, `q2` after two and `q3` after three. Use `<=` on every line. (The check can only test behaviour, so it can't tell `<=` from a lucky order of `=`.)
 
 ~~~starter
 module delay3(input logic clk, d, output logic q1, q2, q3);

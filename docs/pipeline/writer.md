@@ -179,7 +179,7 @@ A Module review lesson (`-review-N`) must not copy or lightly resize a question 
 
 ## Official practice
 
-Sources and labels are in `docs/sources.md`: DDCA problem-set exercises (Canvas lists them per chapter; odd ones have solutions), lecture examples and questions (slides and transcripts), and lab tasks. Use an official question wherever one fits a step, quoted in its original wording and labelled with its source (`From DDCA Exercise 2.13`, `From Lecture 5 (Sep 24)`, `From Lab 4`). The rest go in the unit's Course practice lesson (id ending `-practice`, no step minimums). Never present a new question as an official one. Lab tasks become smaller practice tasks; never write a full lab solution.
+Sources and labels are in `docs/sources.md`: DDCA problem-set exercises (Canvas lists them per chapter; odd ones have solutions), lecture examples and questions (slides and transcripts), and lab tasks. Use an official question wherever one fits a step, quoted in its original wording and labelled with its source (`From DDCA Exercise 2.13`, `From Lecture 5 (Sep 24)`, `From Lab 4`). The rest go in the unit's Course practice lesson (id ending `-practice`, no step minimums). Never present a new question as an official one. Lab tasks become smaller practice tasks; never write a full lab solution. A practice task must not be a graded lab piece with its names changed or cut to fewer bits: use a different circuit that teaches the same idea (different signals, purpose and values), and never the lab's own module, signal names and reset values together.
 
 ## Finish
 

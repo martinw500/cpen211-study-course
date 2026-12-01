@@ -134,7 +134,7 @@ endmodule
 ~~~
 ```
 
-The right side of `<=` can be any expression, not just a plain input. Then the circuit is some combinational logic (here an adder) feeding a register. The adder works all the time; the register takes a photo of its output at each edge.
+The right side of `<=` can be any expression, not just a plain input. Then the circuit is some combinational logic feeding a register. Below, the logic is an AND gate. The gate works all the time; the register takes a photo of its output at each edge.
 
 ```systemverilog
 always_ff @(posedge clk)
@@ -193,10 +193,10 @@ d = 4'h9;
 time     0    5    10   15   20   25
 clk      _____‾‾‾‾‾_____‾‾‾‾‾_____‾‾‾‾‾
               ^edge 1   ^edge 2   ^edge 3
-d        =3===|=9=======|=9==========
-               t=6: check edge 1, then set d=9
+d        =3====|=9===================
+               ^ t=6: check edge 1, then set d=9
 q        x====|=3=======|=9==========
-                        t=16: check edge 2
+                         ^ t=16: check edge 2
 ```
 
 Why one unit *after* the edge, and not at it? At t = 15 two things happen in the same instant: the flip-flop loads, and the check would look. The simulator may do them in either order, so the check could read the old Q or the new one. One unit later, Q has surely settled. For the same reason, the check changes inputs one unit after an edge, far from the next one. A real circuit has the same rule: D must be steady around the edge, which [Setup, hold and clock-to-Q](#/m3-time-1) turns into numbers.

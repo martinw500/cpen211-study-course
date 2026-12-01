@@ -173,7 +173,7 @@ From DDCA Question 3.4 (no solution in the book): "Design a 5-bit counter finite
 ```code
 title: From DDCA Question 3.4: a 5-bit counter
 lang: sv
-hint: Press Check. The counter inside is only 4 bits wide, so `q[4]` has no driver.
+hint: Press Check. The counter inside is only 4 bits wide, so it wraps after 15 and `q[4]` never becomes 1.
 hint: The parameterized `counter` is already there. Give the instance a width of 5.
 hint: `counter #(5) c(.clk(clk), .reset(reset), .q(q));`
 Make `count5` count 0, 1, ..., 31 and wrap to 0, using the parameterized `counter` from [Shift registers and counters](#/m3-reg-5).

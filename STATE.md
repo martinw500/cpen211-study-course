@@ -56,11 +56,11 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - DONE: M3 outline reconciled with M1/M2 (28 lessons; m3-mem-1 merged loop + SR latch; videos rechecked, many replaced with Harris DDCA series / Neso / Ben Eater). Module 3 in course.json, `coming`. Unsure: `q <= #2 d;` in always_ff untested; Neso fsm videos may use JK flip-flops.
 - M3 Unit 1 (`m3-mem-*`): written, validated, not `coming`; reviewed (all ship).
 - Running since 18:3x: M4 prep (Opus high: reconcile m4.md with M1-M3, recheck videos, add Module 4 to course.json).
-- M3 Unit 2 (`m3-reg-*`): written, validated, not `coming`; Opus reviewer running.
+- M3 Unit 2 (`m3-reg-*`): written, validated, not `coming`; reviewed (all ship). I replaced m3-reg-3's put-together (it was Lab 5's own password/attempt register block at 4 bits) with a generic score-register task; writer guide now forbids lab pieces with names changed.
 - Writers running: M3 Unit 3 (`m3-fsm-*`, Opus), M3 Unit 5 (`m3-time-*`).
 - Next: reviewers per unit; then M3 writers.
 - 17:4x Nov 30: 5-hour limit hit (resets 9:40 pm Vancouver = 10:40 pm MST). Stopped mid-task, resume each with SendMessage (resumed 17:5x, requests work): M2 Unit 6 writer (`m2-hier-*`),  Partial lesson files may be on disk (uncommitted).
-- 19:xx Nov 30: 5-hour limit again; all resumed 22:3x: M3 Unit 2 reviewer (`m3-reg-*`), M3 Unit 3 writer (`m3-fsm-*`), M3 Unit 5 writer (`m3-time-*`), M4 prep.
+- 19:xx Nov 30: 5-hour limit again; all resumed 22:3x: M3 Unit 3 writer (`m3-fsm-*`), M3 Unit 5 writer (`m3-time-*`), M4 prep.
 - Deferred: DDCA Exercise 1.69 (binary-to-decimal program): placed in m6-c-practice.
 
 ## Next

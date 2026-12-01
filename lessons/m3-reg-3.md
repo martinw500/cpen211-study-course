@@ -142,7 +142,7 @@ Trace (edges at t = 5, 15, 25), d = 7 throughout:
 time    0    5    10   15   20   25
 clk     _____‾‾‾‾‾_____‾‾‾‾‾_____‾‾‾‾‾
 reset   ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾__________     1 until t=18
-q       x====|0=========|0=========|7===
+q       x====|0========|0========|7====
 ```
 
 Edges 1 and 2 see `reset = 1` and load 0. Edge 3 sees `reset = 0` and loads `d = 7`.
@@ -219,9 +219,9 @@ Why avoid it? A student asked exactly that in Lecture 7. The answer: "you can't 
 ```text
 time     0    5    10   15   20   25
 clk      _____‾‾‾‾‾_____‾‾‾‾‾_____‾‾‾‾‾
-reset    __________‾‾‾‾‾‾‾‾‾__________     1 from t=8 to t=17
-q (A)    x====|9==|0==============|9==
-q (B)    x====|9========|0=========|9==
+reset    ________‾‾‾‾‾‾‾‾‾_____________  1 from t=8 to t=17
+q (A)    x====|9=|0===============|9==
+q (B)    x====|9========|0========|9==
 ```
 
 ```quiz
@@ -316,7 +316,7 @@ endmodule
 
 ## Step 5: Put it together
 
-Based on Lab 5 (section 3): the safe keeps two registers, PASSWORD and ATTEMPT. One `always_ff` block updates both. On the active-low reset (`KEY[0]`), Lab 5 sets ATTEMPT to all 1s and clears PASSWORD to all 0s. Otherwise, PASSWORD loads the switches `sw` when `savePW` is 1, and ATTEMPT loads `sw` when `saveAT` is 1. Lab 5's debugging hint says to start with 4-bit registers, so do that here. (No FSM or display; Unit 4 covers FSMs.)
+A game keeps two 4-bit registers: `best`, the highest score so far, and `low`, the lowest. One `always_ff` block updates both. On the active-low reset (`resetn`, wired to `KEY[0]`), `best` starts at 0000 and `low` at 1111, so the first real score beats both. Otherwise, `best` loads the switches `sw` when `saveBest` is 1, and `low` loads `sw` when `saveLow` is 1. (Deciding *when* to save is a comparison for later; here the save signals are given.)
 
 Several assignments can share one block if you wrap them in `begin ... end`:
 
@@ -334,78 +334,78 @@ always_ff @(posedge clk)
 Each register here has its own enable, and both share the reset.
 
 ```code
-title: Based on Lab 5: the password and attempt registers
+title: Two registers, two enables, one reset
 lang: sv
-hint: On reset, set both: `pw <= 4'b0000;` and `at <= 4'b1111;`, inside `begin ... end`.
-hint: In the `else` part, use two separate `if`s, one per register: `if (savePW) pw <= sw;` and `if (saveAT) at <= sw;`
-hint: `if (~resetn) begin pw <= 4'b0000; at <= 4'b1111; end else begin if (savePW) pw <= sw; if (saveAT) at <= sw; end`
-Write `safe_regs`: 4-bit registers `pw` and `at` in one `always_ff`, with an active-low synchronous reset (`pw` to 0000, `at` to 1111) and the two enables `savePW` and `saveAT`.
+hint: On reset, set both: `best <= 4'b0000;` and `low <= 4'b1111;`, inside `begin ... end`.
+hint: In the `else` part, use two separate `if`s, one per register: `if (saveBest) best <= sw;` and `if (saveLow) low <= sw;`
+hint: `if (~resetn) begin best <= 4'b0000; low <= 4'b1111; end else begin if (saveBest) best <= sw; if (saveLow) low <= sw; end`
+Write `score_regs`: 4-bit registers `best` and `low` in one `always_ff`, with an active-low synchronous reset (`best` to 0000, `low` to 1111) and the two enables `saveBest` and `saveLow`.
 
 ~~~starter
-module safe_regs(input logic clk, resetn, savePW, saveAT,
+module score_regs(input logic clk, resetn, saveBest, saveLow,
                  input logic [3:0] sw,
-                 output logic [3:0] pw, at);
+                 output logic [3:0] best, low);
   always_ff @(posedge clk) begin
-    pw <= sw;
-    at <= sw;
+    best <= sw;
+    low <= sw;
   end
 endmodule
 ~~~
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
-logic resetn, savePW, saveAT;
-logic [3:0] sw, pw, at;
-safe_regs dut(.clk(clk), .resetn(resetn), .savePW(savePW), .saveAT(saveAT),
-              .sw(sw), .pw(pw), .at(at));
+logic resetn, saveBest, saveLow;
+logic [3:0] sw, best, low;
+score_regs dut(.clk(clk), .resetn(resetn), .saveBest(saveBest), .saveLow(saveLow),
+              .sw(sw), .best(best), .low(low));
 initial begin
-  resetn = 0; savePW = 0; saveAT = 0; sw = 4'b0101;
+  resetn = 0; saveBest = 0; saveLow = 0; sw = 4'b0101;
   @(posedge clk); #1
-  `CHECK("edge 1 (resetn=0): pw", pw, 4'b0000)
-  `CHECK("edge 1 (resetn=0): at", at, 4'b1111)
-  resetn = 1; savePW = 1; sw = 4'b1010;
+  `CHECK("edge 1 (resetn=0): best", best, 4'b0000)
+  `CHECK("edge 1 (resetn=0): low", low, 4'b1111)
+  resetn = 1; saveBest = 1; sw = 4'b1010;
   @(posedge clk); #1
-  `CHECK("edge 2 (savePW=1 sw=1010): pw", pw, 4'b1010)
-  `CHECK("edge 2 (savePW=1 sw=1010): at holds", at, 4'b1111)
-  savePW = 0; saveAT = 1; sw = 4'b0011;
+  `CHECK("edge 2 (saveBest=1 sw=1010): best", best, 4'b1010)
+  `CHECK("edge 2 (saveBest=1 sw=1010): low holds", low, 4'b1111)
+  saveBest = 0; saveLow = 1; sw = 4'b0011;
   @(posedge clk); #1
-  `CHECK("edge 3 (saveAT=1 sw=0011): pw holds", pw, 4'b1010)
-  `CHECK("edge 3 (saveAT=1 sw=0011): at", at, 4'b0011)
-  saveAT = 0; sw = 4'b1111;
+  `CHECK("edge 3 (saveLow=1 sw=0011): best holds", best, 4'b1010)
+  `CHECK("edge 3 (saveLow=1 sw=0011): low", low, 4'b0011)
+  saveLow = 0; sw = 4'b1111;
   @(posedge clk); #1
-  `CHECK("edge 4 (no save, sw=1111): pw holds", pw, 4'b1010)
-  `CHECK("edge 4 (no save, sw=1111): at holds", at, 4'b0011)
-  resetn = 0; savePW = 1; saveAT = 1;
+  `CHECK("edge 4 (no save, sw=1111): best holds", best, 4'b1010)
+  `CHECK("edge 4 (no save, sw=1111): low holds", low, 4'b0011)
+  resetn = 0; saveBest = 1; saveLow = 1;
   @(posedge clk); #1
-  `CHECK("edge 5 (resetn=0, both saves=1): pw", pw, 4'b0000)
-  `CHECK("edge 5 (resetn=0, both saves=1): at", at, 4'b1111)
+  `CHECK("edge 5 (resetn=0, both saves=1): best", best, 4'b0000)
+  `CHECK("edge 5 (resetn=0, both saves=1): low", low, 4'b1111)
   $finish;
 end
 ~~~
 ~~~solution
-module safe_regs(input logic clk, resetn, savePW, saveAT,
+module score_regs(input logic clk, resetn, saveBest, saveLow,
                  input logic [3:0] sw,
-                 output logic [3:0] pw, at);
+                 output logic [3:0] best, low);
   always_ff @(posedge clk)
     if (~resetn) begin
-      pw <= 4'b0000;
-      at <= 4'b1111;
+      best <= 4'b0000;
+      low <= 4'b1111;
     end else begin
-      if (savePW) pw <= sw;
-      if (saveAT) at <= sw;
+      if (saveBest) best <= sw;
+      if (saveLow) low <= sw;
     end
 endmodule
 ~~~
 ```
 
 ```quiz
-A classmate writes the enables as one chain: `if (~resetn) ... else if (savePW) pw <= sw; else if (saveAT) at <= sw;`. When does this behave differently from two separate `if`s?
+A classmate writes the enables as one chain: `if (~resetn) ... else if (saveBest) best <= sw; else if (saveLow) low <= sw;`. When does this behave differently from two separate `if`s?
 
 - [ ] Never: either way, each register loads when its own save signal is 1. :: In a chain, the second `else if` is skipped whenever the first one is true.
-- [x] When `savePW` and `saveAT` are both 1: only `pw` loads.
+- [x] When `saveBest` and `saveLow` are both 1: only `best` loads.
 - [ ] When both saves are 0: the chain makes `at` load anyway. :: With both 0, neither branch runs in either version, so both registers hold.
 - [ ] When `resetn` is 0: the chain skips the reset. :: The reset is still tested first in both versions, so it still wins.
 
-> `else if` means "only if everything above was false". With both save signals at 1, the chain takes the `savePW` branch and never reaches `saveAT`, so `at` misses its load. Two separate `if`s give each register its own independent enable.
+> `else if` means "only if everything above was false". With both save signals at 1, the chain takes the `saveBest` branch and never reaches `saveLow`, so `low` misses its load. Two separate `if`s give each register its own independent enable.
 ```
 
 ## Recap
