@@ -10,7 +10,7 @@ lang: c
 hint: Press Check. The starter only handles n = 0 and n = 1.
 hint: Keep the last two numbers in two variables. In each step the new one is their sum, and then the two variables move along.
 hint: Start with `a = 0` (fib 0) and `b = 1` (fib 1). Repeat `n` times: `int next = a + b; a = b; b = next;` Return `a`.
-From DDCA Exercise 6.19(b): "Write a function called fib in a high-level language that returns the Fibonacci number for any nonnegative value of n. Hint: You probably will want to use a loop. Clearly comment your code." (The textbook's table starts with fib(1) = 1, fib(2) = 1, fib(3) = 2, and part (a) gives fib(0) = 0. Module 5 wrote the assembly for this exercise. Here it is in C.) Write `int fib(int n)`.
+From DDCA Exercise 6.19(b): "Write a function called fib in a high-level language that returns the Fibonacci number for any nonnegative value of n. Hint: You probably will want to use a loop. Clearly comment your code." (The textbook's table starts with fib(1) = 1, fib(2) = 1, fib(3) = 2, and part (a) gives fib(0) = 0. Part (c) of the exercise turns it into assembly; that is Module 5's half. Here it is in C.) Write `int fib(int n)`.
 
 ~~~starter
 int fib(int n) {
@@ -212,9 +212,9 @@ hint: `&&` only asks whether each side is nonzero.
 ```quiz
 `int a = 2 + 3 << 1;` What is `a`?
 
+- [x] 10, because `+` goes first: 5, then `5 << 1` doubles it.
 - [ ] 8, because the shift happens first: `3 << 1` is 6, plus 2. :: `+` binds tighter than `<<`, so the addition goes first.
 - [ ] 7, because `<<` adds 1 to the sum of 2 and 3 and then subtracts. :: A shift by 1 doubles a value. It never adds 1.
-- [x] 10, because `+` goes first: 5, then `5 << 1` doubles it.
 - [ ] 5, because the shift by 1 is a "no change" operation. :: A left shift by 1 doubles the number.
 
 > `2 + 3 << 1` is `(2 + 3) << 1` = 5 << 1 = 10. If you mean 2 + (3 << 1) = 8, write the brackets.
