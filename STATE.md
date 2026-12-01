@@ -3,7 +3,7 @@
 Read this first when resuming. Keep it current: update "Running now" and the module table at every milestone, and commit it. The full history up to 2026-12-01 is in `docs/build-log.md`.
 
 ## Goal
-A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's pack in `../study-kit/` (permission given). Martin is treated as new to everything, labs included. Site: `start.command`, http://localhost:8211. Local git only (no remote, don't push). Commit as `git -c user.name="Martin Wu"`, no Co-Authored-By line.
+A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's pack in `../study-kit/` (permission given). Martin is treated as new to everything, labs included. Site: `start.command`, http://localhost:8211. Remote: private GitHub repo `martinw500/cpen211-study-course` (created 2026-12-01 at Martin's request); push after commits so his other computer can pull. Commit as `git -c user.name="Martin Wu"`, no Co-Authored-By line.
 
 ## Roadmap
 
@@ -26,7 +26,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat: Opus reviewer on M4 Unit 7 (`m4-review-1/2`, written and committed); writers on M5 Unit 1 (`m5-cpu-*`, Opus) and Unit 2 (`m5-rv-*`, Sonnet). If they stopped at the limit, the chat that started them can resume them; otherwise rerun from the recipe.
+- Second chat (stopped by the 5-hour limit, resets 4pm Vancouver): Opus reviewer on M4 Unit 7 (`m4-review-1/2`, no edits yet), writers on M5 Unit 1 (`m5-cpu-*`, Opus, no files yet) and Unit 2 (`m5-rv-*`, Sonnet; `m5-rv-1.md` is a partial draft). Resume them with SendMessage from that chat, or rerun from the recipe.
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
