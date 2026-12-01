@@ -202,10 +202,10 @@ big:
 ```quiz
 After `lui t0, 0xABCDE`, what is in `t0`, and what are its low 12 bits?
 
-- [ ] 0x000ABCDE, and the low 12 bits are 0xCDE. :: `lui` puts the number in the top 20 bits, not the bottom.
+- [ ] 0x000ABCDE, and the low 12 bits are 0xCDE. :: `lui` puts the number in the top 20 bits, not the bottom. The bottom 12 bits are cleared.
+- [ ] 0xABCDEFFF, and the low 12 bits are all 1. :: `lui` clears the low 12 bits to zero. Something else, `addi` or `ori`, is needed to fill them.
+- [ ] 0x0ABCDE00, the constant moved up two hex digits. :: `lui` moves the constant up 12 bits, which is three hex digits, so the low three digits are 000.
 - [x] 0xABCDE000, and the low 12 bits are all 0.
-- [ ] 0xABCDEFFF, because the low bits are set to 1. :: `lui` clears the low 12 bits to zero. Something else, `addi` or `ori`, is needed to fill them.
-- [ ] 0xABCDE, the same as the constant. :: The constant is shifted up 12 bits (three hex digits) first.
 
 > `lui` means "put these 20 bits at the top". 0xABCDE then three zero digits is 0xABCDE000. That is a whole 32-bit constant in one instruction, when the low three digits happen to be 000.
 ```
@@ -226,10 +226,12 @@ The fix: if bit 11 of the constant is 1, add 1 to the `lui` number, to cancel th
  addi s0, s0, -341     s0 = 0xFEDC9000 + 0xFFFFFEAB = 0xFEDC8EAB     correct
 ```
 
-In the lecture the instructor said it this way: remember this 12-bit value is signed, you have to correct for it. (The assembler writes `-341` for you if you write the low part as a negative number. RARS refuses 0xEAB as an `addi` immediate for the same reason: it is too large for a signed 12-bit field.)
+From Lecture 13 (Oct 22), the instructor's warning about this low part: "Remember I said that this number here this 12 bit value is signed. You have to correct for it." (The assembler writes `-341` for you if you write the low part as a negative number. RARS refuses 0xEAB as an `addi` immediate for the same reason: it is too large for a signed 12-bit field.)
 
 ```quiz
-From DDCA Exercise 6.13 (f): write RISC-V assembly code for placing the immediate 0xEEEEEFAB in `s7`. Use a minimum number of instructions. Type the five hex digits that `lui` needs, with no `0x`.
+From DDCA Exercise 6.13: "Write RISC-V assembly code for placing the following immediates (constants) in s7. Use a minimum number of instructions." Part (f): 0xEEEEEFAB.
+
+Your task here: type only the five hex digits that the `lui` needs, with no `0x`.
 
 = EEEEF
 hint: The low 12 bits are 0xFAB. Is bit 11 set? 0xF is 1111.
@@ -289,25 +291,35 @@ offset:
 ```quiz
 When does `li t0, value` become one instruction, and when two?
 
-- [ ] One for positive values, two for negative values. :: The sign does not matter. -5 fits in 12 bits and is one `addi`.
-- [x] One if the value fits in 12 signed bits (-2048 to 2047), two (`lui` then `addi`) otherwise.
-- [ ] Always two, because it must load the top and bottom half. :: `addi t0, zero, 100` already puts 100 in the register in one step. The upper half would be all zeros.
-- [ ] One if the value is below 65536, two above. :: The one-instruction limit is the 12-bit immediate, not 16 bits.
+- [ ] One for positive values, two for negative values (`lui` then `addi`). :: The sign does not matter. -5 fits in 12 bits and is one `addi`.
+- [x] One if it fits in 12 signed bits (-2048 to 2047), two otherwise.
+- [ ] Always two, because it must load the top half and the bottom half. :: `addi t0, zero, 100` already puts 100 in the register in one step. The upper half would be all zeros.
+- [ ] One if the value is below 65536 (16 bits), two (`lui`, `addi`) above. :: The one-instruction limit is the 12-bit immediate, not 16 bits.
 
 > The `addi` immediate is only 12 bits, so values from -2048 to 2047 take one `addi`. Everything else needs `lui` for the top 20 bits and `addi` for the low 12.
 ```
 
+```quiz
+How many real instructions does RARS make from `li t0, 2048`? Type a number.
+
+= 2
+hint: Is 2048 inside -2048 to 2047?
+hint: 2048 is 0x800. Its low 12 bits have bit 11 set, so it needs `lui` plus `addi` with the correction.
+
+> 2048 is one past the largest 12-bit immediate, so one `addi` cannot hold it. The RARS dump shows `lui t0, 1` (t0 = 0x1000 = 4096) then `addi t0, t0, -2048`, and 4096 - 2048 = 2048. By contrast `li t0, -2048` is a single `addi`.
+```
+
 ## Step 6: Put it together
 
-You already wrote `offset` in Step 4 with the numbers broken out. Now one more, with a different constant, from scratch, by hand and not with `li`. The check asks for 0x7FFFF800 plus the input, so the low part 0x800 has bit 11 set.
+Now use the whole lesson in one function, by hand and without `li`. It returns two results. One needs a small negative constant (no `subi`). The other needs a big constant whose low part 0x800 has bit 11 set.
 
 ```code
 title: A constant with bit 11 set
 lang: riscv
-hint: The low 12 bits are 0x800, and bit 11 is set, so `addi` sees -2048.
-hint: `lui` needs 0x80000 (0x7FFFF + 1) and `addi` takes -2048.
-hint: `lui t0, 0x80000` then `addi t0, t0, -2048` then `add a0, a0, t0` then `ret`.
-Write `addbig`: it returns `a0 + 0x7FFFF800` in `a0`. Build the constant in `t0` with `lui` and `addi`.
+hint: Do `a1` first, while `a0` still holds the input. -2000 fits in 12 bits, so one `addi` does it.
+hint: For the big constant, the low 12 bits are 0x800 and bit 11 is set, so `addi` sees -2048. `lui` needs 0x80000 (0x7FFFF + 1).
+hint: `addi a1, a0, -2000`, `lui t0, 0x80000`, `addi t0, t0, -2048`, `add a0, a0, t0`, `ret`.
+Write `addbig`: it returns `a0 + 0x7FFFF800` in `a0` and the original input minus 2000 in `a1`. Build the big constant in `t0` with `lui` and `addi`.
 
 ~~~starter
 addbig:
@@ -321,17 +333,21 @@ case: addbig(0) = 0x7FFFF800
   li a0, 0
   call addbig
 expect a0 = 0x7FFFF800
+expect a1 = -2000
 case: addbig(1) = 0x7FFFF801
   li a0, 1
   call addbig
 expect a0 = 0x7FFFF801
+expect a1 = -1999
 case: addbig(0x800) = 0x80000000
   li a0, 0x800
   call addbig
 expect a0 = 0x80000000
+expect a1 = 48
 ~~~
 ~~~solution
 addbig:
+  addi a1, a0, -2000
   lui t0, 0x80000
   addi t0, t0, -2048
   add a0, a0, t0
@@ -344,4 +360,4 @@ addbig:
 - `addi rd, rs, imm` has a signed 12-bit constant (-2048 to 2047). There is no `subi`; add a negative.
 - `li rd, n` is `addi rd, zero, n` and `mv rd, rs` is `addi rd, rs, 0`. Both are pseudoinstructions.
 - `lui` puts 20 bits in the top of a register and zeros in the low 12. With `addi` it builds any 32-bit constant.
-- If bit 11 of the constant is 1, `addi` sees a negative number, so add 1 to the `lui` number. `li` does this for you.
+- If bit 11 of the constant is 1, `addi` sees a negative number, so add 1 to the `lui` number. `li` does this for you, and uses one `addi` when the value fits in 12 bits.

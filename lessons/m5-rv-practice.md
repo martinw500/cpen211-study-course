@@ -40,13 +40,14 @@ abcd:
 ```
 
 ```quiz
-From Lecture 13 (Oct 22): `t3 = 0x3A750D6F`. What does `andi s5, t3, -1484` leave in `s5`? Type 8 hex digits with no `0x`. (-1484 is 0xA34 in 12-bit two's complement.)
+From Lecture 13 (Oct 22): `t3 = 0x3A750D6F`. What does `xori s7, t3, -1484` leave in `s7`? Type 8 hex digits with no `0x`. (-1484 is 0xA34 in 12-bit two's complement.)
 
-= 3A750824
-hint: Sign-extend 0xA34 to 32 bits first. Bit 11 of 0xA34 is 1.
-hint: The mask is 0xFFFFFA34. The top 20 bits are all 1, so the top of t3 is kept.
+= C58AF75B
+= 0xC58AF75B
+hint: Sign-extend 0xA34 to 32 bits first. Bit 11 of 0xA34 is 1, so the immediate is 0xFFFFFA34.
+hint: XOR with F flips a hex digit (3 becomes C, A becomes 5). The low three digits are 0xD6F ^ 0xA34.
 
-> The immediate becomes 0xFFFFFA34. AND with 0x3A750D6F keeps `3A750` from the top and ANDs the low three digits: 0xD6F & 0xA34 = 0x824. Result `3A750824`.
+> The immediate becomes 0xFFFFFA34. XOR with the top five F digits flips `3A750` into `C58AF`. The low three digits are 0xD6F ^ 0xA34 = 0x75B. Result `C58AF75B`: a "flip 12 bits" constant with bit 11 set flips all 32.
 ```
 
 ```code
@@ -90,7 +91,9 @@ nand_s:
 ```
 
 ```quiz
-From DDCA Exercise 6.13 (c): write RISC-V assembly code for placing the immediate -2999 in `s7`. Use a minimum number of instructions. Type the `lui` number as five hex digits with no `0x`.
+From DDCA Exercise 6.13: "Write RISC-V assembly code for placing the following immediates (constants) in s7. Use a minimum number of instructions." Part (c): –2999.
+
+Your task here: type only the `lui` number, as five hex digits with no `0x`.
 
 = FFFFF
 hint: -2999 is 0xFFFFF449 in 32 bits. Bit 11 of the low part 0x449 is 0, so there is no correction.
@@ -100,7 +103,9 @@ hint: The top 20 bits are all ones.
 ```
 
 ```quiz
-From DDCA Exercise 6.13 (e): write RISC-V assembly code for placing the immediate 0xEDCBA123 in `s7`. Use a minimum number of instructions. Type the `addi` immediate in hex, as three digits with no `0x`.
+From DDCA Exercise 6.13: "Write RISC-V assembly code for placing the following immediates (constants) in s7. Use a minimum number of instructions." Part (e): 0xEDCBA123.
+
+Your task here: type only the `addi` immediate in hex, as three digits with no `0x`.
 
 = 123
 hint: Look at bit 11 of the low part 0x123. 1 is 0001, so bit 11 is 0.
@@ -115,17 +120,18 @@ hint: No correction is needed, so the `addi` immediate is just 0x123.
 Which of these is a rule built into the hardware, and which are only conventions that programmers agree on? Select the one that is a hardware rule.
 
 - [ ] `sp` is wired to hold the stack pointer and nothing else. :: This is a convention. The hardware would let you use `sp` for anything.
-- [x] `x0` (`zero`) always reads 0 and ignores writes.
 - [ ] `a0` is physically connected to the function-call logic. :: This is a convention for passing values between functions.
-- [ ] `t0` to `t6` are cleared by the hardware on every call. :: A convention. The hardware treats `t0` exactly like `s0`.
+- [ ] `t0` to `t6` are cleared by the hardware on every call. :: Nothing clears them. The hardware treats `t0` exactly like `s0`.
+- [x] `x0` (`zero`) always reads 0 and ignores writes.
 
 > Only `x0` is special in the register file itself: its read returns 0 and its write is dropped. Every other name is a promise between programmers.
 ```
 
 ```quiz
-Based on Lecture 13: you must put 0xCAFEB800 into a register with `lui` and `addi`. What are the two immediates? Type them as `lui,addi` in hex, with the five-digit `lui` number first and the signed `addi` as a decimal.
+You must put 0xCAFEB800 into a register with `lui` and `addi`. What are the two immediates? Type the `lui` number as five hex digits, a comma, then the `addi` immediate as a signed decimal number. Example of the format: `12345,-100`.
 
 = CAFEC,-2048
+= 0xCAFEC,-2048
 hint: The low 12 bits are 0x800, so bit 11 is 1 and `addi` will see a negative number.
 hint: 0x800 sign-extended is -2048. Add 1 to the `lui` number.
 
@@ -173,8 +179,8 @@ avg:
 ```quiz
 `a0` holds -17 and `a1` holds 5. After `rem t0, a0, a1`, what does `t0` hold?
 
-- [ ] 3, because -17 = -4 * 5 + 3 when rounding down. :: That is the remainder when the quotient rounds down. `rem` goes with `div`, which rounds toward zero.
 - [x] -2, so that -3 * 5 + (-2) = -17.
+- [ ] 3, because -17 = -4 * 5 + 3 when rounding down. :: That is the remainder when the quotient rounds down. `rem` goes with `div`, which rounds toward zero.
 - [ ] 2, because a remainder is never allowed to be negative. :: In RISC-V the remainder takes the sign of the dividend.
 - [ ] -3, because `rem` returns the same value as `div` here. :: -3 is `div`'s result. `rem` is what is left over.
 

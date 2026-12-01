@@ -74,9 +74,10 @@ lowbyte:
 A 12-bit immediate is sign-extended to 32 bits, even for logic. `andi t0, t3, -1484` is `0xFFFFFA34` after extension. The top 20 bits are all 1, so AND keeps the top of `t3` unchanged. From Lecture 13 (Oct 22), with `t3 = 0x3A750D6F`:
 
 ```text
- andi s5, t3, -1484    0x3A750824
- ori  s6, t3, -1484    0xFFFFFF7F
- xori s7, t3, -1484    0xC58AF75B
+ t3                    0x3A750D6F
+ imm -1484, extended   0xFFFFFA34
+ andi s5, t3, -1484    0x3A750824    top 5 digits kept (AND with F), low 3: D6F & A34 = 824
+ ori  s6, t3, -1484    0xFFFFFF7F    top 5 digits all forced to F
 ```
 
 The surprise: a mask meant to touch only 12 bits touches all 32 if its bit 11 is 1. In particular `ori t0, t0, 0xFFF` would be the immediate `-1`, which ORs in all ones and sets **every** bit of `t0`, not only the low 12. (RARS even refuses 0xFFF as an immediate for this reason. Written as `-1` it is accepted and means the same thing.)
@@ -86,15 +87,15 @@ That also gives `not`: `not rd, rs` is the pseudoinstruction `xori rd, rs, -1`. 
 ```quiz
 `t0` holds 0x00000000. After `ori t0, t0, -1`, what does it hold, and why?
 
-- [ ] 0x00000FFF, because the immediate is 12 bits of ones. :: The 12 bits are sign-extended to 32 first. The immediate -1 is 32 ones.
 - [x] 0xFFFFFFFF, because -1 sign-extends to all 32 bits being 1.
+- [ ] 0x00000FFF, because the immediate is 12 bits of ones. :: The 12 bits are sign-extended to 32 first. The immediate -1 is 32 ones.
 - [ ] 0x00000001, because the constant is 1. :: The constant is -1, which in two's complement is not 1. All its bits are 1.
 - [ ] 0x00000000, because OR with a constant cannot change a zero register. :: OR sets bits wherever the constant has 1, so zero is easily changed.
 
 > Sign extension copies the top bit of the 12-bit immediate into the upper 20 bits. -1 is `1111_1111_1111`, so it becomes 32 ones, and OR sets every bit.
 ```
 
-DDCA Exercise 6.7 asks for NOR using as few instructions as possible. NOR is OR followed by NOT, and `not` is `xori -1`.
+DDCA Exercise 6.7 asks for NOR using as few instructions as possible. NOR is OR followed by NOT, and `not` is `xori -1`. (The exercise uses `s` registers. Real functions should leave `s` registers alone, and [the calling convention](#/m5-fn-2) explains why. Here the test sets and reads them on purpose.)
 
 ```code
 title: NOR in two instructions
@@ -149,7 +150,7 @@ srli rd, rs1, 3
 srai rd, rs1, 3
 ```
 
-`sra` is what SystemVerilog wrote as `$signed(a) >>> n`, only here the instruction itself says arithmetic, so there is no `$signed`. The constant forms take an amount of 0 to 31. A 32-bit number has no meaningful shift of 32 or more, so the register forms use **only the low 5 bits** of the amount register. The lecture warns: be careful if the amount is large. An amount of 33 is `100001`, whose low 5 bits are `00001`, so `sll` by 33 shifts by 1.
+`sra` is what SystemVerilog wrote as `$signed(a) >>> n`, only here the instruction itself says arithmetic, so there is no `$signed`. The constant forms take an amount of 0 to 31. A 32-bit number has no meaningful shift of 32 or more, so the register forms use **only the low 5 bits** of the amount register. From Lecture 13 (Oct 22), the instructor's warning: "Be very careful if the amount of T2 is large of what's going to happen here." An amount of 33 is `100001`, whose low 5 bits are `00001`, so `sll` by 33 shifts by 1.
 
 For -16 = `0xFFFFFFF0`:
 
@@ -162,8 +163,8 @@ For -16 = `0xFFFFFFF0`:
 `t1` holds -16. After `srli t0, t1, 2`, what is `t0`?
 
 - [ ] -4, because shifting right by 2 divides by 4. :: That is true for `srai`, which copies the sign bit. `srli` fills with zeros, so the number turns positive.
-- [x] 1073741820, because the two top bits become 0.
 - [ ] 4, because the sign is dropped and 16 / 4 = 4. :: The shift acts on the bit pattern 0xFFFFFFF0, not on "16 without a sign". The top bits are the ones that move.
+- [x] 1073741820, because the two top bits become 0.
 - [ ] -16, because the shift only affects the amount register. :: The shift moves the bits of `t1`'s value into `t0`.
 
 > -16 is `0xFFFFFFF0`. Shifting right by 2 with zero fill gives `0x3FFFFFFC`, a large positive number, 1073741820. With `srai` the two top bits would be copies of the sign, giving `0xFFFFFFFC` = -4.
@@ -242,20 +243,22 @@ shl:
 
 ## Step 4: Swap without a spare register
 
-XOR undoes itself: `(a ^ b) ^ b = a`. That gives a classic swap, with no third register.
+XOR undoes itself: `(a ^ b) ^ b = a`. So the mix `a ^ b` holds both numbers at once: XOR it with one of them and you get the other back. With a scratch register `t0`:
 
 ```text
  a0 = 1011 0101, a1 = 0010 1111
- xor a0, a0, a1     a0 = 1001 1010      (ones where they differ)
- xor a1, a0, a1     a1 = 1011 0101      (that is the original a0)
- xor a0, a0, a1     a0 = 0010 1111      (that is the original a1)
+ xor t0, a0, a1     t0 = 1001 1010      (ones where they differ: the mix)
+ xor t2, t0, a1     t2 = 1011 0101      (mix ^ a1 = the original a0)
+ xor t2, t0, a0     t2 = 0010 1111      (mix ^ a0 = the original a1)
 ```
+
+The question below forbids `t0`. The trick is to keep the mix in one of the two registers themselves, and recover the numbers one at a time.
 
 ```code
 title: Swap two registers
 lang: riscv
 hint: You may not use any other register. XOR a value with a mix of both values, and you get the other one back.
-hint: Three `xor` instructions, as in the table above.
+hint: Three `xor` instructions. First store the mix in `a0`. Then XOR the mix with `a1` to get the original `a0`, and put it in `a1`.
 hint: `xor a0, a0, a1`, `xor a1, a0, a1`, `xor a0, a0, a1`, then `ret`.
 From DDCA Question 6.1: Write a RISC-V assembly language program for swapping the contents of two registers, a0 and a1. You may not use any other registers.
 
@@ -284,6 +287,20 @@ case: swap(7, 7)
   call swap
 expect a0 = 7
 expect a1 = 7
+case: no other register is used
+  li t0, 111
+  li a4, 222
+  li t2, 333
+  li a2, 444
+  li a3, 555
+  li a0, 1
+  li a1, 2
+  call swap
+expect t0 = 111
+expect a4 = 222
+expect t2 = 333
+expect a2 = 444
+expect a3 = 555
 ~~~
 ~~~solution
 swap:
@@ -296,7 +313,7 @@ swap:
 
 ## Step 5: Put it together
 
-Which instruction cannot hold a mask like `0x00FFFF00`? All its bits are in the middle, and it needs more than 12 bits, so no `andi` can hold it. Build it in a register first (`li` makes the `lui` and `addi` pair for you, [Constants](#/m5-rv-2)), then use `and`.
+A mask like `0x00FFFF00` needs 24 bits, far more than the 12 bits of an `andi` immediate, so no `andi` can hold it. Build it in a register first (`li` makes the `lui` and `addi` pair for you, [Constants](#/m5-rv-2)), then use `and`.
 
 ```code
 title: Keep the middle two bytes

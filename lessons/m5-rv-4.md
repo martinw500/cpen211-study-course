@@ -32,8 +32,8 @@ Which of these makes plain `mul` give a wrong (cut-off) answer for a signed prod
 
 - [ ] 1000 * 1000 :: The product is 1,000,000, far below 2^31, so it fits in 32 bits.
 - [ ] -5 * 3 :: The product is -15, which fits in 32 bits. A negative result is not a problem.
+- [ ] 0 * 0x7FFFFFFF :: Anything times zero is zero, and 0 fits in 32 bits.
 - [x] 70000 * 70000
-- [ ] 0 * 0x7FFFFFFF :: Anything times zero is zero.
 
 > 70000 * 70000 = 4,900,000,000, which is more than 2^31 - 1 = 2,147,483,647. `mul` keeps only the low 32 bits, 0x24101100, and the 1 in the high half (from `mulh`) is lost.
 ```
@@ -132,15 +132,54 @@ The low half is the same for all of them. A product's low bits come from the low
 ```quiz
 Why is there a single `mul` but three different high-half instructions (`mulh`, `mulhu`, `mulhsu`)?
 
+- [x] The low 32 bits are identical whether the inputs are signed or unsigned, but the high 32 bits differ.
 - [ ] The low half is always zero, so signedness cannot matter. :: The low half is often not zero (7 * 7 = 49). It is the same for signed and unsigned, which is a different thing.
 - [ ] Hardware designers ran out of opcodes for the low half. :: There is no shortage. The reason is the maths of the product.
-- [x] The low 32 bits are identical whether the inputs are signed or unsigned, but the high 32 bits differ.
 - [ ] `mul` is signed and the others are for floating point. :: All four work on integers. Floating point has its own registers.
 
 > A signed and an unsigned multiplier agree on the low half and disagree only above it. So one low-half instruction is enough, and the high half needs a version for each way of reading the inputs.
 ```
 
-On the 64-bit course servers there is also `mulw`, which multiplies the low 32 bits and sign-extends the 32-bit result into the 64-bit register. You will not need it here.
+Worked example of picking the right one: `a0 = 0xFFFFFFFF` and `a1 = 2`. Read unsigned, that is 4294967295 * 2 = 0x1_FFFFFFFE, so the high half is 1 (`mulhu`). Read signed, it is -1 * 2 = -2 = 0xFFFFFFFF_FFFFFFFE, so the high half is 0xFFFFFFFF (`mulh`). The low half is 0xFFFFFFFE either way.
+
+```code
+title: The high half, unsigned
+lang: riscv
+hint: The inputs are unsigned, so `mulh` (signed) reads 0xFFFFFFFF as -1. Which instruction reads both as unsigned?
+hint: `mulhu` treats both sources as unsigned.
+hint: `mulhu a0, a0, a1` then `ret`.
+Write `uhigh`: it returns the upper 32 bits of `a0 * a1`, with both inputs read as **unsigned** numbers. The starter uses the signed version.
+
+~~~starter
+uhigh:
+  mulh a0, a0, a1
+  ret
+~~~
+~~~check
+case: uhigh(0xFFFFFFFF, 2) = 1
+  li a0, 0xFFFFFFFF
+  li a1, 2
+  call uhigh
+expect a0 = 1
+case: uhigh(0x80000000, 0xC0000000) = 0x60000000
+  li a0, 0x80000000
+  li a1, 0xC0000000
+  call uhigh
+expect a0 = 0x60000000
+case: uhigh(70000, 70000) = 1
+  li a0, 70000
+  li a1, 70000
+  call uhigh
+expect a0 = 1
+~~~
+~~~solution
+uhigh:
+  mulhu a0, a0, a1
+  ret
+~~~
+```
+
+Three side notes, no checks. On the 64-bit course servers there is also `mulw`, which multiplies the low 32 bits and sign-extends the 32-bit result into the 64-bit register. Multiply and divide are an optional part of RISC-V called the **M extension**; the course's machines and RARS have it. Floating-point numbers (like 2.5) use a separate set of registers and instructions, which this course does not need.
 
 ## Step 3: `div` and `rem`
 
@@ -188,6 +227,18 @@ case: divmod(-7, 2)
   call divmod
 expect a0 = -3
 expect a2 = -1
+case: divmod(20, 6)
+  li a0, 20
+  li a1, 6
+  call divmod
+expect a0 = 3
+expect a2 = 2
+case: divmod(9, 0) = -1, 9
+  li a0, 9
+  li a1, 0
+  call divmod
+expect a0 = -1
+expect a2 = 9
 ~~~
 ~~~solution
 divmod:
@@ -212,8 +263,8 @@ divmod:
 `a0` holds 9 and `a1` holds 0. What do `div t0, a0, a1` and `rem t1, a0, a1` give?
 
 - [ ] The program stops with a divide-by-zero error. :: RISC-V hardware does not trap. The instruction finishes with defined results.
-- [ ] `t0` = 0 and `t1` = 0, because you cannot divide by zero. :: The results are fixed values, but not zero.
 - [x] `t0` = -1 (all ones) and `t1` = 9, the dividend.
+- [ ] `t0` = 0 and `t1` = 0, because you cannot divide by zero. :: The results are fixed values, but not zero.
 - [ ] `t0` = 9 and `t1` = 0, because dividing by nothing leaves the number alone. :: The quotient is all ones. It is the remainder that equals the dividend.
 
 > The RISC-V rule: quotient is -1 (every bit 1) and the remainder is the dividend. The pair still obeys `quotient * divisor + remainder = dividend` (-1 * 0 + 9 = 9).
