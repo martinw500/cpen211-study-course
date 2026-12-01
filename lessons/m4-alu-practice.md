@@ -61,10 +61,10 @@ endmodule
 ~~~
 ```
 
-**From DDCA Exercise 5.13.** "Design the 32-bit ALU shown in Figure 5.18(a) using your favorite HDL." Exercise 5.14 asks for Figure 5.18(b), the overflow-correct version; that was the last task in [Comparing with flags, and SLT](#/m4-alu-4). The textbook's solution to 5.13 has the line `3'b101: result = sum[31]; // slt`.
+**From DDCA Exercise 5.13.** "Design the 32-bit ALU shown in Figure 5.18(a) using your favorite HDL. You can make the top-level module either behavioral or structural." Exercise 5.14 asks for Figure 5.18(b), the overflow-correct version; that was the last task in [Comparing with flags, and SLT](#/m4-alu-4). The textbook's solution to 5.13 has the line `3'b101: result = sum[31]; // slt`. The question below (new, not from the textbook) asks what that ALU gets wrong.
 
 ```quiz
-From DDCA Exercise 5.13: the Figure 5.18(a) ALU (SLT result = `sum[31]`, zero-extended) runs SLT with A = `0x7FFFFFFF` and B = `0x80000000`. What does it output?
+The Figure 5.18(a) ALU from Exercise 5.13 (SLT result = `sum[31]`, zero-extended) runs SLT with A = `0x7FFFFFFF` and B = `0x80000000`. What does it output?
 
 - [ ] `0x00000000`, which is right: the largest positive number is not less than the most negative. :: That is what Figure 5.18(b) outputs. Work out Sum: it has bit 31 set.
 - [x] `0x00000001`, which is wrong: the subtraction overflows and flips the sign.
@@ -143,7 +143,7 @@ From Lecture 10 (Oct 13): a student asked, "What is SLT good for?" Explain it in
 
 ## Based on Lab 4
 
-At the Lab 4 demo, the TA may ask for a small design change to the calculator, such as subtracting instead of adding. The practice below takes that idea (registers that load when enabled, feeding a subtractor and a flag) into a different circuit: the sign at a parking garage. One register holds how many spaces the garage has, the other how many cars are inside. The sign shows the free spaces, and a warning light comes on when more cars are inside than there are spaces. Reset and load work as in [Enable and reset](#/m3-reg-3): reset first, then the loads.
+Lab 4's calculator stores two 4-bit numbers in registers with enables and always shows their sum. At the demo, the handout says, the TA "will probably ask you to make a small design change"; it doesn't say which, and subtracting instead of adding is a natural one. The practice below takes that idea (registers that load when enabled, feeding a subtractor and a flag) into a different circuit: the sign at a parking garage. One register holds how many spaces the garage has, the other how many cars are inside. The sign shows the free spaces, and a warning light comes on when more cars are inside than there are spaces. Reset and load work as in [Enable and reset](#/m3-reg-3): reset first, then the loads.
 
 The warning is an unsigned comparison, and you know its flag: after `spaces − cars`, a borrow (carry out = 0) means `spaces < cars`.
 

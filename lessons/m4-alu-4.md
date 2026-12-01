@@ -224,14 +224,14 @@ endmodule
 ```
 
 ```quiz
-From Lecture 10 (Oct 13): a student asked, "What is SLT good for?" What was the answer?
+The four old operations use ALUControl 000 to 011. Why does SLT get `101` and not `100`?
 
-- [ ] It is faster than a subtraction, because it skips the adder. :: SLT uses the adder: its low bits `01` make the adder subtract.
-- [x] Programs can't read flags, so SLT puts the answer in a register.
-- [ ] It replaces the V flag, so the ALU no longer needs overflow logic. :: The correct SLT needs V inside the ALU, as Step 4 shows.
-- [ ] It lets a program read all four flags at once as a number. :: SLT gives one bit, the answer to A < B. The flags themselves stay hidden.
+- [ ] `100` is already taken by AND, so the next free code is used. :: AND is `010`. Codes `100`, `110` and `111` are all unused.
+- [x] Its low bits, `01`, are subtract's, so the adder subtracts.
+- [ ] SLT is the fifth operation, and five in binary is `101`. :: Counting from `000`, the fifth code is `100`. The choice of `101` is about the wires, not counting.
+- [ ] Bit 0 = 1 is what tells the output mux to pick the SLT input. :: The mux reads all three bits. Bit 0 = 1 is shared with subtract (`001`); bit 2 is what is new.
 
-> The flags are built inside the CPU but not shown to programs. Flags kept in a special register describe only the last instruction, which made running instructions in parallel hard. So RISC-V hands the comparison over as an ordinary result: SLT writes 1 or 0 into a normal register, and later instructions use it like any other value.
+> SLT has to subtract, because "A < B?" is answered from A − B. ALUControl[0] is the wire that flips B and sets the carry-in. Giving SLT a code whose bit 0 is 1, with bit 1 = 0 like subtract, makes the adder subtract with no new logic. Bit 2 = 1 then picks the new mux input.
 ```
 
 ## Step 4: SLT that handles overflow
@@ -306,7 +306,9 @@ endmodule
 
 ## Step 5: Put it together: the ALU with SLT
 
-Build DDCA Figure 5.18(b): the N-bit ALU of [The ALU: one box, four operations](#/m4-alu-2) with a 3-bit ALUControl and SLT at `101`, corrected for overflow. This is DDCA Exercise 5.14 ("Design the 32-bit ALU shown in Figure 5.18(b) using your favorite HDL").
+Build DDCA Figure 5.18(b): the N-bit ALU of [The ALU: one box, four operations](#/m4-alu-2) with a 3-bit ALUControl and SLT at `101`, corrected for overflow.
+
+**From DDCA Exercise 5.14.** "Design the 32-bit ALU shown in Figure 5.18(b) using your favorite HDL. You can make the top-level module either behavioral or structural." Below you write it behaviorally, with the width as a parameter so the check can also try every 4-bit input.
 
 - The adder still takes `alucontrol[0]`, so `101` subtracts.
 - V uses the slide-25 formula from [The flags N, Z, C and V](#/m4-alu-3) at width N: `~alucontrol[1] & (a[N-1] ^ sum[N-1]) & ~(a[N-1] ^ b[N-1] ^ alucontrol[0])`. For `101`, bit 1 is 0 and bit 0 is 1, so it is the subtraction overflow.

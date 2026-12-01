@@ -188,7 +188,7 @@ lang: sv
 hint: Press Check. The starter drives `sub` with bit 1, so 00 and 01 both add.
 hint: The bit that tells add (00) from subtract (01) is bit 0.
 hint: `addsub4 as4(a, b, alucontrol[0], sum, cout);`
-Write `arith4`: `sum` is `a + b` when `alucontrol` is 00 and `a − b` when it is 01. Use the `addsub4` from m4-add-3 (already written, here with its adder in one line instead of a `ripple4`) and connect its `sub` input to the right bit of `alucontrol`.
+Write `arith4`: `sum` is `a + b` when `alucontrol` is 00 and `a − b` when it is 01. Use the `addsub4` from m4-add-3, already written. Its adder is one line, `{cout, y} = a + bx + sub`, instead of a `ripple4` instance: `+` with a carry-in builds the same ripple-carry adder ([Full adders and the ripple-carry adder](#/m4-add-1)), and one line saves pasting `ripple4` into every block from here on. Connect its `sub` input to the right bit of `alucontrol`.
 
 ~~~starter
 module addsub4(input logic [3:0] a, b, input logic sub,

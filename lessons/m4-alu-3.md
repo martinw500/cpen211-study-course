@@ -238,7 +238,7 @@ hint: 1010 + 1100 + 1 = 1 0111. Now: do A and B have different signs? Does Sum's
 
 ## Step 4: All four flags after a subtraction
 
-[One adder that also subtracts](#/m4-add-3) showed that after a subtraction C = 1 means no borrow (A ≥ B unsigned) and C = 0 means A < B. Put that next to the other three and read all four for one subtraction. Two worked examples, flags written as `NZCV`:
+As Step 2 recalled, after a subtraction C = 1 means no borrow (A ≥ B unsigned) and C = 0 means A < B. Put that next to the other three and read all four for one subtraction. Two worked examples, flags written as `NZCV`:
 
 ```text
 0101 - 0011:  0101 + 1100 + 1 = 1 0010   Result 0010   N=0 Z=0 C=1 V=0   NZCV = 0010
@@ -263,7 +263,7 @@ lang: sv
 hint: Press Check. Two lines are wrong: C is inverted, and V uses the addition rule.
 hint: C is the carry out itself (1 = no borrow). V needs A and B with *different* signs.
 hint: `assign flags = {d[3], ~|d, cout, (a[3] ^ b[3]) & (d[3] ^ a[3])};`
-Write `subflags`: `d` is `a − b` and `flags` is `{N, Z, C, V}` for that subtraction. The subtractor is written for you with the carry-in trick, so `cout` is its carry out.
+Write `subflags`: `d` is `a − b` and `flags` is `{N, Z, C, V}` for that subtraction. The subtractor is written for you with the carry-in trick, so `cout` is its carry out. `nb` is its own 4-bit signal on purpose: written inline as `a + ~b + 1'b1`, `~b` would be widened to 5 bits before it is inverted, and `cout` would come out wrong ([The ALU: one box, four operations](#/m4-alu-2), Step 5).
 
 ~~~starter
 module subflags(input logic [3:0] a, b, output logic [3:0] d, output logic [3:0] flags);

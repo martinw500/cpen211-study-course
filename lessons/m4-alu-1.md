@@ -153,7 +153,7 @@ The slide for this comparator carries a warning: "Beware of overflow". Try 7 < �
 
 The true difference is 7 − (−8) = 15. Four bits hold only −8 to 7, so 15 does not fit. That is signed overflow ([Signed overflow](#/m1-sign-4)): the answer comes out with the wrong sign. 15 is positive, but the bits `1111` look negative (−1). The comparator reads only the sign, so its answer is flipped.
 
-When can `a − b` overflow? If `a` and `b` have the same sign, the difference is closer to zero than either of them, so it always fits. Only when they have different signs can the difference land too far out, as with 7 and −8.
+When can `a − b` overflow? If `a` and `b` have the same sign, both sit in the same half of the range (0 to 7, or −8 to −1), so they are at most 7 apart. The difference is between −7 and 7, and it always fits. Only when they have different signs can the difference land too far out, as with 7 and −8.
 
 **From DDCA Exercise 5.9.** "Consider the signed comparator of Figure 5.12.
 (a) Give an example of two 4-bit signed numbers A and B for which a 4-bit signed comparator correctly computes A < B.

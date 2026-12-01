@@ -57,7 +57,7 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - M3 Unit 1 (`m3-mem-*`): written, validated, not `coming`; reviewed (all ship).
 - DONE 23:xx: M4 prep. m4.md reconciled (30 lessons: add-1/2 merged, old add-5 cut, seq-1/3 merged); Module 4 in course.json, `coming` (commit 5c9c652). Caveats: m4-shift-1 video GjmiiLzDzHI may be a Short (fallback nm_laES9rKk, not oEmbed-checked); m4-mem-3 video (Doug Shook) unwatched, check it matches slide 55's ports; m4-seq-1 must teach 'later `<=` wins' in two sentences.
 - M4 Unit 1 (`m4-add-*`): written, validated, not `coming`; reviewed (all ship; `geu` kept in m4-add-3, so m4-alu-3 recalls C = no borrow; Lab 4 item now accumulating scores).
-- M4 Unit 2 (`m4-alu-*`): written, validated, not `coming` (aa2d4bb); Opus reviewer running.
+- M4 Unit 2 (`m4-alu-*`): written, validated, not `coming`; reviewed (all ship; 72 mutants, all real ones fail).
 - Writer running: M4 Unit 3 (`m4-shift-*`, Sonnet; told to check if GjmiiLzDzHI is a Short).
 - Running: M6 prep (Opus high; appends Module 6 to course.json at the very end).
 - DONE: M5 prep. m5.md reconciled (41 lessons: old rv-2 + rv-4 merged into m5-rv-2; cpu-1 no longer builds a regfile; enc-3/4 build `extend` with ImmSrc 00 I/01 S/10 B/11 J); Module 5 in course.json, `coming`. Caveats: several Harris RISC-V videos have empty descriptions, writers check on first watch; small-channel enc videos are droppable; it cites planned M4 lessons (alu-4, shift, seq-1, mem, review-2), so M5 writers start after M4 is written. Ex 6.47(c) official solution uses ImmSrc 11 for B (wrong; (d) moves it to 10).
