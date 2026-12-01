@@ -689,6 +689,258 @@
           ]
         }
       ]
+    },
+    {
+      "n": 5,
+      "title": "The stored-program computer and RISC-V assembly",
+      "blurb": "SimpleCPU from Lab 7: instructions as control bits, a program counter and fetch-decode-execute; then RISC-V assembly: registers, constants, logic and shifts, multiply and divide, memory, bytes and strings, branches and loops, whole programs that print, functions, the stack and recursion, and machine code.",
+      "units": [
+        {
+          "title": "SimpleCPU: a computer you drive by hand",
+          "lessons": [
+            {
+              "id": "m5-cpu-1",
+              "title": "An instruction is a set of control bits",
+              "coming": true
+            },
+            {
+              "id": "m5-cpu-2",
+              "title": "More instructions from one mux: MOV and constants",
+              "coming": true
+            },
+            {
+              "id": "m5-cpu-3",
+              "title": "LOAD, STORE and the output register",
+              "coming": true
+            },
+            {
+              "id": "m5-cpu-4",
+              "title": "Programming SimpleCPU: you are the instruction memory",
+              "coming": true
+            },
+            {
+              "id": "m5-cpu-5",
+              "title": "The program counter: fetch, decode, execute",
+              "coming": true
+            },
+            {
+              "id": "m5-cpu-practice",
+              "title": "Course practice: SimpleCPU",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "RISC-V registers and arithmetic",
+          "lessons": [
+            {
+              "id": "m5-rv-1",
+              "title": "RISC-V registers and your first instructions",
+              "coming": true
+            },
+            {
+              "id": "m5-rv-2",
+              "title": "Constants: addi, li, mv and lui",
+              "coming": true
+            },
+            {
+              "id": "m5-rv-3",
+              "title": "Bits: logic and shift instructions",
+              "coming": true
+            },
+            {
+              "id": "m5-rv-4",
+              "title": "Multiply, divide and remainder",
+              "coming": true
+            },
+            {
+              "id": "m5-rv-practice",
+              "title": "Course practice: registers and arithmetic",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Memory: words, bytes and strings",
+          "lessons": [
+            {
+              "id": "m5-mem-1",
+              "title": "Memory is a numbered list of bytes: lw and sw",
+              "coming": true
+            },
+            {
+              "id": "m5-mem-2",
+              "title": "Bytes, sign extension and little-endian",
+              "coming": true
+            },
+            {
+              "id": "m5-mem-3",
+              "title": "Text is bytes: ASCII and strings",
+              "coming": true
+            },
+            {
+              "id": "m5-mem-practice",
+              "title": "Course practice: memory",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Branches and loops",
+          "lessons": [
+            {
+              "id": "m5-br-1",
+              "title": "Labels and branches: if",
+              "coming": true
+            },
+            {
+              "id": "m5-br-2",
+              "title": "Less than: signed and unsigned comparisons",
+              "coming": true
+            },
+            {
+              "id": "m5-br-3",
+              "title": "Loops: while and for",
+              "coming": true
+            },
+            {
+              "id": "m5-br-4",
+              "title": "Walking through arrays",
+              "coming": true
+            },
+            {
+              "id": "m5-br-5",
+              "title": "Walking through strings",
+              "coming": true
+            },
+            {
+              "id": "m5-br-practice",
+              "title": "Course practice: branches and loops",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Whole programs and printing",
+          "lessons": [
+            {
+              "id": "m5-prog-1",
+              "title": "Anatomy of a program",
+              "coming": true
+            },
+            {
+              "id": "m5-prog-2",
+              "title": "Printing with the write system call",
+              "coming": true
+            },
+            {
+              "id": "m5-prog-3",
+              "title": "Printing in a loop",
+              "coming": true
+            },
+            {
+              "id": "m5-prog-4",
+              "title": "Nested loops: rows and columns",
+              "coming": true
+            },
+            {
+              "id": "m5-prog-practice",
+              "title": "Course practice: programs and printing",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Functions and the stack",
+          "lessons": [
+            {
+              "id": "m5-fn-1",
+              "title": "Calling a function and coming back",
+              "coming": true
+            },
+            {
+              "id": "m5-fn-2",
+              "title": "Who may change which register: the calling convention",
+              "coming": true
+            },
+            {
+              "id": "m5-fn-3",
+              "title": "The stack",
+              "coming": true
+            },
+            {
+              "id": "m5-fn-4",
+              "title": "Functions that call functions",
+              "coming": true
+            },
+            {
+              "id": "m5-fn-5",
+              "title": "Recursion",
+              "coming": true
+            },
+            {
+              "id": "m5-fn-practice",
+              "title": "Course practice: functions and the stack",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Machine code",
+          "lessons": [
+            {
+              "id": "m5-enc-1",
+              "title": "What the assembler really emits: pseudoinstructions",
+              "coming": true
+            },
+            {
+              "id": "m5-enc-2",
+              "title": "R-type: one instruction, 32 bits",
+              "coming": true
+            },
+            {
+              "id": "m5-enc-3",
+              "title": "I-type and S-type: constants inside the word",
+              "coming": true
+            },
+            {
+              "id": "m5-enc-4",
+              "title": "Branches, jumps and lui: B, J and U types",
+              "coming": true
+            },
+            {
+              "id": "m5-enc-5",
+              "title": "Reading machine code, and addressing modes",
+              "coming": true
+            },
+            {
+              "id": "m5-enc-6",
+              "title": "The stored program: a whole program in memory",
+              "coming": true
+            },
+            {
+              "id": "m5-enc-practice",
+              "title": "Course practice: machine code",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Module review",
+          "lessons": [
+            {
+              "id": "m5-review-1",
+              "title": "Review: SimpleCPU to RISC-V instructions and memory",
+              "coming": true
+            },
+            {
+              "id": "m5-review-2",
+              "title": "Review: branches, programs and functions",
+              "coming": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }
