@@ -72,6 +72,7 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - 17:4x Nov 30: 5-hour limit hit (resets 9:40 pm Vancouver = 10:40 pm MST). Stopped mid-task, resume each with SendMessage (resumed 17:5x, requests work): M2 Unit 6 writer (`m2-hier-*`),  Partial lesson files may be on disk (uncommitted).
 - 19:xx Nov 30: 5-hour limit again; all resumed 22:3x: M3 Unit 3 writer (`m3-fsm-*`), M4 prep.
 - ~22:0x Vancouver Nov 30: 5-hour limit hit (resets 3:20 am Vancouver). Resumed via SendMessage at once: M3 Unit 4 writer (`m3-hdl-*`), M4 Unit 2 writer (`m4-alu-*`), M5 prep. If they fail again, resume after 3:20 am.
+- ~01:xx Vancouver Dec 1: 5-hour limit hit (resets 4 am Vancouver). Resumed all five at once via SendMessage: M4 Unit 4 writer (`m4-num-*`), M4 Unit 5 writer (`m4-seq-*`), M4 Unit 3 reviewer, M3 Unit 6 reviewer, M6 prep. If they fail again, resume after 4 am.
 - Deferred: DDCA Exercise 1.69 (binary-to-decimal program): placed in m6-c-practice.
 
 ## Next
