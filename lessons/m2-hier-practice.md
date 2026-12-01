@@ -25,17 +25,28 @@ hint: The low nibble of `y` is `d1[3:0] = B` and the high nibble is `d1[7:4] = A
 ```
 
 ```quiz
-From Lecture 7 (Oct 1), page 30: a `mux2` module is written with `#(parameter width = 8)`. How many bits wide is each data port of the copy `mux2 #(12) lowmux(d0, d1, s, out);`? Type the number.
+From Lecture 7 (Oct 1), page 30: a `mux2` module is written with `#(parameter width = 8)`, and the slide places two copies:
 
-= 12
-hint: The number in `#( )` replaces the default.
+~~~systemverilog
+mux2 myMux(d0, d1, s, out);
+mux2 #(12) lowmux(d0, d1, s, out);
+~~~
 
-> `#(12)` sets `width` to 12 for this copy only. A copy written without `#( )` would be 8 bits wide.
+Rewrite the first line so that `myMux` is 16 bits wide. Type the whole line.
+
+= mux2 #(16) myMux(d0, d1, s, out);
+= mux2 #(.width(16)) myMux(d0, d1, s, out);
+= mux2 #(16) myMux(d0, d1, s, out)
+= mux2 #(.width(16)) myMux(d0, d1, s, out)
+hint: The width goes in `#( )`, as in the `lowmux` line.
+hint: `#( )` sits between the module type `mux2` and the instance name `myMux`.
+
+> `mux2 #(16) myMux(d0, d1, s, out);` sets `width` to 16 for this copy only (the named form `#(.width(16))` works too). With no `#( )`, as on the slide, `myMux` uses the default, 8.
 ```
 
 ## From Lab 2, smaller
 
-The lab's `fulladder` is built from gate primitives and its testbench reads the vectors `000_00` to `111_11` (columns `a b cin _ cout s`). The handout's tutorial part is not graded, and here the DUT is given. You write the vector testbench. Here is the DUT, with the table inside your testbench instead of a file.
+The lab's `fulladder` is built from gate primitives, and its testbench reads the vectors `000_00` to `111_11` (columns `a b cin _ cout s`). Both come with the handout's tutorial part; what Lab 2 hands in is a different circuit, the ALU Decoder. Here the DUT is given (with two extra lines the page uses to build faulty copies, so its last gate drives `c_good`). You write the vector testbench, with the table inside it instead of a file.
 
 ```code
 title: A vector testbench for the lab's full adder
@@ -43,19 +54,20 @@ lang: sv
 hint: Fill in the 8 vectors from the table: `000_00`, `001_01`, `010_01`, `011_10`, `100_01`, `101_10`, `110_10`, `111_11`.
 hint: The loop splits `{a, b, cin, coutexp, sexp} = tv[i];`, waits `#10;`, and compares both outputs with `!==`.
 hint: `for (int i = 0; i < 8; i++) begin {a, b, cin, coutexp, sexp} = tv[i]; #10; if (s !== sexp || cout !== coutexp) errors = errors + 1; end`
-Complete `tb`. Write the 8 vectors (the starter has `00` as the expected pair everywhere) and the loop. The page runs your testbench on a correct `fulladder` and on 8 faulty copies, each wrong on one row of `sum`.
+Complete `tb`. Write the 8 vectors (the starter has `00` as the expected pair everywhere) and the loop. The page runs your testbench on a correct `fulladder` and on 16 faulty copies: 8 with `sum` wrong on one row, and 8 with `cout` wrong on one row. Keep the names `tb`, `errors` and `dut`, with no `$finish`.
 
 ~~~starter
-module fulladder #(parameter BAD = 8)(input logic a, b, cin, output logic sum, output wire cout);
-  wire ns, n1, n2, n3, n4, s_good;
+module fulladder #(parameter BAD = 16)(input logic a, b, cin, output logic sum, cout);
+  wire ns, n1, n2, n3, n4, s_good, c_good;   // wire: iverilog needs it for primitive outputs
   xor x1(ns, a, b);
   xor x2(s_good, ns, cin);
   and a1(n1, a, b);
   and a2(n2, a, cin);
   and a3(n3, b, cin);
   or o1(n4, n1, n2);
-  or o2(cout, n3, n4);
-  assign sum = (BAD == {a, b, cin}) ? ~s_good : s_good;
+  or o2(c_good, n3, n4);
+  assign sum  = (BAD == {1'b0, a, b, cin}) ? ~s_good : s_good;
+  assign cout = (BAD == {1'b1, a, b, cin}) ? ~c_good : c_good;
 endmodule
 
 module tb;
@@ -71,29 +83,33 @@ endmodule
 ~~~
 ~~~check
 tb t_ok();
-wire [7:0] caught;
-for (genvar i = 0; i < 8; i++) begin : g
+wire dut_found = t_ok.dut.cout;  // no such wire if the DUT instance is not called dut
+wire [15:0] caught;
+for (genvar i = 0; i < 16; i++) begin : g
   tb t();
   defparam t.dut.BAD = i;
   assign caught[i] = t.errors > 0;
 end
 initial #10000 $finish;
+final `CHECK_TRUE("your testbench runs until the page stops it", $time >= 10000, "your testbench ended the simulation early. Delete $finish (or $stop) from it: the page stops the simulation itself.")
 final begin
   `CHECK_TRUE("a correct circuit gives no errors", t_ok.errors == 0, "your testbench reported errors for a correct circuit. Check the expected pairs: columns are cout then s.")
-  `CHECK_TRUE("catches a wrong sum on every row", caught === 8'hFF, $sformatf("rows missed (1 = missed, row 7 on the left): %b", ~caught))
+  `CHECK_TRUE("catches a wrong sum on every row", caught[7:0] === 8'hFF, $sformatf("rows missed (1 = missed, row 7 on the left): %b", ~caught[7:0]))
+  `CHECK_TRUE("catches a wrong cout on every row", caught[15:8] === 8'hFF, $sformatf("rows missed (1 = missed, row 7 on the left): %b. Does your loop compare cout too?", ~caught[15:8]))
 end
 ~~~
 ~~~solution
-module fulladder #(parameter BAD = 8)(input logic a, b, cin, output logic sum, output wire cout);
-  wire ns, n1, n2, n3, n4, s_good;
+module fulladder #(parameter BAD = 16)(input logic a, b, cin, output logic sum, cout);
+  wire ns, n1, n2, n3, n4, s_good, c_good;   // wire: iverilog needs it for primitive outputs
   xor x1(ns, a, b);
   xor x2(s_good, ns, cin);
   and a1(n1, a, b);
   and a2(n2, a, cin);
   and a3(n3, b, cin);
   or o1(n4, n1, n2);
-  or o2(cout, n3, n4);
-  assign sum = (BAD == {a, b, cin}) ? ~s_good : s_good;
+  or o2(c_good, n3, n4);
+  assign sum  = (BAD == {1'b0, a, b, cin}) ? ~s_good : s_good;
+  assign cout = (BAD == {1'b1, a, b, cin}) ? ~c_good : c_good;
 endmodule
 
 module tb;
@@ -141,13 +157,13 @@ A module `reg_gate` has `#(parameter width = 8)`. Which copy has a 16-bit data p
 title: The testbench that looks too early
 lang: sv
 hint: The DUT output arrives 5 time units after its input. The testbench looks after only 1.
-hint: Make the wait after each input change at least as long as the delay, for example `#10`.
+hint: Make the wait after each input change longer than the delay, for example `#10`. Exactly `#5` is a tie with the output changing, so it is not safe.
 hint: Change every `#1;` before a check to `#10;`.
-This testbench is wrong: it checks before the DUT's output has settled, so it reports errors for a correct circuit. The DUT `slow_not` has a delay of 5. Fix the testbench only, by changing the waits.
+This testbench is wrong: it checks before the DUT's output has settled, so it reports errors for a correct circuit. The DUT `slow_not` has a delay of 5. Fix the testbench only, by changing the waits. The page runs it on a correct `slow_not` and on a faulty one (ignore `BAD`), so keep both checks and the names `tb`, `errors` and `dut`, with no `$finish`.
 
 ~~~starter
-module slow_not(input logic a, output logic y);
-  assign #5 y = ~a;
+module slow_not #(parameter BAD = 0)(input logic a, output logic y);
+  assign #5 y = BAD ? a : ~a;   // BAD: the page uses it to build a faulty copy
 endmodule
 
 module tb;
@@ -164,12 +180,17 @@ endmodule
 ~~~
 ~~~check
 tb t_ok();
+wire dut_found = t_ok.dut.y;  // no such wire if the DUT instance is not called dut
 initial #1000 $finish;
+final `CHECK_TRUE("your testbench runs until the page stops it", $time >= 1000, "your testbench ended the simulation early. Delete $finish (or $stop) from it: the page stops the simulation itself.")
+tb t_bad();
+defparam t_bad.dut.BAD = 1;
 final `CHECK_TRUE("a correct circuit gives no errors", t_ok.errors == 0, "your testbench still reports errors for a correct circuit. Wait longer than the gate's delay before checking.")
+final `CHECK_TRUE("a faulty circuit gives errors", t_bad.errors > 0, "your testbench reported no errors for a slow_not that outputs a instead of ~a. Keep both checks.")
 ~~~
 ~~~solution
-module slow_not(input logic a, output logic y);
-  assign #5 y = ~a;
+module slow_not #(parameter BAD = 0)(input logic a, output logic y);
+  assign #5 y = BAD ? a : ~a;   // BAD: the page uses it to build a faulty copy
 endmodule
 
 module tb;

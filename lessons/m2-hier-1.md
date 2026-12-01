@@ -421,7 +421,7 @@ endmodule
 ```quiz
 Your `func_mux` works. Now the function must also be 1 on row `110` (a=1, b=1, c=0). What is the smallest change to the structural module?
 
-- [ ] Add an `assign` after the instance that ORs `a & b & ~c` into `y`. :: That would work, but `y` already has the mux driving it, and a second driver on a `logic` is an error. Changing a constant is simpler.
+- [ ] Add an `assign` after the instance that ORs `a & b & ~c` into `y`. :: `y` is already driven by the mux, and a second driver on a `logic` is an error ([Two drivers on one wire](#/m2-gates-3)). One constant is enough.
 - [x] Connect `d6` to `1'b1` instead of `1'b0`. Nothing else changes.
 - [ ] Add a second `mux8` for the new row and OR the two outputs. :: One lookup table already has an entry for every row. You only have to change one entry.
 - [ ] Change the select to `{b, a, c}` so row 6 moves to a row that is already 1. :: That reorders every row and breaks the other entries too.

@@ -6,7 +6,7 @@ I804SUu1fw4 | Self-Checking Testbench with readmemb (Combinational Circuit) [My 
 
 By the end of this lesson you can keep a testbench's inputs and expected outputs as a table of **test vectors**, loop over the table with a `for` loop, and read the testbench that Lab 2 uses.
 
-The video reads the vectors from a file with `$readmemb`. This page runs your code with no other files next to it, so a `.tv` file cannot exist here. Your testbenches below keep the same table inside the code, in an array. The testbench logic is identical, and Step 2 shows the file version in full.
+The video and Lab 2 read the vectors from a file with `$readmemb`. That cannot work on this page: your code runs in a folder that holds only your code and the page's check, so there is no `.tv` file to read. Your testbenches below keep the same table inside the code, in an array. Everything else works the same, and Step 2 shows the file version in full, to read.
 
 ## Step 1: A test vector is a truth-table row
 
@@ -74,7 +74,7 @@ hint: The expected outputs are written `cout` first, then `s`.
 
 ## Step 2: How the Lab 2 testbench uses them
 
-Here is the testbench the lecture and Lab 2 use (rewritten with fewer comments). It tests the lab's full adder, whose vector file is the table above with five columns:
+Here is the testbench the lecture and Lab 2 use, as the Lab 2 handout gives it, with the comments and one extra print line removed. It tests the lab's full adder, whose vector file is the table above with five columns:
 
 ```text
 // a b cin _ cout s
@@ -144,7 +144,7 @@ Why does this testbench apply the inputs on the rising edge but check the output
 - [ ] It makes the testbench run twice as many tests in each clock period. :: Each period applies exactly one vector and checks exactly one vector. Nothing doubles.
 - [ ] It saves the expected value so the output cannot change after the check. :: Nothing is saved. The expected value comes from the table and does not change.
 
-> It is the same lesson as the `#10` wait in the last lesson: change the inputs, give the circuit time to settle (at least `tpd`), then look. Rising edge applies, falling edge checks, so five time units pass in between.
+> It is the same lesson as the `#10` wait in the last lesson: change the inputs, give the circuit time to settle (longer than `tpd`), then look. Rising edge applies, falling edge checks, so five time units pass in between.
 ```
 
 ```code
@@ -212,7 +212,7 @@ lang: sv
 hint: Fill in the table first: `y = a ? b : c`. For `abc = 001` that is `c = 1`, so the vector is `4'b001_1`.
 hint: In the loop, split `tv[i]` into `{a, b, c, ye}`, wait `#10;`, then compare `y !== ye` and add 1 to `errors`.
 hint: `for (int i = 0; i < 8; i++) begin {a, b, c, ye} = tv[i]; #10; if (y !== ye) errors = errors + 1; end`
-The DUT `pick` outputs `b` when `a` is 1 and `c` when `a` is 0. Complete `tb`: write the expected `y` into each of the 8 vectors (the starter has 0 everywhere) and write the `for` loop. The page runs your testbench on a correct `pick` and on eight faulty copies, each wrong on one row.
+The DUT `pick` outputs `b` when `a` is 1 and `c` when `a` is 0. Complete `tb`: write the expected `y` into each of the 8 vectors (the starter has 0 everywhere) and write the `for` loop. The page runs your testbench on a correct `pick` and on eight faulty copies, each wrong on one row. As in [Self-checking testbenches](#/m2-hier-3), keep the names `tb`, `errors` and `dut` (the page reads them), and write no `$finish`.
 
 ~~~starter
 module pick #(parameter BAD = 8)(input logic a, b, c, output logic y);
@@ -234,6 +234,7 @@ endmodule
 ~~~
 ~~~check
 tb t_ok();
+wire dut_found = t_ok.dut.y;  // no such wire if the DUT instance is not called dut
 wire [7:0] caught;
 for (genvar i = 0; i < 8; i++) begin : g
   tb t();
@@ -241,6 +242,7 @@ for (genvar i = 0; i < 8; i++) begin : g
   assign caught[i] = t.errors > 0;
 end
 initial #10000 $finish;
+final `CHECK_TRUE("your testbench runs until the page stops it", $time >= 10000, "your testbench ended the simulation early. Delete $finish (or $stop) from it: the page stops the simulation itself.")
 final begin
   `CHECK_TRUE("a correct circuit gives no errors", t_ok.errors == 0, "your testbench reported errors for a correct circuit. Check the expected values in the table.")
   `CHECK_TRUE("catches a wrong y on every row", caught === 8'hFF, $sformatf("rows it missed (1 = missed, row 7 on the left): %b. Does the loop visit every vector?", ~caught))
@@ -291,7 +293,7 @@ A circuit with N inputs has 2^N rows. Typing every vector is fine for 3 inputs, 
 - **Let the testbench compute the expected value**, from a short description that is obviously right, and loop over every input. The vector table disappears: the loop counter itself is the input.
 - **Test only the interesting inputs** when even the loop is too big.
 
-Here is the first idea. The circuit `two_up` has a 4-bit input `a` and outputs 1 when at least two of its bits are 1. The testbench counts the ones with `$countones(a)`, a built-in function that returns how many bits of `a` are 1, and compares:
+Here is the first idea. The circuit `two_up` has a 4-bit input `a` and outputs 1 when at least two of its bits are 1. The testbench counts the ones with `$countones(a)`, a built-in function that returns how many bits of `a` are 1, and compares. The loop counter `i` is an `int` (32 bits), so `i[3:0]` takes its low 4 bits to fit the 4-bit `a`:
 
 ```systemverilog
 for (int i = 0; i < 16; i++) begin
@@ -330,6 +332,7 @@ endmodule
 ~~~
 ~~~check
 tb t_ok();
+wire dut_found = t_ok.dut.y;  // no such wire if the DUT instance is not called dut
 wire [15:0] caught;
 for (genvar i = 0; i < 16; i++) begin : g
   tb t();
@@ -337,8 +340,9 @@ for (genvar i = 0; i < 16; i++) begin : g
   assign caught[i] = t.errors > 0;
 end
 initial #10000 $finish;
+final `CHECK_TRUE("your testbench runs until the page stops it", $time >= 10000, "your testbench ended the simulation early. Delete $finish (or $stop) from it: the page stops the simulation itself.")
 final begin
-  `CHECK_TRUE("a correct circuit gives no errors", t_ok.errors == 0, "your testbench reported errors for a correct circuit")
+  `CHECK_TRUE("a correct circuit gives no errors", t_ok.errors == 0, "your testbench reported errors for a correct circuit. Is each expected value right, and do you wait long enough after setting the inputs?")
   `CHECK_TRUE("catches a wrong y on every input value", caught === 16'hFFFF, $sformatf("input values it missed (1 = missed, value 15 on the left): %b", ~caught))
 end
 ~~~
@@ -373,14 +377,14 @@ Which of these circuits can you test on **every** input row in a loop?
 - [x] A 7-input decoder: 2^7 = 128 rows.
 - [x] A 16-input function: 2^16 = 65,536 rows.
 - [ ] A 32-bit adder, whose two 32-bit inputs make 64 input bits. :: That is 2^64, about 18 billion billion rows. No simulator finishes that, so you test chosen values: zero, all ones, the carries.
-- [ ] A 32-input AND gate: 2^32, about 4.3 billion rows, is fine for a simulator. :: That many rows would take far too long. But you do not need them: it is 1 only for all ones, so test all ones and each single-zero input.
+- [ ] A 32-input AND gate: 2^32, about 4.3 billion rows, is fine for a simulator. :: A simulator like this page's would need hours for that. And you do not need them: it is 1 only for all ones, so test all ones and each single-zero input.
 
 > Count the rows first. Up to a few tens of thousands, loop over everything and compute the expected value. Beyond that, test the inputs a fault is most likely to hide in: all 0s, all 1s, one bit different from the rest, the ends of the range.
 ```
 
 ## Step 5: Put it together: primes and multiples of 3
 
-From DDCA Exercise 2.35 and 4.19 (as in [Course practice: Karnaugh maps](#/m2-kmap-practice)): a circuit with a 4-bit input `a` and two outputs. `p` is 1 when `a` is prime (2, 3, 5, 7, 11, 13), and `d` is 1 when `a` is divisible by 3, with 0 not counting (3, 6, 9, 12, 15). Write a test-vector testbench for it.
+The circuit is the one from DDCA Exercises 2.35 and 4.19, which you built in [Course practice: Karnaugh maps](#/m2-kmap-practice). It has a 4-bit input `a` and two outputs. `p` is 1 when `a` is prime (2, 3, 5, 7, 11, 13), and `d` is 1 when `a` is divisible by 3, with 0 not counting, as in the textbook's solution (3, 6, 9, 12, 15). The task here is new: write a test-vector testbench for it.
 
 The vector has the input first and then the two expected outputs: `aaaa_pd`. For `a = 6` it is `0110_01`: not prime, divisible by 3. For `a = 7` it is `0111_10`.
 
@@ -418,6 +422,7 @@ endmodule
 ~~~
 ~~~check
 tb t_ok();
+wire dut_found = t_ok.dut.d;  // no such wire if the DUT instance is not called dut
 wire [15:0] caught_p, caught_d;
 for (genvar i = 0; i < 16; i++) begin : g
   tb tp();
@@ -428,6 +433,7 @@ for (genvar i = 0; i < 16; i++) begin : g
   assign caught_d[i] = td.errors > 0;
 end
 initial #20000 $finish;
+final `CHECK_TRUE("your testbench runs until the page stops it", $time >= 20000, "your testbench ended the simulation early. Delete $finish (or $stop) from it: the page stops the simulation itself.")
 final begin
   `CHECK_TRUE("a correct circuit gives no errors", t_ok.errors == 0, "your testbench reported errors for a correct circuit. Check the 16 expected pairs.")
   `CHECK_TRUE("catches a wrong p on every input value", caught_p === 16'hFFFF, $sformatf("values where a wrong p went unnoticed (1 = missed, value 15 on the left): %b", ~caught_p))

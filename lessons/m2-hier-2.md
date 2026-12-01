@@ -166,9 +166,9 @@ mux2 #(12) lowmux(d0, d1, s, out);          // positional: first parameter
 mux2 #(.width(12)) lowmux(d0, d1, s, out);  // named: same thing
 ```
 
-The named form says which parameter you mean, so it stays correct if a parameter is later added to the module. This course uses it when a module has more than one.
+The named form says which parameter you mean, so it stays correct if a parameter is later added to the module. It is the safer choice when a module has more than one.
 
-A parameterized module also lets you build a wide block from copies of one narrow block, as in [Building a module from modules](#/m2-hier-1). Here is the book's 8-bit 4:1 mux (DDCA HDL Example 4.34), built from three 8-bit 2:1 muxes with the default width, and `low` and `hi` the 8-bit results of the first layer:
+A parameterized module also lets you build a wide block from copies of one narrow block, as in [Building a module from modules](#/m2-hier-1). Here is the book's 8-bit 4:1 mux (from DDCA HDL Example 4.34, the same example as the `mux2` above), built from three 8-bit 2:1 muxes with the default width, and `low` and `hi` the 8-bit results of the first layer:
 
 ```systemverilog
 module mux4_8(input logic [7:0] d0, d1, d2, d3,
@@ -181,7 +181,7 @@ module mux4_8(input logic [7:0] d0, d1, d2, d3,
 endmodule
 ```
 
-What if the wires are wider than the module's width? The ports keep their declared width, so the extra bits are lost. Say `d0 = 16'hAAAA`, `d1 = 16'h1234`, `s = 1`, and all three wires are 16 bits, but you write `mux2 m(d0, d1, s, out);` with no `#( )`. The ports are 8 bits wide, so `d1` is cut to its low 8 bits, `34`. The 8-bit result is padded with zeros up to 16 bits when it reaches `out`.
+What if the wires are wider than the module's width? The ports keep their declared width, so the extra bits are lost. Say `d0 = 16'hAAAA`, `d1 = 16'h1234`, `s = 1`, and all three wires are 16 bits, but you write `mux2 m(d0, d1, s, out);` with no `#( )`. The ports are 8 bits wide, so `d1` is cut to its low 8 bits, `34`. The 8-bit result is padded with zeros up to 16 bits when it reaches `out`. This is not an error: the tool at most prints a warning, which is easy to miss (and this page shows warnings only when something fails to compile).
 
 ```quiz
 You place `mux2 m(d0, d1, s, out);` with no `#( )`, and `d0`, `d1` and `out` are 16-bit wires. With `d0 = 16'hAAAA`, `d1 = 16'h1234` and `s = 1`, what is `out`? Type four hex digits.
@@ -190,11 +190,11 @@ You place `mux2 m(d0, d1, s, out);` with no `#( )`, and `d0`, `d1` and `out` are
 hint: The default width is 8, so the instance sees only the low 8 bits of `d1`.
 hint: The low 8 bits of `16'h1234` are `34`, and the upper half of `out` is padded with 0s.
 
-> The ports are 8 bits wide because `#( )` was left out, so only `d1[7:0] = 34` goes through. The 8-bit result is zero-padded to 16 bits, giving `16'h0034`. Nothing stops this at compile time. To get the whole value you write `mux2 #(16) m(d0, d1, s, out);`.
+> The ports are 8 bits wide because `#( )` was left out, so only `d1[7:0] = 34` goes through. The 8-bit result is zero-padded to 16 bits, giving `16'h0034`. It still compiles. To get the whole value you write `mux2 #(16) m(d0, d1, s, out);`.
 ```
 
 ```code
-title: From DDCA HDL Example 4.35: a 12-bit 4:1 mux
+title: From DDCA HDL Example 4.34: a 12-bit 4:1 mux
 lang: sv
 hint: Each instance of `mux2` needs `#(12)` between the module type and the instance name.
 hint: `low` and `hi` are 12 bits wide here, so they must be declared as `logic [11:0]`.
@@ -350,5 +350,5 @@ endmodule
 - A **parameter** is a constant chosen when a copy is placed: `#(parameter width = 8)` goes between the module name and the ports.
 - Use the name in bus declarations (`[width-1:0]`) and in replication (`{width{en}}`).
 - `mux2 m(...)` uses the default width. `mux2 #(12) m(...)` or `mux2 #(.width(12)) m(...)` changes the width for that copy only.
-- A wire wider than the instance's width loses its upper bits without any error, so match the `#( )` to the wires you connect.
+- A wire wider than the instance's width loses its upper bits with at most a warning, never an error, so match the `#( )` to the wires you connect.
 - One parameterized module replaces a whole family of copies, and a fix to it is a fix for all of them.
