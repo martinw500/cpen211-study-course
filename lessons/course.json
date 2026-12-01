@@ -712,28 +712,23 @@
           "lessons": [
             {
               "id": "m5-rv-1",
-              "title": "RISC-V registers and your first instructions",
-              "coming": true
+              "title": "RISC-V registers and your first instructions"
             },
             {
               "id": "m5-rv-2",
-              "title": "Constants: addi, li, mv and lui",
-              "coming": true
+              "title": "Constants: addi, li, mv and lui"
             },
             {
               "id": "m5-rv-3",
-              "title": "Bits: logic and shift instructions",
-              "coming": true
+              "title": "Bits: logic and shift instructions"
             },
             {
               "id": "m5-rv-4",
-              "title": "Multiply, divide and remainder",
-              "coming": true
+              "title": "Multiply, divide and remainder"
             },
             {
               "id": "m5-rv-practice",
-              "title": "Course practice: registers and arithmetic",
-              "coming": true
+              "title": "Course practice: registers and arithmetic"
             }
           ]
         },
