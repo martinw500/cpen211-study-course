@@ -10,9 +10,11 @@ By the end of this lesson you can say why a signal from outside the clock's worl
 
 [Setup, hold and clock-to-Q](#/m3-time-1) said D must be steady around every clock edge. Inside your circuit, that is the clock's job: every flip-flop changes just after an edge, so the next flip-flop sees steady data ([Hold time and clock skew](#/m3-time-3) covers when that fails).
 
-A button is different. The person pressing it has no idea where the clock edges are. In Lecture 6 (Sep 29) the instructor asked whether you care, when you push a vending machine button, how close it is to the machine's rising edge. You don't. So sometimes the press will land inside the flip-flop's aperture. He put it bluntly: if your circuits interact with the outside world, they will violate setup and hold on a regular basis.
+A button is different. The person pressing it has no idea where the clock edges are. In Lecture 6 (Sep 29) the instructor asked whether you care, when you push a vending machine button, how close it is to the machine's rising edge. You don't. So sometimes the press will land inside the flip-flop's aperture. He put it bluntly: "If your circuits interact with the outside world, they will never work," because "you're going to violate the setup and hold times on a regular basis".
 
 Any input that changes at times unrelated to your clock is called **asynchronous**. At 50 MHz the clock period is 20,000 ps. With `tsetup` = 60 ps and `thold` = 70 ps the aperture is 130 ps. A press at a random moment lands in it about 130 / 20,000 = 0.65% of the time, once in about 150 presses. That sounds rare, but a device is pressed thousands of times.
+
+The C check works as in [Setup, hold and clock-to-Q](#/m3-time-1): write the function as in Java, with no class around it, and a comparison such as `a < b` is already 1 or 0. `%` is the remainder, as in Java: `40030 % 20000` is 30.
 
 ```code
 title: Did the press hit the aperture?
@@ -72,23 +74,64 @@ If D is clearly 0 or clearly 1 at the edge, the ball is pushed into the matching
 
 1. Q goes to 0 cleanly.
 2. Q goes to 1 cleanly.
-3. Q hesitates at a middle voltage, for a short time, and then settles to 0 or 1.
+3. Q hesitates at a middle voltage for a while, and then settles to 0 or 1.
 4. Q wobbles up and down, and then settles to 0 or 1.
 
-The longer you wait, the less likely Q is still undecided.
+The longer you wait, the less likely Q is still undecided. But no wait is long enough to make it impossible.
 
 ```quiz
-The flip-flop's output Q has stuck at 1.6 V (the middle of 0 V and 3.3 V) for a while after an aperture hit. Two gates read Q. What can happen?
+D changed 10 ps before the edge, inside the flip-flop's 60 ps setup time. Which of these can Q do next? Select all.
 
-- [ ] Both gates read 0, because 1.6 V is a little closer to 0 V than to 3.3 V. :: 1.6 V is almost exactly in the middle. It is in the forbidden zone, where a gate's reading is not defined.
-- [ ] Both gates read 1, because any voltage clearly above 0 V counts as a 1. :: Gates have a threshold, and a voltage near the middle is not reliably above it.
-- [x] One gate may read 0 and the other 1, so it disagrees with itself.
-- [ ] Nothing, because a flip-flop always stores a clean 0 or 1 after the edge. :: Metastability is exactly the case where it does not.
+- [x] Go cleanly to the new value of D.
+- [x] Stay at the old value, as if the edge missed the change.
+- [x] Hang near the middle voltage for a while, then fall to 0 or rise to 1.
+- [ ] Settle within a fixed time that the data sheet promises. :: There is no such promise. A longer wait makes "still undecided" less likely, but never impossible.
+- [x] Wobble up and down a few times, then settle.
 
-> A voltage near the middle is in the forbidden zone from the voltage lessons: each gate may decide differently. Then one flip-flop's value is read as 0 by one part of the circuit and 1 by another, which can make a state machine do something it never could.
+> An aperture hit can give any of the four waveforms: clean 0, clean 1, a hesitation, or a wobble. Which one, and how long the last two last, is down to chance. That is why the fix (next step) gives Q time rather than trying to predict it.
 ```
 
-The longer you wait, the less likely Q is still undecided, but it never reaches exactly zero. That is the idea behind the synchronizer: give the flip-flop one whole clock period to settle before anything reads it.
+Why is a middle voltage so dangerous? Recall [Logic levels and the forbidden zone](#/m1-volt-1): HCMOS reads 0 up to 1.0 V and 1 from 2.3 V, and promises nothing in between. A real gate still flips somewhere in that zone, and the exact point differs a little from gate to gate. Say Q hangs at 1.6 V and two gates read it. One gate flips at 1.5 V, so it reads 1. The other flips at 1.8 V, so it reads 0. The same wire is a 1 to one part of the circuit and a 0 to another. A state machine fed that way can jump to a state it could never reach.
+
+```code
+title: Two gates read a middle voltage
+lang: sv
+hint: Press Check. The starter gives both gates the same switching point, so they always agree.
+hint: Gate A reads 1 above 1500 mV, gate B above 1800 mV. `disagree` is 1 when exactly one of them reads 1.
+hint: `assign a = (q_mv > 1500); assign b = (q_mv > 1800); assign disagree = a ^ b;`
+Write `two_readers`. The input `q_mv` is Q's voltage in millivolts, as in [Logic levels and the forbidden zone](#/m1-volt-1). Gate A reads a 1 when `q_mv` is above 1500, and gate B when it is above 1800. `disagree` is 1 when the two gates read different values.
+
+~~~starter
+module two_readers(input logic [11:0] q_mv, output logic a, b, disagree);
+  assign a = (q_mv > 1650);
+  assign b = (q_mv > 1650);
+  assign disagree = 0;
+endmodule
+~~~
+~~~check
+logic [11:0] q_mv;
+logic a, b, disagree;
+two_readers dut(.q_mv(q_mv), .a(a), .b(b), .disagree(disagree));
+initial begin
+  q_mv = 3300; #1 `CHECK("3300 mV: a", a, 1'b1) `CHECK("3300 mV: b", b, 1'b1) `CHECK("3300 mV: disagree", disagree, 1'b0)
+  q_mv = 0;    #1 `CHECK("0 mV: a", a, 1'b0) `CHECK("0 mV: b", b, 1'b0) `CHECK("0 mV: disagree", disagree, 1'b0)
+  q_mv = 1600; #1 `CHECK("1600 mV: a", a, 1'b1) `CHECK("1600 mV: b", b, 1'b0) `CHECK("1600 mV: disagree", disagree, 1'b1)
+  q_mv = 1700; #1 `CHECK("1700 mV: disagree", disagree, 1'b1)
+  q_mv = 1900; #1 `CHECK("1900 mV: disagree", disagree, 1'b0)
+  q_mv = 1500; #1 `CHECK("1500 mV: a (not above 1500)", a, 1'b0)
+  $finish;
+end
+~~~
+~~~solution
+module two_readers(input logic [11:0] q_mv, output logic a, b, disagree);
+  assign a = (q_mv > 1500);
+  assign b = (q_mv > 1800);
+  assign disagree = a ^ b;
+endmodule
+~~~
+```
+
+A clean 0 or 1 is far from both switching points, so every gate agrees. Only a voltage in the forbidden zone splits them. The cure is to give Q time to leave the middle before anything reads it.
 
 ## Step 3: The two-flip-flop synchronizer
 
@@ -192,12 +235,23 @@ A teammate puts an inverter between F1 and F2 "to save a gate later". Why does t
 
 A sensor board sends a reading to your board. It has its own clock. It sends 5 signals: `ready` (1 means the reading is valid) and `reading[3:0]`. Your board must put **all 5** through a two-flip-flop synchronizer, clocked by its own clock. Lab 6 sends key presses between two boards in the same way.
 
-There is a catch. Each signal's chance of hitting an aperture is independent. If `ready` rises near an edge, its synchronizer may deliver it one cycle later than the reading bits, or earlier. So when your board sees `ready` high, the reading bits may not all have arrived yet. Lab 6 gives two rules for this:
+There is a catch. Each of the 5 synchronizers can be hit on its own, so one signal may come out a cycle earlier or later than the others. When your board first sees `ready` high, some reading bits may still be old. Lab 6 gives two rules for this:
 
 - The sender holds all signals constant for at least 3 cycles.
 - The receiver reads the data **one cycle after** it sees the valid signal.
 
 Say the synchronized `ready` first reads 1 in cycle 3. Then the reading bits are all there by cycle 4, and the sender is still holding them.
+
+To find the cycle where `ready` is *first* seen, keep last cycle's value in one more flip-flop, `rprev <= s2[4];`. Then `~rprev & s2[4]` is 1 only when `ready` is 1 now and was 0 one edge ago. This is a **rising-edge detector**, the same idea as the Mealy machine in [Moore and Mealy machines](#/m3-fsm-4). A trace, after each edge:
+
+```text
+edge              1  2  3  4  5
+s2[4] (ready)     0  0  1  1  1
+rprev             0  0  0  1  1
+~rprev & s2[4]    0  0  1  0  0
+```
+
+It is 1 for exactly one cycle, however long `ready` stays high.
 
 The starter below synchronizes all 5 signals together, but loads the reading in the same cycle `ready` is first seen.
 
@@ -207,7 +261,7 @@ lang: sv
 hint: Press Check. Reading A passes, but when the bits arrive one cycle later than `ready`, the starter loads the old bits.
 hint: Add one register `start` that remembers "ready was just seen rising", and load only when `start` is 1.
 hint: `start <= ~rprev & s2[4];` and then `if (start) value <= s2[3:0];`
-Finish `sensor_rx`. `s2` is the synchronized `{ready, reading}`: bit 4 is `ready` (active-high) and bits 3:0 are the reading. Load `value` one cycle after `ready` is first seen high.
+Finish `sensor_rx`. `s2` is the synchronized `{ready, reading}`: bit 4 is `ready` (active-high) and bits 3:0 are the reading. Load `value` once, one cycle after `ready` is first seen high. (At the end of a reading the bits may also drop a cycle before `ready` does, so loading on every cycle `ready` is high picks up the wrong bits.)
 
 ~~~starter
 module sensor_rx(input logic clk, ready, input logic [3:0] reading,
@@ -240,6 +294,12 @@ initial begin
   #1 ready = 0; reading = 0;
   repeat (4) @(posedge clk);
   #1 `CHECK("reading 5, bits arrive a cycle after ready", value, 4'h5)
+  ready = 1; reading = 4'h3;
+  repeat (4) @(posedge clk);
+  #1 reading = 0;
+  @(posedge clk); #1 ready = 0;
+  repeat (4) @(posedge clk);
+  #1 `CHECK("reading 3, bits drop a cycle before ready", value, 4'h3)
   $finish;
 end
 ~~~
@@ -260,9 +320,9 @@ endmodule
 ```
 
 ```quiz
-From Lab 6: "Although both boards have a highly accurate 50 MHz clock, these clocks operate independently." Why must the receiver still use a synchronizer?
+From Lab 6: "Although both boards have highly accurate 50MHz clock, these clocks operate independently". Why must the receiver still use a synchronizer?
 
-- [ ] The two clocks run at different speeds, so one of them is always faster. :: They are both 50 MHz, but not exactly. The deeper problem is that their edges are never aligned, even at the same frequency.
+- [ ] One clock is a little faster, and a synchronizer slows it down to match. :: A synchronizer does not touch either clock. It only delays the incoming signals by up to two of the receiver's edges.
 - [ ] A synchronizer makes the incoming signal arrive faster than before. :: It makes the signal later, by up to two cycles.
 - [x] The edges never line up, so some changes land in the aperture.
 - [ ] A 50 MHz clock cannot be shared between two boards without trouble. :: Each board has its own, and they can both be at 50 MHz. The sender's data is unrelated to the receiver's clock edges.
@@ -274,7 +334,7 @@ From Lab 6: "Although both boards have a highly accurate 50 MHz clock, these clo
 
 A synchronizer fixes *timing* between clocks. It does not fix a button that bounces. Recall [Clock signals, and why a button is a bad clock](#/m1-time-3): one press can give several quick 0/1 changes. A synchronizer delivers every one of them, two cycles late. Cleaning up bounce takes a de-glitch circuit such as the SR latch in [A loop that remembers: the SR latch](#/m3-mem-1), or a debouncer.
 
-Here is a smaller case: a clean button that stays pressed for many cycles. A press counter needs three parts: a synchronizer, a rising-edge detector (a signal that is 1 now and was 0 last cycle: `s2 & ~prev`), and an enabled counter.
+Here is a smaller case: a clean button that stays pressed for many cycles. A press counter needs three parts: a synchronizer, the rising-edge detector from Step 4 (`s2 & ~prev` is 1 for one cycle when `s2` goes from 0 to 1), and an enabled counter.
 
 ```code
 title: Count presses, not cycles

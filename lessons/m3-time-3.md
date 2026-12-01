@@ -10,7 +10,7 @@ By the end of this lesson you can check that a path is not too fast (the hold co
 
 ## Step 1: A path that is too fast
 
-R2 must hold on to the old D for `thold` after the edge (from [Setup, hold and clock-to-Q](#/m3-time-1)). But at the same edge, R1 starts sending a *new* value toward R2. The earliest that new value can reach R2 is `tccq + tcd`: R1's fastest clock-to-Q plus the fastest path through the logic. If it arrives before R2 has finished holding, it overwrites the value R2 was capturing. In Lecture 6 the instructor compared it to runners in a relay: the next runner starts too soon and collides with the one handing over.
+R2 must hold on to the old D for `thold` after the edge (from [Setup, hold and clock-to-Q](#/m3-time-1)). But at the same edge, R1 starts sending a *new* value toward R2. The earliest that new value can reach R2 is `tccq + tcd`: R1's fastest clock-to-Q plus the fastest path through the logic. If it arrives before R2 has finished holding, it overwrites the value R2 was capturing. In Lecture 6 the instructor pictured two runners in a room, one at the start and one in the middle. At each edge both run forward, and the one in the middle should reach the far end while the other takes its place. If the back runner is too fast, it reaches the middle before the front one has left, and they collide.
 
 The **hold constraint**: `tccq + tcd > thold`.
 
@@ -28,6 +28,8 @@ The hold constraint fails. A teammate says: "We'll run the clock at half the spe
 
 > Both sides of `tccq + tcd > thold` come from the same edge, so the period does not appear. Only the fast path and the flip-flop can fix it: make the short path slower.
 ```
+
+The C checks work as in [Setup, hold and clock-to-Q](#/m3-time-1): write the function as in Java, with no class around it. A comparison such as `a > b` is already 1 (true) or 0 (false), so it can be returned directly.
 
 ```code
 title: Is the hold constraint met?
@@ -132,7 +134,7 @@ Skew makes both constraints harder.
 CLK2 reaches R2 30 ps *later* than CLK1 reaches R1. Compared with no skew, what happens to R2's setup and hold constraints?
 
 - [ ] Both get worse, because skew always hurts. :: A late CLK2 gives the data extra time to arrive, so setup gets easier.
-- [x] Setup gets easier, because R2 captures later. Hold gets harder, because R2 holds later too.
+- [x] Setup gets easier, but hold gets harder.
 - [ ] Setup gets harder, because the data is late. :: The data is not late. R2's edge is, and a later edge is a later deadline.
 - [ ] Both get easier, because the clock edges are further apart. :: R2 samples later, which gives setup time, but it also needs D stable for longer after the (late) edge.
 
@@ -170,7 +172,7 @@ lang: c
 hint: The hold rule with skew is `tccq + tcd > thold + tskew`.
 hint: Return 1 when that is true.
 hint: `return tccq_ps + tcd_ps > thold_ps + tskew_ps;`
-Write `int hold_skew_ok(int tccq_ps, int tcd_ps, int thold_ps, int tskew_ps)`. Example 3.10's flip-flops have `tccq` = 30 ps and `thold` = 60 ps, and its short path is 25 ps, so with 50 ps of skew it fails worse.
+Write `int hold_skew_ok(int tccq_ps, int tcd_ps, int thold_ps, int tskew_ps)`. The check uses the textbook's circuit: flip-flops with `tccq` = 30 ps and `thold` = 60 ps, and a short path of one 25 ps gate. Example 3.11 adds a buffer (`tcd` = 50 ps), and Example 3.13 asks what 50 ps of skew does to that fix.
 
 ~~~starter
 int hold_skew_ok(int tccq_ps, int tcd_ps, int thold_ps, int tskew_ps) {
@@ -179,9 +181,10 @@ int hold_skew_ok(int tccq_ps, int tcd_ps, int thold_ps, int tskew_ps) {
 ~~~
 ~~~check
 CHECK("short path 25, skew 0: 55 vs 60", 0, hold_skew_ok(30, 25, 60, 0));
-CHECK("with 50 ps of buffers (tcd = 75), no skew: 105 vs 60", 1, hold_skew_ok(30, 75, 60, 0));
-CHECK("tcd = 75 with 50 ps of skew: 105 vs 110", 0, hold_skew_ok(30, 75, 60, 50));
+CHECK("Example 3.11, one buffer (tcd = 50), no skew: 80 vs 60", 1, hold_skew_ok(30, 50, 60, 0));
+CHECK("Example 3.13, same with 50 ps of skew: 80 vs 110", 0, hold_skew_ok(30, 50, 60, 50));
 CHECK("tcd = 85 with 50 ps of skew: 115 vs 110", 1, hold_skew_ok(30, 85, 60, 50));
+CHECK("exactly equal fails: tcd = 80, skew 50: 110 vs 110", 0, hold_skew_ok(30, 80, 60, 50));
 ~~~
 ~~~solution
 int hold_skew_ok(int tccq_ps, int tcd_ps, int thold_ps, int tskew_ps) {
@@ -214,7 +217,14 @@ lang: c
 hint: Setup budget: the period minus everything the setup rule spends.
 hint: Hold budget: `tccq + tcd - thold`. The real skew must be strictly less than this.
 hint: `return tc_ps - (tpcq_ps + tpd_ps + tsetup_ps);` and `return tccq_ps + tcd_ps - thold_ps;`
-Write two functions, `int setup_skew_ps(int tc_ps, int tpcq_ps, int tpd_ps, int tsetup_ps)` (the most skew the setup constraint allows) and `int hold_skew_ps(int tccq_ps, int tcd_ps, int thold_ps)` (skew must stay below this). The check has DDCA Exercises 3.33 (b), (c) and 3.35 (b), all with solutions in the book.
+Two official exercises, both with solutions in the book. DDCA Exercise 3.33 is Ben's chain of three XORs from [How fast can the clock go?](#/m3-time-2) (XOR: `tpd` = 100 ps, `tcd` = 55 ps; flip-flops: `tsetup` = 60, `thold` = 20, `tpcq` = 70, `tccq` = 50 ps):
+
+- "(b) How much clock skew can the circuit tolerate if it must operate at 2 GHz?"
+- "(c) How much clock skew can the circuit tolerate before it might experience a hold time violation?"
+
+DDCA Exercise 3.35 is the Spartan 3 FPGA (CLB `tcd` = 0.30 ns; flip-flop `tccq` = 0.50 ns, `thold` = 0 ns): "(b) Suppose that all paths between flip-flops pass through at least one CLB. How much clock skew can the FPGA have without violating the hold time?"
+
+Write two functions, `int setup_skew_ps(int tc_ps, int tpcq_ps, int tpd_ps, int tsetup_ps)` (the most skew the setup constraint allows) and `int hold_skew_ps(int tccq_ps, int tcd_ps, int thold_ps)` (skew must stay below this). All times in ps.
 
 ~~~starter
 int setup_skew_ps(int tc_ps, int tpcq_ps, int tpd_ps, int tsetup_ps) {
@@ -240,7 +250,7 @@ int hold_skew_ps(int tccq_ps, int tcd_ps, int thold_ps) {
 ~~~
 ```
 
-In Exercise 3.33 (b), the circuit is Ben's chain of three XORs, with `tpd` = 300 ps, and 2 GHz is a 500 ps period. In (c) the short path is one XOR with `tcd` = 55 ps, so the circuit tolerates less than 85 ps of skew before hold fails. In Exercise 3.35 (b), the answer 0.8 ns is 800 ps, as in the check.
+In Exercise 3.33 (b), the chain has `tpd` = 300 ps, and 2 GHz is a 500 ps period, so the answer is 70 ps. In (c) the short path is one XOR with `tcd` = 55 ps, so the circuit tolerates less than 85 ps of skew before hold fails. Alyssa's tree from part (d) has two XORs on every path, so `tcd` = 110 ps and it tolerates less than 140 ps. In Exercise 3.35 (b), the book's answer 0.8 ns is 800 ps.
 
 ## Recap
 

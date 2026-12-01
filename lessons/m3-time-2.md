@@ -34,6 +34,8 @@ hint: 230 - (50 + 105 + 60).
 > The budget spends 50 + 105 + 60 = 215 ps, so the slack is 230 - 215 = 15 ps. A negative slack would mean the data arrives after the setup deadline: the setup constraint is violated.
 ```
 
+The C checks in this unit work as in [Setup, hold and clock-to-Q](#/m3-time-1): write the function the way you would in Java, with no class around it. Every time is a whole number of picoseconds (`int`).
+
 ```code
 title: Slack in a clock period
 lang: c
@@ -61,7 +63,7 @@ int slack_ps(int tc_ps, int tpcq_ps, int tpd_ps, int tsetup_ps) {
 
 ## Step 2: The fastest clock, and how much logic fits
 
-The smallest period that works has zero slack: `Tc = tpcq + tpd + tsetup`. In Lecture 6 the instructor first added the example up to 145 ps by mistake, then corrected it. The right sum is 50 + 105 + 60 = **215 ps**.
+The smallest period that works has zero slack: `Tc = tpcq + tpd + tsetup`. For the Lecture 6 example that is 50 + 105 + 60 = **215 ps**.
 
 The fastest clock is the frequency for that period. [Clock signals, and why a button is a bad clock](#/m1-time-3) gave `f = 1/T`. With `T` in picoseconds, `f` in MHz is `1,000,000 / T`, because 1 MHz is a period of 1,000,000 ps. For 215 ps that is 4651 MHz, or 4.65 GHz.
 
@@ -105,9 +107,11 @@ You can also turn the rule around: given a clock period, how much logic fits? If
 title: How many blocks fit?
 lang: c
 hint: Subtract the sequencing overhead (`tpcq + tsetup`) from the period. What remains is for logic.
-hint: Divide what remains by `tblock_ps`. Integer division in C already rounds down.
+hint: Divide what remains by `tblock_ps`. `/` between two `int`s drops the fraction, as in Java, so it already rounds down.
 hint: `return (tc_ps - tpcq_ps - tsetup_ps) / tblock_ps;`
-From DDCA Exercise 3.35(a) (solution in the book): an FPGA has blocks (CLBs) with a propagation delay of 0.61 ns each, flip-flops with `tpcq` = 0.72 ns and `tsetup` = 0.53 ns. "If you are building a system that needs to run at 40 MHz, how many consecutive CLBs can you use between two flip-flops?" (No skew, no wire delay.) The check gives times in ps: 0.61 ns is 610 ps. Write `int max_blocks(int tc_ps, int tpcq_ps, int tsetup_ps, int tblock_ps)`.
+From DDCA Exercise 3.35 (solution in the book): "A field programmable gate array (FPGA) uses configurable logic blocks (CLBs) rather than logic gates to implement combinational logic. The Xilinx Spartan 3 FPGA has propagation and contamination delays of 0.61 and 0.30 ns, respectively, for each CLB. It also contains flip-flops with propagation and contamination delays of 0.72 and 0.50 ns, and setup and hold times of 0.53 and 0 ns, respectively. (a) If you are building a system that needs to run at 40 MHz, how many consecutive CLBs can you use between two flip-flops? Assume that there is no clock skew and no delay through wires between CLBs."
+
+The flip-flop's propagation delay is its `tpcq`. The check gives every time in ps: 0.61 ns is 610 ps, and 40 MHz is a period of 25 ns = 25,000 ps. Write `int max_blocks(int tc_ps, int tpcq_ps, int tsetup_ps, int tblock_ps)`.
 
 ~~~starter
 int max_blocks(int tc_ps, int tpcq_ps, int tsetup_ps, int tblock_ps) {
@@ -191,9 +195,9 @@ endmodule
 
 ## Step 4: Put it together
 
-From DDCA Exercise 3.33 (a) and (d) (solution in the book): Ben Bitdiddle's circuit computes a registered four-input XOR. Each two-input XOR has `tpd` = 100 ps. Each flip-flop has `tsetup` = 60 ps and a maximum clock-to-Q (`tpcq`) of 70 ps. With no clock skew, (a) what is the maximum operating frequency, and (d) how fast is Alyssa's redesign, which also uses three XORs "arranged differently"?
+From DDCA Exercise 3.33 (solution in the book): "Ben Bitdiddle has designed the circuit in Figure 3.74 to compute a registered four-input XOR function. Each two-input XOR gate has a propagation delay of 100 ps and a contamination delay of 55 ps. Each flip-flop has a setup time of 60 ps, a hold time of 20 ps, a clock-to-Q maximum delay of 70 ps, and a clock-to-Q minimum delay of 50 ps. (a) If there is no clock skew, what is the maximum operating frequency of the circuit?" Part (d): "Alyssa P. Hacker points out that she can redesign the combinational logic between the registers to be faster ... Her improved circuit also uses three two-input XORs, but they are arranged differently. What is her circuit? What is its maximum frequency if there is no clock skew?"
 
-Ben chains the XORs: `((a ^ b) ^ c) ^ d`. The critical path goes through three XORs. Alyssa pairs them: `(a ^ b) ^ (c ^ d)`, so the longest path goes through two.
+The "clock-to-Q maximum delay" is `tpcq`, and the minimum is `tccq`. Figure 3.74 (not shown) chains the XORs: `((a ^ b) ^ c) ^ d`. The critical path goes through three XORs. Alyssa pairs them: `(a ^ b) ^ (c ^ d)`.
 
 ```quiz
 Why is Alyssa's arrangement faster, even though both circuits have three XOR gates?
@@ -210,9 +214,9 @@ Why is Alyssa's arrangement faster, even though both circuits have three XOR gat
 title: Highest clock frequency
 lang: c
 hint: First the period: `tpcq + tpd + tsetup`.
-hint: Then the frequency in MHz is `1000000 / period`. Integer division rounds down.
+hint: Then the frequency in MHz is `1000000 / period`. Integer division drops the fraction.
 hint: `return 1000000 / (tpcq_ps + tpd_ps + tsetup_ps);`
-Write `int fmax_mhz(int tpcq_ps, int tpd_ps, int tsetup_ps)`, with no clock skew. The check has Exercise 3.33 (a) and (d), and Lecture 6's example.
+Write `int fmax_mhz(int tpcq_ps, int tpd_ps, int tsetup_ps)`, with no clock skew. Return whole MHz. Rounding down or to the nearest both pass. The check has Exercise 3.33 (a) and (d), and Lecture 6's example.
 
 ~~~starter
 int fmax_mhz(int tpcq_ps, int tpd_ps, int tsetup_ps) {
@@ -220,7 +224,8 @@ int fmax_mhz(int tpcq_ps, int tpd_ps, int tsetup_ps) {
 }
 ~~~
 ~~~check
-CHECK("Exercise 3.33(a): chain, 70 + 3*100 + 60 = 430 ps", 2325, fmax_mhz(70, 300, 60));
+int fa = fmax_mhz(70, 300, 60);
+CHECK_TRUE("Exercise 3.33(a): chain, 70 + 3*100 + 60 = 430 ps", fa == 2325 || fa == 2326, "expected 2325 or 2326 (1,000,000 / 430 = 2325.6)");
 CHECK("Exercise 3.33(d): tree, 70 + 2*100 + 60 = 330 ps", 3030, fmax_mhz(70, 200, 60));
 CHECK("Lecture 6: 215 ps", 4651, fmax_mhz(50, 105, 60));
 CHECK("Example 3.10: 250 ps", 4000, fmax_mhz(80, 120, 50));

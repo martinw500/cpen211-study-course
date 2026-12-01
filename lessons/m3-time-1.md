@@ -20,11 +20,12 @@ Together they are the **aperture**, `ta = tsetup + thold`. Everything is measure
 Lecture 6 (Sep 29) used `tsetup` = 60 ps and `thold` = 70 ps. With the edge at 100 ps:
 
 ```text
-time (ps)   0        40         100        170
-            |--------|-----------|----------|------> 
-            D may    <-- setup --> edge <-- hold -->  D may
-            change     (60 ps)             (70 ps)   change
-                      |<------ aperture 130 ps ----->|
+time (ps)  0        40                 100                  170       200
+           |--------|-------------------|--------------------|---------|-->
+                    |<-- setup 60 ps -->|<--- hold 70 ps --->|
+                    |<---------- aperture 130 ps ----------->|
+                                      edge
+   D may change     |       D must not change in here        | D may change
 ```
 
 D may change at 20 ps (before the window opens) or at 190 ps (after it closes). A change at 120 ps lands inside the aperture, and the flip-flop might store the old value, the new one, or something in between ([Metastability and synchronizers](#/m3-time-4) says what).
@@ -41,6 +42,8 @@ The edge is at 100 ps, with `tsetup` = 60 ps and `thold` = 70 ps. D changes at t
 ```
 
 Now write the check as code. Times are measured from the edge, so a change 30 ps before the edge is `-30`, and 30 ps after it is `30`. A change exactly at the edge of the window (`-tsetup` or `thold`) is still safe.
+
+This check is written in **C**, the language Module 6 teaches. Timing is arithmetic, and for arithmetic C reads just like Java: `int`, `+ - * /`, `if`, `return`. Two small differences. The function stands on its own, with no class and no `public static` around it. And in C a comparison such as `a <= b` is already a number, 1 for true and 0 for false, so `return a <= b;` returns 1 or 0 (the Java-style `return a <= b ? 1 : 0;` works too). The **Check** button calls your function with the numbers in the check and compares what it returns.
 
 ```code
 title: Is this D change safe?
@@ -80,16 +83,17 @@ After the edge, Q does not change at once either. The flip-flop needs time to pu
 Lecture 6's numbers: `tccq` = 30 ps and `tpcq` = 50 ps.
 
 ```text
-time after edge (ps)   0     30            50
-CLK                    ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
-Q                      old   old|??????????|new
-                             tccq         tpcq
-                             (may start)  (surely done)
+time after edge (ps)  0          30                   50
+                      |          |                    |
+CLK               ____‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+Q                  old  old  old |????? changing ?????| new  new
+                               tccq                 tpcq
+                            (may start)         (surely done)
 ```
 
 Between 30 ps and 50 ps, Q may be old, new, or in between, so nothing downstream may rely on it. After 50 ps it is the new value for sure.
 
-The simulator has no such window. In it, you pick one number and Q changes exactly that long after the edge. In a clocked block you write it as `q <= #3 d;`: "q gets d, 3 time units after the edge". Here the number stands for both `tccq` and `tpcq`.
+The simulator has no such window. In it, you pick one number and Q changes exactly that long after the edge. In a clocked block you write it as `q <= #3 d;`: "q gets d, 3 time units after the edge". The `#3` goes right after `<=`, just as `assign #3` put the delay after `assign`. Here the number stands for both `tccq` and `tpcq`. Like every `#` delay, it only exists in simulation; real hardware gets its delays from its transistors.
 
 The check below records when `q` changes, the way [Gates take time: propagation delay](#/m1-time-1) measured gates with `always @(y)`, and compares it with the edge time.
 
@@ -97,7 +101,7 @@ The check below records when `q` changes, the way [Gates take time: propagation 
 title: A flip-flop with a clock-to-Q delay
 lang: sv
 hint: Press Check. The starter changes Q at the edge itself, so the difference is 0.
-hint: Put a delay in the `<=` line, between the `<=` and `d`.
+hint: Put a delay in the `<=` line, between the `<=` and `d`. Writing `#3 q <= d;` is an error inside `always_ff`.
 hint: `q <= #3 d;`
 Write `flop_cq`, a D flip-flop whose Q changes exactly 3 time units after each rising edge of `clk`.
 
@@ -166,9 +170,9 @@ D2 is unstable for 155 - 55 = 100 ps after every edge. Later lessons need R2's a
 ```code
 title: Two stages, one number each
 lang: sv
-hint: First a register: `always_ff @(posedge clk) q1 <= #2 d;`.
-hint: Then a NOT gate after it with its own delay: `assign #3 y = ~q1;`.
-hint: Declare `logic q1;` inside the module, then use both lines.
+hint: The starter has the right parts but no delays. Each part needs its own `#` number.
+hint: The register line gets the clock-to-Q: `q1 <= #2 d;`.
+hint: The gate line gets the gate delay: `assign #3 y = ~q1;`.
 Write `stage`: a register that takes `d` with a clock-to-Q of 2, followed by a NOT gate with a delay of 3, giving `y`. After an edge, `y` should change 2 + 3 = 5 time units later.
 
 ~~~starter
@@ -244,7 +248,7 @@ From DDCA Question 3.7 (solution in the book): "Describe what it means for a fli
 - [x] D may start changing before the clock edge arrives.
 - [ ] The flip-flop works at any clock speed. :: Hold time does not depend on the clock speed at all, and a negative value does not change that.
 
-> The book's answer: a flip-flop with a negative hold time allows D to start changing before the clock edge arrives. The edge is "seen" a little late inside the chip, so D has already been captured by the time the hold window would start. With `tsetup` = 60 ps and `thold` = -10 ps, D must be steady from 60 ps before the edge until 10 ps before it.
+> The book's answer: a flip-flop with a negative hold time allows D to start changing before the clock edge arrives. Inside such a chip, D is locked in a little before the edge reaches the pin, so D is free again slightly early. With `tsetup` = 60 ps and `thold` = -10 ps, D must be steady from 60 ps before the edge until 10 ps before it.
 ```
 
 ```code

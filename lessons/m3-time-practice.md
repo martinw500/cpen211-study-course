@@ -28,7 +28,7 @@ From Lecture 6 (Sep 29): same circuit, the shortest path has one gate. Does the 
 ```
 
 ```quiz
-From Lecture 6 (Sep 29), the hold-time counterpart of "if the signal is arriving too late and violating the setup requirement, what can you do?" Now the signal arrives too *early* and violates the hold requirement. Which fixes help? Select all.
+From Lecture 6 (Sep 29), right after the setup question: "Hold time problems occur because your logic is too fast. How do you fix that?" Which fixes help? Select all.
 
 - [x] Add a buffer to the short path.
 - [ ] Make the clock slower. :: The clock period is not in the hold constraint, so a slower clock changes nothing.
@@ -52,17 +52,19 @@ From Lecture 9 (Oct 8), the slide on Mealy machines says they generally have "fe
 ## Based on Lab 6
 
 ```quiz
-Based on Lab 6: the transmitter must hold its signals constant for at least 3 receiver-clock cycles. Why is 1 cycle not enough?
+Based on Lab 6: the sending board must hold its valid and data signals constant "for at least 3 cycles so the receiver has time to recognize the inputs even if its clock is faster." The receiver synchronizes every signal and reads the data one cycle after it sees valid. Why would holding them for just 1 cycle be risky?
 
-- [ ] A flip-flop needs three clock edges before it can copy a value. :: A flip-flop copies D at one edge. The 3 cycles are for the two-flip-flop synchronizer and for the signals that may arrive one cycle apart.
-- [x] A signal may be missed or arrive a cycle late, so all must stay put until read.
-- [ ] The receiver's clock may be too slow to notice such short signals. :: A 1-cycle pulse can be missed even by a fast clock if it hits the aperture.
-- [ ] The synchronizer needs three cycles to charge up before it works. :: Nothing charges. The synchronizer simply delays the signal by up to two edges.
+- [ ] A flip-flop needs three clock edges in a row before it can copy a value. :: A flip-flop copies D at a single edge. The extra cycles are for the receiver, not for one flip-flop.
+- [x] A bit can come out a cycle late, or be missed, before it is read.
+- [ ] The wire between the two boards takes about three cycles to cross. :: A short wire takes well under a nanosecond, and one cycle at 50 MHz is 20 ns.
+- [ ] The synchronizer has to warm up for three cycles before it starts working. :: Nothing warms up. The synchronizer simply delays each signal by up to two edges.
 
-> The receiver samples the code one cycle after seeing valid. With two flip-flops of delay and one cycle of slack for signals that disagree by a cycle, holding for at least 3 cycles means the code is still steady when it is read.
+> Any of the bits can hit an aperture and come out of its synchronizer one cycle later than the others, and the two clocks drift, so one sending cycle may fall between two receiving edges. The receiver reads the data one cycle after valid, so the data must still be steady then. Holding everything for 3 cycles covers all of that.
 ```
 
 ## New questions
+
+The C checks work as in [Setup, hold and clock-to-Q](#/m3-time-1): write each function as in Java, with no class around it.
 
 ```code
 title: A timing report
@@ -80,9 +82,9 @@ int timing_report(int tccq, int tpcq, int tsetup, int thold, int tcd, int tpd) {
 ~~~check
 CHECK("Lecture 6, hold fails: 30 + 25 < 70", -1, timing_report(30, 50, 60, 70, 25, 105));
 CHECK("Lecture 6 with a buffer: 30 + 50 > 70", 4651, timing_report(30, 50, 60, 70, 50, 105));
-CHECK("new circuit, 20 + 30 > 40: 240 ps", 4166, timing_report(20, 45, 55, 40, 30, 140));
-CHECK("new circuit, 20 + 15 < 40", -1, timing_report(20, 45, 55, 40, 15, 140));
-CHECK("exactly equal fails: 20 + 20 = 40", -1, timing_report(20, 45, 55, 40, 20, 140));
+CHECK("new circuit, 20 + 30 > 40: 250 ps", 4000, timing_report(20, 45, 55, 40, 30, 150));
+CHECK("new circuit, 20 + 15 < 40", -1, timing_report(20, 45, 55, 40, 15, 150));
+CHECK("exactly equal fails: 20 + 20 = 40", -1, timing_report(20, 45, 55, 40, 20, 150));
 ~~~
 ~~~solution
 int timing_report(int tccq, int tpcq, int tsetup, int thold, int tcd, int tpd) {
