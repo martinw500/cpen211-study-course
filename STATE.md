@@ -65,7 +65,8 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - M3 Unit 5 (`m3-time-*`): written, validated, not `coming`; reviewed (all ship; C blocks kept with a 'C reads like Java' note). Later: m3-time-4 Step 4 could also link m3-hdl-3 once it exists.
 - M3 Unit 3 (`m3-fsm-*`): written, validated, not `coming`; reviewed (all ship; ~90 mutants run, checks tightened; Ex 3.29(a) moved from fsm-4 to practice).
 - M3 Unit 4 (`m3-hdl-*`): written, validated, not `coming` (a17d3ac); Opus reviewer running (checks hdl-4 scale_rx vs m3-time-4 sensor_rx overlap).
-- Writer running: M3 Unit 6 (`m3-review-*`, Sonnet). After it + its review, MODULE 3 is done.
+- M3 Unit 6 (`m3-review-*`): written, validated, not `coming` (62615f9); Opus reviewer running. After it + Unit 4 review, MODULE 3 is done.
+- Writer running: M4 Unit 4 (`m4-num-*`, Opus).
 - Next: reviewers per unit; then M3 writers.
 - 17:4x Nov 30: 5-hour limit hit (resets 9:40 pm Vancouver = 10:40 pm MST). Stopped mid-task, resume each with SendMessage (resumed 17:5x, requests work): M2 Unit 6 writer (`m2-hier-*`),  Partial lesson files may be on disk (uncommitted).
 - 19:xx Nov 30: 5-hour limit again; all resumed 22:3x: M3 Unit 3 writer (`m3-fsm-*`), M4 prep.
