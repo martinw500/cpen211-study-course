@@ -522,23 +522,19 @@
           "lessons": [
             {
               "id": "m4-add-1",
-              "title": "Full adders and the ripple-carry adder",
-              "coming": true
+              "title": "Full adders and the ripple-carry adder"
             },
             {
               "id": "m4-add-2",
-              "title": "How long does an addition take?",
-              "coming": true
+              "title": "How long does an addition take?"
             },
             {
               "id": "m4-add-3",
-              "title": "One adder that also subtracts",
-              "coming": true
+              "title": "One adder that also subtracts"
             },
             {
               "id": "m4-add-practice",
-              "title": "Course practice: adders",
-              "coming": true
+              "title": "Course practice: adders"
             }
           ]
         },
