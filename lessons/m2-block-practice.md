@@ -25,30 +25,30 @@ These two come from the Lecture 5 slides on multiplexers and decoders.
 ```code
 title: From Lecture 5 (Sep 24): the mux as a lookup table
 lang: sv
-hint: The slide's table has one 1, on the row `A=1, B=1`, which is data input `D3`.
-hint: Nest on `a` and then `b`, with the constants 0, 0, 0, 1 for `D0` to `D3`.
-hint: `assign y = a ? (b ? 1'b1 : 1'b0) : (b ? 1'b0 : 1'b0);`
-Slide 58 builds `Y = AB` from a 4:1 mux with `A` and `B` on the select and constants on the data inputs. Write `and_lookup` the same way, using `? :` and only constants as data inputs. The starter always gives 0.
+hint: The slide's table has one 1, on the row `A=0, B=1`, which is data input `D1`.
+hint: Nest on `a` and then `b`, with the constants 0, 1, 0, 0 for `D0` to `D3`.
+hint: `assign y = a ? (b ? 1'b0 : 1'b0) : (b ? 1'b1 : 1'b0);`
+Slide 58 builds `Y = A'B` from a 4:1 mux with `A` and `B` on the select and constants on the data inputs. Write `slide58` the same way, using `? :` and only constants as data inputs. The starter always gives 0.
 
 ~~~starter
-module and_lookup(input logic a, b, output logic y);
+module slide58(input logic a, b, output logic y);
   assign y = 1'b0;
 endmodule
 ~~~
 ~~~check
 logic a, b, y;
-and_lookup dut(.a(a), .b(b), .y(y));
+slide58 dut(.a(a), .b(b), .y(y));
 initial begin
   a = 0; b = 0; #1 `CHECK("a=0 b=0", y, 1'b0)
-  a = 0; b = 1; #1 `CHECK("a=0 b=1", y, 1'b0)
+  a = 0; b = 1; #1 `CHECK("a=0 b=1", y, 1'b1)
   a = 1; b = 0; #1 `CHECK("a=1 b=0", y, 1'b0)
-  a = 1; b = 1; #1 `CHECK("a=1 b=1", y, 1'b1)
+  a = 1; b = 1; #1 `CHECK("a=1 b=1", y, 1'b0)
   $finish;
 end
 ~~~
 ~~~solution
-module and_lookup(input logic a, b, output logic y);
-  assign y = a ? (b ? 1'b1 : 1'b0) : (b ? 1'b0 : 1'b0);
+module slide58(input logic a, b, output logic y);
+  assign y = a ? (b ? 1'b0 : 1'b0) : (b ? 1'b1 : 1'b0);
 endmodule
 ~~~
 ```
@@ -63,7 +63,7 @@ hint: XOR is 1 when they differ.
 > `AB + A'B'` is 1 for `00` and `11`, when the inputs are equal. That is XNOR (the slide writes it as a bar over `A ⊕ B`). The two decoder outputs are minterms, so ORing them is a sum of products.
 ```
 
-The next two questions use the delay module from Lecture 3 (slides 26 to 31). Its inputs go through an inverter (1), then ANDs (2 each), then an OR (4):
+The next three questions use the delay module from Lecture 3 (slides 26 to 31). Its inputs go through an inverter (1), then ANDs (2 each), then an OR (4):
 
 ```systemverilog
 module example(input logic a, b, c, output logic y);
@@ -79,7 +79,17 @@ endmodule
 `n1` is 1 for `abc = 000`, `n2` for `100`, and `n3` for `101`. `y` is the OR of the three.
 
 ```quiz
-From Lecture 3 (Sep 17), using the module above: the inputs have been `abc = 000` for a long time, so `y = 1`. At time 0, `b` rises to 1 (so `abc = 010`). `y` falls to 0. At what time? Type the number.
+From Lecture 3 (Sep 17), slides 27 to 31: the simulation starts with every signal unknown (`x`). At time 0 the inputs are set to `abc = 000`. At what time does `y` first become 1? Type the number.
+
+= 7
+hint: Follow the path that turns on: the inverters, then `n1`'s AND, then the OR.
+hint: 1 + 2 + 4.
+
+> `ab`, `bb` and `cb` become 1 at time 1. `n1 = ab & bb & cb` becomes 1 two units later, at 3. The OR adds 4 more, so `y` becomes 1 at time 7. Until then `y` is `x`, because the simulator does not know `n1` yet. That is the lecture's trace: `y` lags the inputs by 1 + 2 + 4 = 7.
+```
+
+```quiz
+A new question based on Lecture 3's circuit: the inputs have been `abc = 000` for a long time, so `y = 1`. At time 0, `b` rises to 1 (so `abc = 010`). `y` falls to 0. At what time? Type the number.
 
 = 7
 hint: Follow the path from `b`: the inverter, then `n1`'s AND, then the OR.
@@ -89,7 +99,7 @@ hint: 1 + 2 + 4.
 ```
 
 ```quiz
-From Lecture 3 (Sep 17), the same module, `abc = 000` for a long time. At time 0, `a` rises to 1 (so `abc = 100`). How many times does `y` change? Type the number.
+Another new question based on Lecture 3's circuit: `abc = 000` for a long time. At time 0, `a` rises to 1 (so `abc = 100`). How many times does `y` change? Type the number.
 
 = 0
 hint: `n1` turns off and `n2` turns on. Which happens first?

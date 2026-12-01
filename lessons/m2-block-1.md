@@ -173,7 +173,7 @@ endmodule
 
 ## Step 3: A mux in gates
 
-The equation `Y = S'D0 + SD1` is two ANDs and one OR, with one NOT for the select. That is two-level logic. Using the NAND-NAND trick from [Bubble pushing and NAND-only circuits](#/m2-gates-2), the same mux is four gates (this is the circuit in the first video):
+The equation `Y = S'D0 + SD1` is two ANDs and one OR, with one NOT for the select. That is two-level logic. Using the NAND-NAND trick from [Bubble pushing and NAND-only circuits](#/m2-gates-2), the same mux is four gates:
 
 ```text
           ┌──────┐
@@ -197,7 +197,7 @@ assign y = ~s ? d0 : 1'bz;   // enabled when s = 0
 Both versions behave the same. The tristate version has fewer gates but needs a `wire` output.
 
 ```quiz
-Which drawing is a 2:1 mux?
+Which circuit is a 2:1 mux?
 
 ~~~text
 (1)  Y = (S AND D0) OR (S AND D1)
@@ -207,9 +207,9 @@ Which drawing is a 2:1 mux?
 (3)  Y = (NOT S AND D0) OR (NOT S AND D1)
 ~~~
 
-- [ ] Drawing 1 :: Both products use plain `S`. When `S = 0` the output is 0 whatever the data are, and when `S = 1` it is `D0 + D1`. There is no choosing.
-- [x] Drawing 2
-- [ ] Drawing 3 :: Both products use `S'`. When `S = 1` the output is 0 whatever the data are, and `D1` is never chosen.
+- [ ] Circuit 1 :: Both products use plain `S`. When `S = 0` the output is 0 whatever the data are, and when `S = 1` it is `D0 + D1`. There is no choosing.
+- [x] Circuit 2
+- [ ] Circuit 3 :: Both products use `S'`. When `S = 1` the output is 0 whatever the data are, and `D1` is never chosen.
 - [ ] None. A mux needs a tristate buffer. :: The tristate version is one way to build it. Gates work too, as the NAND version above shows.
 
 > A mux needs one product that is alive when `S = 0` (with `D0`) and one that is alive when `S = 1` (with `D1`). So the two selects must be opposite: `S'` on one side, `S` on the other.
@@ -224,7 +224,7 @@ hint: `nand g2(n1, d0, ns); nand g3(n2, d1, s); nand g4(y, n1, n2);`
 Write `mux_nand` with the four-gate drawing above. The starter has the inverter. Add the three NANDs. (Gate primitives drive `wire`s, so the internal signals and the output are `wire`s.)
 
 ~~~starter
-module mux_nand(input wire s, d0, d1, output wire y);
+module mux_nand(input logic s, d0, d1, output wire y);
   wire ns, n1, n2;
   not g1(ns, s);
 endmodule
@@ -241,7 +241,7 @@ initial begin
 end
 ~~~
 ~~~solution
-module mux_nand(input wire s, d0, d1, output wire y);
+module mux_nand(input logic s, d0, d1, output wire y);
   wire ns, n1, n2;
   not g1(ns, s);
   nand g2(n1, d0, ns);

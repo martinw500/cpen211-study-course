@@ -104,7 +104,7 @@ Put `A` and `B` on the select of a 4:1 mux. For each pair of rows, the data inpu
 assign y = a ? (b ? 1'b1 : 1'b0) : (b ? c : ~c);
 ```
 
-A 4:1 mux plus one inverter replaces the 8:1 mux. The same trick shrinks a 4:1 mux to a 2:1 mux when you put just one variable on the select.
+A 4:1 mux plus one inverter replaces the 8:1 mux. For a 2-input function the same trick works one size down: one variable on the select of a 2:1 mux, the other on its data inputs.
 
 ```code
 title: A 3-input function on a 4:1 mux

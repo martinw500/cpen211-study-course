@@ -25,12 +25,12 @@ Read the row `A1 A0 = 10`: that is the number 2, and output `Y2` is the one that
 Only one output is HIGH at a time. This pattern is called **one-hot**: exactly one wire is 1 ("hot") and the rest are 0. Each output is also a **minterm** (from [Sum of products](#/m2-bool-2)): `Y0 = A1'A0'`, `Y1 = A1'A0`, `Y2 = A1A0'`, `Y3 = A1A0`. Each one is 1 on exactly one input row.
 
 ```quiz
-Which of these can a 2:4 decoder output, whatever its input?
+Which input and output pair is right for a 2:4 decoder (outputs written `Y3 Y2 Y1 Y0`)?
 
-- [ ] `0000`, when the input is 00 :: Every input value turns on one output, including 00 (which turns on `Y0`). All zeros never happens.
-- [ ] `0011`, when the input is 11 :: Only one output is on at a time. Input 11 gives `1000`, not two outputs.
-- [x] `0100`
-- [ ] `1111`, when the input is 11 :: The outputs are one-hot, not all on. Input 11 turns on `Y3` only.
+- [ ] Input 00 gives `0000` :: Input 00 is the number 0, so it turns on `Y0`: `0001`. Some output is always on.
+- [ ] Input 11 gives `0011` :: Only one output is on at a time. Input 11 is the number 3, so it gives `1000`.
+- [x] Input 10 gives `0100`
+- [ ] Input 11 gives `1111` :: The outputs are one-hot, not all on. Input 11 turns on `Y3` only: `1000`.
 
 > A decoder's output always has exactly one 1. The four possible outputs are `0001`, `0010`, `0100` and `1000`, one for each input value. `0100` is the output for input 10.
 ```
@@ -292,7 +292,7 @@ assign y = 8'b1 << a;      // a is 3 bits, y is 8 bits
 title: A 3:8 decoder with a shift
 lang: sv
 hint: Shift the number 1 left by the value of `a`.
-hint: The 1 must be 8 bits wide, `8'b1`, so the result has room.
+hint: Write the 1 as `8'b1`, eight bits wide like `y`, so all eight places exist.
 hint: `assign y = 8'b1 << a;`
 Write `dec3to8`: a 3-bit input `a` and an 8-bit one-hot output `y`. The starter always turns on `y[0]`.
 

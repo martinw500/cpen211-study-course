@@ -341,7 +341,7 @@ endmodule
 ```quiz
 A designer says: "Every glitch in a clocked design will make the machine do something wrong." Why is that not true?
 
-- [ ] Real chips swallow all glitches, so none can reach a flip-flop. :: Real glitches are real. They exist on a chip, and a narrow one is only sometimes filtered out.
+- [ ] Real chips swallow all glitches, so none reach the next part. :: Real glitches are real. They exist on a chip, and a narrow one is only sometimes filtered out.
 - [ ] A glitch is only an error when the final value is also wrong. :: If the glitch is read while the output is wrong, the machine errs. The reason it does not matter is when the output is read.
 - [x] The output is read only at the clock edge, after it has settled.
 - [ ] Glitches only happen in simulation, because real gates have no delay. :: Real gates do have delay, and real glitches occur. They are not a simulator artefact.
@@ -353,7 +353,7 @@ A designer says: "Every glitch in a clocked design will make the machine do some
 
 Here is a new function. `Y = AB' + A'C` is a "choose" function: `A = 1` picks `B'`, `A = 0` picks `C`. It is not an official question.
 
-On its K-map, `AB'` covers `100` and `101`, and `A'C` covers `001` and `011`. The squares `101` and `001` are next to each other (only `A` differs) and in different circles.
+On its K-map, `AB'` covers `100` and `101`, and `A'C` covers `001` and `011`. Look for two neighbouring 1-squares that sit in different circles.
 
 ```quiz
 For `Y = AB' + A'C`, which single input change can make `Y` blink even though `Y` should stay 1 before and after?
@@ -366,7 +366,7 @@ For `Y = AB' + A'C`, which single input change can make `Y` blink even though `Y
 > The hazard is where `Y` is 1 on both sides of a change and a different product covers each side. With `B = 0` and `C = 1`, `A = 1` is covered by `AB'` and `A = 0` by `A'C`. One turns off and the other turns on, so there is a gap.
 ```
 
-Now fix it. The consensus term of `AB'` and `A'C` is `B'C`. The check makes `a` fall with `b = 0` and `c = 1` and counts the changes in `y`.
+Now fix it. Cover those two squares with one extra product, the consensus term of `AB'` and `A'C`. The check makes `a` fall with `b = 0` and `c = 1` and counts the changes in `y`.
 
 ```code
 title: Remove the glitch from a new function

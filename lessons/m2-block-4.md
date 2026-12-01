@@ -30,7 +30,7 @@ Why can the same gate have a `tcd` smaller than its `tpd`?
 
 - [ ] Because `tcd` is measured on a different kind of signal, one with a smaller voltage swing. :: Both numbers measure the same thing, an input change to an output change. They are the fastest and slowest cases.
 - [ ] Because a gate gets faster the longer it stays switched on and warms up. :: Nothing speeds up with time. The two numbers come from different conditions.
-- [x] Rising and falling outputs, different inputs, heat and voltage change how fast it is.
+- [x] Because rising or falling, the input used, heat and voltage all change its speed.
 - [ ] Because `tcd` is measured before the input finishes changing. :: Both are measured from the same input change. The difference is how fast the output reacts.
 
 > The delay is not one number. It is a range, and `tcd` is the fast end (best case) while `tpd` is the slow end (worst case). Designers need both: `tpd` to know when to read the output, `tcd` to know how long the old value is safe.
@@ -55,7 +55,7 @@ A circuit has many paths from inputs to the output. The path through the most ga
 
 Why the shortest for `tcd`? The output may start to move as soon as the *fastest* path delivers a change. For `tpd` you wait for the *slowest* path.
 
-Here is a small circuit. Gate delays, in picoseconds (ps), are like those of the textbook's Table 2.8:
+Here is a small circuit (a new example, not a textbook exercise). The gate delays, in picoseconds (ps), are taken from the textbook's Table 2.8:
 
 ```text
  gate     tpd  tcd
@@ -82,7 +82,12 @@ C → NOT → AND → OR 15+30+40 = 85    10+25+30 = 65
 
 The longest path is the one from `C`, so `tpd = 85` ps. The shortest paths are 55, so `tcd = 55` ps. Notice that `tcd` is **not** the tcd of the critical path (65).
 
-The module below adds up the numbers for you to fill in.
+The module below is a calculator, not a circuit. Two new words in it:
+
+- `localparam NOT_P = 15;` gives the number 15 a name, `NOT_P`, inside this module. It is a fixed value, not a wire. (`P` for `tpd`, `C` for `tcd`.)
+- `int` is a whole number, like `85`, instead of a few bits.
+
+You write each answer as a sum of the names, and the check reads the two numbers.
 
 ```code
 title: Add up the path delays
@@ -134,7 +139,7 @@ hint: Three gates in a row: NOT, then AND, then OR.
 
 ## Step 3: The same, with different gates
 
-Gates differ, so the longest path in gates may not be the longest in time. Always add the numbers. Here is a new circuit (not from the textbook), using the same table plus these gates:
+Gates have different delays, so always add the numbers instead of just counting gates. Here is a new circuit (not from the textbook), with two more gates from Table 2.8:
 
 ```text
  gate     tpd  tcd
@@ -151,7 +156,7 @@ Gates differ, so the longest path in gates may not be the longest in time. Alway
  E ──┘
 ```
 
-`Y` is a NOR of two things. The top branch has three gates (NOR, NAND, NOR). The bottom has two (NAND, NOR). You sum along each: the top is 30 + 20 + 30 = 80 ps for `tpd` and 25 + 15 + 25 = 65 ps for `tcd`. The bottom is 20 + 30 = 50 ps and 15 + 25 = 40 ps. A path from `C` through `n2` is also two gates: NAND then NOR.
+There are three kinds of path. From `A` or `B`: NOR, NAND, NOR. From `C`: NAND, NOR. From `D` or `E`: NAND, NOR. Sum the `tpd` column along each to find the longest, and the `tcd` column along each to find the shortest.
 
 ```code
 title: Bounds of a new circuit
@@ -320,24 +325,24 @@ endmodule
 
 ## Step 5: Put it together
 
-A designer says: "after any input change, `Y` must be final within 85 ps." The circuit from Step 2, with one slow AND gate, misses that. Find the path that is too long and fix **one** gate.
+A designer says: "after any input change, `Y` must be final within 85 ps." Here is the circuit from Step 2 again, but one of its gates is a bad part that is slower than the Step 2 table says it should be:
 
 ```text
  n1 = A AND B    30 ps
  n2 = NOT C      15 ps
- n3 = n2 AND D   60 ps   <- this gate is slow
+ n3 = n2 AND D   60 ps
  Y  = n1 OR n3   40 ps
 ```
 
-The path `C → NOT → AND → OR` takes 15 + 60 + 40 = 115 ps, which is the critical path. The path `A → AND → OR` is 30 + 40 = 70 ps, already fine. Making the OR faster would shorten both, but not enough on the critical path. The slow gate must be the AND in `n3`.
+Add up each path first. Only a gate on a path that is too long can help: speeding up a gate on some other path changes nothing. Then look for the gate on that path that is slower than its normal delay (NOT 15, AND 30, OR 40).
 
 ```code
 title: Meet the 85 ps deadline
 lang: sv
-hint: Add up each path. Which gate sits on the path that is too long?
-hint: The critical path is 15 + 60 + 40. It must drop by at least 30.
-hint: Change the delay of the `n3` AND from `#60` to `#30` or less.
-Change one delay in `circ2` so `y` is final within 85 ps of any input change. The gates must keep their delays above zero. The check changes `c` (the critical path) and measures the time.
+hint: Add up each path. The path from `c` is 15 + 60 + 40 = 115 ps, so it must lose 30 ps.
+hint: The NOT and the OR on that path already have their normal delays. A normal 2-input AND takes 30, not 60.
+hint: Change `assign #60 n3` to `assign #30 n3`.
+Change one delay in `circ2` so `y` is final within 85 ps of any input change. Give the bad gate its normal delay from the table; no gate may be faster than the table says. The check measures the time from a change on `c`, then from a change on `a`.
 
 ~~~starter
 module circ2(input logic a, b, c, d, output logic y);
@@ -359,8 +364,13 @@ initial begin
   t0 = $time; c = 0;
   #300;
   `CHECK("y after c falls", y, 1'b1)
-  `CHECK_TRUE("y final within 85 ps of c", t_change - t0 <= 85, "the critical path is still too slow")
-  `CHECK_TRUE("the gates still have delays", t_change - t0 >= 56, "y changed faster than three gates in a row can")
+  `CHECK_TRUE("y final within 85 ps of c", t_change - t0 <= 85, "the path from c is still longer than 85 ps")
+  `CHECK_TRUE("no gate faster than the table", t_change - t0 >= 85, "the path from c is now under 85 ps, so a gate on it is faster than its normal delay (NOT 15, AND 30, OR 40)")
+  c = 1; #400;
+  t0 = $time; a = 1;
+  #300;
+  `CHECK("y after a rises", y, 1'b1)
+  `CHECK("delay from a to y (should still be AND 30 + OR 40)", t_change - t0, 70)
   $finish;
 end
 ~~~
