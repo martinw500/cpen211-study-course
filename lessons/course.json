@@ -368,23 +368,19 @@
           "lessons": [
             {
               "id": "m3-mem-1",
-              "title": "A loop that remembers: the SR latch",
-              "coming": true
+              "title": "A loop that remembers: the SR latch"
             },
             {
               "id": "m3-mem-2",
-              "title": "The D latch",
-              "coming": true
+              "title": "The D latch"
             },
             {
               "id": "m3-mem-3",
-              "title": "The D flip-flop",
-              "coming": true
+              "title": "The D flip-flop"
             },
             {
               "id": "m3-mem-practice",
-              "title": "Course practice: latches and flip-flops",
-              "coming": true
+              "title": "Course practice: latches and flip-flops"
             }
           ]
         },
