@@ -240,17 +240,17 @@ endmodule
 ```quiz
 You want one ROM to compute two functions of five inputs. What size is it, as words x bits per word?
 
-- [ ] 5 words x 2 bits :: Words are counted by input combinations, not by the number of inputs. Five inputs give 2^5 words.
-- [ ] 4 words x 5 bits :: This swaps the roles: the inputs are the address, so 5 address bits give 32 words, and 2 outputs give a 2-bit word.
 - [x] 32 words x 2 bits
-- [ ] 10 words x 32 bits :: The number of outputs is the word width and the number of inputs sets the address width. Neither is 10 or 32 here.
+- [ ] 5 words x 2 bits :: Words are counted by input combinations, not by the number of inputs. Five inputs give 2^5 words.
+- [ ] 2 words x 32 bits :: This swaps the roles. The inputs are the address, so 5 address bits give 32 words, and the 2 outputs make a 2-bit word.
+- [ ] 10 words x 2 bits :: Five inputs times two outputs is 10, but words are counted by input combinations: 2^5 = 32.
 
 > The five inputs are the address, so there are 2^5 = 32 words. The two outputs are the data, so each word is 2 bits wide. In general a function of N inputs and M outputs needs a 2^N x M ROM.
 ```
 
 ## Step 4: When a ROM is a bad idea
 
-Every extra input doubles the ROM. That makes it fine for 4 inputs and ruinous for 33. **From DDCA Exercise 5.61:** "Specify the size of a ROM that you could use to program each of the following combinational circuits. Is using a ROM to implement these functions a good design choice? Explain why or why not. (a) a 16-bit adder/subtractor with Cin and Cout (b) an 8 × 8 multiplier (c) a 16-bit priority encoder". The book's answers are 2^33 x 17 for (a), 2^16 x 16 for (b) and 2^16 x 4 for (c), and none is a good choice, because discrete gates need far less hardware.
+Every extra input doubles the ROM. That makes it fine for 4 inputs and ruinous for 33. **From DDCA Exercise 5.61:** "Specify the size of a ROM that you could use to program each of the following combinational circuits. Is using a ROM to implement these functions a good design choice? Explain why or why not. (a) a 16-bit adder/subtractor with Cin and Cout (b) an 8 × 8 multiplier (c) a 16-bit priority encoder (see Exercise 2.36)". The book's answers are 2^33 x 17 for (a), 2^16 x 16 for (b) and 2^16 x 4 for (c), and none is a good choice, because discrete gates need far less hardware.
 
 Why does the (a) ROM have 33 address bits? The inputs are the two 16-bit numbers and the carry-in. And 2^33 is about 8.6 billion words. A tiny model of the same idea: adding two 2-bit numbers and a carry-in has 5 inputs, so the ROM has 32 words of 3 bits, which is fine. Each extra bit of each number multiplies the table by four.
 
@@ -381,8 +381,8 @@ endmodule
 Later you decide that 0 should also count as a power of 2. What do you change in `numprops`?
 
 - [ ] Redraw the logic for `pow2` with a new K-map and new gates. :: With a ROM there are no gates to redraw. The function is stored as data.
+- [x] Change one stored bit: `pow2` in the word at address 0.
 - [ ] Add a seventeenth word to the ROM, for the new case. :: There are exactly 16 inputs, and each already has a word. No new word is needed.
-- [x] Change one stored bit: the `pow2` bit of the word at address 0.
 - [ ] Widen the ROM, since `pow2` now takes more bits. :: The output is still one bit. Only its value at one address changes.
 
 > The ROM's wiring is the same for every function of 4 inputs and 3 outputs. A different function means different contents. Here that is one bit in one word. This is why a ROM, or any memory used as a lookup table, makes it easy to change a design without changing hardware.

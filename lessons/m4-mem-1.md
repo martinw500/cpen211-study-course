@@ -85,7 +85,7 @@ hint: Multiply the number of rows by the width: 1024 x 16.
 
 How does an address pick one row? With a decoder you have already met. An N-bit address goes into an N:2^N decoder ([Decoders](#/m2-block-3)), whose outputs are one-hot: exactly one is 1. Each output runs along one row as a wire called a **wordline**. Only one wordline is HIGH at a time, and it is like an enable for its row: "this row is being read".
 
-Each column has a wire too, the **bitline**. It goes to the data output. A **bit cell** sits at every crossing of a wordline and a bitline. When its wordline goes HIGH, the cell tells the bitline what bit it holds. In the circuit on the slides a cell holding 0 has a transistor that pulls the bitline LOW, and a cell holding 1 has no transistor, so the bitline stays HIGH.
+Each column has a wire too, the **bitline**. It goes to the data output. A **bit cell** sits at every crossing of a wordline and a bitline. When its wordline is HIGH, the cell puts its bit on the bitline. When its wordline is LOW, the cell is cut off from the bitline (the slides write this as Z, "floating"). One simple way to build this, used in ROMs: each bitline is weakly pulled HIGH, like a spring holding a door shut. A cell holding 0 has a transistor that pulls the bitline LOW when its wordline is HIGH. A cell holding 1 has no transistor, so the bitline stays HIGH.
 
 Trace address `01` in the 4 × 3 array above:
 
@@ -94,7 +94,7 @@ a = 01  ->  decoder  ->  wordline 1 HIGH, wordlines 0, 2, 3 LOW
 row 1 holds 110  ->  bitline 2 = 1, bitline 1 = 1, bitline 0 = 0  ->  rd = 110
 ```
 
-Written as logic: a bitline is 1 when the HIGH wordline belongs to a row that holds a 1 in that column. So each output bit is an OR of wordlines, one for each row with a 1 in that column. Take the middle column of the array above. Rows 3, 1 and 0 hold a 1 there, so the middle bit is `wl[3] | wl[1] | wl[0]`.
+Written as logic: a bitline is 1 when the HIGH wordline belongs to a row that holds a 1 in that column. Because exactly one wordline is HIGH, each output bit is an OR of wordlines, one for each row with a 1 in that column. Take the middle column of the array above. Rows 3, 1 and 0 hold a 1 there, so the middle bit is `wl[3] | wl[1] | wl[0]`.
 
 ```code
 title: Reading a row from wordlines
@@ -133,14 +133,14 @@ endmodule
 ```
 
 ```quiz
-A faulty decoder drives wordlines 1 and 2 HIGH at the same time. The array holds 110 in row 1 and 001 in row 2. In the OR model above, what does the data output show?
+A faulty decoder drives wordlines 1 and 2 HIGH at the same time. Row 1 holds 110 and row 2 holds 001. In the circuit above (bitlines pulled HIGH, a 0 cell pulls its bitline LOW), what does the data output show?
 
-- [ ] 110, because the lower address wins and its row is read. :: Nothing in the array picks a winner. Each HIGH wordline drives its row's 1s onto the bitlines.
-- [ ] 001, because the higher address wins and its row is read. :: There is no priority in the array either. Both rows are connected to the bitlines at once.
-- [x] 111, a mix of both rows that matches neither stored word.
-- [ ] 000, because two HIGH wordlines cancel each other out. :: Wordlines do not cancel. Every row whose wordline is HIGH puts its bits on the bitlines.
+- [ ] 110, because the lower address wins and its row is read. :: Nothing in the array picks a winner. Both rows act on the bitlines at once.
+- [ ] 111, because each HIGH row adds its 1s to the bitlines. :: A 1 cell does nothing: it has no transistor. Only 0 cells act, by pulling their bitline LOW.
+- [ ] 001, because the higher address wins and its row is read. :: There is no priority in the array either. Both rows act on the bitlines at once.
+- [x] 000, because each column has a 0 in one of the two rows.
 
-> The bitlines cannot tell the rows apart. Each bit is the OR of all the HIGH rows' bits: 110 | 001 = 111. That is a word nobody stored. This is why the decoder must be one-hot: only one wordline HIGH at a time.
+> A bitline goes LOW if any row whose wordline is HIGH has a 0 in that column. Row 1 has a 0 in bit 0, and row 2 has 0s in bits 2 and 1, so all three bitlines go LOW: 000. That is a word nobody stored. This is why the decoder must be one-hot, with only one wordline HIGH at a time. The OR formula in the code above assumes exactly that.
 ```
 
 ## Step 3: What stores a bit: DRAM and SRAM
@@ -190,10 +190,12 @@ initial begin
   refresh = 0;
   @(posedge clk); #1 `CHECK("edge 7: charge 2 after the refresh", q, 1'b1)
   @(posedge clk); #1 `CHECK("edge 8: charge 1, leaked again", q, 1'b0)
+  @(posedge clk); #1 `CHECK("edge 9: charge 0, empty", q, 1'b0)
+  @(posedge clk); #1 `CHECK("edge 10: an empty bucket stays at 0 (no wrap to 3)", q, 1'b0)
   we = 1; d = 0;
-  @(posedge clk); #1 `CHECK("edge 9: write 0", q, 1'b0)
+  @(posedge clk); #1 `CHECK("edge 11: write 0", q, 1'b0)
   we = 0; refresh = 1;
-  @(posedge clk); #1 `CHECK("edge 10: refreshing a 0 keeps a 0", q, 1'b0)
+  @(posedge clk); #1 `CHECK("edge 12: refreshing a 0 keeps a 0", q, 1'b0)
   $finish;
 end
 ~~~
@@ -212,8 +214,8 @@ endmodule
 ```quiz
 Why is DRAM cheaper per bit than SRAM, yet slower?
 
+- [x] Its cell is one transistor and a capacitor; reads drain it and it needs refresh.
 - [ ] Its cell is a loop of two inverters, and the loop is slow to settle after a read. :: That is SRAM's cell. DRAM's cell is a capacitor with one transistor.
-- [x] One transistor and a capacitor make a small cell, but reads drain it and it needs refresh.
 - [ ] It never needs refreshing, so each read must wait for the capacitor to leak first. :: DRAM leaks, so it does need refreshing. SRAM is the one that holds its value on its own.
 - [ ] Its cells are larger and slower to build, but it holds more per chip. :: A DRAM cell is much smaller than an SRAM cell, which is exactly why it is cheaper and denser.
 
@@ -229,10 +231,10 @@ The "random" in RAM does not mean the data is unpredictable. It means any word i
 ```quiz
 You unplug a board for a minute and plug it back in. Which memory still holds what it had?
 
-- [ ] The SRAM inside the processor, because its loop of inverters holds the bit. :: The loop holds a bit only while there is power. Without power, both inverters stop, and the bit is gone.
+- [ ] The SRAM, because its loop of inverters holds the bit. :: The loop holds a bit only while there is power. Without power, both inverters stop, and the bit is gone.
+- [x] The Flash, because its bits stay stored with the power off.
 - [ ] The DRAM, because its capacitors keep their charge for a minute. :: The charge leaks away within milliseconds even with power on, so it is gone after a minute without it.
-- [x] The Flash, which keeps its bits with the power off.
-- [ ] All three, because memory only loses its contents when it is written. :: Contents are lost when power is lost, whether or not anything is written.
+- [ ] All three, since memory is lost only when it is written. :: Contents are lost when power is lost, whether or not anything is written.
 
 > DRAM and SRAM are volatile: they keep a bit only with power. Flash is non-volatile. That is why a computer keeps its files on an SSD (Flash), and loads the working copy into DRAM and SRAM while it runs.
 ```
@@ -242,8 +244,8 @@ Why is RAM called "random access" memory?
 
 - [ ] The values it holds are random until they are written. :: That is true of an unwritten RAM, but it is not the reason for the name. The name is about how you reach a word.
 - [ ] The bits in each word are shuffled at random to save power. :: Words are stored exactly as written. Nothing is shuffled.
-- [x] Any address is as quick to reach as any other.
-- [ ] The decoder picks a random row, and the address is only a hint. :: The decoder picks exactly the row the address names. The address is not a hint.
+- [ ] The decoder picks a random row; the address is a hint. :: The decoder picks exactly the row the address names. The address is not a hint.
+- [x] Any address takes the same time to reach as any other one.
 
 > "Random" means "in any order". Reading address 3 and then address 1000 takes the same time as reading address 3 and then 4, because the decoder goes straight to the row. A tape has to wind past everything in between.
 ```

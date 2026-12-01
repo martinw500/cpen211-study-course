@@ -8,7 +8,7 @@ By the end of this lesson you can read a PLA, explain that an FPGA is made of lo
 
 ## Step 1: A PLA: an AND plane, then an OR plane
 
-Any function can be written as a sum of products ([Boolean algebra](#/m2-bool-1)): some AND terms ORed together. A **PLA** (programmable logic array) is a chip that is built exactly like that. It has two grids of wires:
+Any function can be written as a sum of products ([Sum of products: cover the ones](#/m2-bool-2)): some AND terms ORed together. A **PLA** (programmable logic array) is a chip that is built exactly like that. It has two grids of wires:
 
 - The **AND plane** takes the inputs and their inverses, and makes **product terms** (AND gates) from the ones you connect.
 - The **OR plane** ORs together the product terms you choose, one OR gate per output.
@@ -81,10 +81,10 @@ AB      ●     ●         ●
 A'B'       ●     ●      ●
 ~~~
 
-- [ ] XOR, which is 1 when `A` and `B` differ from each other. :: XOR needs the rows `AB'` and `A'B`. Here the rows need both inputs equal.
-- [x] XNOR, 1 when the inputs match.
+- [ ] XOR, which is 1 when `A` and `B` differ. :: XOR needs the rows `AB'` and `A'B`. Here the rows need both inputs equal.
 - [ ] AND, which is 1 only when both `A` and `B` are 1. :: AND is only the first row. The second row `A'B'` also drives `Y`.
 - [ ] OR, which is 1 when either input is 1. :: OR is `A + B`. Here `A = 1, B = 0` matches neither row, so `Y` is 0.
+- [x] XNOR, which is 1 when `A` and `B` are equal.
 
 > `Y = AB + A'B'`. Row one is 1 for `A = B = 1`, row two for `A = B = 0`. The output ORs them, so `Y` is 1 exactly when the inputs are equal: XNOR.
 ```
@@ -113,7 +113,7 @@ lang: sv
 hint: Press Check. The starter ignores `cfg` and outputs 0.
 hint: The output is the stored bit at the address made from the inputs.
 hint: `assign y = cfg[{b, a}];`
-Write `lut2`: four configuration bits `cfg` and two inputs `a`, `b`. The output `y` is the bit of `cfg` at address `{b, a}`. The check uses it as an AND, an XOR and a NAND.
+Write `lut2`: four configuration bits `cfg` and two inputs `a`, `b`. The output `y` is the bit of `cfg` at address `{b, a}`. The check uses it as an AND, an XOR, a NAND and `~a & b` (that last one shows whether `a` is the low address bit).
 
 ~~~starter
 module lut2(input logic [3:0] cfg, input logic a, b, output logic y);
@@ -121,8 +121,9 @@ module lut2(input logic [3:0] cfg, input logic a, b, output logic y);
 endmodule
 ~~~
 ~~~check
-logic a, b, y_and, y_xor, y_nand;
+logic a, b, y_and, y_xor, y_nand, y_bna;
 lut2 u_and (.cfg(4'b1000), .a(a), .b(b), .y(y_and));
+lut2 u_bna (.cfg(4'b0100), .a(a), .b(b), .y(y_bna));
 lut2 u_xor (.cfg(4'b0110), .a(a), .b(b), .y(y_xor));
 lut2 u_nand(.cfg(4'b0111), .a(a), .b(b), .y(y_nand));
 initial begin
@@ -131,6 +132,7 @@ initial begin
     `CHECK($sformatf("a=%b b=%b: AND config", a, b), y_and, a & b)
     `CHECK($sformatf("a=%b b=%b: XOR config", a, b), y_xor, a ^ b)
     `CHECK($sformatf("a=%b b=%b: NAND config", a, b), y_nand, ~(a & b))
+    `CHECK($sformatf("a=%b b=%b: cfg 0100 (~a & b)", a, b), y_bna, ~a & b)
   end
   $finish;
 end
@@ -199,9 +201,9 @@ initial begin
   in = 4'b0111; #1 `CHECK("combinational XOR4, in=0111", y, 1'b1)
   cfg = 16'h8000; use_ff = 1; in = 4'b0000;
   @(posedge clk); #1 `CHECK("registered AND4: edge with in=0000", y, 1'b0)
-  in = 4'b1111; #1 `CHECK("registered AND4: in=1111 set, no edge yet, y holds 0", y, 1'b0)
+  in = 4'b1111; #6 `CHECK("registered AND4: in=1111 set, falling edge passed, no rising edge yet, y holds 0", y, 1'b0)
   @(posedge clk); #1 `CHECK("registered AND4: edge with in=1111", y, 1'b1)
-  in = 4'b0000; #1 `CHECK("registered AND4: in=0000 set, no edge yet, y holds 1", y, 1'b1)
+  in = 4'b0000; #6 `CHECK("registered AND4: in=0000 set, falling edge passed, no rising edge yet, y holds 1", y, 1'b1)
   @(posedge clk); #1 `CHECK("registered AND4: edge with in=0000", y, 1'b0)
   $finish;
 end
@@ -306,7 +308,7 @@ lang: sv
 hint: Press Check. The starter drives `y` with 0.
 hint: The first LE computes the XOR of `a[3:0]` (cfg 16'h6996). The second computes the XOR of its first three inputs (cfg 16'h9696), and its fourth input is a don't-care.
 hint: `le l1(.clk(1'b0), .use_ff(1'b0), .cfg(16'h6996), .in(a[3:0]), .y(y1));` then `le l2(.clk(1'b0), .use_ff(1'b0), .cfg(16'h9696), .in({1'b0, a[5], a[4], y1}), .y(y));`
-Write `xor6`: `y` is the XOR of all six bits of `a`, built from two instances of `le`. Set `use_ff` to 0 (a plain gate) and tie `clk` to 0. You choose the `cfg` of each LE. The 3-input XOR LE should ignore its fourth input.
+Write `xor6`: `y` is the XOR of all six bits of `a`, built from two instances of `le`. Set `use_ff` to 0 (a plain gate) and tie `clk` to 0. You choose the `cfg` of each LE. Tie the second LE's unused fourth input to 0.
 
 ~~~starter
 module le(input logic clk, use_ff, input logic [15:0] cfg,
@@ -376,7 +378,7 @@ A new FSM has 3 state bits, 1 input and 4 outputs, and each output depends only 
 
 ## Step 5: Put it together: a 2-bit counter from two LEs
 
-The design flow in an FPGA tool such as Quartus (Lecture 11, slide 69) has five steps: enter the design (schematic or HDL), simulate it, **synthesise** it (the tool turns it into LUT contents and wiring, and maps it onto LEs), download the configuration to the FPGA, and test it on the board. This is what Quartus did in the labs for you. In this step you do the synthesis work by hand.
+The design flow in an FPGA tool such as Quartus (Lecture 11, slide 69) has five steps: enter the design (schematic or HDL), simulate it, **synthesise** it (the tool turns it into LUT contents and wiring, and maps it onto LEs), download the configuration to the FPGA, and test it on the board. Quartus does all of this when you compile a lab design. In this step you do the synthesis work by hand.
 
 A 2-bit counter with an enable `en` counts 0, 1, 2, 3, 0 on each clock edge while `en = 1`, and holds while `en = 0`. Each bit is one registered LE:
 
@@ -449,8 +451,8 @@ endmodule
 ```quiz
 In the design flow, which step turns your SystemVerilog into LUT configurations and wiring for the LEs?
 
+- [x] Synthesise and map, because it works out the LUT bits and wiring.
 - [ ] Simulate, because the simulator works out what each LE must hold. :: A simulator runs your code to show waveforms. It does not produce the FPGA's configuration.
-- [x] Synthesise and map, which makes the contents.
 - [ ] Download, because that is when the LUT contents are first calculated. :: Download only sends a configuration that already exists to the chip.
 - [ ] Test, because the board is run until the right LUT contents are found. :: Testing checks the finished design on the board. It does not work out the contents.
 

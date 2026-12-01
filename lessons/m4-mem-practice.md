@@ -81,7 +81,7 @@ Part (c): you want to be able to change the 5-bit encoding without changing hard
 
 ### Exercise 5.57: how Flash works
 
-**From DDCA Exercise 5.57:** "Flash EEPROM, simply called Flash memory, is a fairly recent invention that has revolutionized consumer electronics. Research and explain how Flash memory works. Use a diagram illustrating the floating gate. Describe how a bit in the memory is programmed." The book has a solution. In Lecture 11 (slide 45) the inventor, Fujio Masuoka, is said to have named it after a camera flash, because erasing the memory reminded him of one.
+**From DDCA Exercise 5.57:** "Flash EEPROM, simply called Flash memory, is a fairly recent invention that has revolutionized consumer electronics. Research and explain how Flash memory works. Use a diagram illustrating the floating gate. Describe how a bit in the memory is programmed. Properly cite your sources." The book has a solution. In Lecture 11 (slide 45) the inventor, Fujio Masuoka, is said to have named it after a camera flash, because erasing the memory reminded him of one.
 
 ```quiz
 Explain in your own words how a Flash bit is stored and programmed, then pick every point that belongs in a good answer.
@@ -146,10 +146,10 @@ hint: The write of 3 into register 2 happens at t = 25. Register 0 was written 5
 ```quiz
 A phone camera saves photos. The photos must still be there when the battery is flat for a month, and they are written only now and then. Which memory fits?
 
-- [ ] SRAM, because it is the fastest. :: SRAM is fast, but it loses its contents when power is lost. A flat battery would lose every photo.
-- [ ] DRAM, because it is cheap and dense. :: DRAM is cheap, but its charge leaks within milliseconds even with power, and it is lost when the power is off.
-- [ ] ROM, because its contents cannot be lost. :: ROM keeps its contents, but the camera could never write new photos to it.
+- [ ] SRAM, because it is the fastest memory there is. :: SRAM is fast, but it loses its contents when power is lost. A flat battery would lose every photo.
 - [x] Flash, which can be rewritten and is non-volatile.
+- [ ] DRAM, because it is cheap and dense, so photos fit. :: DRAM is cheap, but its charge leaks within milliseconds even with power, and it is lost when the power is off.
+- [ ] ROM, because its contents can never be lost. :: ROM keeps its contents, but the camera could never write new photos to it.
 
 > Photos need non-volatile storage that can be rewritten: Flash. SRAM and DRAM are volatile. A ROM cannot be written after it is built. Flash writes slowly, which is fine for photos.
 ```
@@ -158,9 +158,9 @@ A phone camera saves photos. The photos must still be there when the battery is 
 A processor needs a small, very fast memory right next to its logic, for the data it used most recently. Cost per bit matters less than speed. Which memory fits?
 
 - [ ] DRAM, because one transistor per bit means the smallest cell. :: DRAM is dense, but a read drains it and it needs refreshing, so it is slower. It is used for the large main memory.
-- [x] SRAM, because it is fast and needs no refresh.
 - [ ] Flash, because it keeps the data when the power goes off. :: Flash is slow to write, and speed is the point here. Keeping data with no power is not needed for a cache.
 - [ ] ROM, because its read is only a lookup. :: A cache must be written all the time, with newly used data. A ROM cannot be written.
+- [x] SRAM, because it is fast and needs no refresh.
 
 > Fast and small points to SRAM. The lecture says SRAM sits inside the processor in small amounts, while the slower, cheaper DRAM is the large main memory outside the chip.
 ```

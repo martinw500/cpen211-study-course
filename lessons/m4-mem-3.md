@@ -77,8 +77,8 @@ A CPU runs "register 3 = register 1 + register 2" in one clock cycle. How many r
 
 - [ ] One read and one write, because the add does the rest. :: The adder needs both operands at its inputs at once. Reading them one after the other would take two cycles.
 - [ ] Three reads and one write, one read for each register name. :: Register 3 is only written, never read. The instruction reads registers 1 and 2.
-- [x] Two reads (registers 1 and 2) and one write (register 3).
 - [ ] Two reads and two writes, because the result needs a second copy. :: The result goes to one place, register 3. One write port is enough.
+- [x] Two reads (registers 1 and 2) and one write (register 3).
 
 > The add needs both operands (two reads) and puts one result back (one write). That is why a register file has two read ports and one write port.
 ```
@@ -126,6 +126,7 @@ regs8 dut(.clk(clk), .wen(wen), .wsel(wsel), .asel(asel), .bsel(bsel),
 initial begin
   wen = 1; wsel = 3'd1; din = 8'h11; asel = 3'd1; bsel = 3'd1;
   @(posedge clk); #1 `CHECK("edge 1: wrote 11 to r1, qa", qa, 8'h11)
+  din = 8'h99; #1 `CHECK("din=99 set, no edge yet: r1 must still hold 11", qa, 8'h11)
   wsel = 3'd4; din = 8'h44; bsel = 3'd4;
   @(posedge clk); #1 `CHECK("edge 2: wrote 44 to r4, qb", qb, 8'h44)
   `CHECK("edge 2: r1 untouched, qa", qa, 8'h11)
@@ -147,14 +148,14 @@ endmodule
 ```
 
 ```quiz
-At a rising edge, `wen = 1`, `wsel = 3`, `din = 42`. Port A reads register 5, which holds 7. Port B reads register 3. After the edge, what do `qa` and `qb` show?
+At a rising edge, `wen = 1`, `wsel = 2`, `din = 30`. Port A reads register 2, which holds 5 before the edge. Port B reads register 6, which holds 11. After the edge, what do `qa` and `qb` show?
 
-- [ ] `qa` = 42 and `qb` = 42, because a write sets every output to the new data. :: A write changes only the register named by `wsel`. Port A reads register 5, which was not written.
-- [x] `qa` = 7 and `qb` = 42.
-- [ ] `qa` = 7 and `qb` = 7, because the reads show the old values until the next edge. :: A read is plain wiring. After the edge the register holds 42, and port B shows it at once.
-- [ ] `qa` = 42 and `qb` = 7, because the ports are swapped by a write. :: Ports are never swapped. Port B names register 3, so it shows what register 3 now holds.
+- [x] `qa` = 30 and `qb` = 11, because only register 2 was written.
+- [ ] `qa` = 30 and `qb` = 30, because the write data goes to both ports. :: A write changes only the register named by `wsel`. Port B reads register 6, which was not written.
+- [ ] `qa` = 5 and `qb` = 11, as reads show old values until the next edge. :: A read is plain wiring. After the edge register 2 holds 30, and port A shows it at once.
+- [ ] `qa` = 11 and `qb` = 30, because a write swaps the two ports. :: Ports are never swapped. Port A names register 2, so it shows what register 2 now holds.
 
-> Only register 3 changed, and port B names register 3, so `qb` shows 42. Port A reads register 5, which was untouched, so `qa` stays 7.
+> Only register 2 changed, and port A names register 2, so `qa` shows 30 right after the edge. Port B reads register 6, which was untouched, so `qb` stays 11.
 ```
 
 ## Step 3: Register 0 is always zero
@@ -238,7 +239,7 @@ r[3]     4               loads 9     9
 qa       4                           9
 ```
 
-Every register works like this: it takes a photo of its input at the edge, and the old value is what everything else sees up to then. A line such as `r[3] <= r[3] + 1` therefore reads the **old** `r[3]`, adds 1, and stores the sum at the edge. That is how a counter lives in a register file: read it, add one, write it back, all in the same cycle.
+Every register works like this ([Blocking and nonblocking assignment](#/m3-reg-4)): it takes a photo of its input at the edge, and the old value is what everything else sees up to then. A line such as `r[3] <= r[3] + 1` therefore reads the **old** `r[3]`, adds 1, and stores the sum at the edge. That is how a counter lives in a register file: read it, add one, write it back, all in the same cycle.
 
 ```code
 title: A counter that lives in a register file
@@ -286,21 +287,21 @@ endmodule
 ```
 
 ```quiz
-A register file has `wen = 1`, `wsel = 6`, `din = 20`, and port A reads register 6, which holds 8. The rising edge is at t = 25. What does `qa` show at t = 24 and at t = 26?
+In `tally`, `sel = 1` and `inc = 1`, and register 1 holds 5 at t = 20. Rising edges come at t = 25 and t = 35. What does `q` show at t = 24, t = 26 and t = 36?
 
-- [ ] 20 and 20, because `wen` is already 1 at t = 24. :: `wen` only says a write will happen at the next edge. The register still holds 8 until t = 25.
-- [ ] 8 and 8, because a register changes one cycle after the edge. :: The register changes at the edge itself. By t = 26 it holds 20, and the read follows at once.
-- [x] 8 at t = 24, and 20 at t = 26.
-- [ ] 20 at t = 24, and 8 at t = 26. :: The old value is seen up to the edge, and the new one after it. It never goes the other way round.
+- [ ] 5, 5, 6, because the new value appears one cycle after its edge. :: The register loads at the edge itself, and the read follows at once. At t = 26 it already holds 6.
+- [ ] 6, 7, 8, because `inc = 1` adds one as soon as it is set. :: Nothing is stored until a rising edge. `inc = 1` only says that the next edge will add one.
+- [x] 5, 6, 7, because each edge stores the old value plus 1.
+- [ ] 5, 6, 6, because the second edge reads the 6 it just wrote. :: At the edge at t = 35 the old value is 6, so it stores 6 + 1 = 7. Each edge works from the value before it.
 
-> Up to the edge at t = 25 the register holds 8, so `qa` = 8. At the edge it loads 20, and `qa` shows 20 right after. A reader always sees the old value before the edge and the new one after it.
+> Up to the edge at t = 25 the register holds 5, so `q` = 5 at t = 24. That edge stores 5 + 1 = 6, worked out from the old value, so `q` = 6 at t = 26. The edge at t = 35 stores 6 + 1 = 7. A reader always sees the old value up to an edge and the new one after it.
 ```
 
 ## Step 5: Put it together: a register file of any size
 
 Make the register file parameterized ([Parameterized modules](#/m2-hier-2)): `AW` bits per register number, `DW` bits per register. The array then has `1 << AW` registers of `DW` bits. All the parts are ones you have just written: the array, the write port with its enable, two reads that return 0 for register 0.
 
-A 32-register, 32-bit register file is just the case `AW = 5` and `DW = 32`. The check below tries two small sizes.
+A 32-register, 32-bit register file is just the case `AW = 5` and `DW = 32`. The check below tries two small sizes: 8 registers of 8 bits, and 16 registers of 4 bits.
 
 ```code
 title: A register file of any size
@@ -321,30 +322,34 @@ endmodule
 ~~~check
 logic clk = 0; always #5 clk = ~clk;
 logic wen1; logic [2:0] ws1, as1, bs1; logic [7:0] di1, qa1, qb1;
-logic wen2; logic [1:0] ws2, as2, bs2; logic [3:0] di2, qa2, qb2;
+logic wen2; logic [3:0] ws2, as2, bs2; logic [3:0] di2, qa2, qb2;
 regbank #(.AW(3), .DW(8)) u1(.clk(clk), .wen(wen1), .wsel(ws1), .asel(as1),
                              .bsel(bs1), .din(di1), .qa(qa1), .qb(qb1));
-regbank #(.AW(2), .DW(4)) u2(.clk(clk), .wen(wen2), .wsel(ws2), .asel(as2),
+regbank #(.AW(4), .DW(4)) u2(.clk(clk), .wen(wen2), .wsel(ws2), .asel(as2),
                              .bsel(bs2), .din(di2), .qa(qa2), .qb(qb2));
 initial begin
-  wen1 = 1; ws1 = 3'd3; di1 = 8'hA5; as1 = 0; bs1 = 0;
-  wen2 = 1; ws2 = 2'd2; di2 = 4'h9;  as2 = 0; bs2 = 0;
+  wen1 = 1; ws1 = 3'd3; di1 = 8'hA5; as1 = 3'd3; bs1 = 0;
+  wen2 = 1; ws2 = 4'd9; di2 = 4'h9;  as2 = 4'd9; bs2 = 0;
   @(posedge clk); #1
-  ws1 = 3'd5; di1 = 8'h3C; ws2 = 2'd1; di2 = 4'h6;
+  di1 = 8'h77; di2 = 4'h7; #1
+  `CHECK("8x8, din=77 set, no edge yet: r3 must still hold A5", qa1, 8'hA5)
+  `CHECK("16x4, din=7 set, no edge yet: r9 must still hold 9", qa2, 4'h9)
+  ws1 = 3'd5; di1 = 8'h3C; ws2 = 4'd14; di2 = 4'h6;
   @(posedge clk); #1
-  ws1 = 3'd0; di1 = 8'hFF; ws2 = 2'd0; di2 = 4'hF;
+  ws1 = 3'd0; di1 = 8'hFF; ws2 = 4'd0; di2 = 4'hF;
   @(posedge clk); #1
-  wen1 = 0; wen2 = 0;
-  as1 = 3'd3; bs1 = 3'd5; as2 = 2'd2; bs2 = 2'd1; #1
-  `CHECK("8x8, A=3 B=5: qa", qa1, 8'hA5)
+  wen1 = 0; wen2 = 0; ws1 = 3'd3; di1 = 8'h11; ws2 = 4'd9; di2 = 4'h1;
+  @(posedge clk); #1
+  as1 = 3'd3; bs1 = 3'd5; as2 = 4'd9; bs2 = 4'd14; #1
+  `CHECK("8x8, A=3 B=5: qa (the edge with wen=0 must not write)", qa1, 8'hA5)
   `CHECK("8x8, A=3 B=5: qb", qb1, 8'h3C)
-  `CHECK("4x4, A=2 B=1: qa", qa2, 4'h9)
-  `CHECK("4x4, A=2 B=1: qb", qb2, 4'h6)
-  as1 = 3'd0; bs1 = 3'd3; as2 = 2'd1; bs2 = 2'd0; #1
+  `CHECK("16x4, A=9 B=14: qa (the edge with wen=0 must not write)", qa2, 4'h9)
+  `CHECK("16x4, A=9 B=14: qb", qb2, 4'h6)
+  as1 = 3'd0; bs1 = 3'd3; as2 = 4'd14; bs2 = 4'd0; #1
   `CHECK("8x8, A=0 B=3: qa (register 0 was written FF)", qa1, 8'h00)
   `CHECK("8x8, A=0 B=3: qb", qb1, 8'hA5)
-  `CHECK("4x4, A=1 B=0: qa", qa2, 4'h6)
-  `CHECK("4x4, A=1 B=0: qb (register 0 was written F)", qb2, 4'h0)
+  `CHECK("16x4, A=14 B=0: qa", qa2, 4'h6)
+  `CHECK("16x4, A=14 B=0: qb (register 0 was written F)", qb2, 4'h0)
   bs1 = 3'd5; as1 = 3'd5; #1
   `CHECK("8x8, A=5 B=5: qa", qa1, 8'h3C)
   `CHECK("8x8, A=5 B=5: qb", qb1, 8'h3C)

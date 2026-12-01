@@ -112,8 +112,11 @@ initial begin
   @(posedge clk); #1 `CHECK("edge 1: wrote 5 at address 7, read address 7", rd, 4'd5)
   a = 4'd2; wd = 4'd9;
   @(posedge clk); #1 `CHECK("edge 2: wrote 9 at address 2, read address 2", rd, 4'd9)
-  we = 0; a = 4'd7; #1 `CHECK("read address 7 later", rd, 4'd5)
-  a = 4'd2; #1 `CHECK("read address 2 later", rd, 4'd9)
+  a = 4'd7; wd = 4'd12; #1 `CHECK("we=1, wd=12 set, no edge yet: address 7 must still hold 5", rd, 4'd5)
+  @(posedge clk); #1 `CHECK("edge 3: wrote 12 at address 7", rd, 4'd12)
+  we = 0; a = 4'd2; wd = 4'd1;
+  @(posedge clk); #1 `CHECK("edge 4: we=0, address 2 must keep 9", rd, 4'd9)
+  a = 4'd7; #1 `CHECK("read address 7 later", rd, 4'd12)
   $finish;
 end
 ~~~
@@ -160,9 +163,10 @@ initial begin
   a2 = 2'd0; wd2 = 8'h3C;
   @(posedge clk); #1
   we1 = 0; we2 = 0;
-  a1 = 3'd5; a2 = 2'd3; #1
-  `CHECK("N=3 M=5: address 5", rd1, 5'h1B)
-  `CHECK("N=2 M=8: address 3", rd2, 8'hC3)
+  a1 = 3'd5; a2 = 2'd3; wd1 = 5'h02; wd2 = 8'h01;
+  @(posedge clk); #1
+  `CHECK("N=3 M=5: address 5 (the edge with we=0 must not write)", rd1, 5'h1B)
+  `CHECK("N=2 M=8: address 3 (the edge with we=0 must not write)", rd2, 8'hC3)
   a1 = 3'd1; a2 = 2'd0; #1
   `CHECK("N=3 M=5: address 1", rd1, 5'h0F)
   `CHECK("N=2 M=8: address 0", rd2, 8'h3C)
@@ -241,12 +245,12 @@ endmodule
 ```
 
 ```quiz
-A test starts the RAM, sets `a = 4` and reads `rd` with no write first. The simulator shows `x`. What does that tell you?
+A test starts the 8-word RAM `ram8`, sets `a = 4` and reads `rd` with no write first. The simulator shows `x`. What does that tell you?
 
+- [x] Nothing is stored at address 4 yet, so its value is unknown.
 - [ ] The RAM is broken, because a working memory shows 0 at power-up. :: No memory promises 0 at power-up. Real SRAM and DRAM start with unpredictable bits.
 - [ ] The read port is wrong, because `RAM[a]` cannot read before a write. :: The read is fine. It shows what is stored, and nothing has been stored at address 4 yet.
-- [x] Nothing is stored at address 4 yet. A real chip would give an unknown mix of 0s and 1s.
-- [ ] The address 4 is out of range, since only addresses 0 and 1 exist. :: Address 4 is inside an 8-word memory. Out of range would be an address of 8 or more.
+- [ ] Address 4 is past the end of the memory, so it reads `x`. :: `ram8` has 8 words, addresses 0 to 7, so address 4 is inside it. Out of range would be 8 or more.
 
 > The memory starts with no contents, so the simulator shows `x` ("unknown"). A real chip powers up with random bits. Either way, a design must write a word before it depends on reading it, and a check must too.
 ```
@@ -357,7 +361,9 @@ initial begin
   @(posedge clk); #1 `CHECK("edge 1: wrote 11 at address 1, read address 1", rd, 8'h11)
   wa = 3'd6; wd = 8'h66;
   @(posedge clk); #1 `CHECK("edge 2: wrote 66 at address 6, still reading address 1", rd, 8'h11)
-  we = 0; ra = 3'd6; #1 `CHECK("read address 6", rd, 8'h66)
+  we = 0; wd = 8'hEE;
+  @(posedge clk); #1
+  ra = 3'd6; #1 `CHECK("read address 6 (the edge with we=0 must not write EE)", rd, 8'h66)
   ra = 3'd1; #1 `CHECK("read address 1", rd, 8'h11)
   $finish;
 end
@@ -377,9 +383,9 @@ endmodule
 ```quiz
 A CPU wants to read the word at address 3 (an input to an addition) while storing the previous result at address 9, in the same clock cycle. Why does the memory need two addresses for that?
 
+- [ ] The read is slower than the write, so it needs its own address. :: Speed is not the reason. The read is only wiring, and it works as soon as its address is stable.
+- [ ] Writing at address 9 would erase address 3 unless they are kept apart. :: A write changes only the word it addresses. Address 3 is untouched.
 - [x] One address names one row, so a single `a` cannot be 3 and 9 at once.
-- [ ] The read is slower than the write, so it needs its own address to finish in time. :: Speed is not the reason. The read is only wiring, and it works as soon as its address is stable.
-- [ ] Writing at address 9 would erase address 3 unless the two addresses are kept apart. :: A write changes only the word it addresses. Address 3 is untouched.
 - [ ] A write needs a clock and a read does not, so each needs a separate address. :: The clock is shared. The reason is that two different rows are used in the same cycle.
 
 > With one address `a`, the read and the write would both go to the same row. Two addresses let the write port pick row 9 while the read port picks row 3 in the same cycle. This is what a CPU needs, and the register file in the next lesson takes it one step further.
