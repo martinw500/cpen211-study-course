@@ -19,14 +19,15 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 
 Order of work from here:
 1. Finish M4: review Unit 7 (`m4-review-1/2`, running).
-2. M5: 8 units (Opus writers for Units 1 cpu and 6 fn), each reviewed.
-3. M6: 7 units (Opus writers for Units 2 ptr and 6 irq), each reviewed.
-4. M7 prep (reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep), then its 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
+2. M5 Units 1-2 (running), then **M6 Units 1-2 early** (Martin asked 2026-12-01; Lab 9 is C): `m6-c-*` (Sonnet) and `m6-ptr-*` (Opus). M5 isn't written yet, so tell those writers: wherever the outline recalls an `m5-*` lesson, teach the idea in two sentences on the page (keep the link).
+3. Rest of M5 (Units 3-8, Opus for Unit 6 fn), each reviewed.
+4. Rest of M6 (Units 3-7, Opus for Unit 6 irq), each reviewed. Units 3 (C to RISC-V) and 6 (interrupts) need M5 done.
+5. M7 prep (reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep), then its 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
 
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat (stopped by the 5-hour limit, resets 4pm Vancouver): Opus reviewer on M4 Unit 7 (`m4-review-1/2`, no edits yet), writers on M5 Unit 1 (`m5-cpu-*`, Opus, no files yet) and Unit 2 (`m5-rv-*`, Sonnet; `m5-rv-1.md` is a partial draft). Resume them with SendMessage from that chat, or rerun from the recipe.
+- Second chat: resumed after the limit: Opus reviewer on M4 Unit 7 (`m4-review-1/2`), writers on M5 Unit 1 (`m5-cpu-*`, Opus) and Unit 2 (`m5-rv-*`, Sonnet).
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
