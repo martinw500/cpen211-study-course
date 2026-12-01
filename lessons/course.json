@@ -300,23 +300,19 @@
           "lessons": [
             {
               "id": "m2-proc-1",
-              "title": "always_comb and if",
-              "coming": true
+              "title": "always_comb and if"
             },
             {
               "id": "m2-proc-2",
-              "title": "case statements and inferred latches",
-              "coming": true
+              "title": "case statements and inferred latches"
             },
             {
               "id": "m2-proc-3",
-              "title": "casez and priority",
-              "coming": true
+              "title": "casez and priority"
             },
             {
               "id": "m2-proc-practice",
-              "title": "Course practice: procedural combinational logic",
-              "coming": true
+              "title": "Course practice: procedural combinational logic"
             }
           ]
         },
