@@ -657,13 +657,11 @@
           "lessons": [
             {
               "id": "m4-review-1",
-              "title": "Review: arithmetic circuits",
-              "coming": true
+              "title": "Review: arithmetic circuits"
             },
             {
               "id": "m4-review-2",
-              "title": "Review: numbers, counters and memories",
-              "coming": true
+              "title": "Review: numbers, counters and memories"
             }
           ]
         }
