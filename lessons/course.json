@@ -617,18 +617,15 @@
           "lessons": [
             {
               "id": "m4-seq-1",
-              "title": "Counters and shift registers with a load",
-              "coming": true
+              "title": "Counters and shift registers with a load"
             },
             {
               "id": "m4-seq-2",
-              "title": "Counters as clock dividers",
-              "coming": true
+              "title": "Counters as clock dividers"
             },
             {
               "id": "m4-seq-practice",
-              "title": "Course practice: counters and shift registers",
-              "coming": true
+              "title": "Course practice: counters and shift registers"
             }
           ]
         },
