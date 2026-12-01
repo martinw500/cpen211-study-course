@@ -103,7 +103,7 @@ Notice that C and V disagree for this one: both are 1, but they say different th
 ```quiz
 The subtraction above gave `NZCV = 0011`. Read `a` = 100101 and `b` = 011010 first as 6-bit unsigned numbers, then as 6-bit signed numbers. Which statement is true?
 
-- [x] Unsigned it fits. Signed -27 - 26 = -53 does not fit, so the 11 is wrong.
+- [x] Unsigned it fits. Signed, -27 - 26 = -53 does not fit.
 - [ ] Both readings overflowed, because both C = 1 and V = 1 are set. :: After a subtraction `C = 1` means there was no borrow, so the unsigned answer fit. C is "did it fit" only for an addition.
 - [ ] The signed answer is fine, because N = 0 says the result is positive. :: N is only the top bit of the stored result. -27 - 26 is really negative, so a 0 there is a wrong sign, and V = 1 is the warning.
 - [ ] Neither reading overflowed. The two flags cancel each other out. :: Flags never cancel. Each one answers its own question about its own reading of the bits.
@@ -159,6 +159,7 @@ initial begin
   a = 6'b001100; b = 6'b001100; alucontrol = 2'b01; #1 `CHECK("12 - 12: NZCV", flags, 4'b0110)
   a = 6'b110000; b = 6'b001111; alucontrol = 2'b10; #1 `CHECK("AND giving 0: NZCV (C and V stay 0)", flags, 4'b0100)
   a = 6'b111111; b = 6'b000001; alucontrol = 2'b10; #1 `CHECK("AND of 111111 and 000001: NZCV", flags, 4'b0000)
+  a = 6'b011111; b = 6'b011111; alucontrol = 2'b10; #1 `CHECK("AND of 011111 and 011111 (the unused adder overflows): NZCV", flags, 4'b0000)
   a = 6'b100000; b = 6'b100000; alucontrol = 2'b11; #1 `CHECK("OR giving 100000: NZCV", flags, 4'b1000)
   for (int i = 0; i < 16384; i++) begin
     {alucontrol, a, b} = i[13:0];
@@ -200,7 +201,7 @@ endmodule
 
 ## Step 3: Rotating, shifting, and sizing a result
 
-A shifter built from mux stages has one stage per bit of the shift amount: stage `k` moves the bits by 2^k places or leaves them, depending on `n[k]` ([Building a shifter from muxes](#/m4-shift-2)). The amounts add, so three stages (1, 2 and 4 places) can do any amount from 0 to 7. That works for a rotate too, because rotating by 2 and then by 1 is rotating by 3.
+A shifter built from mux stages has one stage per bit of the shift amount: stage `k` moves the bits by 2^k places or leaves them, depending on `n[k]` ([Building a shifter from muxes](#/m4-shift-2)). The amounts add, so three stages (1, 2 and 4 places) can do any amount from 0 to 7.
 
 Before the code, think about what an arithmetic shift can and cannot undo ([Shifts and rotates](#/m4-shift-1)). `$signed(a) >>> n` copies the sign bit into the empty places on the left, and the bits that fall off the right end are gone.
 
@@ -215,51 +216,62 @@ An 8-bit signed value is `a` = 8'hF3 (-13). The circuit computes `x = $signed(a)
 > F3 is 1111 0011. `>>> 2` gives 1111 1100 (-4, which is -13 / 4 rounded down). `<< 2` gives 1111 0000, which is -16. The two low bits 11 were lost, so `y` is `a` with its low two bits cleared, and for a negative number that is further from zero.
 ```
 
-Now the rotator. Rotate left by 1 is `{a[6:0], a[7]}`. A stage that rotates by `k` places when its select is 1 is a mux between `a` and the rotated copy.
+Now a shifter that can also rotate. A shift and a rotate move the bits the same way. They differ only in what fills the empty places on the right: a shift left puts in 0s, a rotate left puts back the bits that fell off the left end. One stage of each, for 1 place:
+
+```text
+a                    1001_0110
+shift left by 1      0010_1100   {a[6:0], 1'b0}
+rotate left by 1     0010_1101   {a[6:0], a[7]}
+```
+
+So each stage needs one small choice for its fill bits: the bits that fell off when `rot` is 1, and 0s when `rot` is 0. Trace `a` = 1001_0110, `n` = 3, `rot` = 1: stage 1 rotates by 1 to 0010_1101, stage 2 rotates by 2 to 1011_0100, and stage 3 (4 places) is off. With `rot` = 0 the same stages give 0010_1100 and then 1011_0000.
 
 ```code
-title: An 8-bit rotate-left in three stages
+title: Shift or rotate, in three stages
 lang: sv
-hint: Press Check. The starter only has the first stage, so only `n[0]` does anything.
-hint: Stage 2 rotates by 2 places (`{s1[5:0], s1[7:6]}`) when `n[1]` is 1. Stage 3 rotates by 4 (`{s2[3:0], s2[7:4]}`) when `n[2]` is 1.
-hint: `assign s2 = n[1] ? {s1[5:0], s1[7:6]} : s1;` and `assign y = n[2] ? {s2[3:0], s2[7:4]} : s2;`
-Write `rotl8`: `y` is `a` rotated left by `n` places (0 to 7). The bit that leaves on the left comes back on the right. Use three stages in a row.
+hint: Press Check. The starter is a plain shifter, so every `rot = 1` row fails: its fill bits are always 0s.
+hint: Only the fill bits change. Stage 1's fill is `a[7]` or `1'b0`, stage 2's is `s1[7:6]` or `2'b00`, stage 3's is `s2[7:4]` or `4'b0000`, picked by `rot`.
+hint: `assign s1 = n[0] ? {a[6:0], rot ? a[7] : 1'b0} : a;` and the same pattern with `s1[7:6]` and `s2[7:4]` for the other two stages.
+Change `shrot8` so that `y` is `a` rotated left by `n` places when `rot` is 1, and shifted left by `n` places (0s fill in) when `rot` is 0. Keep the three stages.
 
 ~~~starter
-module rotl8(input logic [7:0] a, input logic [2:0] n, output logic [7:0] y);
+module shrot8(input logic [7:0] a, input logic [2:0] n, input logic rot,
+              output logic [7:0] y);
   logic [7:0] s1, s2;
-  assign s1 = n[0] ? {a[6:0], a[7]} : a;
-  assign s2 = s1;
-  assign y  = s2;
+  assign s1 = n[0] ? {a[6:0],  1'b0}    : a;
+  assign s2 = n[1] ? {s1[5:0], 2'b00}   : s1;
+  assign y  = n[2] ? {s2[3:0], 4'b0000} : s2;
 endmodule
 ~~~
 ~~~check
 logic [7:0] a, y, e;
 logic [2:0] n;
-rotl8 dut(.a(a), .n(n), .y(y));
+logic rot;
+shrot8 dut(.a(a), .n(n), .rot(rot), .y(y));
 int errs = 0;
 initial begin
-  a = 8'b1001_0110; n = 3'd0; #1 `CHECK("1001_0110 rotl 0", y, 8'b1001_0110)
-  a = 8'b1001_0110; n = 3'd1; #1 `CHECK("1001_0110 rotl 1", y, 8'b0010_1101)
-  a = 8'b1001_0110; n = 3'd2; #1 `CHECK("1001_0110 rotl 2", y, 8'b0101_1010)
-  a = 8'b1001_0110; n = 3'd3; #1 `CHECK("1001_0110 rotl 3", y, 8'b1011_0100)
-  a = 8'b1001_0110; n = 3'd4; #1 `CHECK("1001_0110 rotl 4", y, 8'b0110_1001)
-  a = 8'b1001_0110; n = 3'd7; #1 `CHECK("1001_0110 rotl 7 (same as rotr 1)", y, 8'b0100_1011)
-  for (int i = 0; i < 2048; i++) begin
-    {n, a} = i[10:0];
-    e = (a << n) | (a >> (8 - n));
+  a = 8'b1001_0110; n = 3'd3; rot = 0; #1 `CHECK("1001_0110 shift 3", y, 8'b1011_0000)
+  a = 8'b1001_0110; n = 3'd1; rot = 1; #1 `CHECK("1001_0110 rotate 1", y, 8'b0010_1101)
+  a = 8'b1001_0110; n = 3'd2; rot = 1; #1 `CHECK("1001_0110 rotate 2", y, 8'b0101_1010)
+  a = 8'b1001_0110; n = 3'd3; rot = 1; #1 `CHECK("1001_0110 rotate 3", y, 8'b1011_0100)
+  a = 8'b1001_0110; n = 3'd4; rot = 1; #1 `CHECK("1001_0110 rotate 4", y, 8'b0110_1001)
+  a = 8'b1001_0110; n = 3'd7; rot = 1; #1 `CHECK("1001_0110 rotate 7 (same as rotate right 1)", y, 8'b0100_1011)
+  for (int i = 0; i < 4096; i++) begin
+    {rot, n, a} = i[11:0];
+    e = rot ? ((a << n) | (a >> (8 - n))) : (a << n);
     #1 if (y !== e) errs = errs + 1;
   end
-  `CHECK_TRUE("every value and every amount", errs == 0, "y is wrong for some a and n")
+  `CHECK_TRUE("every value, every amount, shift and rotate", errs == 0, "y is wrong for some a, n and rot")
   $finish;
 end
 ~~~
 ~~~solution
-module rotl8(input logic [7:0] a, input logic [2:0] n, output logic [7:0] y);
+module shrot8(input logic [7:0] a, input logic [2:0] n, input logic rot,
+              output logic [7:0] y);
   logic [7:0] s1, s2;
-  assign s1 = n[0] ? {a[6:0], a[7]} : a;
-  assign s2 = n[1] ? {s1[5:0], s1[7:6]} : s1;
-  assign y  = n[2] ? {s2[3:0], s2[7:4]} : s2;
+  assign s1 = n[0] ? {a[6:0],  rot ? a[7]    : 1'b0}    : a;
+  assign s2 = n[1] ? {s1[5:0], rot ? s1[7:6] : 2'b00}   : s1;
+  assign y  = n[2] ? {s2[3:0], rot ? s2[7:4] : 4'b0000} : s2;
 endmodule
 ~~~
 ```
@@ -299,7 +311,7 @@ endmodule
 ~~~
 ```
 
-## Step 4: From the flags to SLT and SLTU
+## Step 4: Put it together: SLT and SLTU from the flags
 
 The flags answer "is A less than B?" two ways, depending on how you read the bits ([Comparing with flags, and SLT](#/m4-alu-4)). Signed: `N ^ V`, because V = 1 means N is the wrong sign. Unsigned: `~C`, because C = 0 after a subtraction means a borrow. Trace with `NZCV = 0011` from Step 2: signed `N ^ V` = 0 ^ 1 = 1, so A < B signed (-27 < 26). Unsigned `~C` = 0, so A is not below B (37 > 26).
 
@@ -314,27 +326,28 @@ After a subtraction, `NZCV = 1001`. What does that say about A < B?
 > Signed: N ^ V = 1 ^ 1 = 0, so the negative-looking result was a false alarm caused by overflow, and A is not less than B. Unsigned: C = 0 is a borrow, so ~C = 1 and A is less than B. The same 6 bits can be "less" in one reading and "not less" in the other.
 ```
 
-Put it together: a 3-bit `alucontrol` with two comparison results. `101` is **SLT** (signed less-than) and `111` is **SLTU** (unsigned). In both cases the adder subtracts, because `alucontrol[0]` is 1. The result is `0...01` when A is less than B and `0...00` otherwise. These two codes are this lesson's own choice, apart from 101, which is the course's ALUControl for SLT.
+Put it together: a 3-bit `alucontrol` with two comparison results. `101` is **SLT** (signed less-than), the same code the course's ALU uses. The course ALU has no unsigned version, so this lesson picks `111` for **SLTU** (unsigned less-than). It is a free code, and its lowest bit is 1, so the adder subtracts for it, as it must. The result is `0...01` when A is less than B and `0...00` otherwise.
+
+The adder below subtracts whenever `alucontrol[0]` is 1. You build the two flags the comparisons need, `c` and `v`, as in Step 2, and the two new result lines. (`c` and `v` are used only by SLT and SLTU here, so they need no forcing to 0 for AND and OR.)
 
 ```code
 title: SLT and SLTU from the flags
 lang: sv
-hint: Press Check. The starter has no `101` or `111` branch, so both give 0.
-hint: Signed less-than is `n ^ v`, unsigned is `~c`. Put each in the lowest bit of the result: `{5'b0, n ^ v}`.
-hint: `3'b101: result = {5'b00000, n ^ v};` and `3'b111: result = {5'b00000, ~c};`
-Finish `alu6c`: `000` add, `001` subtract, `010` AND, `011` OR, `101` SLT, `111` SLTU, and 0 for any other code. `n`, `c` and `v` are already built (they describe a subtraction when `alucontrol[0]` is 1).
+hint: Press Check. In the starter `c` and `v` are stuck at 0 and there is no `101` or `111` branch, so both comparisons give 0.
+hint: `c` is the carry out. `v` is the Step 2 rule: `a` and the result differ in sign, and `a` and `b` differ in sign for a subtraction (use `^ alucontrol[0]`). Then signed less-than is `n ^ v` and unsigned is `~c`, each in the lowest bit: `{5'b00000, ...}`.
+hint: `assign c = cout;` `assign v = (a[5] ^ sum[5]) & ~(a[5] ^ b[5] ^ alucontrol[0]);` `3'b101: result = {5'b00000, n ^ v};` `3'b111: result = {5'b00000, ~c};`
+Finish `alu6c`: `000` add, `001` subtract, `010` AND, `011` OR, `101` SLT, `111` SLTU, and 0 for any other code.
 
 ~~~starter
 module alu6c(input logic [5:0] a, b, input logic [2:0] alucontrol,
              output logic [5:0] result);
   logic [5:0] bx, sum;
-  logic cout, n, c, v, arith;
-  assign arith = ~alucontrol[1] | alucontrol[2];
+  logic cout, n, c, v;
   assign bx = b ^ {6{alucontrol[0]}};
   assign {cout, sum} = a + bx + alucontrol[0];
   assign n = sum[5];
-  assign c = cout & arith;
-  assign v = arith & (a[5] ^ sum[5]) & ~(a[5] ^ b[5] ^ alucontrol[0]);
+  assign c = 1'b0;
+  assign v = 1'b0;
   always_comb
     case (alucontrol)
       3'b000:  result = sum;
@@ -385,13 +398,12 @@ end
 module alu6c(input logic [5:0] a, b, input logic [2:0] alucontrol,
              output logic [5:0] result);
   logic [5:0] bx, sum;
-  logic cout, n, c, v, arith;
-  assign arith = ~alucontrol[1] | alucontrol[2];
+  logic cout, n, c, v;
   assign bx = b ^ {6{alucontrol[0]}};
   assign {cout, sum} = a + bx + alucontrol[0];
   assign n = sum[5];
-  assign c = cout & arith;
-  assign v = arith & (a[5] ^ sum[5]) & ~(a[5] ^ b[5] ^ alucontrol[0]);
+  assign c = cout;
+  assign v = (a[5] ^ sum[5]) & ~(a[5] ^ b[5] ^ alucontrol[0]);
   always_comb
     case (alucontrol)
       3'b000:  result = sum;
@@ -411,5 +423,5 @@ endmodule
 - A ripple-carry adder's delay grows with the column: a change at `cin` reaches `sum[k]` after k + 1 full-adder delays and `cout` after N.
 - After a subtraction, `C = 1` means no borrow. "Unsigned result did not fit" is `~cout` for a subtraction and `cout` for an addition.
 - N is the result's top bit, Z is `~|result`, C and V are forced to 0 for AND and OR, and V for a subtraction uses `~b`.
-- Mux stages compose: stages of 1, 2 and 4 places give any amount from 0 to 7. An arithmetic right shift loses low bits and rounds down, so shifting back left does not restore the value.
+- Mux stages compose: stages of 1, 2 and 4 places give any amount from 0 to 7, and a shift and a rotate differ only in their fill bits. An arithmetic right shift loses low bits and rounds down, so shifting back left does not restore the value.
 - A result needs enough bits for the largest case. Signed less-than is `N ^ V`, unsigned less-than is `~C`, and a flag question always has a "which reading?" in front of it.

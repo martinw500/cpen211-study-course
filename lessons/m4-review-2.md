@@ -1,6 +1,6 @@
 # Review: numbers, counters and memories
 
-By the end of this lesson you can encode a fixed-point and a float value by hand, saturate and round a result, predict what a clocked counter and a small memory do, and wire a register file to an ALU so that `rd = rs1 op rs2` happens on a clock edge.
+By the end of this lesson you can encode a fixed-point and a float value by hand, spot a float special value, saturate and round a result, predict what a clocked counter and a small memory do, and wire a register file to an ALU so that `rd = rs1 op rs2` happens on a clock edge.
 
 ## Step 1: Fixed point and saturation
 
@@ -80,58 +80,98 @@ hint: 0.1875 = 1.5 x 2^-3. The exponent field is -3 + 127 = 124 = `01111100`, th
 > 0.1875 = 1.5 x 2^-3. The sign bit is 1. The exponent field is 124 = `01111100`. The fraction `.1` is `1000...0`. The 32 bits are `1 01111100 10000000000000000000000`, regrouped as `1011 1110 0100 0000 ...`, which is BE400000.
 ```
 
-When a result has more bits than fit, hardware rounds. The default is **round to nearest, ties to even**: below the halfway point goes down, above it goes up, and exactly halfway goes to whichever neighbour has an even last bit ([Zero, infinity, NaN, precision and rounding](#/m4-num-4)). Example, with whole numbers: 2.5 goes to 2 (even), 3.5 goes to 4 (even), 2.75 goes to 3. The tie is the case that needs care. In a U4.4 byte, the fraction is the low 4 bits, so "exactly halfway" is a fraction of `1000`.
+Some answers have no ordinary float. The exponent fields `00000000` and `11111111` are reserved: all 0s with a zero fraction is ±0, all 1s with a zero fraction is ±∞, and all 1s with any other fraction is NaN ([Zero, infinity, NaN, precision and rounding](#/m4-num-4)).
+
+```quiz
+A float multiplier computes 2^100 x 2^100. The true answer, 2^200, is far above the largest float (about 2^128). Which 32 bits should come out?
+
+- [ ] `0x7F7FFFFF`, the largest float, saturating as fixed point does. :: Saturation hides the overflow: later steps would use 3.4 x 10^38 as if it were the real answer. A float reports overflow as +∞ instead.
+- [ ] `0x7FFFFFFF`, all 1s after the sign, the biggest bit pattern. :: An exponent of all 1s with a non-zero fraction is NaN, "not a number". It is not a big value at all.
+- [x] `0x7F800000`, which is +∞, so the overflow stays visible.
+- [ ] `0x23800000`, because the exponent field 200 + 127 = 327 wraps to 71. :: A float never wraps. Wrapping would turn a huge answer into 2^-56, a tiny one, which is the worst possible error.
+
+> 2^200 does not fit, and IEEE 754 answers an overflow with ∞, not with a wrapped or saturated number: sign 0, exponent `11111111`, fraction 0, which is `0x7F800000`. Any later step that uses it gives ∞ or NaN, so the program can see at the end that something overflowed.
+```
+
+When a result has more bits than fit, hardware rounds. The default is **round to nearest, ties to even**: below the halfway point goes down, above it goes up, and exactly halfway goes to whichever neighbour has an even last bit ([Zero, infinity, NaN, precision and rounding](#/m4-num-4)). Example, with whole numbers: 2.5 goes to 2 (even), 3.5 goes to 4 (even), 2.75 goes to 3.
+
+Now round a **signed** Q4.4 byte to a whole number. The top 4 bits are the value rounded *down*, even for a negative number: -2.5 is `1101.1000`, which is -3 + 0.5. So the rule is the same as for positive numbers: keep the top 4 bits and add 0 or 1. For -2.5 the fraction is exactly half and -3 is odd, so add 1: the answer is -2, the even neighbour.
+
+The answer must fit in a 4-bit signed number (-8 to 7). Rounding only ever adds 0 or 1, so it can never go below -8. The only answer that does not fit is 8, from 7.5 and up. Saturate that to 7 ([Fixed-point arithmetic and saturation](#/m4-num-2)).
 
 ```code
-title: Round a U4.4 value to a whole number
+title: Round a Q4.4 value, ties to even, with saturation
 lang: sv
-hint: Press Check. The starter rounds every tie up. The failing rows are ties whose whole part is even.
-hint: Add 1 when the fraction is above `1000`, or exactly `1000` and the whole part is odd (its lowest bit, `x[4]`, is 1).
-hint: `assign inc = (x[3:0] > 4'b1000) | ((x[3:0] == 4'b1000) & x[4]);` then `assign r = {1'b0, x[7:4]} + inc;`
-Write `round_ne`: `x` is U4.4 and `r` is `x` rounded to the nearest whole number, ties to even, as a 5-bit number (15.9375 rounds up to 16).
+hint: Press Check. The starter adds 1 for every tie, and lets 7.5 wrap around to -8.
+hint: Add 1 when the fraction `x[3:0]` is above `1000`, or exactly `1000` while the top 4 bits are odd (`x[4]` is 1). Then, if the top 4 bits are `0111` and you are adding 1, output 7 instead.
+hint: `assign inc = (x[3:0] > 4'b1000) | ((x[3:0] == 4'b1000) & x[4]);` and `assign r = (x[7:4] == 4'b0111 && inc) ? 4'b0111 : x[7:4] + inc;`
+Write `round_q44`: `x` is a signed Q4.4 number, and `r` is `x` rounded to the nearest whole number, ties to even, as a 4-bit signed number. If the rounded value is 8, `r` is 7.
 
 ~~~starter
-module round_ne(input logic [7:0] x, output logic [4:0] r);
-  assign r = {1'b0, x[7:4]} + x[3];
+module round_q44(input logic [7:0] x, output logic [3:0] r);
+  assign r = x[7:4] + x[3];
 endmodule
 ~~~
 ~~~check
 logic [7:0] x;
-logic [4:0] r;
-round_ne dut(.x(x), .r(r));
+logic [3:0] r, e;
+int v, fl, fr, errs = 0;
+round_q44 dut(.x(x), .r(r));
 initial begin
-  x = 8'b0010_1000; #1 `CHECK("2.5 (tie, 2 is even)", r, 5'd2)
-  x = 8'b0011_1000; #1 `CHECK("3.5 (tie, 3 is odd)", r, 5'd4)
-  x = 8'b0000_1000; #1 `CHECK("0.5 (tie, 0 is even)", r, 5'd0)
-  x = 8'b0111_0111; #1 `CHECK("7.4375 (below half)", r, 5'd7)
-  x = 8'b0111_1001; #1 `CHECK("7.5625 (above half)", r, 5'd8)
-  x = 8'b1111_1000; #1 `CHECK("15.5 (tie, 15 is odd)", r, 5'd16)
-  x = 8'b1111_1111; #1 `CHECK("15.9375", r, 5'd16)
+  x = 8'b0010_1000; #1 `CHECK("2.5 (tie, 2 is even)", r, 4'd2)
+  x = 8'b1101_1000; #1 `CHECK("-2.5 (tie, -3 is odd)", r, 4'b1110)
+  x = 8'b1100_1000; #1 `CHECK("-3.5 (tie, -4 is even)", r, 4'b1100)
+  x = 8'b1111_1000; #1 `CHECK("-0.5 (tie, -1 is odd)", r, 4'd0)
+  x = 8'b1110_1100; #1 `CHECK("-1.25 (above half over -2)", r, 4'b1111)
+  x = 8'b0110_0111; #1 `CHECK("6.4375 (below half)", r, 4'd6)
+  x = 8'b0111_1000; #1 `CHECK("7.5 (tie, rounds to 8, saturates)", r, 4'd7)
+  x = 8'b1000_0000; #1 `CHECK("-8.0", r, 4'b1000)
+  for (int i = 0; i < 256; i++) begin
+    x = i[7:0];
+    v = $signed(x);
+    fl = (v + 128) / 16 - 8;
+    fr = (v + 128) % 16;
+    if (fr > 8 || (fr == 8 && fl % 2 != 0)) fl = fl + 1;
+    if (fl > 7) fl = 7;
+    e = fl[3:0];
+    #1 if (r !== e) errs = errs + 1;
+  end
+  `CHECK_TRUE("every Q4.4 byte", errs == 0, "r is wrong for some x")
   $finish;
 end
 ~~~
 ~~~solution
-module round_ne(input logic [7:0] x, output logic [4:0] r);
+module round_q44(input logic [7:0] x, output logic [3:0] r);
   logic inc;
   assign inc = (x[3:0] > 4'b1000) | ((x[3:0] == 4'b1000) & x[4]);
-  assign r = {1'b0, x[7:4]} + inc;
+  assign r = (x[7:4] == 4'b0111 && inc) ? 4'b0111 : x[7:4] + inc;
 endmodule
 ~~~
 ```
 
 ## Step 3: Counters that load and stop
 
-A counter is a register that adds to itself at each edge. Extra inputs decide whether it loads a new value or holds ([Counters and shift registers with a load](#/m4-seq-1)). The test order in the `if` chain is the priority order: reset first, then load, then counting. A counter that counts only on an enable pulse is a clock divider with no new clock ([Counters as clock dividers](#/m4-seq-2)).
+A counter is a register that adds to itself at each edge. Extra inputs decide whether it loads a new value or holds ([Counters and shift registers with a load](#/m4-seq-1)). The test order in the `if` chain is the priority order: reset first, then load, then counting. Example: `q` = 6, and at the next edge `load` = 1, `d` = 2 and `en` = 1. Load is tested before counting, so `q` becomes 2, not 7.
 
 ```quiz
-The clock is 50 MHz. An enable pulse arrives once every 25 clock cycles, and a 4-bit counter adds 1 only when the enable is 1. What is the frequency of the counter's top bit, `q[3]`?
+A 4-bit counter has the chain `if (reset) q <= 0; else if (load) q <= d; else if (en) q <= q + 1;`. Its inputs are below; each one is read at the rising edge numbered on top.
 
-- [x] 125 kHz
-- [ ] 2 MHz :: That is the enable rate, 50 MHz / 25. It is how often the counter steps, not how often `q[3]` completes a cycle.
-- [ ] 250 kHz :: `q[3]` is low for 8 steps and high for 8 steps, so one full cycle is 16 steps, not 8.
-- [ ] 3.125 MHz :: This divides the 50 MHz clock by 16 and forgets the enable. The counter steps only once per 25 cycles.
+~~~text
+edge     1     2     3     4     5     6
+clk    __/‾‾\__/‾‾\__/‾‾\__/‾‾\__/‾‾\__/‾‾\__
+reset  ‾‾‾‾‾\_______________________/‾‾‾‾‾‾‾‾
+load   ___________/‾‾‾‾‾\___________/‾‾‾‾‾‾‾‾
+en     ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾\_____/‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+d        5     5     9     9     9     3
+~~~
 
-> The counter steps at 50 MHz / 25 = 2 MHz. Bit 3 changes every 8 steps and so repeats every 16 steps: 2 MHz / 16 = 125 kHz.
+Type `q` just after each of the six edges, as six hex digits.
+
+= 0199A0
+hint: Read each input at the edge, where the number is. At edge 3, both `load` and `en` are 1: which one does the chain test first?
+hint: At edge 4 nothing is on, so `q` holds. At edge 6 both `reset` and `load` are 1.
+
+> Edge 1: reset, so 0. Edge 2: only `en`, so 1. Edge 3: `load` beats `en`, so `q` = `d` = 9. Edge 4: all three are 0, so `q` holds 9. Edge 5: `en`, so A (10). Edge 6: `reset` beats `load`, so 0. The answer is 0199A0.
 ```
 
 Now a counter with both a load and an upper limit: it counts up while below `limit`, and holds once it reaches it.
@@ -160,20 +200,23 @@ logic [3:0] d, limit, q;
 lcount dut(.clk(clk), .reset(reset), .load(load), .en(en), .d(d), .limit(limit), .q(q));
 initial begin
   reset = 1; load = 0; en = 0; d = 4'd0; limit = 4'd4;
-  @(posedge clk); #1 `CHECK("cycle 1, reset: q", q, 4'd0)
+  @(posedge clk); #1 `CHECK("edge 1, reset: q", q, 4'd0)
   reset = 0; en = 1;
-  repeat (3) @(posedge clk); #1 `CHECK("cycle 4, counting: q", q, 4'd3)
-  repeat (3) @(posedge clk); #1 `CHECK("cycle 7, limit 4: q holds at 4", q, 4'd4)
-  en = 0;
-  @(posedge clk); #1 `CHECK("cycle 8, en=0: q holds", q, 4'd4)
-  load = 1; d = 4'd9; en = 1;
-  @(posedge clk); #1 `CHECK("cycle 9, load d=9 above the limit: q", q, 4'd9)
+  repeat (3) @(posedge clk); #1 `CHECK("edge 4, counting: q", q, 4'd3)
+  load = 1; d = 4'd1;
+  @(posedge clk); #1 `CHECK("edge 5, load d=1 and en=1: load wins", q, 4'd1)
   load = 0;
-  @(posedge clk); #1 `CHECK("cycle 10, q=9 is not below limit 4: q holds", q, 4'd9)
+  repeat (4) @(posedge clk); #1 `CHECK("edge 9, limit 4: q holds at 4", q, 4'd4)
+  en = 0;
+  @(posedge clk); #1 `CHECK("edge 10, en=0: q holds", q, 4'd4)
+  load = 1; d = 4'd9; en = 1;
+  @(posedge clk); #1 `CHECK("edge 11, load d=9 above the limit: q", q, 4'd9)
+  load = 0;
+  @(posedge clk); #1 `CHECK("edge 12, q=9 is not below limit 4: q holds", q, 4'd9)
   limit = 4'd15;
-  repeat (6) @(posedge clk); #1 `CHECK("cycle 16, limit 15: q stops at 15", q, 4'd15)
+  repeat (8) @(posedge clk); #1 `CHECK("edge 20, limit 15: q stops at 15", q, 4'd15)
   load = 1; d = 4'd2; reset = 1;
-  @(posedge clk); #1 `CHECK("cycle 17, reset and load: reset wins", q, 4'd0)
+  @(posedge clk); #1 `CHECK("edge 21, reset and load: reset wins", q, 4'd0)
   $finish;
 end
 ~~~
@@ -240,7 +283,8 @@ initial begin
   push = 0; din = 4'd7; @(posedge clk); #1
   ra = 3'd0; #1 `CHECK("word 0 holds the first value", rd, 4'd10)
   ra = 3'd1; #1 `CHECK("word 1 holds the second value", rd, 4'd11)
-  ra = 3'd2; #1 `CHECK("word 2 holds the third value (push=0 later wrote nothing)", rd, 4'd12)
+  ra = 3'd2; #1 `CHECK("word 2 holds the third value", rd, 4'd12)
+  ra = 3'd3; #1 `CHECK_TRUE("push=0 at an edge: word 3 must not get din=7", rd !== 4'd7, "word 3 was written although push was 0")
   push = 1;
   repeat (5) begin din = din + 4'd1; @(posedge clk); #1 ; end
   ra = 3'd7; #1 `CHECK("8 pushes done: word 7", rd, 4'd12)
@@ -280,7 +324,7 @@ A register file with two read ports feeding an ALU, and the ALU's result going b
             wen = we         (written at the rising edge)
 ```
 
-The `regbank` is the one from [Register files](#/m4-mem-3), with register 0 always reading as 0. The `alu` below is the review-1 ALU at 8 bits, with SLT at `101`. A small mux (`ld`) lets a constant `imm` be written into a register, so the check can put values in first. Your job is the wiring: both modules are given.
+The `regbank` is the one from [Register files](#/m4-mem-3), with register 0 always reading as 0. The `alu` below is the ALU from [Comparing with flags, and SLT](#/m4-alu-4) at 8 bits: add, subtract, AND, OR, and SLT at `101`. A small mux (`ld`) lets a constant `imm` be written into a register, so the check can put values in first. Your job is the wiring: both modules are given.
 
 ```code
 title: A tiny datapath
@@ -347,6 +391,9 @@ initial begin
   we = 0; rs1 = 3'd3; rs2 = 3'd4; #1
   `CHECK("r3 = 2C + 13", qa, 8'h3F)
   `CHECK("r4 = r2 - r1 = 13 - 2C", qb, 8'hE7)
+  ld = 1; imm = 8'hFF; rd = 3'd3; @(posedge clk); #1
+  `CHECK("an edge with we = 0 must not write r3", qa, 8'h3F)
+  ld = 0;
   rs1 = 3'd5; rs2 = 3'd1; #1
   `CHECK("r5 = r4 < r3 signed (-25 < 63)", qa, 8'h01)
   `CHECK("r1 still holds 2C", qb, 8'h2C)
@@ -401,23 +448,12 @@ endmodule
 ~~~
 ```
 
-One cycle can read and write the same register, as in `r1 = r1 + r1` in the check above.
-
-```quiz
-In one clock cycle the datapath runs `r1 = r1 + r1` with r1 = 0x2C. Why does it give 0x58, and not something garbled by the register changing while the ALU is still reading it?
-
-- [x] The write lands only at the rising edge. Until then both reads show 0x2C, so the ALU adds 0x2C + 0x2C, and r1 changes only after.
-- [ ] The ALU is faster than the register, so it finishes before r1 is written. :: Speed is not what protects it. Even a slow ALU is safe, as long as it settles before the next edge ([Setup and hold](#/m3-time-1)).
-- [ ] The register file blocks the read while a write is in progress. :: The reads are plain wiring and are never blocked. They simply keep showing the old value until the edge.
-- [ ] The ALU would loop, adding again and again, until the next edge stops it. :: The ALU is combinational and has no memory of its own. It shows 0x58 for the inputs it sees, and r1 takes that value only once, at the edge.
-
-> The register file stores its value at the clock edge, and reads are wires from the stored value. During the cycle both reads show 0x2C and the ALU computes 0x58. At the edge 0x58 is stored, and in the next cycle both reads show 0x58 (so `r1 + r1` would now give 0xB0). The same safety makes a counter `q <= q + 1` work.
-```
+One cycle can read and write the same register, as in `r1 = r1 + r1` in the check. It works for the same reason as in [Register files](#/m4-mem-3): both reads show the old 0x2C for the whole cycle, the ALU adds them to 0x58, and r1 takes the 0x58 only at the edge.
 
 ## Recap
 
 - A fixed-point value is the real value times 2^(fraction bits), stored as an integer. A float stores a sign, a biased exponent (127 for 32 bits) and a fraction with an implied leading 1.
-- Saturation replaces a wrapped answer with the nearest value that fits. For a subtraction, overflow needs `a` and `b` of different signs. Ties-to-even rounds an exact halfway case to the neighbour with an even last bit.
-- A counter's `if` chain is a priority list (reset, load, then count). A counter that steps on an enable pulse divides the clock without making a new clock.
+- Saturation replaces a wrapped answer with the nearest value that fits. For a subtraction, overflow needs `a` and `b` of different signs. A float overflow gives ∞ instead. Ties-to-even rounds an exact halfway case to the neighbour with an even last bit, and the top bits of a signed fixed-point number are the value rounded down.
+- A counter's `if` chain is a priority list (reset, load, then count), and each input counts only at the edge.
 - N address bits name 2^N words, so a memory is sized in powers of 2. A pointer counter plus a RAM makes a ring buffer.
 - A register file, an ALU and a write-back at the clock edge give `rd = rs1 op rs2`, one per cycle. Reads show the old value until the edge, which is why `r1 = r1 + r1` is safe.
