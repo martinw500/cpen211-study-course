@@ -387,33 +387,27 @@
           "lessons": [
             {
               "id": "m3-reg-1",
-              "title": "Flip-flops in SystemVerilog",
-              "coming": true
+              "title": "Flip-flops in SystemVerilog"
             },
             {
               "id": "m3-reg-2",
-              "title": "Synchronous design: logic between registers",
-              "coming": true
+              "title": "Synchronous design: logic between registers"
             },
             {
               "id": "m3-reg-3",
-              "title": "Enable and reset",
-              "coming": true
+              "title": "Enable and reset"
             },
             {
               "id": "m3-reg-4",
-              "title": "Blocking and nonblocking assignment",
-              "coming": true
+              "title": "Blocking and nonblocking assignment"
             },
             {
               "id": "m3-reg-5",
-              "title": "Shift registers and counters",
-              "coming": true
+              "title": "Shift registers and counters"
             },
             {
               "id": "m3-reg-practice",
-              "title": "Course practice: clocked SystemVerilog",
-              "coming": true
+              "title": "Course practice: clocked SystemVerilog"
             }
           ]
         },

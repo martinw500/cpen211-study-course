@@ -55,9 +55,10 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - DONE: M3 outline reconciled with M1/M2 (28 lessons; m3-mem-1 merged loop + SR latch; videos rechecked, many replaced with Harris DDCA series / Neso / Ben Eater). Module 3 in course.json, `coming`. Unsure: `q <= #2 d;` in always_ff untested; Neso fsm videos may use JK flip-flops.
 - M3 Unit 1 (`m3-mem-*`): written, validated, not `coming`; Opus reviewer running.
 - Running since 18:3x: M4 prep (Opus high: reconcile m4.md with M1-M3, recheck videos, add Module 4 to course.json).
-- Writers running: M3 Unit 2 (`m3-reg-*`, Opus), M3 Unit 3 (`m3-fsm-*`, Opus).
+- M3 Unit 2 (`m3-reg-*`): written, validated, not `coming`; Opus reviewer running.
+- Writers running: M3 Unit 3 (`m3-fsm-*`, Opus), M3 Unit 5 (`m3-time-*`).
 - Next: reviewers per unit; then M3 writers.
-- 17:4x Nov 30: 5-hour limit hit (resets 9:40 pm Vancouver = 10:40 pm MST). Stopped mid-task, resume each with SendMessage (resumed 17:5x, requests work): M2 Unit 6 writer (`m2-hier-*`), M3 Unit 2 writer (`m3-reg-*`). Partial lesson files may be on disk (uncommitted).
+- 17:4x Nov 30: 5-hour limit hit (resets 9:40 pm Vancouver = 10:40 pm MST). Stopped mid-task, resume each with SendMessage (resumed 17:5x, requests work): M2 Unit 6 writer (`m2-hier-*`),  Partial lesson files may be on disk (uncommitted).
 - Deferred: DDCA Exercise 1.69 (binary-to-decimal program): placed in m6-c-practice.
 
 ## Next
