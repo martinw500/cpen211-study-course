@@ -12,6 +12,30 @@ With four inputs there are 16 rows, so the map is 4 × 4. AB goes across the top
 
 Now the map wraps both ways. The left and right columns are neighbours, and so are the top and bottom rows (`CD=00` and `CD=10` differ only in C). So the four **corners** are one block of four: `0000`, `0010`, `1000`, `1010`. B is 0 and D is 0 in all of them, so the corners circle reads `B'D'`.
 
+To see it, roll the map: move the last column to the front and the last row to the top. Each label still differs from the next by one bit, so it is the same map, and the corners meet as an ordinary square:
+
+```text
+Y       AB=00  AB=01  AB=11  AB=10
+CD=00      1a     0      0      1a
+CD=01      0      0      0      0
+CD=11      0      0      0      0
+CD=10      1a     0      0      1a
+
+a: B'D'
+```
+
+Rolled:
+
+```text
+Y       AB=10  AB=00  AB=01  AB=11
+CD=10      1a     1a     0      0
+CD=00      1a     1a     0      0
+CD=01      0      0      0      0
+CD=11      0      0      0      0
+
+a: B'D'
+```
+
 The rules, from Lecture 5 (Sep 24), slide 47, and the textbook:
 
 - Every 1 is inside at least one circle. A 1 may be in several.
@@ -124,22 +148,11 @@ d: B'D'
 ```
 
 - `a`: the block of four in columns `00`, `01` and rows `11`, `10`. A=0 and C=1 throughout, so `A'C`.
-- `b`: the 1 at `0101` has 0s above, to the left and to the right. Its only neighbouring 1 is `0111` below it, so it gets a pair: `A'BD`.
+- `b`: the 1 at `0101` has 0s above, to the left and to the right. Its only neighbouring 1 is `0111` below it, so it gets a pair: `A'BD`. It can't grow to four: every block of four holding both squares also takes in a 0 (`0100`, `0001` or `1101`).
 - `c`: `1001` pairs with `1000` above it: `AB'C'`.
 - `d`: the four corners, `B'D'`. This covers the last 1, at `1010`.
 
 So `Y = A'BD + A'C + AB'C' + B'D'`. A good order: start with the 1s that have only one way to be circled (like `0101`), then cover what is left with the biggest circles. In the lecture, the instructor first tried a circle of three (not allowed: no product covers three squares) and circles that could still grow (allowed, but not minimal).
-
-```quiz
-Circle `b` in that map holds only two squares, `0101` and `0111`. Why not make it a block of four?
-
-- [ ] It must not overlap circle `a`, which already has `0111`. :: Circles may overlap. `0111` is in both `a` and `b`, and that is fine.
-- [x] Every block of four holding both squares also holds a 0.
-- [ ] A block of four costs more gates than a pair does. :: The other way round. A bigger circle keeps fewer letters, so its AND gate is smaller.
-- [ ] A square in the middle of the map can only join a pair. :: Middle squares can be in blocks of four or eight, like `BD` in Step 1.
-
-> The blocks of four holding `0101` and `0111` are: the whole column `AB=01` (it has `0100` = 0), the square with column `00` (it has `0001` = 0), and the square with column `11` (it has `1101` = 0). None of them is all 1s, so the pair is as large as it can be.
-```
 
 ```code
 title: A row, a column and a square
@@ -187,6 +200,19 @@ module row_col(input logic a, b, c, d, output logic y);
   assign y = ~a & b | b & ~c | ~c & ~d;
 endmodule
 ~~~
+```
+
+The check proves your equation matches the map, not that it is the shortest. A pair or a single square in place of a block of four would pass too. So type it.
+
+```quiz
+Type the minimal SOP for the map in "A row, a column and a square", with the literals in each product and the products in alphabetical order.
+
+= A'B + BC' + C'D'
+= C'D' + A'B + BC'
+hint: Three circles, each a block of four, so each keeps two letters.
+hint: The top row reads `C'D'` and the column `AB=01` reads `A'B`. The 1 at `1101` needs a third block of four.
+
+> The top row is a block of four: C=0 and D=0 throughout, so `C'D'`. The column `AB=01` is a block of four: `A'B`. The 1 at `1101` has two neighbouring 1s, `1100` and `0101`, and together with `0100` they make a block of four where B=1 and C=0: `BC'`. Three blocks of four, six letters. If you wrote a pair such as `ABC'` there, it covers the same 1 but keeps a letter it could drop.
 ```
 
 ## Step 3: Prime implicants
@@ -280,24 +306,13 @@ d: B'C'D'
 
 Start with the 1s that only one prime covers. `0010` is only in `a`, and `1101` is only in `b`, so both are needed. Together they cover `0000`, `0010`, `1100` and `1101`. Only `1000` is left, and **either** `c` or `d` covers it. Take one. The other is a prime implicant whose 1s are all covered already, so it would add a gate for nothing.
 
-```quiz
-So who is right in DDCA Exercise 2.21?
-
-- [ ] Alyssa: a minimal SOP must use every prime, or some 1 is left out. :: Leaving out `c` here loses no 1: `1000` is still covered by `d`, and `1100` by `b`.
-- [x] Ben: this map needs only three of its four primes.
-- [ ] Alyssa: Ben's map has a fifth prime that makes all of them needed. :: List them: `A'B'D'`, `ABC'`, `AC'D'`, `B'C'D'`. No other block of 1s is as large as possible.
-- [ ] Ben, but only because the map wraps; flat maps use every prime. :: Wrapping is not the reason. Any map where a prime's 1s are all covered by others has a prime you can drop.
-
-> A prime is needed only if it covers some 1 that no chosen circle covers. Here `A'B'D'` and `ABC'` are forced, and then `AC'D'` and `B'C'D'` each cover just the one leftover 1, `1000`. Pick one: `Y = A'B'D' + ABC' + AC'D'` or `Y = A'B'D' + ABC' + B'C'D'`. Both are minimal, and neither uses all four primes.
-```
-
 ```code
 title: From DDCA Exercise 2.21: three circles
 lang: sv
 hint: `A'B'D'` and `ABC'` are both needed. Which 1 do they leave uncovered?
 hint: `1000` is left. Cover it with `AC'D'` or with `B'C'D'`, either one.
 hint: `assign y = ~a & ~b & ~d | a & b & ~c | a & ~c & ~d;`
-Write a minimal SOP for the map above, with exactly three products, as the module `ex2_21`.
+Write a minimal SOP for the map above as the module `ex2_21`: the two primes every answer needs, plus one of the other two. That is three products in all.
 
 ~~~starter
 module ex2_21(input logic a, b, c, d, output logic y);
@@ -329,6 +344,17 @@ module ex2_21(input logic a, b, c, d, output logic y);
   assign y = ~a & ~b & ~d | a & b & ~c | a & ~c & ~d;
 endmodule
 ~~~
+```
+
+```quiz
+So who is right in DDCA Exercise 2.21?
+
+- [ ] Alyssa: a minimal SOP must use every prime, or some 1 is left out. :: Leaving out `c` here loses no 1: `1000` is still covered by `d`, and `1100` by `b`.
+- [x] Ben: this map needs only three of its four primes.
+- [ ] Alyssa: Ben's map has a fifth prime that makes all of them needed. :: List them: `A'B'D'`, `ABC'`, `AC'D'`, `B'C'D'`. No other block of 1s is as large as possible.
+- [ ] Ben, but only because the map wraps; flat maps use every prime. :: Wrapping is not the reason. Any map where a prime's 1s are all covered by others has a prime you can drop.
+
+> A prime is needed only if it covers some 1 that no chosen circle covers. Here `A'B'D'` and `ABC'` are forced, and then `AC'D'` and `B'C'D'` each cover just the one leftover 1, `1000`. Pick one: `Y = A'B'D' + ABC' + AC'D'` or `Y = A'B'D' + ABC' + B'C'D'`. Both are minimal, and neither uses all four primes.
 ```
 
 ## Step 5: Put it together

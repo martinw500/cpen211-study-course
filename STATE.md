@@ -48,13 +48,13 @@ If a resume finds these files missing or half-written (an agent died at the usag
 - All 7 outlines done. Before each module's writers: reconcile its outline with what earlier modules actually teach (as done for M2), then add it to course.json.
 - Usage gate hook removed from ~/.claude/settings.json at Martin's OK (backup settings.json.bak-usage-gate): this account may hit the 5-hour limit; resume agents with SendMessage after the reset.
 - Running: M2 Unit 5 writer (`m2-proc-*`, Opus).
-- M2 Unit 3 (`m2-kmap-*`): written, validated, not `coming`; Opus reviewer running. Course.json also holds Module 3 (28 lessons, `coming`) from the M3 prep agent.
+- M2 Unit 3 (`m2-kmap-*`): written, validated, not `coming`; reviewed (all ship). Course.json also holds Module 3 (28 lessons, `coming`) from the M3 prep agent.
 - M2 Unit 5 (`m2-proc-*`): written, validated, not `coming`; Opus reviewer running.
 - M2 Unit 4 (`m2-block-*`): written, validated, not `coming`; reviewed (all ship; m2-block-4 now explains `localparam` and `int`). Unit 6 writer (`m2-hier-*`, Sonnet) running.
 - DONE: M3 outline reconciled with M1/M2 (28 lessons; m3-mem-1 merged loop + SR latch; videos rechecked, many replaced with Harris DDCA series / Neso / Ben Eater). Module 3 in course.json, `coming`. Unsure: `q <= #2 d;` in always_ff untested; Neso fsm videos may use JK flip-flops.
 - Writers running: M3 Unit 1 (`m3-mem-*`, Sonnet), M3 Unit 2 (`m3-reg-*`, Opus).
 - Next: M2 Unit 7 review (Sonnet, last); reviewers per unit; then M3 writers.
-- 17:4x Nov 30: 5-hour limit hit (resets 9:40 pm Vancouver = 10:40 pm MST). Stopped mid-task, resume each with SendMessage: M2 Unit 3 reviewer (`m2-kmap-*`), M2 Unit 5 reviewer (`m2-proc-*`), M2 Unit 6 writer (`m2-hier-*`), M3 Unit 1 writer (`m3-mem-*`), M3 Unit 2 writer (`m3-reg-*`). Partial lesson files may be on disk (uncommitted).
+- 17:4x Nov 30: 5-hour limit hit (resets 9:40 pm Vancouver = 10:40 pm MST). Stopped mid-task, resume each with SendMessage (resumed 17:5x, requests work): M2 Unit 5 reviewer (`m2-proc-*`), M2 Unit 6 writer (`m2-hier-*`), M3 Unit 1 writer (`m3-mem-*`), M3 Unit 2 writer (`m3-reg-*`). Partial lesson files may be on disk (uncommitted).
 - Deferred: DDCA Exercise 1.69 (binary-to-decimal program): placed in m6-c-practice.
 
 ## Next

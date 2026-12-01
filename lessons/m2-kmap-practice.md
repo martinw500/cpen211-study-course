@@ -8,7 +8,7 @@ From DDCA Exercise 2.35: "A circuit has four inputs and two outputs. The inputs 
 
 And DDCA Exercise 4.19: "Write an HDL module that implements the functions from Exercise 2.35."
 
-One detail: the textbook's solution sets D = 0 for the number 0, so D is 1 only for 3, 6, 9, 12 and 15. Follow it here.
+One detail about 0. In math, 0 **is** divisible by 3 (0 = 3 × 0, remainder 0), so the exercise's words alone would make D = 1 for the number 0. The textbook's solution table sets D = 0 there anyway, so its D is 1 only for 3, 6, 9, 12 and 15. It doesn't say why; it reads "divisible by 3" as "a nonzero multiple of 3". This page follows the solution so your answer matches it. Counting 0 would add just one more lone 1 to D's map (`0000` has no neighbour that is a multiple of 3), so D would be six minterms instead of five.
 
 ```code
 title: From DDCA Exercises 2.35 and 4.19
@@ -16,7 +16,7 @@ lang: sv
 hint: Draw two maps, with `a[3:2]` across and `a[1:0]` down. P has 1s at 2, 3, 5, 7, 11 and 13. D has 1s at 3, 6, 9, 12 and 15.
 hint: P needs four pairs, for example: `A3'A2'A1` (2, 3), `A3'A2A0` (5, 7), `A2'A1A0` (3, 11, wrapping) and `A2A1'A0` (5, 13). D's 1s have no neighbours, so it stays five minterms.
 hint: `assign p = ~a[3] & ~a[2] & a[1] | ~a[3] & a[2] & a[0] | ~a[2] & a[1] & a[0] | a[2] & ~a[1] & a[0];` D is the OR of its five minterms.
-Write the module `ex4_19` with outputs `p` (prime) and `d` (divisible by 3, with 0 counted as not). The check runs all 16 rows for both outputs.
+Write the module `ex4_19` with outputs `p` (prime) and `d` (the solution's D: 1 for 3, 6, 9, 12 and 15). The check runs all 16 rows for both outputs.
 
 ~~~starter
 module ex4_19(input logic [3:0] a, output logic p, d);
@@ -304,6 +304,17 @@ module eight(input logic a, b, c, d, output logic y);
   assign y = ~b | c & ~d;
 endmodule
 ~~~
+```
+
+```quiz
+Type the minimal SOP for the map in "A block of eight", with the products in alphabetical order.
+
+= B' + CD'
+= CD' + B'
+hint: The two outer columns wrap into one block of eight. Only one input is the same in all eight squares.
+hint: After that, only `0110` and `1110` are left. The whole bottom row is 1s.
+
+> Columns `AB=00` and `AB=10` are neighbours across the edge, so together they are a block of eight where B=0: `B'`. The 1s left over, `0110` and `1110`, sit in the bottom row, which is all 1s: a row of four, `CD'`. A pair such as `BCD'` would also cover them, but it keeps a letter the row of four drops.
 ```
 
 ## Recap

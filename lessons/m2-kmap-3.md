@@ -2,7 +2,6 @@
 
 ```video
 ZayoUTi2tsA | Don't Care Conditions in Karnaugh Map (with Solved Examples) · ALL ABOUT ELECTRONICS · 12 min
-vZKRs_1jPeI | Seven Segment Display Decoder (Part 3) · Neso Academy · 8 min
 ```
 
 By the end of this lesson you can use don't-care entries (X) in a K-map to get a smaller circuit, and test that circuit only on the inputs that can really happen.
@@ -91,7 +90,7 @@ c: B'D'
 - `b`: the 1s at `1000` and `1001` join the six X's in columns `11` and `10`: another block of eight, `A`.
 - `c`: the 1 at `0000` is still uncovered. The corners give `B'D'`.
 
-So `Y = A + B'D' + C`. Without the don't cares, the same 1s need four products of two or three letters each.
+So `Y = A + B'D' + C`: three products, four letters. Without the don't cares (every X treated as 0), the best you can do with the same 1s is `A'C + AB'C' + B'C'D'`: three products, eight letters, and bigger AND gates.
 
 ```quiz
 In that map, the X at `0101` was left uncircled. Why not circle it?
@@ -109,8 +108,8 @@ title: Let the X's fill a column
 lang: sv
 hint: The whole column `AB=11` is X's. Use them: the bottom row (`CD=10`) becomes a full row of four.
 hint: `1001` joins the X's at `1101`, `1111` and `1011` in a block of four: A=1 and D=1 throughout.
-hint: `assign y = a & d | c & ~d;`
-Minimize this map using its don't cares, as the module `dc_col`. The check tries only the care rows (the 0s and 1s).
+hint: `assign p = a & d;`, `assign q = c & ~d;` and `assign y = p | q;`
+Minimize this map using its don't cares, as the module `dc_col`. Write each circle as its own signal: `p` is the circle holding the 1 at `1001`, `q` is the circle holding the 1 at `0010`, and `y = p | q`.
 
 ~~~text
 Y       AB=00  AB=01  AB=11  AB=10
@@ -120,18 +119,22 @@ CD=11      0      0      X      X
 CD=10      1      1      X      1
 ~~~
 
+The check tests `y` only on the care rows (the 0s and 1s). It tests `p` and `q` on all 16 rows: once you pick a circle, it is a fixed product, so its value on every row is set. That is how the check sees whether your circles are as big as the X's allow. The starter's `y` is right on every care row, but its `p` ignores the X's.
+
 ~~~starter
-module dc_col(input logic a, b, c, d, output logic y);
-  assign y = c & ~d;
+module dc_col(input logic a, b, c, d, output logic p, q, y);
+  assign p = a & ~b & ~c & d;
+  assign q = c & ~d;
+  assign y = p | q;
 endmodule
 ~~~
 ~~~check
-logic a, b, c, d, y;
+logic a, b, c, d, p, q, y;
 logic [15:0] col = 16'b0010_0010_0110_0000;  // Y for rows 0..15 (X rows set to 0, not tested)
 logic [15:0] dc  = 16'b0000_0000_0001_0111;  // 1 = don't care
-int bad = 0;
-string first = "";
-dc_col dut(.a(a), .b(b), .c(c), .d(d), .y(y));
+int bad = 0, badp = 0, badq = 0;
+string first = "", firstp = "", firstq = "";
+dc_col dut(.a(a), .b(b), .c(c), .d(d), .p(p), .q(q), .y(y));
 initial begin
   for (int i = 0; i < 16; i++) begin
     {a, b, c, d} = i[3:0]; #1
@@ -139,16 +142,26 @@ initial begin
       if (bad == 0) first = $sformatf("a=%b b=%b c=%b d=%b: expected %b, got %b", a, b, c, d, col[15-i], y);
       bad++;
     end
+    if (p !== (a & d)) begin
+      if (badp == 0) firstp = $sformatf("a=%b b=%b c=%b d=%b: expected %b, got %b", a, b, c, d, a & d, p);
+      badp++;
+    end
+    if (q !== (c & ~d)) begin
+      if (badq == 0) firstq = $sformatf("a=%b b=%b c=%b d=%b: expected %b, got %b", a, b, c, d, c & ~d, q);
+      badq++;
+    end
   end
-  `CHECK_TRUE("every care row matches the map", bad == 0, $sformatf("%0d rows wrong. First wrong row: %s", bad, first))
-  {a, b, c, d} = 4'b1001; #1 `CHECK("a=1 b=0 c=0 d=1", y, 1'b1)
-  {a, b, c, d} = 4'b0011; #1 `CHECK("a=0 b=0 c=1 d=1", y, 1'b0)
+  `CHECK_TRUE("y matches the map on every care row", bad == 0, $sformatf("%0d rows wrong. First wrong row: %s", bad, first))
+  `CHECK_TRUE("p is the biggest circle holding 1001", badp == 0, $sformatf("%0d rows differ from the biggest circle. First: %s. Which X's can join 1001?", badp, firstp))
+  `CHECK_TRUE("q is the biggest circle holding 0010", badq == 0, $sformatf("%0d rows differ from the biggest circle. First: %s", badq, firstq))
   $finish;
 end
 ~~~
 ~~~solution
-module dc_col(input logic a, b, c, d, output logic y);
-  assign y = a & d | c & ~d;
+module dc_col(input logic a, b, c, d, output logic p, q, y);
+  assign p = a & d;
+  assign q = c & ~d;
+  assign y = p | q;
 endmodule
 ~~~
 ```
@@ -345,6 +358,19 @@ module ex2_31(input logic a, b, c, d, output logic y);
   assign y = ~a & d | a & ~b & ~c & ~d | b & d | c & d;
 endmodule
 ~~~
+```
+
+The check above passes any equation that is right on the care rows, even one that ignores every X. So type the minimal one.
+
+```quiz
+From DDCA Exercise 2.31: type the minimal equation for Figure 2.86, with the literals in each product and the products in alphabetical order.
+
+= A'D + AB'C'D' + BD + CD
+= AB'C'D' + A'D + BD + CD
+hint: Three blocks of four use X's: one in columns `00` and `01`, one in the middle of the map, and the row `CD=11`.
+hint: The 1 at `1000` has no neighbouring 1 or X, so it stays a single square with all four letters.
+
+> The 1 at `0001` joins the X's at `0011`, `0101` and `0111`: `A'D`. The 1 at `1101` joins `0101`, `0111` and `1111` in the middle block: `BD`. The 1 at `1011` joins `0011`, `0111` and `1111` in row `CD=11`: `CD`. The 1 at `1000` stays alone: `AB'C'D'`. The X's at `0010`, `0110` and `1110` are not circled, so they become 0. The textbook's solution gives the same answer, and also writes it as `AB'C'D' + D(A' + B + C)`.
 ```
 
 ## Recap

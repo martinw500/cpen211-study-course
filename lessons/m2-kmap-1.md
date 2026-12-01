@@ -253,6 +253,14 @@ b: B'
 - Circle `b` is a square of four that wraps: columns `AB=10` and `AB=00`, both rows. B is 0 in all four squares. A and C change. So it reads `B'`.
 - Circle `a` covers the last 1, at `AB=11, C=0`. The biggest circle that fits is a pair with `AB=10`: A=1 and C=0 in both, B changes. It reads `AC'`.
 
+To see the wrap, roll the map: move the last column (`AB=10`) to the front. Each column still differs from the next by one bit, so it is the same map, and circle `b` is now an ordinary square of four:
+
+```text
+Y      AB=10  AB=00  AB=01  AB=11
+C=0      1ab    1b     0      1a
+C=1      1b     1b     0      0
+```
+
 So `Y = AC' + B'`. The top-right square is in both circles, so `AC'` could be as big as possible. Without the wrap, you would need two separate pairs for the `B'` squares.
 
 ```quiz
@@ -270,9 +278,9 @@ A map has 1s only at `AB=00, C=1` and `AB=10, C=1`, at opposite ends of the bott
 title: A pair across the edge
 lang: sv
 hint: The 1 at `AB=00, C=0` looks alone, but the map wraps: its neighbour on the left is `AB=10, C=0`.
-hint: Circle `AB=00` with `AB=10` (top row): B'C'. Circle `AB=11` with `AB=10` (top row): AC'.
-hint: `assign y = a & ~c | ~b & ~c;`
-Write the minimal SOP of this map as the module `wrap_pair`. The check compares it with the map on all 8 rows.
+hint: The wrapping pair is `AB=00` and `AB=10` in the top row. B=0 and C=0 in both, and A changes. The other pair is `AB=11` with `AB=10`: AC'.
+hint: `assign w = ~b & ~c;` and `assign y = a & ~c | w;`
+Minimize this map in the module `wrap_pair`. Write the circle that holds the 1 at `AB=00` as its own signal `w`, then `y` as the OR of your circles. The check tests `w` and `y` on all 8 rows.
 
 ~~~text
 Y      AB=00  AB=01  AB=11  AB=10
@@ -280,27 +288,30 @@ C=0      1      0      1      1
 C=1      0      0      0      0
 ~~~
 
-The starter covered the two 1s on the right and forgot the one on the left.
+The starter's `y` gives the right outputs, but it circled the 1 at `AB=00` as a single square, as if the map had hard edges. A single square keeps all three letters, so it is not as big as it can be. Press Check to see which rows the full circle covers.
 
 ~~~starter
-module wrap_pair(input logic a, b, c, output logic y);
-  assign y = a & ~c;
+module wrap_pair(input logic a, b, c, output logic w, y);
+  assign w = ~a & ~b & ~c;
+  assign y = a & ~c | w;
 endmodule
 ~~~
 ~~~check
-logic a, b, c, y;
-wrap_pair dut(.a(a), .b(b), .c(c), .y(y));
+logic a, b, c, w, y;
+wrap_pair dut(.a(a), .b(b), .c(c), .w(w), .y(y));
 initial begin
   for (int i = 0; i < 8; i++) begin
     {a, b, c} = i[2:0]; #1
-    `CHECK($sformatf("a=%b b=%b c=%b", a, b, c), y, 1'(i == 0 || i == 4 || i == 6))
+    `CHECK($sformatf("circle w at a=%b b=%b c=%b", a, b, c), w, 1'(~b & ~c))
+    `CHECK($sformatf("y at a=%b b=%b c=%b", a, b, c), y, 1'(i == 0 || i == 4 || i == 6))
   end
   $finish;
 end
 ~~~
 ~~~solution
-module wrap_pair(input logic a, b, c, output logic y);
-  assign y = a & ~c | ~b & ~c;
+module wrap_pair(input logic a, b, c, output logic w, y);
+  assign w = ~b & ~c;
+  assign y = a & ~c | w;
 endmodule
 ~~~
 ```
