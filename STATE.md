@@ -12,22 +12,21 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 1. Numbers, gates and transistors | 35 | done |
 | 2. Combinational logic and SystemVerilog | 33 | done |
 | 3. Sequential logic and FSMs | 28 | done |
-| 4. Digital building blocks | 30 | Units 1-6 done; Unit 7 written, review running |
+| 4. Digital building blocks | 30 | done |
 | 5. Stored-program computer, RISC-V assembly | 41 | Unit 2 written (review running), Unit 1 being written |
 | 6. C, memory, devices, interrupts | 35 | outline reconciled, in course.json as `coming` |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
 Order of work from here:
-1. Finish M4: review Unit 7 (`m4-review-1/2`, running).
-2. M5 Units 1-2 (running), then **M6 Units 1-2 early** (Martin asked 2026-12-01; Lab 9 is C): `m6-c-*` (Sonnet) and `m6-ptr-*` (Opus). M5 isn't written yet, so tell those writers: wherever the outline recalls an `m5-*` lesson, teach the idea in two sentences on the page (keep the link).
-3. Rest of M5 (Units 3-8, Opus for Unit 6 fn), each reviewed.
-4. Rest of M6 (Units 3-7, Opus for Unit 6 irq), each reviewed. Units 3 (C to RISC-V) and 6 (interrupts) need M5 done.
-5. M7 prep (reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep), then its 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
+1. M5 Units 1-2 (running), then **M6 Units 1-2 early** (Martin asked 2026-12-01; Lab 9 is C): `m6-c-*` (Sonnet) and `m6-ptr-*` (Opus). M5 isn't written yet, so tell those writers: wherever the outline recalls an `m5-*` lesson, teach the idea in two sentences on the page (keep the link).
+2. Rest of M5 (Units 3-8, Opus for Unit 6 fn), each reviewed.
+3. Rest of M6 (Units 3-7, Opus for Unit 6 irq), each reviewed. Units 3 (C to RISC-V) and 6 (interrupts) need M5 done.
+4. M7 prep (reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep), then its 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
 
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat: Opus reviewers on M4 Unit 7 (`m4-review-1/2`) and M5 Unit 2 (`m5-rv-*`, written and committed); writers on M5 Unit 1 (`m5-cpu-*`, Opus) and M6 Unit 1 (`m6-c-*`, Sonnet). C checks must pass the same on Windows gcc without sanitizers (told the M6 writer).
+- Second chat: Opus reviewer on M5 Unit 2 (`m5-rv-*`, written and committed); writers on M5 Unit 1 (`m5-cpu-*`, Opus) and M6 Unit 1 (`m6-c-*`, Sonnet). C checks must pass the same on Windows gcc without sanitizers (told the M6 writer).
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
