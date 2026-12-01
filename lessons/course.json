@@ -517,6 +517,198 @@
           ]
         }
       ]
+    },
+    {
+      "n": 4,
+      "title": "Digital building blocks",
+      "blurb": "Adders and how long they take, subtraction, comparators, an ALU with flags and SLT, shifters and multipliers, fixed and floating point, counters and shift registers with a load, clock dividers, and memories: RAM, ROM, register files and FPGA lookup tables.",
+      "units": [
+        {
+          "title": "Adders",
+          "lessons": [
+            {
+              "id": "m4-add-1",
+              "title": "Full adders and the ripple-carry adder",
+              "coming": true
+            },
+            {
+              "id": "m4-add-2",
+              "title": "How long does an addition take?",
+              "coming": true
+            },
+            {
+              "id": "m4-add-3",
+              "title": "One adder that also subtracts",
+              "coming": true
+            },
+            {
+              "id": "m4-add-practice",
+              "title": "Course practice: adders",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "The ALU and its flags",
+          "lessons": [
+            {
+              "id": "m4-alu-1",
+              "title": "Comparators",
+              "coming": true
+            },
+            {
+              "id": "m4-alu-2",
+              "title": "The ALU: one box, four operations",
+              "coming": true
+            },
+            {
+              "id": "m4-alu-3",
+              "title": "The flags N, Z, C and V",
+              "coming": true
+            },
+            {
+              "id": "m4-alu-4",
+              "title": "Comparing with flags, and SLT",
+              "coming": true
+            },
+            {
+              "id": "m4-alu-practice",
+              "title": "Course practice: the ALU",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Shifters and multipliers",
+          "lessons": [
+            {
+              "id": "m4-shift-1",
+              "title": "Shifts and rotates",
+              "coming": true
+            },
+            {
+              "id": "m4-shift-2",
+              "title": "Building a shifter from muxes",
+              "coming": true
+            },
+            {
+              "id": "m4-shift-3",
+              "title": "Multiplication: shift and add",
+              "coming": true
+            },
+            {
+              "id": "m4-shift-practice",
+              "title": "Course practice: shifters and multipliers",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Fixed and floating point",
+          "lessons": [
+            {
+              "id": "m4-num-1",
+              "title": "Fixed-point numbers",
+              "coming": true
+            },
+            {
+              "id": "m4-num-2",
+              "title": "Fixed-point arithmetic and saturation",
+              "coming": true
+            },
+            {
+              "id": "m4-num-3",
+              "title": "Floating point: sign, exponent, fraction",
+              "coming": true
+            },
+            {
+              "id": "m4-num-4",
+              "title": "Zero, infinity, NaN, precision and rounding",
+              "coming": true
+            },
+            {
+              "id": "m4-num-5",
+              "title": "Adding two floating-point numbers",
+              "coming": true
+            },
+            {
+              "id": "m4-num-practice",
+              "title": "Course practice: number formats",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Counters and shift registers at work",
+          "lessons": [
+            {
+              "id": "m4-seq-1",
+              "title": "Counters and shift registers with a load",
+              "coming": true
+            },
+            {
+              "id": "m4-seq-2",
+              "title": "Counters as clock dividers",
+              "coming": true
+            },
+            {
+              "id": "m4-seq-practice",
+              "title": "Course practice: counters and shift registers",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Memory arrays",
+          "lessons": [
+            {
+              "id": "m4-mem-1",
+              "title": "Memory arrays: rows, columns and bit cells",
+              "coming": true
+            },
+            {
+              "id": "m4-mem-2",
+              "title": "RAM and ROM in SystemVerilog",
+              "coming": true
+            },
+            {
+              "id": "m4-mem-3",
+              "title": "Register files",
+              "coming": true
+            },
+            {
+              "id": "m4-mem-4",
+              "title": "Logic from a lookup table",
+              "coming": true
+            },
+            {
+              "id": "m4-mem-5",
+              "title": "Logic arrays: PLAs and FPGAs",
+              "coming": true
+            },
+            {
+              "id": "m4-mem-practice",
+              "title": "Course practice: memories and logic arrays",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Module review",
+          "lessons": [
+            {
+              "id": "m4-review-1",
+              "title": "Review: arithmetic circuits",
+              "coming": true
+            },
+            {
+              "id": "m4-review-2",
+              "title": "Review: numbers, counters and memories",
+              "coming": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }
