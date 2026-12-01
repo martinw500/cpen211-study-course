@@ -12,7 +12,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 1. Numbers, gates and transistors | 35 | done |
 | 2. Combinational logic and SystemVerilog | 33 | done |
 | 3. Sequential logic and FSMs | 28 | done |
-| 4. Digital building blocks | 30 | Units 1-3 and 5 done; Units 4 and 6 written, need review; Unit 7 (review) next |
+| 4. Digital building blocks | 30 | Units 1-3 and 5 done; Units 4, 6 and 7 written, reviews running |
 | 5. Stored-program computer, RISC-V assembly | 41 | outline reconciled, in course.json as `coming`; writers start after M4 |
 | 6. C, memory, devices, interrupts | 35 | outline reconciled, in course.json as `coming` |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
@@ -26,7 +26,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat: Opus reviewers on M4 Unit 4 (`m4-num-*`) and Unit 6 (`m4-mem-*`); Sonnet writer on Unit 7 (`m4-review-1/2`). If they stopped at the limit, the chat that started them can resume them; otherwise rerun from the recipe.
+- Second chat: Opus reviewers on M4 Unit 4 (`m4-num-*`), Unit 6 (`m4-mem-*`) and Unit 7 (`m4-review-1/2`, written and committed); writers on M5 Unit 1 (`m5-cpu-*`, Opus) and Unit 2 (`m5-rv-*`, Sonnet). If they stopped at the limit, the chat that started them can resume them; otherwise rerun from the recipe.
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
