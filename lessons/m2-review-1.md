@@ -69,46 +69,37 @@ hint: Row 7 is Sunday. It can happen, so it is a real 0, not an X.
 
 ## Step 2: Minimize with a K-map
 
-A K-map puts the rows on a grid in Gray-code order, so that neighbouring squares differ by one bit ([Karnaugh maps](#/m2-kmap-1)). Here `A B C D` are the bits of `day`, `A` first. The columns are `AB = 00, 01, 11, 10`, and the rows are `CD = 00, 01, 11, 10`. Row `CD = 01` in column `AB = 01` is `ABCD = 0101`, which is day 5.
-
-Here is the map, already circled. The rule from [Minimizing with K-maps](#/m2-kmap-2) and [Don't cares](#/m2-kmap-3): circle an X only when it makes a circle bigger.
+A K-map puts the rows on a grid in Gray-code order, so that neighbouring squares differ by one bit ([Karnaugh maps](#/m2-kmap-1)). Here `A B C D` are the bits of `day`, `A` first. The columns are `AB = 00, 01, 11, 10`, and the rows are `CD = 00, 01, 11, 10`. So row `CD = 01` in column `AB = 01` is `ABCD = 0101`, day 5. One row is left blank:
 
 ```text
 L       AB=00  AB=01  AB=11  AB=10
 CD=00     X      0      X      X
-CD=01     1ab    1b     Xb     Xab
-CD=11     1a     0      X      Xa
+CD=01     1      1      X      X
+CD=11     ?      ?      ?      ?
 CD=10     0      0      X      X
-
-a: B'D
-b: C'D
 ```
 
-Circle `a` is the four squares `0001`, `0011`, `1001` and `1011`: it wraps from the left column to the right one, and the two X's on the right join the two 1s. In all four, B = 0 and D = 1. Circle `b` is the whole `CD = 01` row: C = 0 and D = 1 throughout. The 1 at `0001` is in both circles, which is allowed. Rows `0000`, `1100` and `1110` are X's left uncircled, so they come out 0. Nothing is lost.
-
-Why not one big circle for the whole `D = 1` set (eight squares: `0001`, `0011`, `0101`, `0111`, `1001`, `1011`, `1101`, `1111`) and a final answer of just `D`? That would be smaller. But it includes `0111`, which is Sunday, a care 0. A circle may never contain a 0 that matters.
-
-First read the map yourself. Type the row `CD = 11`, from left to right (`AB = 00, 01, 11, 10`).
-
 ```quiz
-This question is new. Type the row `CD = 11` of the map from left to right, in the column order AB = 00, 01, 11, 10. Use 1, 0 and X.
+This question is new. Fill in the blank row `CD = 11` from left to right, in the column order AB = 00, 01, 11, 10. Use 1, 0 and X.
 
 = 10XX
-hint: The squares are ABCD = 0011, 0111, 1111 and 1011.
+hint: The four squares are ABCD = 0011, 0111, 1111 and 1011. The third column is AB = 11, not 10.
 hint: 0011 is Wednesday, 0111 is Sunday, and the last two never happen.
 
 > `0011` is Wednesday (1), `0111` is Sunday (0), and `1111` and `1011` are impossible (X, X): `10XX`. The column order is Gray code, so the third column is `AB = 11`, not `10`.
 ```
 
-Now write the two circles as signals. `p` is circle `a`, which holds the 1s at `0001` and `0011`. `q` is circle `b`, which holds the 1 at `0101`. The check tries `y` only on the days that can happen, but it tries `p` and `q` on all 16 rows, to see that your circles are as big as the X's allow.
+Now circle the 1s. The rules from [Minimizing with K-maps](#/m2-kmap-2) and [Don't cares](#/m2-kmap-3): circles hold 1, 2, 4 or 8 squares, they may wrap from one edge to the other, an X joins a circle only when it makes the circle bigger, and a care 0 never joins.
+
+Write each circle as a signal. `p` is the biggest circle that holds the 1 at `0011`. `q` is the biggest circle that holds the 1 at `0101`. Together they cover all three 1s. The check tries `y` only on the days that happen, but it tries `p` and `q` on all 16 rows, to see that each circle is as big as the X's allow.
 
 ```code
 title: One signal per circle
 lang: sv
-hint: Circle `p` has B = 0 and D = 1 in every square, so A and C are not in it.
-hint: Circle `q` has C = 0 and D = 1. Both are bigger than they look because X's fill in the rest.
+hint: Grow from `0011`: the left and right columns are neighbours, and the X's at `1001` and `1011` may join. Grow from `0101`: its whole row has no 0 in it.
+hint: `p` is the squares `0001`, `0011`, `1001`, `1011`, where B = 0 and D = 1. `q` is the whole `CD = 01` row, where C = 0 and D = 1.
 hint: `assign p = ~b & d;` and `assign q = ~c & d;`
-Write the module `circles`: `p` and `q` are the two circles above and `y = p | q`. The starter gives each circle one literal too many, so each only covers the squares with A = 0.
+Write the module `circles` with `p`, `q` and `y = p | q`. The starter's circles stop at the `AB = 00` and `AB = 01` columns (they keep A' in each product), so they are too small.
 
 ~~~starter
 module circles(input logic a, b, c, d, output logic p, q, y);
@@ -139,7 +130,7 @@ initial begin
     end
   end
   `CHECK_TRUE("y is right on days 1 to 7", bady == 0, $sformatf("%0d days wrong. First: %s", bady, fy))
-  `CHECK_TRUE("p is the biggest circle holding 0001 and 0011", badp == 0, $sformatf("%0d rows differ. First: %s. Which X's can join the circle?", badp, fp))
+  `CHECK_TRUE("p is the biggest circle holding 0011", badp == 0, $sformatf("%0d rows differ. First: %s. Which X's can join the circle?", badp, fp))
   `CHECK_TRUE("q is the biggest circle holding 0101", badq == 0, $sformatf("%0d rows differ. First: %s", badq, fq))
   $finish;
 end
@@ -158,10 +149,10 @@ This question is new. Type the minimal sum of products for `lecture`, with `'` f
 
 = B'D + C'D
 = C'D + B'D
-hint: Read the two circles: `a` keeps B' and D, `b` keeps C' and D.
+hint: Read the two circles: `p` keeps B' and D, `q` keeps C' and D.
 hint: Each product is one circle. Join them with +.
 
-> Circle `a` is B'D and circle `b` is C'D, so `lecture = B'D + C'D`: two products of two letters each. Neither uses A, because the X's in the right-hand columns let both circles stretch over it. The page checked that your equation is **right** on the days that happen. Only this typed answer checks that it is **small**.
+> Circle `p` is B'D (B = 0 and D = 1 in all four squares) and circle `q` is C'D, so `lecture = B'D + C'D`. Neither uses A, because the X's in the right-hand columns let both circles stretch over it. The other X's (`0000`, `1000`, `1010`, `1100`, `1110`, `1111`) stay outside, so they come out 0. Why not one circle for all eight `D = 1` squares, and just `D`? It would hold `0111`, Sunday, a care 0.
 ```
 
 ## Step 3: Two ways to write it in SystemVerilog
@@ -203,7 +194,7 @@ endmodule
 ~~~
 ```
 
-Second as an `always_comb` with a `case` ([case statements and inferred latches](#/m2-proc-2)): a table with one line per day that matters. This version does not use the K-map at all. It says the table, and synthesis finds the gates. Remember the `default`: without it, the days left out would keep the previous output (a latch). The check goes through the days in order, so a latch fails. The starter has only the `default`.
+Second as an `always_comb` with a `case` ([case statements and inferred latches](#/m2-proc-2)): one line per lecture day. This version skips the K-map. It states the table, and synthesis finds the gates. Keep the `default`: without it, any day with no label keeps the previous output (a latch). That matters even on the impossible days. There the output may be 0 or 1, but it must not be `x`, and it must not depend on the day before. The check visits days 0 and 9 to test that.
 
 ```code
 title: lecture as a case
@@ -223,16 +214,20 @@ endmodule
 ~~~
 ~~~check
 logic [3:0] day;
-logic lecture;
+logic lecture, after1, after2;
 lecture_b dut(.day(day), .lecture(lecture));
 initial begin
+  day = 4'd0; #1 `CHECK_TRUE("day=0 (never happens) gives 0 or 1", lecture === 1'b0 || lecture === 1'b1, "lecture is x on day 0: no line of your case set it. Keep the default.")
   day = 4'd1; #1 `CHECK("day=1 (Mon)", lecture, 1'b1)
-  day = 4'd2; #1 `CHECK("day=2 (Tue) right after 1", lecture, 1'b0)
+  day = 4'd2; #1 `CHECK("day=2 (Tue)", lecture, 1'b0)
   day = 4'd3; #1 `CHECK("day=3 (Wed)", lecture, 1'b1)
-  day = 4'd4; #1 `CHECK("day=4 (Thu) right after 3", lecture, 1'b0)
+  day = 4'd4; #1 `CHECK("day=4 (Thu)", lecture, 1'b0)
   day = 4'd5; #1 `CHECK("day=5 (Fri)", lecture, 1'b1)
-  day = 4'd6; #1 `CHECK("day=6 (Sat) right after 5", lecture, 1'b0)
+  day = 4'd6; #1 `CHECK("day=6 (Sat)", lecture, 1'b0)
   day = 4'd7; #1 `CHECK("day=7 (Sun)", lecture, 1'b0)
+  day = 4'd1; #1 day = 4'd9; #1 after1 = lecture;
+  day = 4'd2; #1 day = 4'd9; #1 after2 = lecture;
+  `CHECK_TRUE("day=9 gives the same output whatever came before", after1 === after2, $sformatf("day 9 gave %b after Monday but %b after Tuesday: the output remembers the last day, which is a latch. Keep the default.", after1, after2))
   $finish;
 end
 ~~~
@@ -262,14 +257,16 @@ This question is new. For `day = 9`, `lecture_a` gives 1 (B'D is true: B = 0 and
 
 ## Step 4: Put it together: a testbench for both
 
-You now have two circuits that should agree on every day that happens. Last, write the testbench that checks both, using the idea from [Self-checking testbenches](#/m2-hier-3) and [Test vectors](#/m2-hier-4). Each test vector is `{day, expected lecture}`, and a `for` loop applies each one and compares.
+Last, write one testbench that checks both circuits, as in [Self-checking testbenches](#/m2-hier-3) and [Test vectors](#/m2-hier-4). Each vector is `{day, expected lecture}`. A `for` loop applies each one, waits, and compares both outputs, `ya` and `yb`, with the expected value `ye`.
 
-The page will test your testbench the way it did in [Self-checking testbenches](#/m2-hier-3): it runs it on the correct circuits, then on faulty copies where a parameter `BAD` flips the output on one day, once in `lecture_a` and once in `lecture_b`. It expects `errors` to stay 0 on the correct pair and to rise on every faulty copy. Two things to decide:
+Which days go in the table? Only the days that can happen. On day 9 the two correct circuits disagree, so any fixed answer there would call one of them wrong.
 
-- Which days go in the table? Only the days that can happen.
-- What if your testbench also tried day 9? The two correct circuits give different answers there, so one of them would be reported as wrong.
+The page grades your testbench by running copies of it:
 
-Fill in the expected bits (the starter has 0 everywhere) and write the loop. Both circuits' outputs are `ya` and `yb`, and the expected value is `ye`.
+- on the correct pair, and on a second correct pair that answers the impossible days the other way. Both must give `errors = 0`;
+- on 14 faulty copies, each wrong on one day from 1 to 7, in `lecture_a` or in `lecture_b`. Each must give `errors` above 0.
+
+The page reaches inside each copy by name, so keep `tb`, `errors`, `dut_a` and `dut_b`. Leave out `$finish`: the page stops the simulation itself. Each circuit's output changes 3 time units after its input (the `#3` in its last line), so wait longer than that, for example `#10`. That last line is also the page's switch for the faulty copies; leave it alone.
 
 ```code
 title: Test both circuits on the days that happen
@@ -277,13 +274,14 @@ lang: sv
 hint: The vectors are `5'b0001_1`, `5'b0010_0`, and so on: the 4 bits of `day`, then the expected `lecture`. Days 1, 3 and 5 expect 1.
 hint: Loop `i` from 0 to 6. Split with `{day, ye} = tv[i];`, wait `#10;`, then compare both `ya` and `yb` with `ye` using `!==`.
 hint: `for (int i = 0; i < 7; i++) begin {day, ye} = tv[i]; #10; if (ya !== ye || yb !== ye) errors = errors + 1; end`
-Complete `tb` so it reports an error whenever either circuit is wrong on one of the seven days, and no error on the correct pair. Do not write `$finish`.
+Fill in the expected bits (the starter has 0 everywhere) and write the loop, so that `tb` counts an error whenever either circuit is wrong on one of the seven days, and no error for a correct pair. Keep the names `tb`, `errors`, `dut_a` and `dut_b`, wait longer than 3 after each vector, and do not write `$finish`.
 
 ~~~starter
 module lecture_a #(parameter BAD = 16)(input logic [3:0] day, output logic lecture);
   logic good;
   assign good = (~day[2] & day[0]) | (~day[1] & day[0]);
-  assign lecture = (BAD == day) ? ~good : good;
+  // the page's switch: BAD = 1 to 7 breaks that day, BAD = 17 flips the impossible days
+  assign #3 lecture = ((BAD == day) | ((BAD == 17) & ((day == 0) | day[3]))) ? ~good : good;
 endmodule
 
 module lecture_b #(parameter BAD = 16)(input logic [3:0] day, output logic lecture);
@@ -295,7 +293,7 @@ module lecture_b #(parameter BAD = 16)(input logic [3:0] day, output logic lectu
       4'd5: good = 1'b1;
       default: good = 1'b0;
     endcase
-  assign lecture = (BAD == day) ? ~good : good;
+  assign #3 lecture = ((BAD == day) | ((BAD == 17) & ((day == 0) | day[3]))) ? ~good : good;
 endmodule
 
 module tb;
@@ -313,6 +311,11 @@ endmodule
 ~~~
 ~~~check
 tb t_ok();
+wire found_a = t_ok.dut_a.lecture;  // no such wire if the instance is not called dut_a
+wire found_b = t_ok.dut_b.lecture;  // no such wire if the instance is not called dut_b
+tb t_dc();
+defparam t_dc.dut_a.BAD = 17;
+defparam t_dc.dut_b.BAD = 17;
 for (genvar i = 1; i <= 7; i++) begin : ga
   tb t();
   defparam t.dut_a.BAD = i;
@@ -324,13 +327,16 @@ for (genvar i = 1; i <= 7; i++) begin : gb
   final `CHECK_TRUE($sformatf("catches lecture_b wrong on day %0d", i), t.errors > 0, "your testbench reported no error when lecture_b was wrong on this day. Is the day in your table, and does the loop reach it?")
 end
 initial #10000 $finish;
-final `CHECK_TRUE("the correct pair gives no errors", t_ok.errors == 0, "your testbench reported errors for the correct circuits. Check the expected bits, and do not test days 0 or 8 to 15: the two circuits may differ there.")
+final `CHECK_TRUE("your testbench runs until the page stops it", $time >= 10000, "your testbench ended the simulation early. Delete $finish (or $stop) from it: the page stops the simulation itself.")
+final `CHECK_TRUE("the correct pair gives no errors", t_ok.errors == 0, "your testbench reported errors for the correct circuits. Check the expected bits, and wait longer than 3 after setting day.")
+final `CHECK_TRUE("a correct pair that answers the impossible days the other way gives no errors", t_dc.errors == 0, "your testbench reported errors for correct circuits that differ only on days that never happen. Test only days 1 to 7.")
 ~~~
 ~~~solution
 module lecture_a #(parameter BAD = 16)(input logic [3:0] day, output logic lecture);
   logic good;
   assign good = (~day[2] & day[0]) | (~day[1] & day[0]);
-  assign lecture = (BAD == day) ? ~good : good;
+  // the page's switch: BAD = 1 to 7 breaks that day, BAD = 17 flips the impossible days
+  assign #3 lecture = ((BAD == day) | ((BAD == 17) & ((day == 0) | day[3]))) ? ~good : good;
 endmodule
 
 module lecture_b #(parameter BAD = 16)(input logic [3:0] day, output logic lecture);
@@ -342,7 +348,7 @@ module lecture_b #(parameter BAD = 16)(input logic [3:0] day, output logic lectu
       4'd5: good = 1'b1;
       default: good = 1'b0;
     endcase
-  assign lecture = (BAD == day) ? ~good : good;
+  assign #3 lecture = ((BAD == day) | ((BAD == 17) & ((day == 0) | day[3]))) ? ~good : good;
 endmodule
 
 module tb;

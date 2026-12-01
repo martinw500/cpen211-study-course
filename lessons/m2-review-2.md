@@ -1,10 +1,10 @@
 # Review: Module 2 mixed practice
 
-By the end of this lesson you can spot a bad algebra step, build and push bubbles through gates, use buses with masks, reason about delays and glitches, and read and write `always_comb`, `casez` and parameterized modules. The steps follow the units, but every question is new, so each one asks you to pick the right tool.
+By the end of this lesson you can use every Module 2 tool on new problems: algebra, bubble pushing, bus masks, tristates, timing, glitches, latches, parameters and `casez`. Every question is new, so each one asks you to pick the right tool.
 
 ## Step 1: Algebra
 
-The Boolean rules differ from school algebra ([The rules of Boolean algebra](#/m2-bool-4)), and the mistakes come from using the old rules. Here is a chain of steps. Exactly one is wrong. The rules to check against: `X + X' = 1`, factoring `AB + AC = A(B + C)`, and `X + X'Y = X + Y` ([Simplifying an equation](#/m2-bool-5)).
+Most algebra mistakes come from school-algebra habits ([The rules of Boolean algebra](#/m2-bool-4)). Exactly one line below is wrong. The rules to check against: `X + X' = 1`, factoring `AB + AC = A(B + C)`, and `X + X'Y = X + Y` ([Simplifying an equation](#/m2-bool-5)).
 
 ```quiz
 This question is new. A student simplifies `Y = A'BC' + A'BC + ABC` in four lines. Which line is the first wrong one?
@@ -24,20 +24,20 @@ This question is new. A student simplifies `Y = A'BC' + A'BC + ABC` in four line
 > `A' + AC` equals `A' + C` (the rule `X + X'Y = X + Y` with X as A'), not `A'C`. A sum is not a product. The right ending is `B(A' + C) = A'B + BC`. Line 4 is the ordinary-algebra habit of "the A' just multiplies in".
 ```
 
-Now do a whole simplification with a product of sums. `Y = (A + B')(A' + C)`. Multiply out all four pairs: `AA' + AC + A'B' + B'C`. `AA'` is 0 ([The rules of Boolean algebra](#/m2-bool-4)). The product `B'C` is the consensus of `AC` and `A'B'` (the letter A flips between them, and what is left is B'C), so it is redundant and can go. What remains is two products.
+Next, a product of sums. Multiply out every pair, drop the products that are 0, then drop any consensus term (the product left when one letter appears plain in one product and primed in another). Worked: `(A + B)(A' + C) = AA' + AC + A'B + BC`. `AA'` is 0. `BC` is the consensus of `AC` and `A'B` (A flips, and B and C are left), so it goes too. Result: `AC + A'B`.
 
 ```code
 title: Multiply out, then drop the extra
 lang: sv
-hint: The four products are `AA'`, `AC`, `A'B'` and `B'C`. `AA'` is always 0.
-hint: `B'C` is the consensus term of `AC` and `A'B'`, so only `AC` and `A'B'` stay.
-hint: `assign p = a & c;` `assign q = ~a & ~b;` `assign y = p | q;`
-Write `pos_to_sop`: `y` equals `(A + B')(A' + C)`. Use `p` for the product that contains A and `q` for the product that contains A'. The check tries `y` on all 8 rows, and `p` and `q` too. The starter has the right `p` but its `q` is wrong.
+hint: Multiply every pair: `A'A`, `A'C'`, `AB` and `BC'`. `A'A` is always 0.
+hint: `BC'` is the consensus of `AB` and `A'C'`: A flips between them, and B and C' are left. So only `AB` and `A'C'` stay.
+hint: `assign p = a & b;` `assign q = ~a & ~c;` `assign y = p | q;`
+Write `pos_to_sop`: `y` equals `(A' + B)(A + C')` as a sum of two products. `p` is the product that contains A, and `q` is the product that contains A'. The check tries `y`, `p` and `q` on all 8 rows. The starter has the right `p` but a wrong `q`.
 
 ~~~starter
 module pos_to_sop(input logic a, b, c, output logic p, q, y);
-  assign p = a & c;
-  assign q = ~a & c;
+  assign p = a & b;
+  assign q = ~a & b;
   assign y = p | q;
 endmodule
 ~~~
@@ -47,37 +47,37 @@ pos_to_sop dut(.a(a), .b(b), .c(c), .p(p), .q(q), .y(y));
 initial begin
   for (int i = 0; i < 8; i++) begin
     {a, b, c} = i[2:0]; #1
-    `CHECK($sformatf("a=%b b=%b c=%b: y", a, b, c), y, ((a | ~b) & (~a | c)))
-    `CHECK($sformatf("a=%b b=%b c=%b: p", a, b, c), p, (a & c))
-    `CHECK($sformatf("a=%b b=%b c=%b: q", a, b, c), q, (~a & ~b))
+    `CHECK($sformatf("a=%b b=%b c=%b: y", a, b, c), y, ((~a | b) & (a | ~c)))
+    `CHECK($sformatf("a=%b b=%b c=%b: p", a, b, c), p, (a & b))
+    `CHECK($sformatf("a=%b b=%b c=%b: q", a, b, c), q, (~a & ~c))
   end
   $finish;
 end
 ~~~
 ~~~solution
 module pos_to_sop(input logic a, b, c, output logic p, q, y);
-  assign p = a & c;
-  assign q = ~a & ~b;
+  assign p = a & b;
+  assign q = ~a & ~c;
   assign y = p | q;
 endmodule
 ~~~
 ```
 
-Next, De Morgan ([De Morgan's theorem](#/m2-bool-6)): break the bar over a group, flip AND and OR, and put a bar on each piece. Worked: `(AB' + C')' = (AB')' · C'' = (A' + B) · C = A'C + BC`. The bar over `C'` gives `C'' = C`, and the last step multiplies out.
+Last, De Morgan ([De Morgan's theorem](#/m2-bool-6)): break the bar over a group, flip AND and OR, and put a bar on each piece. Worked: `(A + B'C)' = A'·(B'C)' = A'(B + C') = A'B + A'C'`. Now combine both tools: De Morgan can leave a product of sums, which you multiply out as above.
 
 ```code
 title: Remove the long bar
 lang: sv
-hint: Break the first bar: `(AB')' · (C')'`. Then `(AB')'` is `A' + B` and `(C')'` is `C`.
-hint: `(A' + B) · C` multiplies out to `A'C + BC`: two products.
-hint: `assign p1 = ~a & c;` `assign p2 = b & c;` `assign y = p1 | p2;`
-Write `no_bar`: `y` equals `(AB' + C')'`, written as a sum of products with no bar over a group. The first product, `p1`, is the one with A'. The second, `p2`, is the one without it. The check tries all 8 rows. The starter keeps the pieces but just puts a bar over them.
+hint: Break the top bar: `(AB + A'C)' = (AB)'·(A'C)'`, and then `(AB)' = A' + B'` and `(A'C)' = A + C'`.
+hint: `(A' + B')(A + C')` multiplies out to `A'A + A'C' + AB' + B'C'`. `A'A` is 0, and `B'C'` is the consensus of `AB'` and `A'C'`.
+hint: `assign p1 = ~a & ~c;` `assign p2 = a & ~b;` `assign y = p1 | p2;`
+Write `no_bar`: `y` equals `(AB + A'C)'`, as a sum of two products with bars only on single letters. `p1` is the product with A', and `p2` is the product with A. The check tries all 8 rows. The starter stopped after De Morgan: its `y` is right, but its pieces are sums, not products.
 
 ~~~starter
 module no_bar(input logic a, b, c, output logic p1, p2, y);
-  assign p1 = a & ~b;
-  assign p2 = ~c;
-  assign y = ~(p1 | p2);
+  assign p1 = ~a | ~b;
+  assign p2 = a | ~c;
+  assign y = p1 & p2;
 endmodule
 ~~~
 ~~~check
@@ -86,17 +86,17 @@ no_bar dut(.a(a), .b(b), .c(c), .p1(p1), .p2(p2), .y(y));
 initial begin
   for (int i = 0; i < 8; i++) begin
     {a, b, c} = i[2:0]; #1
-    `CHECK($sformatf("a=%b b=%b c=%b: y", a, b, c), y, ~((a & ~b) | ~c))
-    `CHECK($sformatf("a=%b b=%b c=%b: p1", a, b, c), p1, (~a & c))
-    `CHECK($sformatf("a=%b b=%b c=%b: p2", a, b, c), p2, (b & c))
+    `CHECK($sformatf("a=%b b=%b c=%b: y", a, b, c), y, ~((a & b) | (~a & c)))
+    `CHECK($sformatf("a=%b b=%b c=%b: p1", a, b, c), p1, (~a & ~c))
+    `CHECK($sformatf("a=%b b=%b c=%b: p2", a, b, c), p2, (a & ~b))
   end
   $finish;
 end
 ~~~
 ~~~solution
 module no_bar(input logic a, b, c, output logic p1, p2, y);
-  assign p1 = ~a & c;
-  assign p2 = b & c;
+  assign p1 = ~a & ~c;
+  assign p2 = a & ~b;
   assign y = p1 | p2;
 endmodule
 ~~~
@@ -104,48 +104,46 @@ endmodule
 
 ## Step 2: Gates and wires
 
-A NAND with its output bubble moved to the inputs is an OR ([Bubble pushing and NAND-only circuits](#/m2-gates-2)). The same trick works backwards from a function with a bar on the outside. Worked: `Y = (AB)'` is a NAND. `Y = (AB + CD)'` is the OR of two ANDs with a bar on top. By De Morgan it is `(AB)' · (CD)'`: two NANDs, then an AND (not a NAND, because the outer bar is already used up).
+A NAND with its output bubble moved to the inputs is an OR ([Bubble pushing and NAND-only circuits](#/m2-gates-2)). The same trick works from a function with a bar on the outside. Worked: `Y = (AB + CD)'`. By De Morgan it is `(AB)'·(CD)'`: two NANDs, then a plain AND. The last gate has no bubble, because the outer bar was used up making the first layer NANDs.
 
 ```code
-title: An AND-OR-INVERT from primitives
+title: An OR-AND-INVERT from primitives
 lang: sv
-hint: `(AB + CD)'` equals `(AB)' · (CD)'`, so the first layer is two NANDs.
-hint: The last gate must AND the two NAND outputs, with no bubble, as the starter's last gate has.
-hint: `and g3(y, n1, n2);`
-Build `y = (AB + CD)'` with primitives, output first ([Bubble pushing and NAND-only circuits](#/m2-gates-2)). The first layer's outputs are the wires `n1` and `n2`. The check also looks at them. The starter's last gate has a bubble it should not have.
+hint: De Morgan: `((A + B)(C + D))' = (A + B)' + (C + D)'`. What gate gives `(A + B)'`?
+hint: The first layer is two NORs. The last gate joins them with a plain OR, with no bubble: the outer bar was used up.
+hint: `nor g2(n2, c, d);` and `or g3(y, n1, n2);`
+Build `y = ((A + B)(C + D))'` with three primitives, output first ([Bubble pushing and NAND-only circuits](#/m2-gates-2)). The first layer's outputs are the wires `n1` and `n2`, and the check looks at them too. The starter has only the first gate.
 
 ~~~starter
-module aoi22(input logic a, b, c, d, output wire y);
+module oai22(input logic a, b, c, d, output wire y);
   wire n1, n2;
-  nand g1(n1, a, b);
-  nand g2(n2, c, d);
-  nand g3(y, n1, n2);
+  nor g1(n1, a, b);
 endmodule
 ~~~
 ~~~check
 logic a, b, c, d, y;
-aoi22 dut(.a(a), .b(b), .c(c), .d(d), .y(y));
+oai22 dut(.a(a), .b(b), .c(c), .d(d), .y(y));
 initial begin
   for (int i = 0; i < 16; i++) begin
     {a, b, c, d} = i[3:0]; #1
-    `CHECK($sformatf("a=%b b=%b c=%b d=%b: n1", a, b, c, d), dut.n1, ~(a & b))
-    `CHECK($sformatf("a=%b b=%b c=%b d=%b: n2", a, b, c, d), dut.n2, ~(c & d))
-    `CHECK($sformatf("a=%b b=%b c=%b d=%b: y", a, b, c, d), y, ~((a & b) | (c & d)))
+    `CHECK($sformatf("a=%b b=%b c=%b d=%b: n1", a, b, c, d), dut.n1, ~(a | b))
+    `CHECK($sformatf("a=%b b=%b c=%b d=%b: n2", a, b, c, d), dut.n2, ~(c | d))
+    `CHECK($sformatf("a=%b b=%b c=%b d=%b: y", a, b, c, d), y, ~((a | b) & (c | d)))
   end
   $finish;
 end
 ~~~
 ~~~solution
-module aoi22(input logic a, b, c, d, output wire y);
+module oai22(input logic a, b, c, d, output wire y);
   wire n1, n2;
-  nand g1(n1, a, b);
-  nand g2(n2, c, d);
-  and g3(y, n1, n2);
+  nor g1(n1, a, b);
+  nor g2(n2, c, d);
+  or g3(y, n1, n2);
 endmodule
 ~~~
 ```
 
-Buses and masks ([Operators on whole buses](#/m2-gates-4)): `a | ~m` is 1 everywhere the mask `m` is 0 (those bits are ignored) and copies `a` where `m` is 1. Then the reduction `&` is 1 only if every bit of the result is 1. Worked: `a = 8'b1011_0110`, `m = 8'b0010_0110`. The mask has 1s at bits 5, 2 and 1, and `a` has 1s in all three, so `a | ~m` is all ones and `&(a | ~m)` is 1. With `a = 8'b1011_0010`, bit 2 is 0, so the result is 0.
+Buses and masks ([Operators on whole buses](#/m2-gates-4)): OR with a mask sets bits, so `a | ~m` forces a 1 wherever the mask `m` is 0 and copies `a` where `m` is 1. The reduction `&` then says whether every bit is 1. Worked: `a = 8'b1011_0110`, `m = 8'b0010_0110`. The mask picks bits 5, 2 and 1, all 1 in `a`, so `&(a | ~m)` is 1. With `a = 8'b1011_0010`, bit 2 is 0, so it is 0.
 
 ```code
 title: Are all the wanted bits on?
@@ -200,7 +198,7 @@ assign y = e2 ? b : 1'bz;
 assign y = e3 ? c : 1'bz;
 ```
 
-A driver that is off lets go of the wire (`z`). Two drivers that are on and agree give that value. Two that are on and disagree make `x`. Three that are off leave `z`.
+A driver that is off lets go of the wire (`z`). Drivers that are on and agree give that value, and two that disagree make `x`. If all are off, the wire floats (`z`).
 
 ```quiz
 This question is new. For which of these settings is `y` a clean 1 (not `x` and not `z`)? Select all that apply.
@@ -283,53 +281,44 @@ hint: Longest path: A or B through G1 then G2, 30 + 20 for `tpd`. Shortest path:
 > The longest path is A (or B) through G1 and G2: `tpd` = 30 + 20 = 50 ps. The shortest is C straight into G2: `tcd` = 10 ps. The paths through D take 30 for `tpd` and 15 for `tcd`, and neither is the extreme. So the output can start moving at 10 ps and is only certain at 50 ps: 40 ps of doubt. A circuit that reads `Y` must wait the full 50.
 ```
 
-Glitches ([Glitches](#/m2-block-5)): a one-bit input change that moves between two squares of a K-map covered by **different** circles can make `Y` blink, even though `Y` is 1 before and after. Take `Y = A'B' + BC`:
-
-```text
-Y        AB=00  AB=01  AB=11  AB=10
-C=0       1a     0      0      0
-C=1       1a     1b     1b     0
-
-a: A'B'
-b: BC
-```
-
-Squares `001` and `011` are both 1 and next to each other, but `001` is only in circle `a` and `011` only in `b`. If B changes there, one AND gate turns off while the other turns on, and for a moment both may be 0.
+Glitches ([Glitches](#/m2-block-5)): in a sum of products, a one-bit input change can make `Y` blink when it moves between two neighbouring 1s on the K-map that **no single circle** holds. One AND gate turns off while another turns on, and for a moment both may be 0. In that lesson's `Y = A'B' + BC`, B changing with A = 0 and C = 1 moves from square `001` (only in `A'B'`) to `011` (only in `BC`). That is the risk.
 
 ```quiz
-This question is new. For `Y = A'B' + BC` built as two AND gates feeding an OR, which single input change can make `Y` blink even though `Y` should stay at the same value?
+This question is new. Each function is built exactly as written, with one AND gate per product feeding an OR. Which ones can blink on a single input change? Select all that apply.
 
-- [ ] `A = 1`, `C = 0`, and B changes. :: `Y` is 0 on both squares, 100 and 110. A sum of products can only blink while it should stay at 1.
-- [ ] `A = 0`, `B = 0`, and C changes. :: Squares 000 and 001 are in the same circle `a`, so one gate stays on throughout.
-- [x] `A = 0`, `C = 1`, and B changes.
-- [ ] `B = 1`, `C = 1`, and A changes. :: Squares 011 and 111 are in the same circle `b`, so that gate stays on throughout.
+- [x] `Y = AC' + BC`
+- [ ] `Y = AB + A'C + BC` :: The step where A changes with B = C = 1 crosses from `AB` to `A'C`, but `BC` holds both squares and stays 1 throughout. No other neighbouring pair is split.
+- [ ] `Y = A'B' + AB` :: Its 1s are at `00` and `11`, which differ in two bits. No single input change moves from one to the other, so no step crosses between circles.
+- [x] `Y = A'B + AB`
 
-> The only pair of neighbouring 1s that share no circle is `001` and `011`, so B changing with A = 0 and C = 1 is the one risk. The fix is the extra product that covers both squares, A'C. Its job is to hold `Y` at 1 while the other two switch.
+> `AC' + BC`: with A = B = 1 and C changing, `Y` moves between `110` (only in `AC'`) and `111` (only in `BC`). `A'B + AB` equals plain `B`, but built as written it has two circles, and A changing with B = 1 hands over from one AND gate to the other. A glitch depends on how the circuit is built, not only on its truth table. The added `BC` in the second function is the consensus term, the fix from that lesson.
 ```
 
 ## Step 4: SystemVerilog: latches, parameters and `casez`
 
-A latch appears when some path through an `always_comb` does not set an output ([case statements and inferred latches](#/m2-proc-2)). Check each output on each path, one at a time. Worked: in `if (go) y = 1; else z = 0;` the output `y` is set only when `go` is 1, and `z` only when `go` is 0, so both keep their old value on some path.
+A latch appears when some path through an `always_comb` does not set an output ([case statements and inferred latches](#/m2-proc-2)). Check each output on each path, one at a time. A line at the top of the block that sets an output counts for every path. Worked: in `if (go) y = 1; else z = 0;` the output `y` is set only when `go` is 1, and `z` only when `go` is 0, so both keep their old value on some path.
 
 ```quiz
-This question is new. Look at this block, and think about each output separately.
+This question is new. A fan has a 2-bit `mode` and a 1-bit `dark` input. Think about each output separately.
 
 ~~~systemverilog
 always_comb begin
-  if (req) begin
-    grant = 1'b1;
-    code  = 2'b01;
-  end else
-    grant = 1'b0;
+  speed = 2'd0;
+  case (mode)
+    2'd0: light = 1'b0;
+    2'd1: begin speed = 2'd1; light = 1'b0; end
+    2'd2: if (dark) light = 1'b1; else light = 1'b0;
+    default: if (dark) begin speed = 2'd3; light = 1'b1; end
+  endcase
 end
 ~~~
 
-- [ ] Both outputs are fine, because there is an `else` branch. :: The `else` sets only `grant`. It leaves `code` alone.
-- [ ] `grant` is the latch, since it is set in two places. :: Setting an output on every path is exactly what avoids a latch. `grant` is set whether `req` is 0 or 1.
-- [x] `code` is a latch: when `req` is 0 it keeps its old value.
-- [ ] Both are latches, because the `else` has no `begin` and `end`. :: Without `begin`/`end` the `else` has one statement, `grant = 1'b0;`, and that is fine for `grant`. It is not why anything is a latch.
+- [ ] `speed` is a latch, since mode 3 sets it only when `dark` is 1. :: The first line sets `speed` to 0 on every path. A path that skips it later still has that 0, not an old value.
+- [x] `light` is a latch: for mode 3 with `dark` = 0, no line sets it.
+- [ ] `light` is a latch: for mode 2 with `dark` = 0, no line sets it. :: Mode 2's `if` has an `else`, which sets `light` to 0.
+- [ ] Neither, since the `case` ends with a `default` label. :: The `default` catches mode 3, but the code inside it must still set each output on every path. Its `if` has no `else`.
 
-> `grant` is set on both paths. `code` is set only when `req` is 1, so on the other path it holds its value: a latch. The fix is one more line, `code = 2'b00;`, in the `else`, or a default at the top of the block.
+> `speed` gets 0 from the first line, so it never keeps an old value. `light` is set on every path except mode 3 with `dark` = 0, where it must remember its last value: a latch. Quartus would stop with an "inferred latch" error. The fix: add `light = 1'b0;` next to `speed = 2'd0;` at the top.
 ```
 
 Parameters ([Parameterized modules](#/m2-hier-2)): a `#( )` sets the **width** of one instance, not how many copies there are. Worked: with `mux2 #(parameter width = 8)`, the instance `mux2 #(5) u(...)` has 5-bit data ports.
@@ -345,7 +334,7 @@ This question is new. The module `mux2 #(parameter width = 8)(input logic [width
 > Either one wide instance (`#(24)`) or three default copies that share `s` and take a slice each. A parameter changes the size of one instance. It never makes more instances.
 ```
 
-Last, `casez` and the order of its lines ([casez and priority](#/m2-proc-3)). The first matching label wins. When labels overlap, put the most specific one first. A memory map uses this. The address `addr` picks one of four blocks:
+Last, `casez` ([casez and priority](#/m2-proc-3)): the first matching label wins, so when labels overlap, their order decides. In this memory map the address `addr` picks one of four blocks:
 
 ```text
 addr     sel   block
@@ -355,13 +344,13 @@ addr     sel   block
 else      0    memory
 ```
 
-Trace `addr = 1110`. `1111` does not match (the last bit differs). `11??` matches, so `sel = 2`. If `1???` came first, it would match first and give 1, and `11??` would be unreachable. The three overlapping labels must go from the narrowest to the widest.
+Trace `addr = 1110` through the starter below. Its first line, `1???`, matches, so `sel = 1`. But `1110` is video, `sel = 2`: the wider label took an address that a narrower one should have.
 
 ```code
-title: Narrowest label first
+title: Order the memory map
 lang: sv
-hint: `1111` matches the fewest addresses, then `11??`, then `1???`.
-hint: Put the labels in that order and keep the `default` last.
+hint: Count how many addresses each label matches. A label must come before any wider label that also matches its addresses.
+hint: `1111` matches 1 address, `11??` matches 4, and `1???` matches 8. Put them in that order and keep the `default` last.
 hint: `4'b1111: sel = 2'd3;` then `4'b11??: sel = 2'd2;` then `4'b1???: sel = 2'd1;`
 Write `memmap` with the three labels in the right order. The starter has the same labels in the wrong order. The check tries all 16 addresses.
 
@@ -415,7 +404,7 @@ endmodule
 ## Recap
 
 - Check every algebra line with a rule. `A' + AC` is `A' + C`, not `A'C`. A product of sums is multiplied out, then redundant products are dropped.
-- A bar over a group becomes an AND or an OR of barred pieces. A mask with `a | ~m` ignores the bits where `m` is 0, and a reduction operator turns the bus into one bit.
+- A bar over a group becomes an AND or an OR of barred pieces, and what is left is multiplied out. A mask with `a | ~m` ignores the bits where `m` is 0, and a reduction operator turns the bus into one bit.
 - Drivers that are off do not matter. On-drivers that agree set the wire, and ones that disagree make `x`.
-- The circuit's `tpd` is its longest path and `tcd` its shortest. A glitch can happen only between neighbouring 1s that share no circle.
-- A latch is any output left unset on some path. `#(24)` sets one instance's width. In `casez`, put the narrowest label first.
+- The circuit's `tpd` is its longest path and `tcd` its shortest. A glitch can happen only between neighbouring 1s that share no circle, so it depends on how the circuit is built.
+- A latch is any output left unset on some path, even inside a `default`. A line at the top of the block covers every path. `#(24)` sets one instance's width. In `casez`, put the narrowest label first.
