@@ -26,7 +26,7 @@ You already met the seed of memory. Two NOT gates in a loop hold one of two valu
 
 Both rows agree with themselves, so the loop stays in whichever row it is in. That is one bit of memory. But there is a problem: the loop has no input, so nothing can change which row it is in.
 
-A fresh loop starts with no value at all (`x` in the simulator). The check below pokes the wire with `force`, which holds a wire at a value like a probe, then lets go with `release`. If the loop remembers, the value stays after the probe is gone.
+A fresh loop in the simulator holds neither value. Its gates have never computed anything, so the wires show `z` (no value, as in [The transistor is a switch](#/m1-cmos-1)). The check below pokes wire `a` with `force`, which holds a wire at a value like a probe touching it. Then `release` lets go. You never write these two words yourself; they are only in the check. If the loop remembers, the value stays after the probe is gone.
 
 ```code
 title: Two NOTs that hold a bit
@@ -145,7 +145,7 @@ The latch holds Q=1, Qb=0. Now R goes to 1 (S stays 0). What happens, in order?
 
 ## Step 3: Why S=R=1 is not allowed
 
-What if S=1 and R=1 together? Both NORs see a 1 on an input, so both outputs go to 0. Now Qb is not the opposite of Q, which breaks the idea of the latch. Worse, releasing both at the same moment is a trap. Each gate then sees two 0s and wants to output 1. When they do, each sees a 1 and wants 0. This is the ring oscillator again: a loop that cannot agree with itself keeps flipping ([The ring oscillator](#/m1-time-2)). In real hardware, tiny differences between the two gates decide which side wins, so you cannot predict the result.
+What if S=1 and R=1 together? Both NORs see a 1 on an input, so both outputs go to 0. Now Qb is not the opposite of Q, which breaks the idea of the latch. Worse, releasing both at the same moment is a trap. Each gate then sees two 0s and wants to output 1. When they do, each sees a 1 and wants 0. Like the ring oscillator ([The ring oscillator](#/m1-time-2)), the loop never settles: both gates flip together, once per gate delay. In real hardware, tiny differences between the two gates decide which side wins, so you cannot predict the result.
 
 Here is the simulation with a delay of 2 on each gate. Both inputs drop to 0 at t = 30, and the testbench prints Q at t = 31, 33, 35 and 37:
 
@@ -165,43 +165,49 @@ hint: The values alternate. The first one is 0.
 > At t=31 nothing has changed yet: 0. The gates output 1 at t=32, so t=33 reads 1. Each now sees a 1 and flips back to 0 at t=34, so t=35 reads 0. Then 1 again at t=37. Qb does exactly the same, so Q and Qb are equal every time. Never apply S=R=1.
 ```
 
-A circuit can guard against the bad input. Add an output `bad` that is 1 when S and R are both 1.
+Now build that delayed latch and watch it fail to decide for yourself.
 
 ```code
-title: A latch that flags the invalid input
+title: Watch the latch fail to decide
 lang: sv
-hint: `bad` is 1 only when `s` AND `r` are both 1.
-hint: The latch itself is the same as before. Add one more `assign`.
-hint: `assign bad = s & r;`
-Write `srlatch_flag`: the NOR latch plus an output `bad` that is 1 when `s=1` and `r=1`. The check does not release S and R together, since that would never settle.
+hint: It is the same NOR latch as in Step 2, with a delay on each gate.
+hint: A delay goes right after `assign`, as in `assign #3 y = ~a;`. The starter uses 1. The step uses 2.
+hint: `assign #2 q = ~(r | qb);` and `assign #2 qb = ~(s | q);`
+Write `srlatch_d`: the NOR latch with a delay of 2 on each gate. The check holds S=R=1, drops both to 0 together at t = 30, and records the times Q changes. It expects Q to flip at t = 32, 34, 36 and 38, with Qb equal to Q each time. (Without any delay the simulation would flip forever at t = 30 and never finish.)
 
 ~~~starter
-module srlatch_flag(input logic s, r, output logic q, qb, bad);
-  assign q  = ~(r | qb);
-  assign qb = ~(s | q);
+module srlatch_d(input logic s, r, output logic q, qb);
+  assign #1 q  = ~(r | qb);
+  assign #1 qb = ~(s | q);
 endmodule
 ~~~
 ~~~check
-logic s, r, q, qb, bad;
-srlatch_flag dut(.s(s), .r(r), .q(q), .qb(qb), .bad(bad));
+logic s, r, q, qb;
+srlatch_d dut(.s(s), .r(r), .q(q), .qb(qb));
+integer n = 0;
+integer t[0:3];
+always @(q) if ($time > 30 && n < 4) begin t[n] = $time; n = n + 1; end
 initial begin
-  s = 0; r = 1; #1
-  s = 0; r = 0; #1 `CHECK("s=0 r=0: bad", bad, 1'b0)
-  s = 1; r = 0; #1 `CHECK("s=1 r=0: bad", bad, 1'b0)
-  `CHECK("s=1 r=0: q", q, 1'b1)
-  s = 1; r = 1; #1 `CHECK("s=1 r=1: bad", bad, 1'b1)
-  `CHECK("s=1 r=1: q", q, 1'b0)
-  `CHECK("s=1 r=1: qb", qb, 1'b0)
-  s = 0; #1 `CHECK("then s=0 r=1: bad", bad, 1'b0)
-  `CHECK("then s=0 r=1: q", q, 1'b0)
+  s = 1; r = 1; #29
+  `CHECK("t=29, S=R=1: q", q, 1'b0)
+  `CHECK("t=29, S=R=1: qb", qb, 1'b0)
+  #1 s = 0; r = 0;
+  #3 `CHECK("t=33: q", q, 1'b1)
+  `CHECK("t=33: qb equals q", qb, 1'b1)
+  #2 `CHECK("t=35: q", q, 1'b0)
+  `CHECK("t=35: qb equals q", qb, 1'b0)
+  #5
+  `CHECK("number of q changes after t=30 (up to 4)", n, 4)
+  `CHECK("1st change of q, time", t[0], 32)
+  `CHECK("2nd change of q, time", t[1], 34)
+  `CHECK("4th change of q, time", t[3], 38)
   $finish;
 end
 ~~~
 ~~~solution
-module srlatch_flag(input logic s, r, output logic q, qb, bad);
-  assign q  = ~(r | qb);
-  assign qb = ~(s | q);
-  assign bad = s & r;
+module srlatch_d(input logic s, r, output logic q, qb);
+  assign #2 q  = ~(r | qb);
+  assign #2 qb = ~(s | q);
 endmodule
 ~~~
 ```

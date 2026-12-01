@@ -152,7 +152,7 @@ CLK = 0 and Q = 1. D goes from 1 to 0, and back to 1, and to 0 again. What is Q 
 
 While CLK is 1 the latch is a window: every change on D shows up on Q. That includes a short glitch. The lecture calls this a "flow-through" latch.
 
-From DDCA Exercise 3.3 (the textbook has a solution): sketch Q of a D latch for the waveforms of Figure 3.63. Here is a redrawn version (one character is one time unit). CLK is high at units 2-7, 14-17, 20-23 and 28-31.
+From DDCA Exercise 3.3 (the textbook has a solution): "Given the input waveforms shown in Figure 3.63, sketch the output, Q, of a D latch." Here is the figure redrawn on a grid, one character per time unit. The edges are moved a little so they land on whole units and D never changes at the same moment as CLK, but the pattern is the book's. CLK is high at units 2-7, 14-17, 20-23 and 28-31.
 
 ```text
 unit  0         1         2         3
@@ -161,59 +161,72 @@ CLK   __‾‾‾‾‾‾______‾‾‾‾__‾‾‾‾____‾‾‾‾
 D     ____‾‾____‾‾____‾‾‾‾‾‾___‾‾‾‾‾‾‾
 ```
 
-While CLK is high, Q equals D. Between those periods Q holds the last value. In the first period (units 2 to 7) D is 0 at 2-3, 1 at 4-5, 0 at 6-7.
+While CLK is high, Q equals D. While CLK is low, Q holds the value it had at the moment CLK fell. For example, in the first high period (units 2 to 7) D is 0, then 1 at units 4-5, then 0, and Q does exactly the same. CLK falls at unit 8, when Q is 0, so Q stays 0 through units 8-13, even though D pulses to 1 at units 10-11.
 
 ```quiz
-Type Q for units 2 to 7 (six characters, with no spaces), then think about what Q does after the clock falls.
+Type Q at units 5, 10, 16, 22, 26 and 29: six characters, with no spaces.
 
-= 001100
-hint: Units 2-7 are the first time CLK is high. Q copies D during them.
-hint: D at units 2 to 7 is 0,0,1,1,0,0.
-hint: Q is the same as D: 001100.
+= 101001
+hint: Units 5, 16, 22 and 29 are while CLK is high, so Q is whatever D is there.
+hint: Units 10 and 26 are while CLK is low. Q keeps the value it had when CLK last fell (at units 8 and 24).
+hint: D at units 5, 16, 22, 29 is 1, 1, 0, 1. Q when CLK fell at units 8 and 24 was 0 and 0.
 
-> Q follows D the whole time CLK is high, so Q is 001100, glitch-like pulse and all. After CLK falls at unit 8, Q holds 0 until the next high period at unit 14. In the later periods Q is 0011 (units 14-17), 1100 (units 20-23) and 1111 (units 28-31). D's rise at unit 25 is ignored because CLK is low.
+> Unit 5: CLK high, D=1, so Q=1. Unit 10: CLK low, and Q kept the 0 it had when CLK fell at unit 8, so the pulse on D at units 10-11 never reaches Q. Unit 16: CLK high, D just rose, so Q=1. Unit 22: CLK still high and D just fell, so Q falls with it: 0. Unit 26: CLK low, Q kept 0, and D's rise at unit 25 has no effect yet. Unit 29: CLK is high again, so Q catches up with D: 1. The pulse at units 4-5 went straight through to Q. That is what transparent means.
 ```
 
+Lab 3 builds its latch from NAND gates, with active-low inputs `sn` and `rn` ([A loop that remembers](#/m3-mem-1)). You can make a D latch from that one too. The NAND latch sets when `sn` is **0**, so each AND gate from Step 1 needs a NOT after it, which makes it a NAND. Worked row: CLK=1, D=1. Then CLK AND D = 1, which would set a NOR latch, so the NAND latch needs `sn` = NOT 1 = 0. That sets it, and Q=1.
+
 ```code
-title: A short pulse on D
+title: A D latch from the NAND latch
 lang: sv
-hint: Start `d` at 0. At time 4 it goes 1, at time 6 it goes back to 0.
-hint: Use `initial begin d = 0; #4 d = 1; #2 d = 0; end`.
-hint: `initial begin d = 0; #4 d = 1; #2 d = 0; end`
-Write the module `d_wave`: output `d` is 0, then 1 at time 4, then 0 at time 6. The check feeds it to a D latch whose CLK stays 1 and counts how often Q changes. The starter stays 0 forever.
+hint: The NAND latch acts on a 0. So `sn` must be 0 exactly when CLK AND D is 1.
+hint: `sn` is the NOT of `clk & d`, and `rn` is the NOT of `clk & ~d`.
+hint: `assign sn = ~(clk & d);` and `assign rn = ~(clk & ~d);`
+Write `dlatch_nand`: make `sn` and `rn` from `clk` and `d`, and feed them to the `srlatch_n` in the editor. The check puts a short pulse on D while CLK is 1 (Q must follow it up and down) and another while CLK is 0 (Q must not move). The starter uses the AND gates from Step 1, which are right for the NOR latch but backwards for an active-low one.
 
 ~~~starter
-module d_wave(output logic d);
-  initial begin
-    d = 0;
-  end
+module srlatch_n(input logic sn, rn, output logic q, qb);
+  assign q  = ~(sn & qb);
+  assign qb = ~(rn & q);
+endmodule
+
+module dlatch_nand(input logic clk, d, output logic q);
+  logic sn, rn, qb;
+  assign sn = clk & d;
+  assign rn = clk & ~d;
+  srlatch_n core(.sn(sn), .rn(rn), .q(q), .qb(qb));
 endmodule
 ~~~
 ~~~check
-logic d, q, qb;
-d_wave w(.d(d));
-logic s, r;
-assign s = d;
-assign r = ~d;
-assign q = ~(r | qb);
-assign qb = ~(s | q);
+logic clk, d, q;
+dlatch_nand dut(.clk(clk), .d(d), .q(q));
 integer changes = 0;
 always @(q) changes = changes + 1;
 initial begin
-  #3  `CHECK("t=3 d=0: q", q, 1'b0)
-  #2  `CHECK("t=5 d=1: q follows", q, 1'b1)
-  #2  `CHECK("t=7 d=0: q follows back", q, 1'b0)
-  `CHECK("q changed three times: x to 0, up, back down", changes, 3)
+  clk = 1; d = 0; #2 `CHECK("clk=1 d=0: q", q, 1'b0)
+  changes = 0;
+  d = 1; #1 `CHECK("clk=1, pulse on d starts: q goes up", q, 1'b1)
+  d = 0; #1 `CHECK("clk=1, pulse on d ends: q comes back down", q, 1'b0)
+  `CHECK("clk=1: q changed twice (up, then down)", changes, 2)
+  clk = 0; #2 changes = 0;
+  d = 1; #1 `CHECK("clk=0, pulse on d starts: q holds 0", q, 1'b0)
+  d = 0; #1 `CHECK("clk=0, pulse on d ends: q never changed", changes, 0)
+  d = 1; #1 clk = 1; #1 `CHECK("clk=1 d=1: q follows", q, 1'b1)
+  clk = 0; #1 d = 0; #1 `CHECK("clk=0 d=0: q holds 1", q, 1'b1)
   $finish;
 end
 ~~~
 ~~~solution
-module d_wave(output logic d);
-  initial begin
-    d = 0;
-    #4 d = 1;
-    #2 d = 0;
-  end
+module srlatch_n(input logic sn, rn, output logic q, qb);
+  assign q  = ~(sn & qb);
+  assign qb = ~(rn & q);
+endmodule
+
+module dlatch_nand(input logic clk, d, output logic q);
+  logic sn, rn, qb;
+  assign sn = ~(clk & d);
+  assign rn = ~(clk & ~d);
+  srlatch_n core(.sn(sn), .rn(rn), .q(q), .qb(qb));
 endmodule
 ~~~
 ```

@@ -14,11 +14,17 @@ A latch ([The D latch](#/m3-mem-2)) is open for the whole time CLK is 1. A **fli
 
 Another way to see it: the rising edge is the moment a photo is taken of D. Q shows that photo until the next edge.
 
+Here Q starts at 0. The rising edges are at units 2, 10 and 18.
+
 ```text
-CLK  ___‾‾‾‾____‾‾‾‾____
-D    _‾‾___‾‾‾‾‾____‾‾‾_
-Q    ____‾‾‾‾‾‾‾‾‾‾‾____    only changes just after a rising edge
+unit 000000000011111111112222
+     012345678901234567890123
+CLK  __‾‾‾‾____‾‾‾‾____‾‾‾‾__
+D    _‾‾‾___‾‾___‾‾‾‾‾‾‾‾‾___
+Q    __‾‾‾‾‾‾‾‾________‾‾‾‾‾‾    changes only at a rising edge
 ```
+
+At unit 2, D is 1, so Q becomes 1. D falls at unit 4 and pulses at units 7-8, but Q ignores both. At unit 10, D is 0, so Q becomes 0. D rises at unit 12, but Q waits for the edge at unit 18 to pick it up.
 
 The symbol of a flip-flop has a small triangle on the clock input to show it is edge-triggered.
 
@@ -159,7 +165,7 @@ endmodule
 
 ## Step 3: A latch and a flip-flop on the same waveform
 
-From DDCA Exercise 3.5 (the textbook has a solution): sketch Q of a D flip-flop for the waveforms of Figure 3.63, the same ones as for the latch in Exercise 3.3. Here is the redrawn figure (CLK is high at units 2-7, 14-17, 20-23, 28-31, and the rising edges are at units 2, 14, 20 and 28):
+From DDCA Exercise 3.5 (the textbook has a solution): "Given the input waveforms shown in Figure 3.63, sketch the output, Q, of a D flip-flop." These are the same waveforms as for the latch in Exercise 3.3, redrawn on the same grid as last lesson (edges moved onto whole units, D never changing at a clock edge). CLK is high at units 2-7, 14-17, 20-23 and 28-31, so the rising edges are at units 2, 14, 20 and 28.
 
 ```text
 unit  0         1         2         3
@@ -168,17 +174,17 @@ CLK   __‾‾‾‾‾‾______‾‾‾‾__‾‾‾‾____‾‾‾‾
 D     ____‾‾____‾‾____‾‾‾‾‾‾___‾‾‾‾‾‾‾
 ```
 
-The flip-flop only looks at D at each rising edge. At unit 2, D is 0. At unit 14, D is 0. At unit 20, D is 1. At unit 28, D is 1.
+The flip-flop only looks at D at each rising edge, and holds that value until the next one.
 
 ```quiz
-Type the value Q takes after each of the four rising edges (units 2, 14, 20, 28), four characters in a row.
+Type the flip-flop's Q at units 5, 10, 16, 22, 26 and 29, the same units you used for the latch: six characters, no spaces.
 
-= 0011
-hint: Read D at each edge: unit 2, 14, 20, 28.
-hint: D is 0 at unit 2, 0 at unit 14, 1 at unit 20, 1 at unit 28.
-hint: 0, 0, 1, 1.
+= 000111
+hint: First find D at each rising edge: units 2, 14, 20 and 28.
+hint: D is 0 at unit 2, 0 at unit 14, 1 at unit 20 and 1 at unit 28. Q holds each value until the next edge.
+hint: Units 5 and 10 come after edge 2, unit 16 after edge 14, units 22 and 26 after edge 20, unit 29 after edge 28.
 
-> D is 0 at the first two edges and 1 at the last two, so Q is 0, 0, 1, 1. Compare the latch (Exercise 3.3, last lesson): it follows D whenever CLK is high, so it showed 001100 in units 2-7. The flip-flop ignores the pulse on D at units 4-5, and it also ignores D's rise at unit 25. After unit 20 the flip-flop's Q is 1 all the way to unit 27, while the latch's Q fell back to 0 at unit 22.
+> D is 0 at the edges at units 2 and 14, and 1 at the edges at 20 and 28. So Q is 0 at units 5, 10 and 16, and 1 at units 22, 26 and 29. Set it beside the latch's answer from Exercise 3.3, 101001. The latch let the pulse at units 4-5 through, and it followed D down at unit 22. The flip-flop ignored both, because neither happened at a rising edge.
 ```
 
 Now do it in code: feed the same inputs to a latch and a flip-flop and watch where they differ. `dlatch` and `dff` are in the editor.
@@ -262,13 +268,23 @@ endmodule
 
 When the circuit powers up, Q has no known value. Until the first rising edge copies D, Q is "0 or 1", and the simulator shows `x`. The lecture draws Q as an unknown until the first edge. A real flip-flop with no reset starts at a random value.
 
+Two flip-flops in a row show this twice. The first copies `d` into `q1`. The second copies `q1` into `q2`. Trace it with D=1 the whole time:
+
+| moment | q1 | q2 |
+| --- | --- | --- |
+| power-up | x | x |
+| after edge 1 | 1 (copied D) | x (copied q1, which was still x) |
+| after edge 2 | 1 | 1 (copied q1) |
+
+So `q2` needs **two** edges to hold a known value. Each flip-flop takes a photo of its input at the edge, and at edge 1 the second one photographs an unknown.
+
 ```code
-title: Q is unknown until the first edge
+title: Two flip-flops in a row
 lang: sv
-hint: Instance the `dff` from the editor.
-hint: Connect `.clk(clk)`, `.d(d)` and `.q(q)`.
-hint: `dff f(.clk(clk), .d(d), .q(q));`
-Write `power_up`: a wrapper around a `dff`. The check expects `x` before the first edge, and the value of D after it. The starter drives Q from D, so it is never unknown.
+hint: You need two `dff` instances and the wire `q1` between them.
+hint: The first takes `.d(d)` and drives `.q(q1)`. The second takes `.d(q1)` and drives `.q(q2)`. Both share `clk`.
+hint: `dff f1(.clk(clk), .d(d), .q(q1)); dff f2(.clk(clk), .d(q1), .q(q2));`
+Write `chain2`: two `dff`s in a row, with outputs `q1` and `q2`. The check expects `q2` to be `x` after the first edge and to hold the first edge's D after the second. The starter has only the first flip-flop.
 
 ~~~starter
 module srlatch(input logic s, r, output logic q, qb);
@@ -289,17 +305,25 @@ module dff(input logic clk, d, output logic q);
   dlatch slave(.clk(clk), .d(qm), .q(q), .qb());
 endmodule
 
-module power_up(input logic clk, d, output logic q);
-  assign q = d;
+module chain2(input logic clk, d, output logic q1, q2);
+  dff f1(.clk(clk), .d(d), .q(q1));
+  assign q2 = q1;
 endmodule
 ~~~
 ~~~check
-logic clk, d, q;
-power_up dut(.clk(clk), .d(d), .q(q));
+logic clk, d, q1, q2;
+chain2 dut(.clk(clk), .d(d), .q1(q1), .q2(q2));
 initial begin
   clk = 0; d = 1; #3
-  `CHECK("before the first edge", q, 1'bx)
-  clk = 1; #2 `CHECK("after the first edge", q, 1'b1)
+  `CHECK("before any edge: q1", q1, 1'bx)
+  `CHECK("before any edge: q2", q2, 1'bx)
+  clk = 1; #2 `CHECK("after edge 1, d=1: q1", q1, 1'b1)
+  `CHECK("after edge 1: q2 copied an unknown", q2, 1'bx)
+  d = 0; #2 `CHECK("clk high, d changed to 0: q1 holds 1", q1, 1'b1)
+  clk = 0; #2 `CHECK("clk low again: q2 still unknown", q2, 1'bx)
+  clk = 1; #2 `CHECK("after edge 2, d=0: q1", q1, 1'b0)
+  `CHECK("after edge 2: q2 has edge 1's value", q2, 1'b1)
+  clk = 0; #2 clk = 1; #2 `CHECK("after edge 3: q2", q2, 1'b0)
   $finish;
 end
 ~~~
@@ -322,8 +346,9 @@ module dff(input logic clk, d, output logic q);
   dlatch slave(.clk(clk), .d(qm), .q(q), .qb());
 endmodule
 
-module power_up(input logic clk, d, output logic q);
-  dff f(.clk(clk), .d(d), .q(q));
+module chain2(input logic clk, d, output logic q1, q2);
+  dff f1(.clk(clk), .d(d), .q(q1));
+  dff f2(.clk(clk), .d(q1), .q(q2));
 endmodule
 ~~~
 ```
@@ -331,14 +356,14 @@ endmodule
 From DDCA Question 3.3 (the textbook has a solution): "What is the difference between a latch and a flip-flop? Under what circumstances is each one preferable?"
 
 ```quiz
-Which is the best answer?
+Answer it in your own words first, then pick the option closest to yours.
 
-- [ ] A latch copies D only at the rising edge, and a flip-flop copies D for the whole time CLK is 1. :: That has them the wrong way round.
-- [x] A latch passes D to Q while CLK is high. A flip-flop copies D only at the edge.
-- [ ] They behave the same way, but a flip-flop is made from more gates than a latch is. :: They behave differently: a latch is transparent for the whole high phase, a flip-flop for an instant.
-- [ ] A flip-flop stores two bits at once, while a latch only stores a single bit. :: Each stores one bit. The difference is when they copy D.
+- [ ] A latch copies D only at the clock edge; a flip-flop passes D while CLK is 1. Use latches with one clock. :: That has the two the wrong way round. The latch is the one that is open for the whole high phase.
+- [x] A latch passes D while CLK is 1; a flip-flop copies D only at the edge. Use flip-flops with one clock.
+- [ ] They behave the same, but a flip-flop needs more gates, so use latches wherever you can. :: They behave differently: a latch is open for the whole high phase, a flip-flop for an instant.
+- [ ] A flip-flop stores two bits and a latch stores one, so use flip-flops when you need more. :: Each stores one bit. The difference is when they copy D.
 
-> A latch is transparent while CLK is high, so D flows through to Q. A flip-flop samples D only at the clock edge. With a single clock, flip-flops give clean one-step-per-clock behaviour, so they are preferred. Latches are used in two-phase clocking systems, which use two clocks to avoid hold-time problems.
+> The textbook's answer: a latch lets D flow through to Q while the clock is high, and a flip-flop lets D through only at the clock edge. With a single clock, flip-flops are preferred: data moves exactly one step per edge. Latches are preferred in "two-phase" systems, which use two separate clocks. The textbook says the two clocks are there to avoid a kind of timing failure that the Timing unit covers later.
 ```
 
 ## Step 5: Put it together: a 4-bit register

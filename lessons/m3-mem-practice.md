@@ -4,7 +4,7 @@ Questions from the course's own material, plus a few new ones, on everything in 
 
 ## From the textbook
 
-From DDCA Exercise 3.1: "Given the input waveforms shown in Figure 3.61, sketch the output, Q, of an SR latch." The textbook has a solution. Here is the figure redrawn, one character per time unit (NOR latch, Q unknown before the first set):
+From DDCA Exercise 3.1: "Given the input waveforms shown in Figure 3.61, sketch the output, Q, of an SR latch." The textbook has a solution. Here is the figure redrawn on a grid, one character per time unit. The edges are moved a little so they land on whole units, but the order of every rise and fall is the book's. Treat it as a NOR latch, with Q unknown before the first set:
 
 ```text
 unit  0         1         2         3
@@ -26,17 +26,28 @@ hint: Unit 27: R fell, S is still 1, so Q is set. Unit 31: both 0, so Q holds 1.
 > The units give: set 1, reset 0, hold 0, set 1, invalid 0, invalid 0, set 1, hold 1. At units 19 and 26 both S and R are 1, so both outputs are 0. In unit 27 only S is still 1, so Q rises. Because S and R do not drop at the same moment there, the latch does not oscillate.
 ```
 
-From DDCA Exercise 3.7: "Is the circuit in Figure 3.65 combinational logic or sequential logic? Explain in a simple fashion what the relationship is between the inputs and outputs. What would you call this circuit?" The textbook has a solution. The figure has two NAND gates, cross-coupled:
+From DDCA Exercise 3.7: "Is the circuit in Figure 3.65 combinational logic or sequential logic? Explain in a simple fashion what the relationship is between the inputs and outputs. What would you call this circuit?" The textbook has a solution. Here is the figure redrawn. Each NAND's output feeds the other NAND's second input; the two feedback wires cross in the middle.
 
 ```text
-S̄ --+-------[NAND]---+---> Q
-     |           ^      |
-     |           +------|-----+
-     |                  |     |
-R̄ --+-------[NAND]------+---> Q̄   (Q goes to the lower gate, Q̄ to the upper gate)
+               +------+
+ S̄ ------------|      |
+               | NAND |o--+-------> Q
+          +----|      |   |
+          |    +------+   |
+          |               |
+          +------.  .-----+
+                  \/
+                  /\
+          +------'  '-----+
+          |               |
+          |    +------+   |
+          +----|      |   |
+               | NAND |o--+-------> Q̄
+ R̄ ------------|      |
+               +------+
 ```
 
-Each NAND's output goes to the other NAND's input. S̄ and R̄ are the free inputs.
+Follow the crossed wires: the top NAND's inputs are S̄ and Q̄, and the bottom NAND's inputs are R̄ and Q. S̄ and R̄ are the only free inputs.
 
 ```quiz
 What is the circuit in Figure 3.65, and what does it do?
@@ -59,25 +70,12 @@ Why must N be odd in a ring oscillator?
 - [ ] An even loop has no feedback path back to the start, so nothing can change in it. :: It has the same feedback path. The difference is whether the loop agrees with itself.
 - [ ] Gates in a ring only work in odd numbers, otherwise the delays add up wrongly. :: Any number of gates can be wired in a ring. Only the parity matters.
 
-> Following a change once around the ring, an odd number of inversions comes back opposite, so the start is told to flip again, forever ([The ring oscillator](#/m1-time-2)). With an even number the change comes back the same, so the loop is stable.
-```
-
-An even loop is useful. What is it good for?
-
-```quiz
-Which circuit in this unit is built from an even loop?
-
-- [ ] The ring oscillator of Lab 1, with its nine NOT gates in a row. :: Lab 1 uses an odd number of NOT gates, 9, so it oscillates.
-- [x] The SR latch: two inverting gates in a loop that remember a bit.
-- [ ] The two AND gates that sit in front of the SR latch inside the D latch. :: Those gates have no loop. The loop is the SR latch behind them.
-- [ ] The clock inverter of the master-slave flip-flop, which makes the opposite phase. :: That is a single NOT gate that makes the opposite clock phase. It is not in a loop.
-
-> Two inverting gates make an even loop, bistable, which is the bit of memory. The gates are NORs or NANDs that act as inverters, with a spare input to change the state.
+> Following a change once around the ring, an odd number of inversions comes back opposite, so the start is told to flip again, forever ([The ring oscillator](#/m1-time-2)). With an even number the change comes back the same, so the loop is stable. That stable even loop is the memory of this whole unit: the SR latch is two inverting gates (NORs or NANDs) in a loop, with a spare input on each to change the stored bit.
 ```
 
 ## From the lectures
 
-From Lecture 6 (Sep 29), a student asked: "Would one buffer in a loop also work as memory?"
+From Lecture 6 (Sep 29): right after the two-inverter loop, a student asked whether one buffer in a loop would also work as memory. (The recording is auto-transcribed, so this is the question in our words. A buffer is a gate whose output simply copies its input.)
 
 ```quiz
 What is the answer?
@@ -92,7 +90,7 @@ What is the answer?
 
 ## Challenge: an asynchronously resettable flip-flop
 
-From DDCA Exercise 3.13: "Design an asynchronously resettable D flip-flop, using logic gates." The textbook has a solution (a drawing). The course never uses an asynchronous reset in SystemVerilog ([Enable and reset](#/m3-reg-3) says why), but this is how one works inside: reset forces the NOR gate that makes Q to 0, in **both** latches. The `dff_r` below is the master-slave flip-flop with a `rst` input wired to every latch. Add `rst` to the NOR that makes `q`.
+From DDCA Exercise 3.13: "Design an asynchronously resettable D flip-flop, using logic gates." The textbook has a solution (a drawing). Its drawing resets a different flip-flop circuit, built from six NAND gates; here you do the same job on the master-slave flip-flop from this unit. The course never uses an asynchronous reset in SystemVerilog ([Enable and reset](#/m3-reg-3) says why), but this is how one works inside: reset forces the NOR gate that makes Q to 0, in **both** latches. The `dff_r` below is the master-slave flip-flop with a `rst` input wired to every latch. Add `rst` to the NOR that makes `q`.
 
 ```code
 title: Challenge: add a reset to the NOR
@@ -125,12 +123,15 @@ endmodule
 logic clk, d, rst, q;
 dff_r dut(.clk(clk), .d(d), .rst(rst), .q(q));
 initial begin
-  clk = 0; d = 1; rst = 1; #2 `CHECK("rst=1, clk=0, no edge: q", q, 1'b0)
-  clk = 1; #2 `CHECK("rst=1, edge, d=1: q still 0", q, 1'b0)
-  rst = 0; #2 `CHECK("rst released, clk high: q stays 0", q, 1'b0)
+  clk = 0; d = 1; rst = 1; #2 `CHECK("rst=1, clk=0, no edge yet: q", q, 1'b0)
+  clk = 1; #2 `CHECK("rst=1 through an edge with d=1: q still 0", q, 1'b0)
+  rst = 0; #2 `CHECK("rst released, clk still high: q stays 0", q, 1'b0)
   clk = 0; #2 clk = 1; #2 `CHECK("edge, d=1, rst=0: q", q, 1'b1)
-  d = 0; rst = 1; #2 `CHECK("rst=1 between edges: q goes 0 at once", q, 1'b0)
-  rst = 0; clk = 0; #2 clk = 1; #2 `CHECK("edge, d=0, rst=0: q", q, 1'b0)
+  rst = 1; #2 `CHECK("rst=1 while clk is high: q goes 0 at once", q, 1'b0)
+  rst = 0; #2 `CHECK("rst released, clk still high: q stays 0 (the master was reset too)", q, 1'b0)
+  clk = 0; #2 rst = 1; #2 `CHECK("rst=1 while clk is low: q", q, 1'b0)
+  rst = 0; #2 clk = 1; #2 `CHECK("edge, d=1 after reset: q", q, 1'b1)
+  d = 0; #1 clk = 0; #2 clk = 1; #2 `CHECK("edge, d=0: q", q, 1'b0)
   $finish;
 end
 ~~~
@@ -151,6 +152,70 @@ module dff_r(input logic clk, d, rst, output logic q);
   logic qm;
   dlatch_r master(.clk(~clk), .d(d), .rst(rst), .q(qm), .qb());
   dlatch_r slave(.clk(clk), .d(qm), .rst(rst), .q(q), .qb());
+endmodule
+~~~
+```
+
+From DDCA Exercise 3.15: "Design an asynchronously settable D flip-flop, using logic gates." The textbook has a solution (a drawing). This is the mirror image of the reset: a set must force Q to **1** at once. In an SR latch, Q is 1 exactly when Qb is 0, so the set input goes into the other NOR, the one that makes `qb`.
+
+```code
+title: Challenge: an asynchronous set
+lang: sv
+hint: Q becomes 1 when Qb is forced to 0, and Qb comes from the NOR of `s` and `q`.
+hint: Add `set` as a third input of the NOR that makes `qb`. Leave the `q` line alone.
+hint: `assign qb = ~(s | q | set);`
+In `srlatch_s`, add `set` to one NOR so that `dff_s` has an asynchronous set: Q becomes 1 as soon as `set` is 1, with no clock edge.
+
+~~~starter
+module srlatch_s(input logic s, r, set, output logic q, qb);
+  assign q  = ~(r | qb);
+  assign qb = ~(s | q);
+endmodule
+
+module dlatch_s(input logic clk, d, set, output logic q, qb);
+  logic s, r;
+  assign s = clk & d;
+  assign r = clk & ~d;
+  srlatch_s core(.s(s), .r(r), .set(set), .q(q), .qb(qb));
+endmodule
+
+module dff_s(input logic clk, d, set, output logic q);
+  logic qm;
+  dlatch_s master(.clk(~clk), .d(d), .set(set), .q(qm), .qb());
+  dlatch_s slave(.clk(clk), .d(qm), .set(set), .q(q), .qb());
+endmodule
+~~~
+~~~check
+logic clk, d, set, q;
+dff_s dut(.clk(clk), .d(d), .set(set), .q(q));
+initial begin
+  clk = 0; d = 0; set = 1; #2 `CHECK("set=1, clk=0, no edge yet: q", q, 1'b1)
+  clk = 1; #2 `CHECK("set=1 through an edge with d=0: q still 1", q, 1'b1)
+  set = 0; #2 `CHECK("set released, clk still high: q stays 1", q, 1'b1)
+  clk = 0; #2 clk = 1; #2 `CHECK("edge, d=0, set=0: q", q, 1'b0)
+  set = 1; #2 `CHECK("set=1 while clk is high: q goes 1 at once", q, 1'b1)
+  set = 0; #2 `CHECK("set released, clk still high: q stays 1", q, 1'b1)
+  clk = 0; #2 clk = 1; #2 `CHECK("edge, d=0 after set: q", q, 1'b0)
+  $finish;
+end
+~~~
+~~~solution
+module srlatch_s(input logic s, r, set, output logic q, qb);
+  assign q  = ~(r | qb);
+  assign qb = ~(s | q | set);
+endmodule
+
+module dlatch_s(input logic clk, d, set, output logic q, qb);
+  logic s, r;
+  assign s = clk & d;
+  assign r = clk & ~d;
+  srlatch_s core(.s(s), .r(r), .set(set), .q(q), .qb(qb));
+endmodule
+
+module dff_s(input logic clk, d, set, output logic q);
+  logic qm;
+  dlatch_s master(.clk(~clk), .d(d), .set(set), .q(qm), .qb());
+  dlatch_s slave(.clk(clk), .d(qm), .set(set), .q(q), .qb());
 endmodule
 ~~~
 ```
@@ -234,10 +299,10 @@ A new waveform for a latch and a flip-flop (units 0 to 23, CLK high at units 2-5
 unit  000000000011111111112222
       012345678901234567890123
 CLK   __‾‾‾‾____‾‾‾‾____‾‾‾‾__
-D     ___‾‾__‾‾‾‾____‾‾‾_‾‾‾‾‾
+D     ___‾‾__‾‾‾‾____‾‾__‾‾‾‾‾
 ```
 
-D is high at units 3-4, 7-10, 15-17 and 19-23, and low at the rest. Both devices are unknown before the first edge.
+D is high at units 3-4, 7-10, 15-16 and 19-23, and low at the rest. D never changes at a rising edge. Both devices are unknown before the first edge.
 
 ```quiz
 Type Q of the **D latch** at units 6, 12, 20 and 22, four characters in a row.
