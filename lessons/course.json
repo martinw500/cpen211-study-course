@@ -835,38 +835,31 @@
           "lessons": [
             {
               "id": "m5-enc-1",
-              "title": "What the assembler really emits: pseudoinstructions",
-              "coming": true
+              "title": "What the assembler really emits: pseudoinstructions"
             },
             {
               "id": "m5-enc-2",
-              "title": "R-type: one instruction, 32 bits",
-              "coming": true
+              "title": "R-type: one instruction, 32 bits"
             },
             {
               "id": "m5-enc-3",
-              "title": "I-type and S-type: constants inside the word",
-              "coming": true
+              "title": "I-type and S-type: constants inside the word"
             },
             {
               "id": "m5-enc-4",
-              "title": "Branches, jumps and lui: B, J and U types",
-              "coming": true
+              "title": "Branches, jumps and lui: B, J and U types"
             },
             {
               "id": "m5-enc-5",
-              "title": "Reading machine code, and addressing modes",
-              "coming": true
+              "title": "Reading machine code, and addressing modes"
             },
             {
               "id": "m5-enc-6",
-              "title": "The stored program: a whole program in memory",
-              "coming": true
+              "title": "The stored program: a whole program in memory"
             },
             {
               "id": "m5-enc-practice",
-              "title": "Course practice: machine code",
-              "coming": true
+              "title": "Course practice: machine code"
             }
           ]
         },
