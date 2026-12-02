@@ -868,13 +868,11 @@
           "lessons": [
             {
               "id": "m5-review-1",
-              "title": "Review: SimpleCPU to RISC-V instructions and memory",
-              "coming": true
+              "title": "Review: SimpleCPU to RISC-V instructions and memory"
             },
             {
               "id": "m5-review-2",
-              "title": "Review: branches, programs and functions",
-              "coming": true
+              "title": "Review: branches, programs and functions"
             }
           ]
         }
