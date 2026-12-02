@@ -1,6 +1,6 @@
 # Review: SimpleCPU to RISC-V instructions and memory
 
-By the end of this lesson you can read and extend a SimpleCPU instruction, split a constant the way the assembler does, pick the right byte out of memory, and build a word from bytes with shifts and masks.
+By the end of this lesson you can read a SimpleCPU instruction, run it edge by edge, add an instruction to it, split a constant the way the assembler does, pick the right byte out of memory, and build a word from bytes with shifts and masks.
 
 ## Step 1: One word, two ways to read it
 
@@ -11,6 +11,9 @@ bit:     9    8 7   6 5   4 3    2    1 0
 field:   wA   rA    rB    aluOp  imm  selR
 
 ADD R3, R2  =  1 11 10 00 0 01  =  0x3C1
+
+rA in software:  0x3C1 >> 7 = 0b111   (wA and rA are left)
+                 0b111 AND 3 = 0b11 = 3   (R3)
 ```
 
 Lab 7's aluOp numbering is `00` +, `01` -, `10` x, `11` AND. It is not Module 4's ALUControl, where `011` was OR.
@@ -83,20 +86,29 @@ fields:
 ~~~
 ```
 
-Now the loop itself. Here is a design question about the register file ([Register files](#/m4-mem-3)): why does SimpleCPU store the result only at the clock edge?
+## Step 2: The loop, one edge at a time, and one new instruction
+
+The register file only stores at the rising clock edge ([Register files](#/m4-mem-3)). Between edges the ALU's answer just waits on the wires. So if you leave the switches alone and keep pressing the clock key, the same instruction runs once per press. Every register is 8 bits, so a sum that needs a ninth bit loses it.
 
 ```quiz
-Suppose R3 held 6, and the register file stored `dataW` all the time instead of only at the clock edge, while the switches say `ADD R3, R3`. What would R3 do?
+R0 = 1. The switches are left at `ADD R0, R0` (`1 00 00 00 0 01`) and you press the clock key again and again. After how many edges is R0 first 0?
 
-- [ ] It would become 12 and stop, because the ALU adds only once. :: The ALU is gates, with no memory of "once". As long as its inputs change, its output follows them.
-- [x] It would keep doubling, 12, 24, 48, and never settle.
-- [ ] It would stay 6, because a register cannot be read and written at once. :: It can. The read ports and the write input are different wires, and the register file already does a read during a write.
-- [ ] It would become 0, because 6 + 6 overflows 8 bits. :: 12 fits easily in 8 bits. Overflow would need a sum above 255.
+- [x] 8: R0 goes 2, 4, ..., 128, and 128 + 128 = 256 needs a ninth bit, so 0 is stored.
+- [ ] 7: R0 reaches 128 after seven edges, the largest power of two that fits in 8 bits. :: 128 is not 0. One more edge stores 128 + 128 = 256, whose low 8 bits are 0.
+- [ ] Never: doubling a number that is not 0 can only give a bigger number, never 0. :: That is true for unlimited numbers. R0 has 8 bits, and 256 is 1 0000 0000, so the 1 is lost.
+- [ ] 1: while the switches are held, the sum keeps feeding back until it runs out of bits. :: The register copies only at a rising edge. Holding the switches between edges changes nothing.
 
-> Without the edge, the new R3 flows straight into dataA and dataB, so the ALU makes a new answer, which flows in again: a loop with nothing to stop it. The clock edge cuts the loop. Each edge takes exactly one trip around.
+> Edge k stores 2^k, kept to 8 bits: 2, 4, 8, 16, 32, 64, 128, then 256, whose low 8 bits are 0. Each edge is exactly one trip around the loop.
 ```
 
-Adding an instruction means giving the result mux one more thing to choose. All four `selR` values are used, so this block borrows a spare bit instead. For `MOV rA, rB` (selR `10`), `imm` is a don't-care ([More instructions from one mux: MOV and constants](#/m5-cpu-2)). Make `imm = 1` mean `NOT rA, rB`: the result is every bit of `dataB` flipped. The names in `resultmux` stay as they were.
+Now a new instruction. Adding one means giving the result mux one more thing to choose, but all four `selR` values are used. So this block gives a job to a bit that had none. For `MOV rA, rB` (selR `10`), `imm` is a don't-care ([More instructions from one mux: MOV and constants](#/m5-cpu-2)). Make `imm = 1` mean `NOT rA, rB`: the result is every bit of `dataB` flipped.
+
+This is our own extension, not part of Lab 7. It changes the rules: a MOV word that used to have `imm = 1` now does NOT. A bit is a don't-care only until someone gives it a job. The `imm` wire already reaches the mux (`.imm(instr[2])` in [LOAD, STORE and the output register](#/m5-cpu-3)), so only `resultmux` changes.
+
+```text
+NOT R2, R1  =  1 10 01 xx 1 10      R1 = 0x5A = 0101 1010
+selR = 10, imm = 1  ->  result = ~dataB = 1010 0101 = 0xA5 -> R2
+```
 
 ```code
 title: A NOT instruction from a spare bit
@@ -157,7 +169,7 @@ endmodule
 ~~~
 ```
 
-## Step 2: Constants the way the assembler splits them
+## Step 3: Constants the way the assembler splits them
 
 `lui` loads the top 20 bits and `addi` adds a signed 12-bit number ([Constants: addi, li, mv and lui](#/m5-rv-2)). When the low part has bit 11 set, `addi` subtracts, and the `lui` number has to be one higher to make up for it.
 
@@ -236,7 +248,7 @@ splitconst:
 ~~~
 ```
 
-## Step 3: Bytes in a word
+## Step 4: Bytes in a word
 
 A word is four bytes, and a little-endian machine puts the least significant byte at the lowest address ([Bytes, sign extension and little-endian](#/m5-mem-2)). `lb` extends a byte as a signed number and `lbu` as an unsigned one.
 
@@ -244,9 +256,9 @@ A word is four bytes, and a little-endian machine puts the least significant byt
 `a0` holds the address of a word that was stored with `sw` from the value 0xFF80A1C2 (little-endian). After `lb t0, 2(a0)`, `lbu t1, 3(a0)` and `sub t2, t1, t0`, what is `t2`?
 
 - [ ] 289 :: That comes from reading the bytes in big-endian order: byte 2 as 0xA1 (-95) and byte 3 as 0xC2 (194). RISC-V is little-endian, so byte 2 is 0x80.
-- [ ] 127 :: That would be 255 + (-128). The `sub` takes t1 minus t0, and t0 is -128, so the two numbers add in size.
-- [x] 383
+- [ ] 127 :: That is 255 + (-128). But `sub` subtracts t0, and subtracting -128 adds 128: 255 + 128.
 - [ ] -383 :: The order is wrong: `sub t2, t1, t0` is t1 - t0 = 255 - (-128), which is positive.
+- [x] 383
 
 > Little-endian puts C2, A1, 80, FF at addresses 0, 1, 2, 3. `lb` of byte 2 reads 0x80 and sign-extends it to -128. `lbu` of byte 3 reads 0xFF as 255. 255 - (-128) = 383.
 ```
@@ -284,6 +296,13 @@ case: extra bits are cut off
   li a3, 3
   call pack4
 expect a0 = 0x030201AB
+case: pack4(0, 0x1FF, 0x2EE, 0) = 0x00EEFF00
+  li a0, 0
+  li a1, 0x1FF
+  li a2, 0x2EE
+  li a3, 0
+  call pack4
+expect a0 = 0x00EEFF00
 case: pack4(-1, 0, 0, 0)
   li a0, -1
   li a1, 0
@@ -328,7 +347,7 @@ pack4:
 ~~~
 ```
 
-## Step 4: Put it together: replace one byte
+## Step 5: Put it together: replace one byte
 
 A mask has to clear a byte before a new one goes in. `or` alone only adds bits.
 
@@ -343,7 +362,15 @@ hint: `or` combines bit by bit: 0x34 OR 0xAB.
 > 0x34 OR 0xAB = 0xBF, so the result is 0x12BF5678, not 0x12AB5678. The old bits stay. To replace a byte, first AND with a mask that has 0s over that byte, then OR the new byte in.
 ```
 
-Write `setbyte(w, k, b)`: return `w` with byte `k` (0 to 3, byte 0 is the lowest) replaced by the low byte of `b`. The byte starts at bit 8k, so `slli` by 3 turns `k` into the shift. Build the mask with `li`, a shift and `not`.
+Write `setbyte(w, k, b)`: return `w` with byte `k` (0 to 3, byte 0 is the lowest) replaced by the low byte of `b`. The byte starts at bit 8k, so `slli` by 3 turns `k` into the shift. Build the mask with `li`, a shift and `not`. Here is the whole job for `setbyte(0x12345678, 2, 0xAB)`, where the shift is 16:
+
+```text
+0xFF << 16          = 0x00FF0000   ones over byte 2
+not                 = 0xFF00FFFF   a hole over byte 2
+w AND hole          = 0x12005678   old byte cleared
+0xAB << 16          = 0x00AB0000   new byte in place
+OR the two          = 0x12AB5678
+```
 
 ```code
 title: setbyte
@@ -416,7 +443,8 @@ setbyte:
 ## Recap
 
 - A SimpleCPU word is groups of bits that steer the datapath, and shifts and masks slice it the same way wires do.
-- Without a clock edge the register file's loop would run away. The edge makes each instruction one trip around.
+- The register file stores only at the clock edge, so each edge is one trip around the loop, and an 8-bit register drops any ninth bit.
+- A don't-care bit can be given a job (here `imm` turns MOV into NOT), but then it is no longer a don't-care.
 - `lui` + `addi` splits a constant into a top part and a signed low part, and bit 11 of the low part forces the top part up by one.
 - Little-endian puts the lowest byte at the lowest address, and `lb` / `lbu` choose how a byte is extended.
 - To replace part of a word: AND with a hole mask, then OR the new bits in.
