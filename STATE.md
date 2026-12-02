@@ -26,7 +26,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat: writers on M6 Unit 4 (`m6-io-*`) and Unit 5 (`m6-time-*`), both Sonnet; Opus reviewer on M5 Unit 8 (`m5-review-1/2`, written and committed). C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat (resumed 3:02am Dec 2 after the limit): writers on M6 Unit 4 (`m6-io-*`) and Unit 5 (`m6-time-*`), both Sonnet, drafts on disk; Opus reviewer on M5 Unit 8 (`m5-review-1/2`, written and committed, edits in progress). C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 - Night of Dec 1-2: a session cron resumes stopped agents at 3:02am; `scratchpad/night/watchdog.sh` keeps the Mac awake and sleeps it at 4:00 (4:30 if agents were busy at 3:50, 5:00 if still busy at 4:20). After the Mac wakes, resume any agent the sleep interrupted.
 
 ## How to do one unit
