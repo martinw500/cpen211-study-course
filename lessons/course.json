@@ -1070,8 +1070,7 @@
           "lessons": [
             {
               "id": "m7-dp-1",
-              "title": "Architecture, microarchitecture and the state",
-              "coming": true
+              "title": "Architecture, microarchitecture and the state"
             },
             {
               "id": "m7-dp-2",
@@ -1079,23 +1078,19 @@
             },
             {
               "id": "m7-dp-3",
-              "title": "sw: a second immediate format and MemWrite",
-              "coming": true
+              "title": "sw: a second immediate format and MemWrite"
             },
             {
               "id": "m7-dp-4",
-              "title": "R-type: two new muxes",
-              "coming": true
+              "title": "R-type: two new muxes"
             },
             {
               "id": "m7-dp-5",
-              "title": "beq: choosing the next PC",
-              "coming": true
+              "title": "beq: choosing the next PC"
             },
             {
               "id": "m7-dp-practice",
-              "title": "Course practice: the single-cycle datapath",
-              "coming": true
+              "title": "Course practice: the single-cycle datapath"
             }
           ]
         },
