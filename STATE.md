@@ -13,7 +13,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 2. Combinational logic and SystemVerilog | 33 | done |
 | 3. Sequential logic and FSMs | 28 | done |
 | 4. Digital building blocks | 30 | done |
-| 5. Stored-program computer, RISC-V assembly | 41 | Unit 2 done; Unit 1 written (review running); Unit 3 being written |
+| 5. Stored-program computer, RISC-V assembly | 41 | Units 1-2 done; Unit 3 being written |
 | 6. C, memory, devices, interrupts | 35 | Unit 1 done, Unit 2 being written |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
@@ -26,7 +26,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat: writers on M6 Unit 2 (`m6-ptr-*`, Opus) and M5 Unit 3 (`m5-mem-*`, Sonnet); Opus reviewer on M5 Unit 1 (`m5-cpu-*`, written and committed). One account hit its weekly limit (resets Dec 5, 5pm); now on the second account. C checks must pass the same on Windows gcc without sanitizers.
+- Second chat: writers on M6 Unit 2 (`m6-ptr-*`, Opus) and M5 Unit 3 (`m5-mem-*`, Sonnet). One account hit its weekly limit (resets Dec 5, 5pm); now on the second account. C checks must pass the same on Windows gcc without sanitizers.
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
@@ -46,6 +46,7 @@ If the 5-hour limit stops agents: SendMessage each one "Resume ..." with its age
 - Official questions are quoted word for word and labelled; a question with new values is "Based on ...", not "From ...".
 
 ## Carry-over notes
+- m5-cpu-3's `simplecpu` is Lab 7's datapath minus flags and board I/O (different module name, one `instr` bus, active-high reset; shares `dataA`/`dataB`/`outReg`/`result`). Reviewer judged it acceptable (the course hands out the reference HDL; the lab marks programs). Practice warm-up now R2=5, R3=3; cpu-4 shows 3×7 (3×4 led to 4!, Lab 7 step 17). Never add the flag equations to it.
 - M5: M6 owns DDCA Ex 6.43; Ex 6.47(c) official solution uses ImmSrc 11 for B (wrong). Several Harris RISC-V videos have empty descriptions; small-channel enc videos are droppable.
 - M6: Ex 1.69 is in m6-ptr-practice. Unit 1 assumes Java from CPEN 221. Writers should watch the new video picks (Ben Eater's is x86).
 - m4-mem-3 builds an 8x8 `regs8` and `regbank #(AW,DW)` (ports wen, wsel, din, asel, bsel, qa, qb), NOT the textbook 32x32 `regfile` (Lab 11 may have students type it). M5 and M7 lessons that recall 'the register file from m4-mem-3' must use that, not the slide's port names. Slide 46: Data1 = A1' + A0 (outline lost the bar).
