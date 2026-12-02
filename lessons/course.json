@@ -1002,28 +1002,23 @@
           "lessons": [
             {
               "id": "m6-time-1",
-              "title": "Delay loops and counting cycles",
-              "coming": true
+              "title": "Delay loops and counting cycles"
             },
             {
               "id": "m6-time-2",
-              "title": "The machine timer mtime",
-              "coming": true
+              "title": "The machine timer mtime"
             },
             {
               "id": "m6-time-3",
-              "title": "Steady time steps by polling mtime",
-              "coming": true
+              "title": "Steady time steps by polling mtime"
             },
             {
               "id": "m6-time-4",
-              "title": "Interval timers: counting down",
-              "coming": true
+              "title": "Interval timers: counting down"
             },
             {
               "id": "m6-time-practice",
-              "title": "Course practice: timers",
-              "coming": true
+              "title": "Course practice: timers"
             }
           ]
         },
