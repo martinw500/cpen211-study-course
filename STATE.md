@@ -14,7 +14,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 3. Sequential logic and FSMs | 28 | done |
 | 4. Digital building blocks | 30 | done |
 | 5. Stored-program computer, RISC-V assembly | 41 | done |
-| 6. C, memory, devices, interrupts | 35 | Units 1-6 done; Unit 7 written (review running) |
+| 6. C, memory, devices, interrupts | 35 | done (all 7 units reviewed) |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
 Order of work from here:
@@ -25,7 +25,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat (resumed 10:20am Dec 2 after the limit stopped both at ~4am, before they changed any files): Opus reviewer on M6 Unit 7 (`m6-review-1/2`, written and committed; told to drop the stale Lab-10 `take_turn` and judge the snake `tick` for Lab 9 distance); Opus-high M7 prep agent (edits only `docs/outlines/m7.md` and appends M7 to course.json as coming). M6 Units 1-6 reviewed and committed. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat (resumed 10:20am Dec 2): Opus-high M7 prep agent (edits only `docs/outlines/m7.md` and appends M7 to course.json as coming). Module 6 is finished (all 7 units reviewed). Next: M7 writers, model lesson m7-dp-2 first. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
