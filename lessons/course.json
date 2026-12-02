@@ -806,33 +806,27 @@
           "lessons": [
             {
               "id": "m5-fn-1",
-              "title": "Calling a function and coming back",
-              "coming": true
+              "title": "Calling a function and coming back"
             },
             {
               "id": "m5-fn-2",
-              "title": "Who may change which register: the calling convention",
-              "coming": true
+              "title": "Who may change which register: the calling convention"
             },
             {
               "id": "m5-fn-3",
-              "title": "The stack",
-              "coming": true
+              "title": "The stack"
             },
             {
               "id": "m5-fn-4",
-              "title": "Functions that call functions",
-              "coming": true
+              "title": "Functions that call functions"
             },
             {
               "id": "m5-fn-5",
-              "title": "Recursion",
-              "coming": true
+              "title": "Recursion"
             },
             {
               "id": "m5-fn-practice",
-              "title": "Course practice: functions and the stack",
-              "coming": true
+              "title": "Course practice: functions and the stack"
             }
           ]
         },
