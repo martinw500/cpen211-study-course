@@ -27,6 +27,7 @@ About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pac
 
 ## Running now (2026-12-01)
 - Second chat: writers on M5 Unit 6 (`m5-fn-*`, Opus) and M5 Unit 7 (`m5-enc-*`, Sonnet); Opus reviewers on M5 Unit 4 (`m5-br-*`) and Unit 5 (`m5-prog-*`), both written and committed. One account hit its weekly limit (resets Dec 5, 5pm); now on the second account. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Night of Dec 1-2: a session cron resumes stopped agents at 3:02am; `scratchpad/night/watchdog.sh` keeps the Mac awake and sleeps it at 4:00 (4:30 if agents were busy at 3:50, 5:00 if still busy at 4:20). After the Mac wakes, resume any agent the sleep interrupted.
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
