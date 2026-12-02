@@ -14,7 +14,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 3. Sequential logic and FSMs | 28 | done |
 | 4. Digital building blocks | 30 | done |
 | 5. Stored-program computer, RISC-V assembly | 41 | done |
-| 6. C, memory, devices, interrupts | 35 | Units 1-2 and 5 done; Unit 4 written (review running); Units 3 and 6 being written; Unit 7 (review) next |
+| 6. C, memory, devices, interrupts | 35 | Units 1-2 and 5 done; Units 3-4 written (reviews running); Unit 6 being written; Unit 7 (review) next |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
 Order of work from here:
@@ -25,7 +25,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat (resumed 3:02am Dec 2): writers on M6 Unit 3 (`m6-asm-*`, Sonnet) and Unit 6 (`m6-irq-*`, Opus); Opus reviewer on M6 Unit 4 (`m6-io-*`, written and committed). Unit 5 (`m6-time-*`) reviewed and committed 3:17am. The Mac sleeps between 4:00 and 5:00; on wake, resume these from the second chat, or rerun from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat (resumed 3:02am Dec 2): writer on M6 Unit 6 (`m6-irq-*`, Opus); Opus reviewer on M6 Unit 3 (`m6-asm-*`, written and committed 3:25am); Opus reviewer on M6 Unit 4 (`m6-io-*`, written and committed). Unit 5 (`m6-time-*`) reviewed and committed 3:17am. The Mac sleeps between 4:00 and 5:00; on wake, resume these from the second chat, or rerun from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 - Night of Dec 1-2: a session cron resumes stopped agents at 3:02am; `scratchpad/night/watchdog.sh` keeps the Mac awake and sleeps it at 4:00 (4:30 if agents were busy at 3:50, 5:00 if still busy at 4:20). After the Mac wakes, resume any agent the sleep interrupted.
 
 ## How to do one unit
