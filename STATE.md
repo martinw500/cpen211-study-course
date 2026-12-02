@@ -13,7 +13,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 2. Combinational logic and SystemVerilog | 33 | done |
 | 3. Sequential logic and FSMs | 28 | done |
 | 4. Digital building blocks | 30 | done |
-| 5. Stored-program computer, RISC-V assembly | 41 | Units 1-3 and 5 done; Unit 4 written (review running); Units 6-7 being written |
+| 5. Stored-program computer, RISC-V assembly | 41 | Units 1-5 done; Units 6-7 being written |
 | 6. C, memory, devices, interrupts | 35 | Units 1-2 done |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
@@ -26,7 +26,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat: writers on M5 Unit 6 (`m5-fn-*`, Opus) and M5 Unit 7 (`m5-enc-*`, Sonnet); Opus reviewer on M5 Unit 4 (`m5-br-*`, written and committed). One account hit its weekly limit (resets Dec 5, 5pm); now on the second account. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat: writers on M5 Unit 6 (`m5-fn-*`, Opus) and M5 Unit 7 (`m5-enc-*`, Sonnet). One account hit its weekly limit (resets Dec 5, 5pm); now on the second account. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 - Night of Dec 1-2: a session cron resumes stopped agents at 3:02am; `scratchpad/night/watchdog.sh` keeps the Mac awake and sleeps it at 4:00 (4:30 if agents were busy at 3:50, 5:00 if still busy at 4:20). After the Mac wakes, resume any agent the sleep interrupted.
 
 ## How to do one unit
