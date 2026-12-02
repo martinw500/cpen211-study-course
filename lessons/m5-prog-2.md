@@ -33,7 +33,7 @@ msg: .ascii "Hi\n"          # 3 bytes, no 0 at the end
   ecall                     # Linux prints H, i, new line
 ```
 
-The `\n` in the quotes is written as two characters in your file, but the assembler turns them into **one** byte, the new-line character (you will see which one in step 3). Count it as one when you count the length.
+The `\n` in the quotes is written as two characters in your file, but the assembler turns them into **one** byte, the new-line character, ASCII 10 = 0x0A ([Text is bytes: ASCII and strings](#/m5-mem-3) answered Lab 8's question about it). Count it as one when you count the length.
 
 ```quiz
 How many bytes is the string `"Hello world!\n"`, so what goes in `a2`? Count the space and the new-line character.
@@ -79,7 +79,7 @@ bar:      .ascii "|"
 ~~~
 ~~~check
 expect out = Hello world!\n|
-expect a7 = 93
+expect exited = yes
 ~~~
 ~~~solution
 .equ LX_WRITE, 64
@@ -155,7 +155,7 @@ msg: .ascii "Hello\n"
 ~~~check
 expect out = Hello\n
 expect s0 = 6
-expect a7 = 93
+expect exited = yes
 ~~~
 ~~~solution
 .equ LX_WRITE, 64
@@ -219,7 +219,7 @@ second: .ascii "Bye"
 ~~~
 ~~~check
 expect out = Hi\nBye
-expect a7 = 93
+expect exited = yes
 ~~~
 ~~~solution
 .equ LX_WRITE, 64
@@ -254,16 +254,16 @@ second: .ascii "Bye"
 A first `write` printed 3 bytes. The code then sets `a1`, `a2` and `a7` for a second message, but not `a0`, and runs `ecall`. What does Linux do?
 
 - [ ] It prints the second message normally, since `a0` was set to 1 at the start of the program and still holds it. :: A register keeps the last value written to it. The `ecall` wrote 3 into `a0`, so the old 1 is gone.
-- [x] It writes to file number 3, which is not open, so nothing appears and `a0` gets an error number.
 - [ ] It prints only the first 3 bytes of the second message. :: `a0` is not a length. The length is `a2`. The 3 is being read as the place to write to.
 - [ ] It stops the program, because a register was changed by Linux. :: Linux is allowed to change `a0`. That is how it hands back the count. The program carries on with nothing printed.
+- [x] It writes to file number 3, which is not open, so nothing appears and `a0` gets an error number.
 
 > `a0` is both an input of `write` (where) and its output (how many). Every `write` needs a fresh `li a0, 1`. The same register is also where a function's first argument arrives, so a function must copy the argument somewhere safe (a `t` register) before it prints.
 ```
 
 ## Step 3: What the end of the string is
 
-Two questions from Lab 8 Part A, quoted word for word, show what the length and the new line really are.
+Lab 8 Part A asks what the two characters `\n` at the end of the hello string really do. Its question, quoted word for word:
 
 ```quiz
 From Lab 8: "What happens when you delete the two characters `\n' at the end of the string? Hint: don't forget to change the string length (unlike C, strings in assembly are not null-terminated by default.)" Assume you change the length from 13 to 12.
@@ -274,17 +274,6 @@ From Lab 8: "What happens when you delete the two characters `\n' at the end of 
 - [ ] It prints the same as before, because the length 13 is still counted. :: You changed the length to 12. If you forgot and left 13, the thirteenth byte would be whatever happens to sit after the string in memory.
 
 > The new-line is just another byte. Without it the characters still go out, but nothing moves the cursor to the next line. If you keep the old length 13, `write` reads one byte past the end of the string and prints a stray character.
-```
-
-```quiz
-From Lab 8: "These two characters represent a single, non-printable ASCII character – what is the decimal and hexadecimal value of this non-printable character?"
-
-- [ ] 13 and 0x0D :: That is carriage return `\r`, the other half of the Windows line ending. The Unix new line is a different code.
-- [ ] 0 and 0x00 :: That is the null byte, the end marker of a C string. A new line is not zero.
-- [ ] 92 and 0x5C :: That is the code of the backslash character `\` as it is typed in the file. The assembler replaces the pair `\n` by a single byte of a different value.
-- [x] 10 and 0x0A
-
-> `\n` (line feed) is ASCII 10, which is 0x0A. Two characters in your file, one byte in memory.
 ```
 
 ```code
@@ -325,7 +314,7 @@ bar:  .ascii "|"
 ~~~
 ~~~check
 expect out = Hello|
-expect a7 = 93
+expect exited = yes
 ~~~
 ~~~solution
 .equ LX_WRITE, 64
@@ -419,8 +408,8 @@ buf: .word 0
 ```quiz
 A student writes `putc` with `li a0, 1` as the very first line, then `sb a0, 0(t0)`. For `putc('A')`, what gets printed?
 
-- [ ] `A`, because the argument was already copied by the call. :: Nothing copies it. The character was only in `a0`, and `li a0, 1` overwrote it before the `sb`.
 - [x] The byte with value 1 (an invisible control character), not an `A`.
+- [ ] `A`, because the argument was already copied by the call. :: Nothing copies it. The character was only in `a0`, and `li a0, 1` overwrote it before the `sb`.
 - [ ] Nothing, because `write` needs `a0` to be a letter. :: `write` does not look at `a0` for the letter. It sends the byte at `a1`, and that byte now holds 1.
 - [ ] The program stops with an error, since `a0` was changed in the middle. :: Any instruction may change `a0`. The CPU does not know it held an argument.
 
@@ -433,7 +422,7 @@ A student writes `putc` with `li a0, 1` as the very first line, then `sb a0, 0(t
 title: Yes or no
 lang: riscv
 hint: Decide first, using `n` in `a0`, and only then set up a print. After an `ecall` the number is gone.
-hint: `n > 0` is false when `n` is 0 or negative, so `bgt` or `blt` against zero picks the "yes" path. Each branch sets up its own `a1` and `a2` and then both reach the same `ecall`.
+hint: Branch on the opposite, as in an `if`: `ble a0, zero, no` jumps to the "no" set-up when `n` is 0 or negative. Each path sets up its own `a1` and `a2`, then both reach the same `ecall`.
 hint: `ble a0, zero, no`, then `la a1, yes_msg`, `li a2, 4`, `j go`, `no:`, `la a1, no_msg`, `li a2, 3`, `go:`, `li a0, 1`, `li a7, 64`, `ecall`, `ret`.
 Write `say(n)` with `n` in `a0`. If `n` is greater than 0 it prints `yes` and a new line, otherwise (0 or negative) it prints `no` and a new line. The messages are given. The check prints a `|` after each call so that a missing new line shows up.
 

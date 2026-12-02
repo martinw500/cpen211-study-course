@@ -91,7 +91,7 @@ cost:
 ```
 
 ```quiz
-From Lab 8: "What is the purpose of the .equ lines?"
+From Lab 8: "What is the purpose of the .equ lines ?"
 
 - [x] They give a number a readable name, and the assembler swaps it in, so nothing runs.
 - [ ] They store the number in a register while the program runs, ready for any instruction to read. :: A directive never runs. A register only changes when an instruction such as `li` writes it.
@@ -115,9 +115,9 @@ On the course servers your program runs on top of the operating system, Linux. A
   ecall                 # Linux: end this program
 ```
 
-Trace: `li a0, 0` and `li a7, 93` only write two registers. Nothing happens to the program until `ecall` runs. Then control passes to Linux, reads `a7`, sees 93, and ends the program.
+Trace: `li a0, 0` and `li a7, 93` only write two registers. Nothing happens to the program until `ecall` runs. Then control passes to Linux, which reads `a7`, sees 93, and ends the program.
 
-A warning. The simulator on this page, RARS, is kinder than Linux: if your program has no exit, RARS just stops after the last instruction. On the real server it would run into the bytes after your code and crash. So do not trust a program just because it "worked" here. To help, the checks in this lesson look at `a7` and `a0` after the program ends, which catches a forgotten `li a7, 93`. They cannot see whether the `ecall` itself is there, so read your last three lines yourself.
+A warning. The simulator on this page, RARS, is kinder than Linux: if your program has no exit, RARS just stops after the last instruction. On the real server it would run into the bytes after your code and crash. So the checks on this page ask RARS *how* your program stopped. If it ran off the end of its code instead of calling exit, the check fails with "your program never called exit".
 
 ```code
 title: Exit with a code
@@ -133,7 +133,7 @@ Write a program that exits with exit code 7. It needs only three instructions.
   li a0, 0
 ~~~
 ~~~check
-expect a7 = 93
+expect exited = yes
 expect a0 = 7
 ~~~
 ~~~solution
@@ -175,7 +175,7 @@ A: .word 10, 20, -5, 7
 ~~~
 ~~~check
 expect s0 = 32
-expect a7 = 93
+expect exited = yes
 expect a0 = 0
 ~~~
 ~~~solution
@@ -204,8 +204,8 @@ A: .word 10, 20, -5, 7
 From Lab 8: "How does the program let the processor know it exit the program? What would happen if this wasn't done?"
 
 - [ ] The processor notices that the last instruction in the file has run and stops by itself, so leaving the exit out is harmless. :: A CPU has no idea where your program ends. It fetches the next word, and the next, as long as there is power.
-- [x] The program calls exit with `ecall` (`a7` = 93). Without it, the CPU runs on into the bytes after the code.
 - [ ] The program writes 0 into `a0`, and Linux sees the 0 and stops it. :: `a0` holds the exit code, but Linux only looks at it once `ecall` has run with 93 in `a7`. Writing a register alone asks for nothing.
+- [x] The program calls exit with `ecall` (`a7` = 93). Without it, the CPU runs on into the bytes after the code.
 - [ ] The assembler adds an exit at the end of every file. :: It adds nothing. It translates exactly the lines you wrote.
 
 > The exit service is the only clean way out. Without it, the instruction after your last one is whatever bytes the linker put next (often the data, or zeros), and the CPU tries to run them as instructions.
@@ -247,9 +247,9 @@ The assembler and linker also sort your lines into **sections** of memory. From 
 From Lab 8: "How does the processor know where to start executing the program?"
 
 - [ ] It always starts at the first line of the source file, because the CPU reads a program from top to bottom, line by line. :: RARS happens to do that, but the real executable starts at the address the linker recorded. If `.data` came first, the CPU would try to run numbers.
-- [x] The label `_start` is made global, and the linker records its address as the entry point Linux starts at.
 - [ ] It looks for a label called `main`, as in C. :: C programs have `main` because the C startup code calls it. A plain assembly program has no such code, so the entry point is `_start`.
 - [ ] It starts at address 0 and runs until it sees `ecall`. :: Address 0 is not where the program is loaded. The linker picks the addresses and writes the start one into the file.
+- [x] The label `_start` is made global, and the linker records its address as the entry point Linux starts at.
 
 > `.global _start` plus the label `_start:` marks the entry point. Delete them and the linker can't tell where to begin.
 ```
@@ -299,7 +299,7 @@ A: .word 5, 3, -6, 19, 8, 12
 ~~~
 ~~~check
 expect s0 = 41
-expect a7 = 93
+expect exited = yes
 expect a0 = 0
 ~~~
 ~~~solution
@@ -356,9 +356,9 @@ Differences between this page and the servers:
 Your program prints correctly in RARS but on the server it prints and then crashes with a "segmentation fault". Which is the most likely cause?
 
 - [ ] RARS has 32-bit registers and the server has 64-bit ones, so the same program must print something different. :: The register size does not change what a correct program prints or make it crash.
-- [x] The program has no exit `ecall`, so after printing, the CPU ran on into the bytes after the code.
 - [ ] You forgot `--no-relax`, which always crashes at the end. :: Forgetting it can break `la`, but it would break the program before or while it runs, not after the output.
 - [ ] `.data` is read-only on the server, so printing fails. :: `.data` is read-write on both. The text was printed fine, so reading it worked.
+- [x] The program has no exit `ecall`, so after printing, the CPU ran on into the bytes after the code.
 
 > RARS and Linux differ exactly at the end of the program. RARS stops politely, Linux does not. This is why you always end with the exit sequence.
 ```
@@ -395,7 +395,7 @@ B: .word 4, -1, 0, -8, 12, -3, -9
 ~~~
 ~~~check
 expect s1 = 4
-expect a7 = 93
+expect exited = yes
 expect a0 = 0
 ~~~
 ~~~solution
@@ -448,7 +448,7 @@ _start:
 ~~~
 ~~~check
 expect s0 = 15
-expect a7 = 93
+expect exited = yes
 expect a0 = 0
 ~~~
 ~~~solution
@@ -504,7 +504,7 @@ done:
 ~~~
 ~~~check
 expect s0 = 5050
-expect a7 = 93
+expect exited = yes
 ~~~
 ~~~solution
 .equ N, 100
@@ -531,6 +531,6 @@ done:
 
 - Instructions become 32-bit words the CPU runs. Directives (`.text`, `.data`, `.word`, `.equ`) and labels only guide the assembler.
 - `.equ NAME, value` names a number. The assembler replaces it, so it costs nothing at run time.
-- `ecall` asks Linux for a service: `a7` picks it (93 = exit), `a0` is the exit code. Without it the program runs on past its end, and RARS hides that.
+- `ecall` asks Linux for a service: `a7` picks it (93 = exit), `a0` is the exit code. Without it the program runs on past its end. RARS would hide that, so the checks here test for it.
 - `.global _start` and `_start:` mark where the program starts. `.text` holds code, `.data` holds values that change.
 - On the servers: `as`, `ld --no-relax`, run, and `gdb` to step through it.

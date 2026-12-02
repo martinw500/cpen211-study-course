@@ -8,9 +8,9 @@ Questions from the course's own material, plus new ones, on everything in this u
 From Lab 8: "What is the purpose of the .ascii line?" Here is the line from the hello program of Lecture 14: `mystring: .ascii "Hello world!\n"`.
 
 - [ ] It prints the text on the screen when the program starts running, before the first instruction. :: A directive never prints. Printing needs the `write` call with `ecall`.
-- [x] It stores the text's bytes in memory under the label `mystring`, with no 0 byte at the end.
 - [ ] It stores the text and adds a 0 byte at the end, as C does. :: That is `.asciz`. `.ascii` adds nothing, which is why the program has to tell `write` the length itself.
 - [ ] It gives the number 13 a name, so the length can be written once. :: That is what `.equ` does, and `.ascii` makes memory, not a name for a number.
+- [x] It stores the text's bytes in memory under the label `mystring`, with no 0 byte at the end.
 
 > `.ascii` is a data directive: it puts the characters in memory, and the label `mystring` gives you their address (`la a1, mystring`). There is no terminator, so `a2` has to be the length.
 ```
@@ -93,7 +93,7 @@ A: .word 5, 3, -6, 19, 8, 12
 ~~~
 ~~~check
 expect s0 = 19
-expect a7 = 93
+expect exited = yes
 ~~~
 ~~~solution
 .equ N, 6
@@ -130,8 +130,8 @@ lang: riscv
 mode: program
 hint: Each message needs its own label in `.data` and its own length. Count the new line.
 hint: Print the first message, then set `a0` back to 1 before the second `ecall`.
-hint: Two prints of `li a0, 1`, `la a1, <label>`, `li a2, <length>`, `li a7, 64`, `ecall`. `"Good morning\n"` is 13 bytes and `"Time to study\n"` is 14.
-Based on Lab 8 Part A, step 2's last bullet ("print a second (different) message after the first message"). Write the whole program from `_start`: print `Good morning` and a new line, then print `Time to study` and a new line, then exit with code 0. Use these two strings, and give each its own label. Use `.equ` names for 64 and 93.
+hint: Two prints of `li a0, 1`, `la a1, <label>`, `li a2, <length>`, `li a7, 64`, `ecall`. `"Good morning\n"` is 13 bytes and `"Time to study"` is 13 too (no new line).
+Based on Lab 8 Part A, step 2's last bullet ("print a second (different) message after the first message"). Write the whole program from `_start`: print `Good morning` and a new line, then print `Time to study` with **no** new line after it, then exit with code 0. Use these two strings, and give each its own label. Use `.equ` names for 64 and 93.
 
 ~~~starter
 .global _start
@@ -139,8 +139,8 @@ Based on Lab 8 Part A, step 2's last bullet ("print a second (different) message
 _start:
 ~~~
 ~~~check
-expect out = Good morning\nTime to study\n
-expect a7 = 93
+expect out = Good morning\nTime to study
+expect exited = yes
 expect a0 = 0
 ~~~
 ~~~solution
@@ -158,7 +158,7 @@ _start:
 
   li   a0, 1
   la   a1, second
-  li   a2, 14
+  li   a2, 13
   li   a7, LX_WRITE
   ecall
 
@@ -168,7 +168,7 @@ _start:
 
 .data
 first:  .ascii "Good morning\n"
-second: .ascii "Time to study\n"
+second: .ascii "Time to study"
 ~~~
 ```
 
@@ -177,8 +177,8 @@ second: .ascii "Time to study\n"
 ```quiz
 A function receives `x` in `a0`. It must print a message and then return `x + 1`. Which version works?
 
-- [ ] Do the `write` `ecall`, then add one with `addi a0, a0, 1` to the x that is still in it, then `ret`. :: After the `ecall`, `a0` holds the byte count, not `x`, so you would return the message length plus 1.
 - [x] First `mv t0, a0`. Do the `write` `ecall`. Then `addi a0, t0, 1`, then `ret`.
+- [ ] Do the `write` `ecall`, then add one with `addi a0, a0, 1` to the x that is still in it, then `ret`. :: After the `ecall`, `a0` holds the byte count, not `x`, so you would return the message length plus 1.
 - [ ] Set `a0` to 1 for the screen, do the `ecall`, then `addi a0, a0, 1`. :: The 1 you loaded for the screen was `a0`'s only copy of `x`. It is gone before the `ecall` even starts.
 - [ ] Any of them, since `ecall` never changes a register. :: `ecall` returns its answer in `a0`, so it does change it.
 
@@ -282,7 +282,7 @@ bar: .ascii "|"
 ~~~
 ~~~check
 expect out = Welcome!\n|
-expect a7 = 93
+expect exited = yes
 ~~~
 ~~~solution
 .equ LX_WRITE, 64

@@ -42,9 +42,9 @@ Trace: t0 = 3, print, t0 = 2. Print, t0 = 1. Print, t0 = 0. The test at the top 
 A function `laugh(n)` receives `n` in `a0` and prints "ho" n times. Where should it keep its counter?
 
 - [ ] In `a0`, since `n` is already there and the loop can count it down. :: The first `ecall` replaces `a0` with 2 (the bytes written), so the counter would restart from 2 every time round.
-- [x] In a `t` register such as `t0`, copied from `a0` before the first `ecall`.
 - [ ] In `a7`, because that register is free to use once the service number has been set up. :: `a7` has to hold 64 for every call. You would have to reload it, and it would no longer be a counter.
 - [ ] Nowhere: the CPU remembers how many times `ecall` ran. :: A CPU keeps no such count. A loop count is a number in a register that your own instructions change.
+- [x] In a `t` register such as `t0`, copied from `a0` before the first `ecall`.
 
 > The counter must be a register that nothing else writes. `t0` to `t6` are exactly that. The input `n` is copied out of `a0` before the first `ecall`.
 ```
@@ -55,7 +55,7 @@ lang: riscv
 hint: Copy `n` out of `a0` first, then loop while the copy is not 0.
 hint: Inside the loop set `a0` to 1, `a1` to the address of `ho`, `a2` to 2 and `a7` to 64 every time, then `ecall` and count down.
 hint: `mv t0, a0`, `loop:`, `beqz t0, done`, `li a0, 1`, `la a1, ho`, `li a2, 2`, `li a7, 64`, `ecall`, `addi t0, t0, -1`, `j loop`, `done:`, `ret`.
-Based on Lab 8 step 6, as a smaller piece (only the loop; no new line, no exit): write `laugh(n)`, which prints `ho` n times with no new line. `n` arrives in `a0`. The string is given. A `|` is printed after your function so the output shows exactly what you printed.
+Based on Lab 8 step 6, as a smaller piece (only the loop; no new line, no exit): write `laugh(n)`, which prints `ho` n times with no new line. `n` arrives in `a0`. The string is given. For n = 0 the check prints a `|` after your function, so even a stray new line would show.
 
 ~~~starter
 laugh:
@@ -125,8 +125,8 @@ The check for this prints a `|` marker after your function. If your function pri
 ```quiz
 A student writes `laughter(n)` as: loop printing "ho", then always one more `write` of "\n". What does `laughter(0)` print?
 
-- [ ] Nothing, because the loop ran zero times. :: The loop printed nothing, but the new-line `write` is after the loop and runs regardless.
 - [x] One new line character, which shows up as a blank line.
+- [ ] Nothing, because the loop ran zero times. :: The loop printed nothing, but the new-line `write` is after the loop and runs regardless.
 - [ ] `ho`, because the loop runs once before it tests. :: The loop in this lesson tests at the top, so zero means zero. The extra output comes from the write after it.
 - [ ] An error, because `write` with nothing before it fails. :: `write` does not care what was printed earlier. It writes the byte you pointed at.
 

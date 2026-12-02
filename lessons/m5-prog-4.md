@@ -108,56 +108,65 @@ done:
 ~~~
 ```
 
-## Step 2: Print a grid
+## Step 2: Print a grid of column numbers
 
-Now each cell is a `write` of one `#`, and each row ends with a `write` of a new line. Two things from the last lessons matter. The width and height arrive in `a0` and `a1`, and `write` replaces `a0`, so copy both into `t` registers first ([Printing in a loop](#/m5-prog-3)). And `a0`, `a1`, `a2`, `a7` are set up again for every `write`.
+Now each cell prints something: its **column number**, as a digit. Row after row shows `123`, so you can see the inner counter at work. That means the inner counter counts **up** this time, 1, 2, 3, because its value is what gets printed. It is reset to 1 at the start of every row.
+
+Printing a digit is the trick from [Printing in a loop](#/m5-prog-3): add `'0'` to make the character, store the byte in `buf`, then `write` 1 byte from there. Two more things from the last lessons matter. The width and height arrive in `a0` and `a1`, and `write` replaces `a0`, so copy both into `t` registers first. And `a0`, `a1`, `a2`, `a7` are set up again for every `write`.
 
 The new line belongs to the **outer** loop, after the inner loop ends: once per row, not once per cell.
 
 ```text
- grid(3, 2) prints:
- ###
- ###
+ grid(3, 2):   row 1: column 1, 2, 3 -> "123", then "\n"
+               row 2: column reset to 1 -> "123", then "\n"
+ prints:
+ 123
+ 123
 ```
 
 ```quiz
-`grid(w, h)` prints `h` lines of `w` `#` characters, and the new line is written once per row after the inner loop. What does `grid(0, 3)` print?
+`grid(w, h)` prints `h` lines, each with the column numbers 1 to `w`, and the new line is written once per row after the inner loop. What does `grid(0, 3)` print?
 
-- [ ] Nothing at all, because the width is 0 and so there is nothing to print in any row. :: Each row still ends with its new line. The new-line `write` is in the outer loop, which runs 3 times.
 - [x] Three new lines: the inner loop runs zero times, but each of the 3 rows still ends its line.
-- [ ] `###`, because the loop falls back to a default of 3. :: Nothing in the code uses a default. A zero width is zero cells.
-- [ ] It loops forever, because the inner counter starts at 0 and the test is at the top of the loop. :: A test at the top of the loop sees 0 and skips the body. Zero is the normal end of a loop here.
+- [ ] Nothing at all, because the width is 0 and so there is nothing to print in any row. :: Each row still ends with its new line. The new-line `write` is in the outer loop, which runs 3 times.
+- [ ] `123`, because the inner loop always prints the first few columns. :: Nothing in the code has a default. With width 0 the inner test `column > width` is true at once, so no digit prints.
+- [ ] It loops forever, because the column counter starts at 1 and never equals 0. :: The inner loop stops when the column is greater than the width, not when it reaches 0. 1 > 0 stops it at once.
 
-> Nothing in the loops says "skip the rows if the width is 0", so the rows are printed empty. A rule like Lab 8's "N = 0 prints nothing" needs an extra test, as in `laughter` ([Printing in a loop](#/m5-prog-3)).
+> Nothing in the loops says "skip the rows if the width is 0", so the rows are printed empty. A rule like "N = 0 prints nothing" needs an extra test, as in `laughter` ([Printing in a loop](#/m5-prog-3)).
 ```
 
 ```code
-title: Print a grid of hashes
+title: Print a grid of column numbers
 lang: riscv
-hint: Copy `a0` into `t2` (the width) and `a1` into `t0` (rows left) before any `write`.
-hint: Outer loop on `t0`. At the top of each row `mv t1, t2`. Inner loop on `t1` writes one `#`. After the inner loop write the new line.
-hint: `mv t0, a1`, `mv t2, a0`, `rows:`, `beqz t0, done`, `mv t1, t2`, `cols:`, `beqz t1, endrow`, write `hash`, `addi t1, t1, -1`, `j cols`, `endrow:`, write `nl`, `addi t0, t0, -1`, `j rows`, `done:`, `ret`.
-Based on Lab 8 step 7, a smaller piece: write `grid(w, h)` with `w` in `a0` and `h` in `a1`. It prints `h` lines of `w` `#` characters (and `h` empty lines when `w` is 0). The two strings are given. A `|` is printed after the grid in the empty cases so you can see exactly what was printed.
+hint: Copy `a1` into `t0` (rows left) and `a0` into `t2` (the width) before any `write`. Keep the address of `buf` in `t5`.
+hint: Outer loop on `t0`. At the top of each row `li t1, 1`. Inner loop while `t1` is not greater than `t2`: make the character with `addi t4, t1, '0'`, store it in `buf`, write it, then `addi t1, t1, 1`. After the inner loop write the new line.
+hint: `mv t0, a1`, `mv t2, a0`, `la t5, buf`, `rows:`, `beqz t0, done`, `li t1, 1`, `cols:`, `bgt t1, t2, endrow`, `addi t4, t1, '0'`, `sb t4, 0(t5)`, write 1 byte from `t5`, `addi t1, t1, 1`, `j cols`, `endrow:`, write `nl`, `addi t0, t0, -1`, `j rows`, `done:`, `ret`.
+Write `grid(w, h)` for `w` from 0 to 9, with `w` in `a0` and `h` in `a1`. It prints `h` lines, and each line is the column numbers `1` to `w` (for `grid(3, 2)`: `123`, new line, `123`, new line). When `w` is 0 it prints `h` empty lines. A byte of space `buf` and the new-line string are given. A `|` is printed after the grid in the empty cases so you can see exactly what was printed.
 
 ~~~starter
 grid:
   ret
 
 .data
-hash: .ascii "#"
-nl:   .ascii "\n"
+buf: .word 0
+nl:  .ascii "\n"
 ~~~
 ~~~check
 case: grid(3, 2)
   li a0, 3
   li a1, 2
   call grid
-expect out = ###\n###\n
+expect out = 123\n123\n
 case: grid(1, 4)
   li a0, 1
   li a1, 4
   call grid
-expect out = #\n#\n#\n#\n
+expect out = 1\n1\n1\n1\n
+case: grid(5, 1)
+  li a0, 5
+  li a1, 1
+  call grid
+expect out = 12345\n
 case: grid(0, 3) prints three empty lines
   li a0, 0
   li a1, 3
@@ -191,17 +200,20 @@ expect out = |
 grid:
   mv   t0, a1
   mv   t2, a0
+  la   t5, buf
 rows:
   beqz t0, done
-  mv   t1, t2
+  li   t1, 1
 cols:
-  beqz t1, endrow
+  bgt  t1, t2, endrow
+  addi t4, t1, '0'
+  sb   t4, 0(t5)
   li   a0, 1
-  la   a1, hash
+  mv   a1, t5
   li   a2, 1
   li   a7, 64
   ecall
-  addi t1, t1, -1
+  addi t1, t1, 1
   j    cols
 endrow:
   li   a0, 1
@@ -215,37 +227,37 @@ done:
   ret
 
 .data
-hash: .ascii "#"
-nl:   .ascii "\n"
+buf: .word 0
+nl:  .ascii "\n"
 ~~~
 ```
 
 ## Step 3: The classic bug: resetting in the wrong place
 
-The most common mistake is to set the inner counter once, **before** the outer loop. The first row works. Then the inner counter is 0, and it stays 0, because nothing puts it back:
+The most common mistake is to set the inner counter once, **before** the outer loop. The first row works. Then the column counter is left at 4 (one past the width), and it stays 4, because nothing puts it back:
 
 ```text
- rows left  cells left
-    2          3        cell, cell, cell         <- row 1 fine
-    2          0        end of row 1
-    1          0        inner loop skipped, only a new line   <- row 2 empty
+ rows left  column
+    2          1, 2, 3   prints 1, 2, 3          <- row 1 fine
+    2          4         4 > 3: end of row 1, new line
+    1          4         4 > 3 at once: only a new line   <- row 2 empty
 ```
 
 ```quiz
-In this `grid(3, 2)` the line `mv t1, t2` was put just before the label `rows:` instead of just after it. What is printed?
+In this `grid(3, 2)` the line `li t1, 1` was put just before the label `rows:` instead of just after it. What is printed?
 
 ~~~text
- mv t1, t2        <- wrong place
+ li t1, 1         <- wrong place
  rows:
    beqz t0, done
-   cols:   (writes one "#" while t1 > 0, then counts t1 down)
+   cols:   (while t1 <= 3: print the digit t1, add 1 to t1)
    endrow: (writes "\n", counts t0 down)
 ~~~
 
-- [ ] `###` and `###`, the same two full rows as the correct version, since the loops are the same. :: The inner counter is only set once. After row 1 it is 0 and nobody puts it back to 3.
-- [ ] `###` on one line and nothing else. :: There are two rows, and each row writes its new line, so two lines come out.
-- [x] `###`, then an empty line: row 1 is full, row 2 gets no `#` but still ends its line.
-- [ ] Two empty lines, because the loop never starts. :: The counter has the right value for the first row, so row 1 prints its three `#`.
+- [ ] `123` and `123`, the same two full rows as the correct version, since the loops are the same. :: The column counter is only set once. After row 1 it is 4, and nobody puts it back to 1.
+- [ ] `123` on one line and nothing else. :: There are two rows, and each row writes its new line, so two lines come out.
+- [x] `123`, then an empty line: row 1 is full, row 2 gets no digits but still ends its line.
+- [ ] `123` then `456`, because the column keeps counting up into the next row. :: The inner test stops as soon as the column is greater than 3. At 4 it stops at once, so nothing more prints.
 
 > The inner counter is used up by the first row. It has to be reloaded at the **top of every outer pass**, which means inside the outer loop.
 ```
@@ -253,26 +265,29 @@ In this `grid(3, 2)` the line `mv t1, t2` was put just before the label `rows:` 
 ```code
 title: Reset in the right place
 lang: riscv
-hint: Compare the output for a 3 by 2 grid with what it should be. Only the first row has `#`.
-hint: The line `mv t1, t2` runs once. It should run at the start of every row.
-hint: Move `mv t1, t2` to just after the `rows:` label and the `beqz t0, done` line.
+hint: Compare the output for a 3 by 2 grid with what it should be. Only the first row has digits.
+hint: The line `li t1, 1` runs once. It should run at the start of every row.
+hint: Move `li t1, 1` to just after the `rows:` label and the `beqz t0, done` line.
 This `grid(w, h)` has the bug from above: it prints only the first row. Move one line to fix it. Change nothing else.
 
 ~~~starter
 grid:
   mv   t0, a1
   mv   t2, a0
-  mv   t1, t2
+  la   t5, buf
+  li   t1, 1
 rows:
   beqz t0, done
 cols:
-  beqz t1, endrow
+  bgt  t1, t2, endrow
+  addi t4, t1, '0'
+  sb   t4, 0(t5)
   li   a0, 1
-  la   a1, hash
+  mv   a1, t5
   li   a2, 1
   li   a7, 64
   ecall
-  addi t1, t1, -1
+  addi t1, t1, 1
   j    cols
 endrow:
   li   a0, 1
@@ -286,41 +301,44 @@ done:
   ret
 
 .data
-hash: .ascii "#"
-nl:   .ascii "\n"
+buf: .word 0
+nl:  .ascii "\n"
 ~~~
 ~~~check
 case: grid(3, 2)
   li a0, 3
   li a1, 2
   call grid
-expect out = ###\n###\n
+expect out = 123\n123\n
 case: grid(2, 3)
   li a0, 2
   li a1, 3
   call grid
-expect out = ##\n##\n##\n
+expect out = 12\n12\n12\n
 case: grid(1, 1)
   li a0, 1
   li a1, 1
   call grid
-expect out = #\n
+expect out = 1\n
 ~~~
 ~~~solution
 grid:
   mv   t0, a1
   mv   t2, a0
+  la   t5, buf
 rows:
   beqz t0, done
-  mv   t1, t2
+  li   t1, 1
 cols:
-  beqz t1, endrow
+  bgt  t1, t2, endrow
+  addi t4, t1, '0'
+  sb   t4, 0(t5)
   li   a0, 1
-  la   a1, hash
+  mv   a1, t5
   li   a2, 1
   li   a7, 64
   ecall
-  addi t1, t1, -1
+  addi t1, t1, 1
   j    cols
 endrow:
   li   a0, 1
@@ -334,8 +352,8 @@ done:
   ret
 
 .data
-hash: .ascii "#"
-nl:   .ascii "\n"
+buf: .word 0
+nl:  .ascii "\n"
 ~~~
 ```
 
