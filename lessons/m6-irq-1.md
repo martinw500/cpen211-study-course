@@ -228,7 +228,9 @@ mret                           uret
 ecall: trap 11                 ecall: trap 8 (a user program)
 ```
 
-Everything else works the same. One RARS difference: it sends a trap to the handler only while `ustatus` bit 0 is on. (The board always sends a trap to the handler.) Without that, RARS just stops with a runtime error.
+Rule of thumb for the rest of this unit: prose and the board use the `m` names; code that runs on this page uses the `u` names. MIE and UIE are the **master switch** for interrupts, which [the next lesson](#/m6-irq-2) explains.
+
+One difference matters now. On the board the master switch only holds back *interrupts*; a trap always goes to the handler. RARS is stricter: it sends even a trap to the handler only while `ustatus` bit 0 is on. Otherwise it just stops with a runtime error. So every RARS setup on this page turns that bit on, even when it only wants traps.
 
 Below, the handler and `install` are given. `install` puts the handler's address in `utvec` and turns bit 0 of `ustatus` on. The next lesson teaches those two instructions. The handler stores `ucause` in the word `cause`, steps past the instruction that trapped, and returns. You write the *main program's* side: cause a misaligned load, then read back what the handler recorded. A `lw` needs an address that is a multiple of 4 ([Bytes, sign extension and little-endian](#/m5-mem-2)), so `lw t1, 1(t0)` on a word address is misaligned.
 
@@ -264,7 +266,7 @@ handler:
 install:
   la   t0, handler
   csrrw zero, utvec, t0      # utvec = address of handler
-  csrsi ustatus, 1           # turn on ustatus bit 0
+  csrsi ustatus, 1           # turn on ustatus bit 0 (RARS needs it even for traps)
   ret
 
 # ---- yours ----
@@ -310,7 +312,7 @@ handler:
 install:
   la   t0, handler
   csrrw zero, utvec, t0      # utvec = address of handler
-  csrsi ustatus, 1           # turn on ustatus bit 0
+  csrsi ustatus, 1           # turn on ustatus bit 0 (RARS needs it even for traps)
   ret
 
 # ---- yours ----

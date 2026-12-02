@@ -20,7 +20,7 @@ mtimecmp   300  300  300  300  300  300
 pending      0    0    0    1    1    1      stays 1 while mtime >= mtimecmp
 ```
 
-So the program writes the deadline into `mtimecmp` and goes on with other work. At the deadline, the CPU is interrupted. Note "stays 1": the request does not go away by itself. The only way to stop it is to make `mtimecmp` bigger than `mtime` again.
+So the program writes the deadline into `mtimecmp` and goes on with other work. At the deadline, the CPU is interrupted. Note "stays 1": the request does not go away by itself. The only way to stop it is to make `mtimecmp` bigger than `mtime` again. (Lecture 18's slide 17 says "when mtime equals this value". The manual's "reaches or exceeds" is the exact rule, and it is why the request stays up.)
 
 ```code
 title: Is the timer asking?
@@ -84,7 +84,11 @@ void mtimer_ISR(void) {
 }
 ```
 
-`get_mtimer` and `set_mtimer` are the safe 64-bit read and write from [The machine timer mtime](#/m6-time-2). The line that matters is `mtimecmp64 += PERIOD`. It adds to the *old deadline*, not to the time now. This is the same rule as `next += PERIOD` in the polling loop.
+`get_mtimer` and `set_mtimer` are the safe 64-bit read and write from [The machine timer mtime](#/m6-time-2).
+
+One catch: `set_mtimer` writes 0 to the low half first (slide 30), so for a moment `mtimecmp` can sit below `mtime` and the comparator asks for an interrupt. Here that is harmless. When the CPU takes an interrupt it turns the master switch off by itself, and `mret` turns it back on, so nothing can be taken in the middle of the ISR; by the time `mret` runs, the whole new deadline is in place. The first deadline (part 3 below) is also written before the CPU's interrupts are turned on. If main ever moves a deadline while the timer interrupt is on, write the half that keeps the deadline in the future first: for a later deadline, that is the high half.
+
+The line that matters is `mtimecmp64 += PERIOD`. It adds to the *old deadline*, not to the time now. This is the same rule as `next += PERIOD` in the polling loop.
 
 Why does that matter? The ISR never runs exactly at the deadline. The CPU first finishes an instruction, then the handler saves registers and compares causes. Say that takes 37 ticks. With PERIOD = 100 and `mtimecmp` = 300, the ISR starts at mtime = 337:
 
@@ -156,7 +160,7 @@ Lecture 18's assembly ISR (slide 28) removes the cause by writing 0 to `mtime`, 
 Lecture 18 builds a timer program in five parts (slides 21 to 28 in assembly, 29 to 36 in C):
 
 ```text
-1. main program    set things up, then loop forever:  *LEDR = counter;
+1. main program    set up the device, then the CPU, then loop forever:  *LEDR = counter;
 2. CPU setup       the safe order: master off, mtvec, mie bit 7, master on
 3. device setup    mtimecmp = the first deadline
 4. handler         save registers, read mcause, call the ISR, restore, mret
@@ -269,26 +273,32 @@ void run(uint64_t until) {          /* the page's stand-in for time passing */
 ~~~
 ```
 
-Lab 10 step (1) asks for a game speed that can change "on the fly, eg using SW[9:0]". With interrupts, the ISR decides the period each time it schedules the next deadline. This is based on Lab 10 and is a much smaller piece of it: only the scheduling line. A switch value `s` gives a period of `(s + 1) * 10` ticks, so a speed change takes effect from the next interrupt on.
+An ISR does not have to use the same period every time. It picks the next deadline each time it runs, so it can choose a different gap each time. A "heartbeat" LED shows this: it is on for 20 ticks, then off for 80, over and over. Each interrupt flips the LED and then schedules the next flip: 20 ticks later if the LED just came on, 80 ticks later if it just went off. It still adds to the old deadline, so the beat never drifts.
+
+```text
+deadline   100   120   200   220   300   320 ...
+LED after   on   off    on   off    on   off
+next gap   +20   +80   +20   +80   +20   +80
+```
 
 ```code
-title: Speed from the switches
+title: A heartbeat LED
 lang: c
-hint: Press Check. The starter always adds the fixed PERIOD, so moving the switches changes nothing.
-hint: Read `*SW`, keep its low 10 bits, add 1 and multiply by 10. Add that to `sim_mtimecmp`.
-hint: `sim_mtimecmp += ((*SW & 0x3FF) + 1) * 10; counter++;`
-Write `mtimer_isr()`: schedule the next deadline `((*SW & 0x3FF) + 1) * 10` ticks after the old one, then add 1 to `counter`. `SW` points at the page's stand-in for the switch register.
+hint: Press Check. The starter flips the LED but always waits 100 ticks, so the on and off times are equal.
+hint: Flip the LED first. Then look at its new value: if it is on, the next deadline is `ON_TICKS` after the old one; if it is off, `OFF_TICKS`.
+hint: `*LEDR = !*LEDR; if (*LEDR) sim_mtimecmp += ON_TICKS; else sim_mtimecmp += OFF_TICKS;`
+Write `mtimer_isr()`: flip LEDR bit 0, then schedule the next deadline `ON_TICKS` after the old one if the LED is now on, or `OFF_TICKS` after it if the LED is now off. `handler` and `run` are given, as before.
 
 ~~~starter
-#define PERIOD 100
+#define ON_TICKS  20
+#define OFF_TICKS 80
 uint64_t sim_mtime, sim_mtimecmp;   /* stand-ins for mtime and mtimecmp */
-int counter;
-uint32_t fake_sw;                   /* stands in for the switches at 0xFF200040 */
-volatile uint32_t *const SW = &fake_sw;
+uint32_t fake_ledr;                 /* stands in for the LEDs at 0xFF200000 */
+volatile uint32_t *const LEDR = &fake_ledr;
 
 void mtimer_isr(void) {
-  sim_mtimecmp += PERIOD;
-  counter++;
+  *LEDR = !*LEDR;
+  sim_mtimecmp += 100;
 }
 
 /* ---- given ---- */
@@ -303,28 +313,30 @@ void run(uint64_t until) {          /* the page's stand-in for time passing */
 }
 ~~~
 ~~~check
-sim_mtime = 0; sim_mtimecmp = 100; fake_sw = 9;
+sim_mtime = 0; sim_mtimecmp = 100; fake_ledr = 0;
+run(110);
+CHECK("first deadline at 100: LED on", 1, fake_ledr);
+CHECK("on for 20: next deadline 120", 120, sim_mtimecmp);
+run(150);
+CHECK("at 120: LED off", 0, fake_ledr);
+CHECK("off for 80: next deadline 200", 200, sim_mtimecmp);
 run(1000);
-CHECK("switches 9 (period 100), 0 to 1000: 9 ticks", 9, counter);
-CHECK("next deadline 1000", 1000, sim_mtimecmp);
-fake_sw = 4;
-run(2000);
-CHECK("switches 4 (period 50) from 1000 to 2000: 20 more, 29 in all", 29, counter);
-fake_sw = 0x409;
-counter = 0;
-run(3000);
-CHECK("switches 0x409: only the low 10 bits (9) count, period 100: 10 ticks", 10, counter);
+CHECK("by 1000: nine beats done, LED off", 0, fake_ledr);
+CHECK("next deadline exactly 1000 (no drift)", 1000, sim_mtimecmp);
 ~~~
 ~~~solution
-#define PERIOD 100
+#define ON_TICKS  20
+#define OFF_TICKS 80
 uint64_t sim_mtime, sim_mtimecmp;   /* stand-ins for mtime and mtimecmp */
-int counter;
-uint32_t fake_sw;                   /* stands in for the switches at 0xFF200040 */
-volatile uint32_t *const SW = &fake_sw;
+uint32_t fake_ledr;                 /* stands in for the LEDs at 0xFF200000 */
+volatile uint32_t *const LEDR = &fake_ledr;
 
 void mtimer_isr(void) {
-  sim_mtimecmp += ((*SW & 0x3FF) + 1) * 10;
-  counter++;
+  *LEDR = !*LEDR;                       /* flip the LED */
+  if (*LEDR)
+    sim_mtimecmp += ON_TICKS;           /* just came on: stay on 20 */
+  else
+    sim_mtimecmp += OFF_TICKS;          /* just went off: stay off 80 */
 }
 
 /* ---- given ---- */
@@ -346,4 +358,4 @@ void run(uint64_t until) {          /* the page's stand-in for time passing */
 - The ISR removes the cause by adding PERIOD to `mtimecmp`, the old deadline, so a late ISR does not make the schedule drift.
 - Never set `mtime` back to remove the cause: other code reads it as the clock.
 - A timer program has five parts: main, CPU setup, device setup, handler, ISR. The main loop never calls the ISR; the hardware does, through the handler.
-- The ISR can choose each next period, so a speed change takes effect from the next interrupt.
+- The ISR chooses each next deadline, so the gaps need not all be equal (a heartbeat: on 20, off 80). Adding to the old deadline keeps it from drifting.

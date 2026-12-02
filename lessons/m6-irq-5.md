@@ -86,7 +86,7 @@ edge = 0b11    write 0b10  ->  edge = 0b01   (only bit 1 cleared)
 edge = 0b11    write 0b00  ->  edge = 0b11   (nothing cleared)
 ```
 
-Why such a strange rule? It lets the ISR clear exactly the presses it has seen. The usual pattern (manual, Listing 5) is: read edgecapture, then write the same value back.
+Why such a strange rule? It lets the ISR clear exactly the presses it has seen. The usual pattern (manual, Listing 6, the C example) is: read edgecapture, then write the same value back.
 
 ```c
 uint32_t pressed = *(KEY_ptr + 3);   // read edgecapture
@@ -196,7 +196,7 @@ The page stands in for the two KEY registers with plain variables, and for `mie`
 ```code
 title: Enable KEY interrupts
 lang: c
-hint: Press Check. The starter sets the mask but leaves a stale edge, and it overwrites `mie`.
+hint: Press Check. The starter sets the mask but leaves a stale edge, and it overwrites `mie`. Touch `edge` only through `edge_write`, as the board would.
 hint: Write 0b11 to edgecapture (via `edge_write`) to clear old presses, write 0b11 to the mask, then OR bit 18 into `sim_mie`.
 hint: `edge_write(0x3); *KEY_MASK = 0x3; sim_mie |= 1u << 18;`
 Write `setup_keys()`: clear any stale edges of KEY1 and KEY0, let both keys interrupt, and enable IRQ 18 in `sim_mie` while keeping its other bits.
@@ -205,7 +205,8 @@ Write `setup_keys()`: clear any stale edges of KEY1 and KEY0, let both keys inte
 uint32_t fake_mask;                         /* stand-in for interruptmask, 0xFF200058 */
 volatile uint32_t *const KEY_MASK = &fake_mask;
 uint32_t edge;                              /* stand-in for edgecapture, 0xFF20005C */
-void edge_write(uint32_t v) { edge &= ~v; } /* write 1 to clear */
+int edge_writes;
+void edge_write(uint32_t v) { edge &= ~v; edge_writes++; } /* write 1 to clear */
 uint32_t sim_mie;                           /* stand-in for the mie CSR */
 
 void setup_keys(void) {
@@ -217,6 +218,7 @@ void setup_keys(void) {
 edge = 0x1; sim_mie = 0x80; fake_mask = 0;
 setup_keys();
 CHECK("stale KEY0 edge cleared: edge 0", 0x0, edge);
+CHECK_TRUE("cleared through edge_write", edge_writes > 0, "clear edgecapture by writing 1s with edge_write; on the board, edge = 0 is a write of 0, which clears nothing");
 CHECK("both keys may interrupt: mask 0x3", 0x3, fake_mask);
 CHECK("mie: KEY bit 18 set, timer bit 7 kept: 0x40080", 0x40080, sim_mie);
 edge = 0x3; sim_mie = 0;
@@ -228,7 +230,8 @@ CHECK("mie from 0: 0x40000", 0x40000, sim_mie);
 uint32_t fake_mask;                         /* stand-in for interruptmask, 0xFF200058 */
 volatile uint32_t *const KEY_MASK = &fake_mask;
 uint32_t edge;                              /* stand-in for edgecapture, 0xFF20005C */
-void edge_write(uint32_t v) { edge &= ~v; } /* write 1 to clear */
+int edge_writes;
+void edge_write(uint32_t v) { edge &= ~v; edge_writes++; } /* write 1 to clear */
 uint32_t sim_mie;                           /* stand-in for the mie CSR */
 
 void setup_keys(void) {
@@ -262,11 +265,16 @@ lang: c
 hint: Press Check. The starter uses `else if`, so when both bits are set it counts only KEY1.
 hint: Test bit 1 and bit 0 with two separate `if`s, after clearing exactly the bits you read.
 hint: `uint32_t e = edge_read(); edge_write(e); if (e & 0x2) presses[1]++; if (e & 0x1) presses[0]++;`
-Write `key_isr()`: read edgecapture, clear exactly those bits, and add 1 to `presses[1]` if KEY1's bit was set and to `presses[0]` if KEY0's bit was set.
+Write `key_isr()`: read edgecapture, clear exactly those bits, and add 1 to `presses[1]` if KEY1's bit was set and to `presses[0]` if KEY0's bit was set. The stand-ins work as in Step 2, including a KEY0 press that can arrive just after the read.
 
 ~~~starter
 uint32_t edge;                         /* stand-in for edgecapture at 0xFF20005C */
-uint32_t edge_read(void) { return edge; }
+int press_during_isr;
+uint32_t edge_read(void) {
+  uint32_t v = edge;
+  if (press_during_isr) { press_during_isr = 0; edge |= 0x1; }  /* KEY0 pressed just after the read */
+  return v;
+}
 void edge_write(uint32_t v) { edge &= ~v; }
 int presses[2];
 
@@ -289,10 +297,19 @@ CHECK("both bits cleared", 0x0, edge);
 edge = 0x2; key_isr();
 CHECK("KEY1 only: presses[1] = 2", 2, presses[1]);
 CHECK("KEY1 only: presses[0] stays 2", 2, presses[0]);
+edge = 0x2; press_during_isr = 1; key_isr();
+CHECK("KEY0 pressed during the ISR is kept for next time: edge 0x1", 0x1, edge);
+key_isr();
+CHECK("and counted by the next interrupt: presses[0] = 3", 3, presses[0]);
 ~~~
 ~~~solution
 uint32_t edge;                         /* stand-in for edgecapture at 0xFF20005C */
-uint32_t edge_read(void) { return edge; }
+int press_during_isr;
+uint32_t edge_read(void) {
+  uint32_t v = edge;
+  if (press_during_isr) { press_during_isr = 0; edge |= 0x1; }  /* KEY0 pressed just after the read */
+  return v;
+}
 void edge_write(uint32_t v) { edge &= ~v; }
 int presses[2];
 

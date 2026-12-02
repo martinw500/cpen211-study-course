@@ -10,7 +10,7 @@ The video uses an ESP32 board with an operating system called FreeRTOS. Skip the
 
 ## Step 1: ISRs must be quick
 
-When the CPU takes an interrupt, it also turns the master switch off by itself, and `mret` turns it back on. So while one ISR runs, every other interrupt waits. A slow timer ISR delays the KEY ISR, and an ISR slower than the timer period misses ticks.
+Recall from [Timer interrupts](#/m6-irq-4): when the CPU takes an interrupt, it turns the master switch off by itself, and `mret` turns it back on. So while one ISR runs, every other interrupt waits. A slow timer ISR delays the KEY ISR, and an ISR slower than the timer period misses ticks.
 
 Lecture 18, slide 37: "Exception processing must be QUICK ... ISRs must be efficient (no waiting/polling!)". The instructor: "I'm not going to sit here and compute the last digit of pi ... If you want something computed, it should be in the main program. And the exception handler should just set a flag that says compute something for me."
 
@@ -35,22 +35,23 @@ Which job belongs inside a timer ISR?
 > The ISR removes the cause (moves `mtimecmp`) and leaves a short message (the flag). Everything slow happens in the main program, which can be interrupted itself.
 ```
 
-On the page, `redraw_score()` stands in for the slow drawing. It counts how often it was called from inside an ISR, using `in_isr`, which the page's `run_isr()` sets while the ISR runs.
+On the page, `redraw_score()` stands in for the slow drawing. It counts how often it was called from inside an ISR, using `in_isr`, which the page's `run_isr()` sets while the ISR runs. When `tick_during_redraw` is set, it also plays a tick that lands in the middle of the slow redraw. That is why main clears the flag *before* redrawing: the new tick sets it again and gets its own redraw.
 
 ```code
 title: Move the slow work to main
 lang: c
 hint: Press Check. The starter redraws inside the ISR.
-hint: In the ISR, only set `score_dirty = 1`. In `main_step`, if `score_dirty` is 1, clear it and call `redraw_score()`.
+hint: In the ISR, only set `score_dirty = 1`. In `main_step`, if `score_dirty` is 1, clear it *first*, then call `redraw_score()`.
 hint: ISR: `score_dirty = 1;`. `main_step`: `if (score_dirty) { score_dirty = 0; redraw_score(); }`
 Rewrite `timer_isr()` so it only sets the flag `score_dirty`, and write `main_step()` (one pass of the main loop): if the flag is set, clear it and redraw.
 
 ~~~starter
 volatile int score_dirty;
-int redraws, redraws_in_isr, in_isr;
+int redraws, redraws_in_isr, in_isr, tick_during_redraw;
 void redraw_score(void) {                 /* stand-in for slow drawing */
   redraws++;
   if (in_isr) redraws_in_isr++;
+  if (tick_during_redraw) { tick_during_redraw = 0; score_dirty = 1; }  /* a tick lands mid-redraw */
 }
 
 void timer_isr(void) {
@@ -76,13 +77,18 @@ run_isr();
 main_step();
 CHECK("one more tick: one more redraw", 2, redraws);
 CHECK("still none inside the ISR", 0, redraws_in_isr);
+run_isr(); tick_during_redraw = 1;
+main_step();
+main_step();
+CHECK("a tick during the redraw gets its own redraw (clear the flag first): 4", 4, redraws);
 ~~~
 ~~~solution
 volatile int score_dirty;
-int redraws, redraws_in_isr, in_isr;
+int redraws, redraws_in_isr, in_isr, tick_during_redraw;
 void redraw_score(void) {                 /* stand-in for slow drawing */
   redraws++;
   if (in_isr) redraws_in_isr++;
+  if (tick_during_redraw) { tick_during_redraw = 0; score_dirty = 1; }  /* a tick lands mid-redraw */
 }
 
 void timer_isr(void) {
@@ -191,10 +197,14 @@ void isr(void) { count = 0; }
 void maybe_interrupt(void) {
   if (irq_enabled && irq_pending) { irq_pending = 0; isr(); }
 }
+int read_count(void) {   // one load of count...
+  int v = count;
+  maybe_interrupt();     // ...and the interrupt may land right after it
+  return v;
+}
 void unsafe_increment(void) {
-  int tmp = count;       // read
-  maybe_interrupt();     // the interrupt may land here
-  count = tmp + 1;       // modify, write
+  int tmp = read_count();  // read
+  count = tmp + 1;         // modify, write
 }
 ```
 
@@ -202,20 +212,20 @@ void unsafe_increment(void) {
 `count` is 5 and an interrupt is pending. Main calls `unsafe_increment()`. What is `count` afterwards? Type a number.
 
 = 6
-hint: `tmp` is read before the ISR runs.
+hint: `tmp` is read before the ISR runs (inside `read_count`).
 hint: The ISR sets `count` to 0, then main writes `tmp + 1`.
 
 > `tmp` = 5. The ISR sets `count` = 0. Then main writes 5 + 1 = 6 over it. The ISR's message is lost.
 ```
 
-The fix: turn interrupts off around the three steps, so nothing can land in the middle. A pending interrupt is not lost; it waits, and is taken the moment interrupts are back on. On the board that is `csrci mstatus, 0x8` before and `csrsi mstatus, 0x8` after. On the page it is `irq_enabled = 0` and `irq_enabled = 1`, followed by a `maybe_interrupt()` for the interrupt that was waiting.
+The fix: turn interrupts off around the three steps, so nothing can land in the middle. Off must come *before* the read: an interrupt between the read and the "off" is just as bad. A pending interrupt is not lost; it waits, and is taken the moment interrupts are back on. On the board that is `csrci mstatus, 0x8` before and `csrsi mstatus, 0x8` after. On the page it is `irq_enabled = 0` and `irq_enabled = 1`, followed by a `maybe_interrupt()` for the interrupt that was waiting.
 
 ```code
 title: A safe increment
 lang: c
 hint: Press Check. With an interrupt pending, the ISR's 0 is overwritten.
-hint: Turn interrupts off before the read and back on after the write. Keep the `maybe_interrupt()` in the middle: it is where the check tries to interrupt. Call it once more after turning them back on.
-hint: `irq_enabled = 0; int tmp = count; maybe_interrupt(); count = tmp + 1; irq_enabled = 1; maybe_interrupt();`
+hint: Turn interrupts off before `read_count()` (the interrupt can land inside it) and back on after the write. Then call `maybe_interrupt()` for the interrupt that was waiting.
+hint: `irq_enabled = 0; int tmp = read_count(); count = tmp + 1; irq_enabled = 1; maybe_interrupt();`
 Write `safe_increment()`: the same read, add and write as `unsafe_increment`, but with interrupts off around them, so the ISR runs only after the write.
 
 ~~~starter
@@ -225,10 +235,14 @@ void isr(void) { count = 0; }
 void maybe_interrupt(void) {              /* the page plays the hardware */
   if (irq_enabled && irq_pending) { irq_pending = 0; isr(); }
 }
+int read_count(void) {                    /* one load of count; the interrupt may land right after */
+  int v = count;
+  maybe_interrupt();
+  return v;
+}
 
 void safe_increment(void) {
-  int tmp = count;
-  maybe_interrupt();          /* the interrupt may land here: keep this line */
+  int tmp = read_count();
   count = tmp + 1;
 }
 ~~~
@@ -249,11 +263,15 @@ void isr(void) { count = 0; }
 void maybe_interrupt(void) {              /* the page plays the hardware */
   if (irq_enabled && irq_pending) { irq_pending = 0; isr(); }
 }
+int read_count(void) {                    /* one load of count; the interrupt may land right after */
+  int v = count;
+  maybe_interrupt();
+  return v;
+}
 
 void safe_increment(void) {
   irq_enabled = 0;            /* csrci mstatus, 0x8 on the board */
-  int tmp = count;
-  maybe_interrupt();          /* the interrupt may land here: keep this line */
+  int tmp = read_count();
   count = tmp + 1;
   irq_enabled = 1;            /* csrsi mstatus, 0x8 */
   maybe_interrupt();          /* the waiting interrupt is taken now */
@@ -427,7 +445,7 @@ The snake eats two pellets in two ticks before main polls even once. The ISR set
 
 - [ ] Two separate `ATE` messages, one for each poll, because the ISR stored the message twice. :: The second store writes the same value over the first. One variable holds one message.
 - [ ] Nothing at all, because the second `ATE` clears the first one out of `event`. :: Storing `ATE` again leaves `event` = `ATE`. The message is still there.
-- [x] One `ATE`: one variable holds one message, so the score is one short.
+- [x] One `ATE`: one variable holds one message, so a pellet is lost and the score ends one short.
 - [ ] An error, since the ISR may not write `event` while main has not yet taken the message. :: Nothing checks that. The store just happens.
 
 > A flag remembers *that* something happened, not *how many times*. If events can come faster than main polls, the ISR should count them instead (`pellets++`, with main keeping its own `seen`, as in Step 4).

@@ -91,7 +91,7 @@ hint: Main reads 0 and writes 0 + 1.
 > The ISR sets 0 first, main reads 0 and writes 1. The death is still undone, but differently. That is the mark of a race: the answer depends on exactly when the interrupt lands. Turning interrupts off around the read and the write leaves only the safe orders.
 ```
 
-From Lecture 18, slide 23 (CPU setup). Put the steps in the order the slide uses.
+Based on Lecture 18, slide 23 (CPU setup): the slide's own lines, shuffled. Put them back in the order the slide uses.
 
 ```text
 A   csrs  mie, a0          enable the IRQs given in a0
@@ -114,7 +114,7 @@ hint: Off, install the handler, clear old enables, set new ones, on.
 > D C E A B: master off, `mtvec`, clear old enables, set the new ones, master on. The instructor: "Turn the master switch off. Set the location to jump to whenever the exception occurs. Clear all of the interrupt sources. Enable just the ones I want from A0 and then turn them back on again."
 ```
 
-Based on Lab 10 steps (3) and (4). In Lab 10 you would have two ISRs: the KEY ISR must tell "whether there was request to turn left or to turn right", and "the mtime-ISR will check the last turn direction indicated by the KEY-ISR and make the turn; it will also clear the last turn decision ... so it does not turn a second time." The next two questions are about that division of work.
+Based on Lab 10 steps (3) and (4). In Lab 10 you would have two ISRs. The KEY ISR must tell "whether there was request to turn left or to turn right". And: "The mtime-ISR will check the last turn direction indicated by the KEY-ISR and make the turn; it will also clear the last turn decision (and the pending indicators) so it does not turn a second time." The next two questions are about that division of work.
 
 ```quiz
 Why does the KEY ISR only record the turn, instead of turning the snake itself?
@@ -135,77 +135,68 @@ The timer ISR applies the pending turn but forgets to clear it. The player press
 - [ ] The snake turns left once, but only after the next KEY press clears the request again. :: Until something clears it, the request is seen on every tick.
 - [x] The snake turns left on every tick, spinning in a tight square, until the request is cleared.
 
-> The request stays LEFT, so every timer tick applies another left turn: the snake circles. "Clear the last turn decision ... so it does not turn a second time" is the timer ISR's "remove cause" for this shared variable.
+> The request stays LEFT, so every timer tick applies another left turn: the snake circles. Lab 10's "it will also clear the last turn decision" is the timer ISR's "remove cause" for this shared variable.
 ```
 
-The timer ISR's half of that, as a small function. It is a much smaller piece of Lab 10, using the `snake_t` and turns from [Structs and typedef](#/m6-ptr-5); the check plays the KEY ISR by setting `turn_req` itself.
+The same split in a different setting (new, not a piece of the lab): a crosswalk button. The KEY ISR (not shown) only records a press by setting `walk_req = 1`. The timer ISR, once a second, acts on it: it starts a WALK sign that stays on for 3 ticks, and clears the request so that one press gives one WALK.
+
+```text
+tick          1     2     3     4     5
+walk_req      1->0  0     0     0     0      (pressed before tick 1)
+walk_left     3     2     1     0     0
+LEDR bit 0    1     1     1     0     0      WALK sign
+```
 
 ```code
-title: Apply a turn once
+title: One press, one WALK
 lang: c
-hint: Press Check. The starter turns but never clears the request, so the snake turns on every tick.
-hint: Turn according to `turn_req`, then set `turn_req` back to `NONE` and clear the two LEDs.
-hint: `if (turn_req == LEFT_REQ) turn_left(s); else if (turn_req == RIGHT_REQ) turn_right(s); turn_req = NONE; *LEDR = 0;`
-Write `take_turn(s)`, called once per timer tick before the snake moves: apply the pending turn (if any), then clear the request and the LEDs that showed it.
+hint: Press Check. The starter starts the WALK but never clears the request, so the sign restarts on every tick and never goes off.
+hint: If `walk_req` is set: set `walk_left` to 3 and clear `walk_req`. Otherwise, count `walk_left` down if it is above 0. Then show `walk_left > 0` on the LEDs.
+hint: `if (walk_req) { walk_left = 3; walk_req = 0; } else if (walk_left > 0) walk_left--; *LEDR = walk_left > 0;`
+Write `timer_isr()`, called once per tick: start a 3-tick WALK if a request is waiting (and clear the request), otherwise count the WALK down, and show on LEDR bit 0 whether WALK is on.
 
 ~~~starter
-#define UP    0
-#define LEFT  1
-#define DOWN  2
-#define RIGHT 3
-typedef struct { int x, y, dir, length; } snake_t;
-void turn_left(snake_t *s)  { s->dir = (s->dir + 1) % 4; }
-void turn_right(snake_t *s) { s->dir = (s->dir + 3) % 4; }
-
-#define NONE      0
-#define LEFT_REQ  1
-#define RIGHT_REQ 2
-volatile int turn_req;                    /* set by the KEY ISR */
+volatile int walk_req;                    /* set to 1 by the KEY ISR */
+int walk_left;                            /* ticks of WALK still to show */
 uint32_t fake_ledr;                       /* stand-in for the LEDs at 0xFF200000 */
 volatile uint32_t *const LEDR = &fake_ledr;
 
-void take_turn(snake_t *s) {
-  if (turn_req == LEFT_REQ) turn_left(s);
-  if (turn_req == RIGHT_REQ) turn_right(s);
+void timer_isr(void) {
+  if (walk_req) walk_left = 3;
+  else if (walk_left > 0) walk_left--;
+  *LEDR = walk_left > 0;
 }
 ~~~
 ~~~check
-snake_t s = {80, 60, UP, 1};
-turn_req = LEFT_REQ; fake_ledr = 0x2;
-take_turn(&s);
-CHECK("left request: UP turns LEFT", LEFT, s.dir);
-CHECK("request cleared", NONE, turn_req);
-CHECK("LEDs cleared", 0, fake_ledr);
-take_turn(&s);
-CHECK("next tick, no request: still LEFT", LEFT, s.dir);
-turn_req = RIGHT_REQ; fake_ledr = 0x1;
-take_turn(&s);
-CHECK("right request: LEFT turns back to UP", UP, s.dir);
-CHECK("request cleared again", NONE, turn_req);
-take_turn(&s);
-CHECK("and no second turn", UP, s.dir);
+walk_req = 1;
+timer_isr();
+CHECK("tick 1: WALK on", 1, fake_ledr);
+CHECK("tick 1: request cleared", 0, walk_req);
+timer_isr(); timer_isr();
+CHECK("ticks 2 and 3: WALK still on", 1, fake_ledr);
+timer_isr();
+CHECK("tick 4: WALK off (it lasted 3 ticks)", 0, fake_ledr);
+timer_isr();
+CHECK("tick 5, no press: still off", 0, fake_ledr);
+walk_req = 1;
+timer_isr();
+CHECK("a new press: WALK on again", 1, fake_ledr);
+CHECK("walk_left 3", 3, walk_left);
 ~~~
 ~~~solution
-#define UP    0
-#define LEFT  1
-#define DOWN  2
-#define RIGHT 3
-typedef struct { int x, y, dir, length; } snake_t;
-void turn_left(snake_t *s)  { s->dir = (s->dir + 1) % 4; }
-void turn_right(snake_t *s) { s->dir = (s->dir + 3) % 4; }
-
-#define NONE      0
-#define LEFT_REQ  1
-#define RIGHT_REQ 2
-volatile int turn_req;                    /* set by the KEY ISR */
+volatile int walk_req;                    /* set to 1 by the KEY ISR */
+int walk_left;                            /* ticks of WALK still to show */
 uint32_t fake_ledr;                       /* stand-in for the LEDs at 0xFF200000 */
 volatile uint32_t *const LEDR = &fake_ledr;
 
-void take_turn(snake_t *s) {
-  if (turn_req == LEFT_REQ) turn_left(s);
-  else if (turn_req == RIGHT_REQ) turn_right(s);
-  turn_req = NONE;
-  *LEDR = 0;
+void timer_isr(void) {
+  if (walk_req) {
+    walk_left = 3;
+    walk_req = 0;               /* acted on: remove the cause */
+  } else if (walk_left > 0) {
+    walk_left--;
+  }
+  *LEDR = walk_left > 0;
 }
 ~~~
 ```
@@ -315,6 +306,15 @@ case: ra and sp come back unchanged
   sub a4, sp, s11
 expect a3 = 0
 expect a4 = 0
+case: the main program's own stack word (99) is untouched
+  call install
+  addi sp, sp, -4
+  li t3, 99
+  sw t3, 0(sp)
+  csrsi uip, 1
+  lw a5, 0(sp)
+  addi sp, sp, 4
+expect a5 = 99
 ~~~
 ~~~solution
 .data

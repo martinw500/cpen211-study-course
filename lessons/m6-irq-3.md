@@ -27,7 +27,7 @@ An ordinary function may overwrite `t0` without saving it. Why may an exception 
 > A function's caller chose to make the call and knows `t` registers may change. The main program never chose to be interrupted, and the interrupt can arrive between any two of its instructions. So the handler must hand back every register exactly as it found it.
 ```
 
-In the page's simulator, the check fires an interrupt where it wants by setting bit 0 of `uip`. That is RARS's software interrupt, its stand-in for the board's `msip`. `install` (given) does the safe setup from [Control registers and how to set them](#/m6-irq-2) and enables that interrupt.
+The code blocks run in RARS, so they use the `u` names: `utvec`, `ucause`, `uepc`, `uie`, `uip` and `uret` stand for `mtvec`, `mcause`, `mepc`, `mie`, `mip` and `mret` on the board. The check fires an interrupt exactly where it wants by setting bit 0 of `uip`. That is RARS's software interrupt, its stand-in for storing 1 to the board's `msip`. (On the board, `mip` itself is read-only.) `install` (given) does the safe setup from [Control registers and how to set them](#/m6-irq-2) and enables that interrupt.
 
 ```code
 title: Save before you touch
@@ -148,7 +148,7 @@ Below is the same shape in RARS. In RARS the software interrupt's cause is 0x800
 title: Save ra too
 lang: riscv
 hint: Press Check. The `ra` case fails: after the interrupt, `ra` points into the handler.
-hint: Make the frame 12 bytes and save `ra` at `8(sp)` like slide 26, then restore it before `uret`.
+hint: Make the frame 12 bytes (one more word) and save `ra` at `8(sp)` like slide 26, then restore it before `uret`. With only 8 bytes, `8(sp)` is the main program's stack, not yours.
 hint: Top: `addi sp, sp, -12`, `sw ra, 8(sp)`, `sw t1, 4(sp)`, `sw t0, 0(sp)`. End: `lw t0, 0(sp)`, `lw t1, 4(sp)`, `lw ra, 8(sp)`, `addi sp, sp, 12`, `uret`.
 `handler` calls `swi_isr` with `jal`, but it saves only `t0` and `t1`. Fix it so the main program's `ra` survives as well.
 
@@ -214,6 +214,15 @@ case: sp is back where it was
   csrsi uip, 1
   sub a4, sp, s11
 expect a4 = 0
+case: the main program's own stack word (99) is untouched
+  call install
+  addi sp, sp, -4
+  li t3, 99
+  sw t3, 0(sp)
+  csrsi uip, 1
+  lw a5, 0(sp)
+  addi sp, sp, 4
+expect a5 = 99
 ~~~
 ~~~solution
 .data
@@ -264,7 +273,7 @@ h_end:
 0x400020  lw  t1, 2(t2)    misaligned: trap, mepc = 0x400020
 0x400024  li  a1, 5        handler sets mepc = 0x400024, mret lands here
 
-0x400040  csrsi uip, 1     finishes; interrupt taken, mepc = 0x400044
+0x400040  add t3, t3, t4   finishes; timer interrupt taken, mepc = 0x400044
 0x400044  li  a0, 7        mret lands here with no change
 ```
 
@@ -296,7 +305,7 @@ word:  .word 5
 install_traps:              # given
   la    t0, trap_handler
   csrrw zero, utvec, t0
-  csrsi ustatus, 1
+  csrsi ustatus, 1          # RARS needs this even for traps
   ret
 
 trap_handler:
@@ -332,6 +341,16 @@ case: ecall 9999: counted once, then the next line runs
   lw a2, 0(t0)
 expect a1 = 6
 expect a2 = 1
+case: two traps in a row: both counted, then the next line runs
+  call install_traps
+  la t2, word
+  lw a0, 1(t2)
+  lw a0, 3(t2)
+  li a1, 7
+  la t0, count
+  lw a2, 0(t0)
+expect a1 = 7
+expect a2 = 2
 ~~~
 ~~~solution
 .data
@@ -342,7 +361,7 @@ word:  .word 5
 install_traps:              # given
   la    t0, trap_handler
   csrrw zero, utvec, t0
-  csrsi ustatus, 1
+  csrsi ustatus, 1          # RARS needs this even for traps
   ret
 
 trap_handler:
@@ -492,7 +511,7 @@ h_done:
 ~~~
 ```
 
-One thing RARS does for you: taking the software interrupt clears its pending bit in `uip`. On the board, a device's request stays up until its ISR clears it at the device (the "remove cause" on slide 11). The next two lessons do exactly that for the timer and the keys.
+One thing RARS does for you: taking the software interrupt clears its pending bit in `uip`. The board never does that. Every request, `msip` included, stays up until its ISR clears it at the device (the "remove cause" on slide 11). So RARS cannot show the "forgot to clear the request" bug; the C blocks in the next lessons check it instead, for the timer and the keys.
 
 ```quiz
 The handler uses `blt t0, zero, h_done` to skip the `+4` for interrupts. A student writes `bge t0, zero, h_done` instead. What happens on the first misaligned load?

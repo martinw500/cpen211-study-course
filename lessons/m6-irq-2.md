@@ -246,7 +246,7 @@ A setup routine turns the master switch on in step 1 instead of step 5, while `m
 - [ ] Nothing bad: the CPU waits until `mtvec` is written before it takes any interrupt. :: The CPU never checks whether `mtvec` is ready. It loads whatever is there.
 - [ ] The interrupt is taken later, at step 5, when the switch is turned on a second time. :: It is already on, and the timer is asking, so the interrupt can come right away.
 - [ ] The assembler warns that `mtvec` is used before it is ever written, and it stops. :: The assembler does not follow values. It assembles the code, and the problem only shows when it runs.
-- [x] The CPU jumps to address 0 instead of the handler and runs whatever is there.
+- [x] The CPU jumps to address 0 instead of the handler and runs whatever code is there.
 
 > With the master switch on, a pending and enabled interrupt is taken between the very next two instructions. The PC is loaded from `mtvec`, which is still 0. Address 0 is the board's reset address, not your handler: whatever code or data sits there runs, and the program is lost.
 ```
