@@ -14,7 +14,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 3. Sequential logic and FSMs | 28 | done |
 | 4. Digital building blocks | 30 | done |
 | 5. Stored-program computer, RISC-V assembly | 41 | done |
-| 6. C, memory, devices, interrupts | 35 | Units 1-2 done; Unit 5 written (review after Unit 4); Units 3-4 being written |
+| 6. C, memory, devices, interrupts | 35 | Units 1-2 done; Units 4-5 written (reviews running); Units 3 and 6 being written; Unit 7 (review) next |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
 Order of work from here:
@@ -25,7 +25,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat (resumed 3:02am Dec 2): writers on M6 Unit 4 (`m6-io-*`, Sonnet, drafts on disk) and Unit 3 (`m6-asm-*`, Sonnet). M6 Unit 5 (`m6-time-*`) written and committed, review waits for Unit 4 (check its `timer_read`/`mtime_read` helpers against m6-io's volatile-pointer stand-ins). C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat (resumed 3:02am Dec 2): writers on M6 Unit 3 (`m6-asm-*`, Sonnet) and Unit 6 (`m6-irq-*`, Opus); Opus reviewers on M6 Unit 4 (`m6-io-*`) and Unit 5 (`m6-time-*`), both written and committed (reviewers align the two units' device stand-in styles). The Mac sleeps between 4:00 and 5:00; on wake, resume these from the second chat, or rerun from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 - Night of Dec 1-2: a session cron resumes stopped agents at 3:02am; `scratchpad/night/watchdog.sh` keeps the Mac awake and sleeps it at 4:00 (4:30 if agents were busy at 3:50, 5:00 if still busy at 4:20). After the Mac wakes, resume any agent the sleep interrupted.
 
 ## How to do one unit
