@@ -787,28 +787,23 @@
           "lessons": [
             {
               "id": "m5-prog-1",
-              "title": "Anatomy of a program",
-              "coming": true
+              "title": "Anatomy of a program"
             },
             {
               "id": "m5-prog-2",
-              "title": "Printing with the write system call",
-              "coming": true
+              "title": "Printing with the write system call"
             },
             {
               "id": "m5-prog-3",
-              "title": "Printing in a loop",
-              "coming": true
+              "title": "Printing in a loop"
             },
             {
               "id": "m5-prog-4",
-              "title": "Nested loops: rows and columns",
-              "coming": true
+              "title": "Nested loops: rows and columns"
             },
             {
               "id": "m5-prog-practice",
-              "title": "Course practice: programs and printing",
-              "coming": true
+              "title": "Course practice: programs and printing"
             }
           ]
         },
