@@ -1050,13 +1050,11 @@
           "lessons": [
             {
               "id": "m6-review-1",
-              "title": "Review: C, pointers and the machine",
-              "coming": true
+              "title": "Review: C, pointers and the machine"
             },
             {
               "id": "m6-review-2",
-              "title": "Review: devices, timers and interrupts",
-              "coming": true
+              "title": "Review: devices, timers and interrupts"
             }
           ]
         }
