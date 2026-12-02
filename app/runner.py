@@ -150,7 +150,7 @@ def run_riscv(code, check, mode):
     with tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / "your_code.s"
         for case in cases:
-            regs = [r for r, _ in case["expects"] if r != "out"]
+            regs = [r for r, _ in case["expects"] if r not in ("out", "exited")]
             src = _rars_source(code)
             if mode != "program":
                 src += "\n.text\n.globl main\nmain:\n" + "\n".join(case["driver"]) + "\n  li a7, 10\n  ecall\n"
@@ -181,6 +181,10 @@ def run_riscv(code, check, mode):
                     want = _unesc(want)
                     if printed.rstrip("\n") != want.rstrip("\n"):
                         fails.append(f"expected output {want!r}, got {printed!r}")
+                elif reg == "exited":  # `expect exited = yes` (program mode): RARS says how the program stopped
+                    if "terminated by calling exit" not in out:
+                        fails.append("your program never called exit: it ran off the end of its code. RARS just stops there, "
+                                     "but on Linux the CPU would run on into whatever bytes come next and crash. End with li a7, 93 and ecall.")
                 elif reg not in got:
                     fails.append(f"could not read register {reg}")
                 elif (int(got[reg]) - int(want, 0)) % 2**32:  # 32-bit compare: 0xFFFFFFFF matches -1
@@ -253,6 +257,9 @@ if __name__ == "__main__":  # self-check: python3 app/runner.py
     assert "crashed" in run_check("int f(void) { int *p = 0; return *p; }\n", 'CHECK("f", 0, f());', "function", "c")["error"]
     neg = run_check("inc:\n  addi a0, a0, 1\n  ret\n", "case: inc(-2)\n  li a0, -2\n  call inc\nexpect a0 = 0xFFFFFFFF\n", "function", "riscv")
     assert neg["ok"], neg
+    ex = "expect exited = yes\nexpect a0 = 0\n"
+    assert run_check(".text\n  li a0, 0\n  li a7, 93\n  ecall\n", ex, "program", "riscv")["ok"]
+    assert "never called exit" in run_check(".text\n  li a0, 0\n  li a7, 93\n", ex, "program", "riscv")["cases"][0]["message"]
     multi = run_check('const char *s(void) { return "a\\nb"; }\n', 'CHECK_STR("s", "a\\nc", s());', "function", "c")
     assert multi["cases"][0]["message"] == 'expected "a\nc", got "a\nb"', multi
     print("runner self-check ok")

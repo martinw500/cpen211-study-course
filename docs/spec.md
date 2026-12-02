@@ -22,7 +22,7 @@ A ` ```code ` block takes `lang:` (`sv`, `riscv` or `c`; default `sv`). The runn
     call sumto
   expect a0 = 15
   ```
-  Driver lines run in the check's own `main`, so the student must not use the label `main`. `mode: program`: the student writes a whole program starting at `main:`, and cases hold only `expect` lines. `expect out = text\n` checks what the program printed (RARS ecalls 1/4/11 or Linux `write` a7=64, `exit` a7=93/10). Each case gets 2 million instructions before it is stopped.
+  Driver lines run in the check's own `main`, so the student must not use the label `main`. `mode: program`: the student writes a whole program starting at `main:`, and cases hold only `expect` lines. `expect out = text\n` checks what the program printed (RARS ecalls 1/4/11 or Linux `write` a7=64, `exit` a7=93/10). `expect exited = yes` (program mode) fails unless the program ended with an exit `ecall` rather than running off the end of its code. Each case gets 2 million instructions before it is stopped.
 - **`lang: c`** (clang, C11, with AddressSanitizer and UBSan, so out-of-bounds and null pointers crash with a clear message). The student writes functions; the check is the body of `main`: `CHECK("name", expected, got)` for integers, `CHECK_STR`, `CHECK_TRUE("name", cond, "message")`. `mode: main` renames the student's `main` to `student_main` so the check can call it. Memory-mapped I/O can't run on a laptop, so teach it with a plain array standing in for the device registers.
 
 There are no Gradle `exercise` blocks in 211. Bigger builds (an ALU, SimpleCPU) are code blocks with several modules in one editor.
