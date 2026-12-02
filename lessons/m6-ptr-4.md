@@ -21,7 +21,7 @@ uint16_t *                 2                         10
 int *, uint32_t *          4                         20
 ```
 
-In assembly this multiply is done by hand: walking an array of words, the address goes up by 4 each step, and walking a string it goes up by 1 (Module 5's [Walking through arrays](#/m5-br-4) and [Walking through strings](#/m5-br-5), both coming soon). C does that scaling for you, based on the pointer's type. In Lecture 16 (Nov 3): "If it's a pointer to a byte, then the offset is in bytes. If it's a pointer to a short, the offset is in shorts."
+In assembly this multiply is done by hand: walking an array of words, the address goes up by 4 each step, and walking a string it goes up by 1 (Module 5's [Walking through arrays](#/m5-br-4) and [Walking through strings](#/m5-br-5)). C does that scaling for you, based on the pointer's type. In Lecture 16 (Nov 3): "If it's a pointer to a byte, then the offset is in bytes. If it's a pointer to a short, the offset is in shorts."
 
 So `a[i]` is just a short way to write `*(a + i)`: move i elements on, then read. Both spellings work on arrays and on pointers. The brackets matter in `*(a + i)`, because `*` binds tighter than `+`: `*a + i` reads `a[0]` and then adds i to the *value*.
 

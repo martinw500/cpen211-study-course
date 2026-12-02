@@ -752,33 +752,27 @@
           "lessons": [
             {
               "id": "m5-br-1",
-              "title": "Labels and branches: if",
-              "coming": true
+              "title": "Labels and branches: if"
             },
             {
               "id": "m5-br-2",
-              "title": "Less than: signed and unsigned comparisons",
-              "coming": true
+              "title": "Less than: signed and unsigned comparisons"
             },
             {
               "id": "m5-br-3",
-              "title": "Loops: while and for",
-              "coming": true
+              "title": "Loops: while and for"
             },
             {
               "id": "m5-br-4",
-              "title": "Walking through arrays",
-              "coming": true
+              "title": "Walking through arrays"
             },
             {
               "id": "m5-br-5",
-              "title": "Walking through strings",
-              "coming": true
+              "title": "Walking through strings"
             },
             {
               "id": "m5-br-practice",
-              "title": "Course practice: branches and loops",
-              "coming": true
+              "title": "Course practice: branches and loops"
             }
           ]
         },

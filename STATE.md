@@ -40,6 +40,7 @@ If the 5-hour limit stops agents: SendMessage each one "Resume ..." with its age
 ## Rules learned the hard way
 - Checks: clocked checks sample at `@(posedge clk); #1`; Moore checks change inputs mid-cycle and expect no output change until the edge; Mealy outputs read mid-cycle; delay checks look before and after the change or record `$time`; reset checks raise reset between edges (catches async reset).
 - iverilog: primitives need `wire`; no SV keywords as names (`join`, `table`, `priority`, `final`, ...); `?:` between enum states fails (use if/else); `~b` inline in a wider sum widens first (use a separate wire); a signed reference inside `CHECK` becomes unsigned (compute it into a variable first); `$readmemb` can't read a file the check writes.
+- RARS: `call` (auipc+jalr) changes `t1` (and checks saw `t0` change too), so riscv checks read `a`/`s` registers after a call, never `t0`/`t1`.
 - RARS: registers compare as 32-bit (`0xFFFFFFFF` matches -1); no absolute addresses; u-mode CSRs only.
 - Lab distance: no graded lab piece with names changed or bits cut; Lab 11 students type the textbook CPU themselves, so never a full CPU or the lab's own modules on a page.
 - The site doesn't shuffle quiz options: writers keep putting the right answer first (m5-mem had it in position 1 in all 14). Tell writers to vary positions; reviewers check.
