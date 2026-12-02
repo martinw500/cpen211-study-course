@@ -92,7 +92,7 @@ lang: riscv
 hint: Each word has four bytes, b3 b2 b1 b0. You want b0 b1 b2 b3. The two outer bytes move with a shift of 24.
 hint: The two middle bytes move by 8 and need a mask. `andi` is too small for 0xFF00, so build the masks with `li`. Use `srli` for the high byte so no sign bits come in.
 hint: new = (w << 24) | (w >> 24) | ((w << 8) & 0xFF0000) | ((w >> 8) & 0xFF00).
-From DDCA Exercise 6.39: "Consider a function that takes a 10-entry array of 32-bit integers stored in little-endian format and converts it to big-endian format. (b) Convert this function to RISC-V assembly code. Comment all your code and use a minimum number of instructions."
+From DDCA Exercise 6.39: "Consider a function that takes a 10-entry array of 32-bit integers stored in little-endian format and converts it to big-endian format. ... (b) Convert this function to RISC-V assembly code. Comment all your code and use a minimum number of instructions."
 
 Changed: the array here has **3** entries, so the data fits on the page. `a0` is the address of the array. Reverse the four bytes of each of the first 3 words, in place. The fourth word in memory must stay as it is.
 
@@ -455,9 +455,9 @@ From Lecture 15 (Oct 29): RISC-V has no overflow detection for a signed add, but
 From Lecture 15 (Oct 29): the test above runs with `t1` = `0x7FFFFFFF` (the biggest positive number) and `t2` = 1. What happens?
 
 - [ ] `t3` = 1 and `t4` = 1, so `bne` is not taken. :: `t3` asks if `t2` is negative. `t2` = 1 is not, so `t3` = 0.
+- [x] `t3` = 0 and `t4` = 1, so `bne` is taken: the signed sum overflowed.
 - [ ] `t3` = 0 and `t4` = 0, so `bne` is not taken, because adding 1 always makes a number bigger. :: Here the sum wraps to 0x80000000, which is -2^31 as a signed number, so it is *below* `t1`.
 - [ ] The instruction `slt` cannot be used, because it only compares unsigned numbers. :: `slt` is the signed version. `sltu` is the unsigned one.
-- [x] `t3` = 0 and `t4` = 1, so `bne` is taken: the signed sum overflowed.
 
 > Adding a non-negative number can never make a number smaller unless it wrapped. The sum 0x80000000 is -2^31, below `t1`, so `t4` = 1 while `t3` = 0. The two differ, which means overflow.
 ```
@@ -478,10 +478,10 @@ Based on Lecture 15 (Oct 29): the same test with `t1` = `0x80000000` and `t2` = 
 ```quiz
 A loop must compare two numbers. In one program they are two memory addresses, such as a pointer and the address where an array ends. In another they are two temperatures that can go below zero. Which branches fit?
 
+- [x] `bltu` for the addresses and `blt` for the temperatures.
 - [ ] `blt` for the addresses and `bltu` for the temperatures. :: This has the two the wrong way round. Addresses are plain positive numbers, and temperatures need a sign.
 - [ ] `bltu` for both, because bigger bit patterns are always bigger numbers. :: That holds for the addresses. A temperature of -5 is the pattern 0xFFFFFFFB, which an unsigned compare calls huge.
 - [ ] `blt` for both, because signed compares work on every number. :: A signed compare would call an address above 0x80000000 negative, which is smaller than every low address.
-- [x] `bltu` for the addresses and `blt` for the temperatures.
 
 > An address is never negative, so compare it as unsigned. A temperature has a sign, so compare it as signed. The same bits give different answers under the two branches.
 ```
@@ -508,5 +508,5 @@ With n = 3, how many passes does the body run, and what is the fix?
 
 - The same loop tools cover arrays, strings, bit loops and two-pointer checks. Always decide the stop test first and try the smallest input, which is usually 0 or the empty string.
 - Choose the branch by what the bits mean: `bltu` for addresses, `blt` for numbers that can be negative.
-- `srli` brings in zeros and `srai` copies the sign. A loop that stops when the number reaches 0 needs `srli`, because `srai` on a negative number never gets to 0.
+- A bit loop reads the lowest bit with `andi` and 1, then shifts the next bit down. Count all 32 passes, or bit 0 (or bit 31) gets left out, as in the textbook's bit reverse.
 - A published solution can be wrong. Test it with the edge cases, such as 1 for a bit reverse.

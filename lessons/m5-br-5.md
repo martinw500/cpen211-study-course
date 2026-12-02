@@ -24,9 +24,9 @@ The count and the offset are the same number, so one register `len` is both: the
 ```quiz
 In the string loop the pointer moves with `addi t0, t0, 1`. The word loop used `addi t0, t0, 4`. Why?
 
+- [x] A character is one byte, so the next one is 1 byte on, not 4.
 - [ ] Strings are stored in a different part of memory that counts in ones. :: Memory is numbered by byte everywhere. The `.data` section holds both kinds.
 - [ ] A string loop has no count, so it can only move one step at a time. :: The step size comes from the size of the element, not from how the loop ends.
-- [x] A character is one byte, so the next one is 1 byte on, not 4.
 - [ ] `lbu` can only read from addresses that go up by 1. :: `lbu` can read any address. The step is the loop's choice.
 
 > The step is always the size of one element in bytes: 4 for a word, 1 for a character.
@@ -251,66 +251,6 @@ done:
 ~~~
 ```
 
-```code
-title: Is the character in the string
-lang: riscv
-hint: This is like `count`, but you can stop as soon as you find one.
-hint: Leave with 1 at the first match and with 0 when the byte is the terminator.
-hint: `loop:`, `lbu t0, 0(a0)`, `beqz t0, no`, `beq t0, a1, yes`, `addi a0, a0, 1`, `j loop`, `yes:`, `li a0, 1`, `ret`, `no:`, `li a0, 0`, `ret`.
-Write `has(s, c)`: `a0` is a string and `a1` a character code. Return 1 if the character appears in the string, otherwise 0. Stop looking as soon as it is found.
-
-~~~starter
-.data
-banana: .asciz "banana"
-blank: .asciz ""
-.text
-has:
-  li a0, 0
-  ret
-~~~
-~~~check
-case: has("banana", 'n') = 1
-  la a0, banana
-  li a1, 'n'
-  call has
-expect a0 = 1
-case: has("banana", 'b') = 1
-  la a0, banana
-  li a1, 'b'
-  call has
-expect a0 = 1
-case: has("banana", 'z') = 0
-  la a0, banana
-  li a1, 'z'
-  call has
-expect a0 = 0
-case: has("", 'a') = 0
-  la a0, blank
-  li a1, 'a'
-  call has
-expect a0 = 0
-~~~
-~~~solution
-.data
-banana: .asciz "banana"
-blank: .asciz ""
-.text
-has:
-loop:
-  lbu t0, 0(a0)
-  beqz t0, no         # end of the string, not found
-  beq t0, a1, yes     # found it: stop early
-  addi a0, a0, 1
-  j loop
-yes:
-  li a0, 1
-  ret
-no:
-  li a0, 0
-  ret
-~~~
-```
-
 ```quiz
 A student puts the pointer step inside the matching case, like this:
 
@@ -327,9 +267,9 @@ loop:
 What happens on "banana" when counting 'a'?
 
 - [ ] It counts 3, the same as the correct version. :: The pointer only moves after a match, so it never gets past the first 'b'.
+- [x] It never finishes: a 'b' jumps back with the pointer unchanged.
 - [ ] It counts 0 and stops at the first letter that is not an 'a', which is the 'b'. :: It does not stop. It jumps back to `loop` and looks at the same letter again.
 - [ ] It stops with an error because it reads past the end of the string. :: It never moves past the start.
-- [x] It never finishes: a 'b' jumps back with the pointer unchanged.
 
 > The pointer must move on every pass. Here a non-matching byte jumps straight back to `loop` without moving, and the next pass loads the same byte and takes the same branch.
 ```
@@ -351,10 +291,10 @@ The checks include characters just outside the range on both sides: the backtick
 ```quiz
 A student tests only `c >= 'a'` and skips the test against 'z'. Which of these characters in the string is changed wrongly?
 
+- [x] `{`, because 0x7B is above 'a' and so it gets 32 taken off.
 - [ ] `9`, a digit, because digits sit close to the letters in the table. :: 9 is 0x39, below 'a', so the `c >= 'a'` test already leaves it alone.
 - [ ] A space, because a space sits next to the letters in the table. :: A space is 0x20, below 'a'. It is already skipped.
 - [ ] `A`, a capital that is already upper case but close to 'a'. :: 'A' is 0x41, below 'a', so it is skipped.
-- [x] `{`, because 0x7B is above 'a' and so it gets 32 taken off.
 
 > Every character above 'z' (`{`, `|`, `}`, `~`) passes a test of "at least 'a'", so it needs the upper bound as well. `{` would become `[`.
 ```
@@ -448,17 +388,6 @@ Some jobs need two places at once. Here is one: does the string end with `!`? Fi
 `s` marks the start and `p` walks to the end. After the loop `p` points at the **0**, which is *not* part of the string. The last real character is at `p - 1`, which you can read with `lbu t1, -1(p)`. The offset may be negative ([Memory is a numbered list of bytes: lw and sw](#/m5-mem-1)).
 
 The empty string needs care. Then `p` is equal to `s`, and `p - 1` is the byte **before the string**, which is someone else's data. So compare `p` with `s` first.
-
-```quiz
-After the loop, `t0` holds the address of the terminator of "wow!". Which address holds the `!`?
-
-- [ ] `t0`, because the pointer stops on the last character. :: The loop stops on the byte that is 0. That is the terminator, not a character.
-- [x] `t0 - 1`, one byte before the terminator.
-- [ ] `t0 + 1`, the byte after the terminator. :: That is past the end of the string, and unrelated data.
-- [ ] `t0 - 4`, one word back from the terminator. :: A character is one byte, so the one before is 1 back. Words are not involved.
-
-> The terminator marks the end but is not a character. The last character sits one byte before it, at `-1(t0)`.
-```
 
 ```code
 title: Does it end with an exclamation mark
@@ -618,8 +547,8 @@ A first version of `wordcount` starts the count at 1 and has no special case for
 
 - [ ] "hello world", because the space is in the middle and is easy to miss. :: The one space gives 1 + 1 = 2, which is right.
 - [ ] "a", because there are no spaces at all in it to count. :: With no spaces the count stays at its starting value, 1, which is right for one word.
-- [ ] "one two three", because there is more than one space to count. :: Two spaces give 1 + 2 = 3, which is right.
 - [x] "", because it has no words but the count still starts at 1.
+- [ ] "one two three", because there is more than one space to count. :: Two spaces give 1 + 2 = 3, which is right.
 
 > "Spaces plus one" assumes there is at least one word. The empty string has none, so it returns 1 unless the code checks for it first.
 ```

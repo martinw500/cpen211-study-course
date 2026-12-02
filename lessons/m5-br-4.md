@@ -37,9 +37,9 @@ A worked pass over the array 5, 3, -6, 19, 8, 12, where a function gets the base
 ```quiz
 A loop reads element i with `add t2, a0, t1` and `lw t3, 0(t2)`, where `t1` is i, but the `slli` by 2 is missing. What happens on the pass where i = 1?
 
+- [x] The address is the base plus 1, inside the bytes of A[0], not on a word.
 - [ ] It reads A[1] correctly, because i is already the element number. :: The `lw` address is in bytes. Adding 1 moves one byte, not one word.
 - [ ] It reads A[4], because the missing shift makes the address four times too big. :: Without the shift the address is too small, not too big.
-- [x] The address is the base plus 1, inside the bytes of A[0], not on a word.
 - [ ] It reads the right word, because `lw` rounds the address to a multiple of 4 itself. :: `lw` does not round. RARS stops with a "not aligned" error.
 
 > Memory is numbered by byte. Element i starts at byte 4 * i. Adding i alone lands inside the previous word, and the simulator refuses a `lw` there.
@@ -125,7 +125,7 @@ The index form repeats `slli` and `add` on every pass. There is a shorter way: k
         base + 24 (one past the end)       0   leave
 ```
 
-The question from the Lecture 15 transcript sums it up: "we incremented T5, but the program before we were incrementing the offset." Both visit the same words. The difference is what you **keep**:
+A student asked about exactly this in Lecture 14 (Oct 27): "The last one we incremented T5, but then the program before we were [incrementing] the offset. Is that the same thing." The answer: "It's effectively same thing ... The offset stays zero and I change T5 instead." (The transcript is auto-generated and says "implementing" where the student meant "incrementing".) Both visit the same words. The difference is what you **keep**:
 
 - Index form: the base never changes, and `i` is available, but each pass computes the address from scratch.
 - Pointer form: each pass is one `addi` cheaper, but the base is gone. After the loop the pointer sits one word past the end.
@@ -481,8 +481,8 @@ In `array1[i] = array2[i]`, which register does the `lw` use and which does the 
 
 - [ ] `lw` from `a0` and `sw` to `a1`, because `array1` is written first. :: The assignment reads the right side and writes the left side. The left name is the destination.
 - [ ] Both use `a0`, because the data goes through array1. :: The source and the destination are two different arrays with two different addresses.
-- [x] `lw` from `a1` (the source) and `sw` to `a0` (the destination).
 - [ ] Both use `a1`, because a copy only needs to read the source array. :: A copy must also write the destination.
+- [x] `lw` from `a1` (the source) and `sw` to `a0` (the destination).
 
 > The right side of `=` is where the value comes from, so it is loaded: array2. The left side is where it goes, so it is stored: array1.
 ```
@@ -603,9 +603,9 @@ mdone:
 ```quiz
 `maxval` is rewritten to start with `best = 0` instead of the first word. Which array breaks it?
 
+- [x] An array of only negative numbers, such as -7, -3, -9. :: The true maximum is -3, but no element beats 0, so it returns 0, which is not even in the array.
 - [ ] An array with a repeated largest value, such as 7, 7, 3. :: Repeats are fine. 7 beats 0 and nothing beats 7 afterwards.
 - [ ] An array of one element, such as 5. :: 5 is above 0, so it is chosen correctly.
-- [x] An array of only negative numbers, such as -7, -3, -9. :: The true maximum is -3, but no element beats 0, so it returns 0, which is not even in the array.
 - [ ] A long array, because the loop might run out of registers. :: The loop uses the same few registers however long the array is.
 
 > The starting guess must be something that really is in the array. Starting at 0 can return a number that was never in it. Using the first element is always safe.

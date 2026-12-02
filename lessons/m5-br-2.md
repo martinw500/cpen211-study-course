@@ -119,10 +119,10 @@ From Lecture 15 (Oct 29): `s1` = `0x80000000` and `s2` = `0x40000000`.
 ```quiz
 Based on Lecture 15 (Oct 29): `s1` holds `0xFFFFFFFF` and `s2` holds 1. What do `blt s1, s2, L` and `bltu s1, s2, L` do?
 
+- [x] `blt` is taken and `bltu` is not.
 - [ ] Both are taken, because 0xFFFFFFFF is smaller than 1 either way. :: Only the signed reading, -1 < 1, makes it smaller. Unsigned, 0xFFFFFFFF is the biggest 32-bit number.
 - [ ] Neither is taken, because 0xFFFFFFFF is the larger number either way. :: Signed, 0xFFFFFFFF is -1, which is below 1.
 - [ ] `bltu` is taken and `blt` is not. :: This has the two readings the wrong way round.
-- [x] `blt` is taken and `bltu` is not.
 
 > `blt` reads the bits as -1 and 1, and -1 < 1. `bltu` reads them as 4,294,967,295 and 1, and that is not less than 1. The registers hold the same bits. Only the instruction name changed the answer.
 ```
@@ -194,8 +194,8 @@ That gives a classic trick. "Is x between 0 and 9?" normally needs two compariso
 `sltiu t0, a0, -1` is run twice, with `a0` = `0xFFFFFFFF` and then with `a0` = 5. What does `t0` hold after each?
 
 - [ ] 1, then 0, because -1 is the smallest number and nothing is below it. :: The constant is turned into 0xFFFFFFFF and compared as unsigned, the largest number. Almost everything is below it.
-- [ ] 0, then 0, because the immediate -1 is negative and 5 and 0xFFFFFFFF are not. :: `sltiu` does not use the sign of the immediate. It compares unsigned.
 - [x] 0, then 1, because both compare against 0xFFFFFFFF as unsigned numbers.
+- [ ] 0, then 0, because the immediate -1 is negative and 5 and 0xFFFFFFFF are not. :: `sltiu` does not use the sign of the immediate. It compares unsigned.
 - [ ] 1, then 1, because `sltiu` ignores the constant. :: The constant is not ignored. 0xFFFFFFFF is not below itself, so the first answer is 0.
 
 > The immediate -1 becomes `0xFFFFFFFF`. `0xFFFFFFFF < 0xFFFFFFFF` is false (0), and `5 < 0xFFFFFFFF` is true (1).
@@ -250,9 +250,9 @@ inrange:
 ```quiz
 `blt` already exists. When is `slt` the better tool?
 
+- [x] When you want the answer as a number to keep, like a counter.
 - [ ] Always, because it runs in one cycle and a branch takes more of them. :: Both are single instructions here. Speed is not the reason.
 - [ ] When the numbers are unsigned, because `blt` can only compare signed ones. :: `bltu` is the unsigned branch, and `sltu` is the unsigned set. Both kinds exist for both.
-- [x] When you want the answer as a number to keep, like a counter.
 - [ ] When a label is too far away to reach, because `slt` does not need one. :: That is a real limit of branches, but it is not what `slt` is for. It is a comparison whose result is a number.
 
 > A branch only decides what runs next. `slt` leaves a 1 or a 0 in a register, which you can add, store or return like any other value.

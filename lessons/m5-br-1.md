@@ -1,7 +1,6 @@
 # Labels and branches: if
 
 ```video
-npONPosFIDA | DDCA Ch6 - Part 8: Branches · Sarah Harris · 3 min
 LfD4n2buV9w | DDCA Ch6 - Part 9: RISC-V Conditional Statements · Sarah Harris · 14 min
 ```
 
@@ -19,6 +18,8 @@ A **branch** is an instruction that sometimes loads the PC. The first one is `be
 beq rs1, rs2, label     # if rs1 == rs2: PC = address of label
                         # otherwise:     PC = PC + 4 (as usual)
 ```
+
+Here `label` is a **label**: a name followed by a colon, like `target:` below, that marks an instruction. The branch jumps to the instruction just after it. Step 2 says more.
 
 Physically, the ALU subtracts the two registers and looks at the zero flag Z ([The flags N, Z, C and V](#/m4-alu-3)). A 2-way mux in front of the PC picks the label's address when Z = 1 and PC + 4 when Z = 0. `bne` ("branch if not equal") is the same with the choice swapped. When the PC loads the label's address the branch is **taken**. Otherwise it is **not taken**.
 
@@ -112,11 +113,12 @@ A **label** is a name, then a colon, written in front of an instruction: `target
    0      j    target
    4      srai s1, s1, 2         never runs
    8      addi s1, s1, 1         never runs
-  12 ->   target:                the label is 12, the offset of the next instruction
-  12      add  s1, s1, s0
+  12      sub  s1, s1, s0        never runs
+  16 ->   target:                the label is 16, the offset of the next instruction
+  16      add  s1, s1, s0
 ```
 
-So `target` is just the number 12 here. (The real numbers on a machine are bigger, because the program sits somewhere in memory, but the idea is the same.) Label rules: a label ends with a colon, it can't be an instruction name like `add`, and each label name can be used once in a program.
+So `target` is just the number 16 here. (The real numbers on a machine are bigger, because the program sits somewhere in memory, but the idea is the same.) Label rules: a label ends with a colon, it can't be an instruction name like `add`, and each label name can be used once in a program.
 
 `j label` ("jump") is the branch with no condition. It always loads the PC. From Lecture 13 (Oct 22): with `s0` = 4 and `s1` = 1, the program above ends with `s1` = 1 + 4 = 5, because the three lines in the middle are jumped over.
 
@@ -124,9 +126,9 @@ So `target` is just the number 12 here. (The real numbers on a machine are bigge
 A line holds only `skip:` and the next line is `ret`. What number does the assembler give `skip`?
 
 - [ ] The address of the instruction written just before the label. :: A label names the place where it is written. The code before it is already behind it.
-- [x] The address of the `ret` instruction that follows it.
 - [ ] 0, because a line with no instruction has no size. :: The label has no size, but it still has an address: the place where the next instruction goes.
 - [ ] The number of times the program has jumped to it so far. :: A label is fixed when the program is assembled. It is not a counter.
+- [x] The address of the `ret` instruction that follows it.
 
 > A label stands for the address of the next instruction written after it. `j skip` and `beq ..., skip` both load the PC with that address.
 ```
@@ -168,7 +170,7 @@ after:
 
 ## Step 3: `if`: branch on the opposite
 
-Here is the catch. A branch can only **skip** code. It cannot say "run the next line only if". So an `if` is written the other way round: you jump *over* the body when the condition is **false**. From Lecture 13 (Oct 22): "assembly tests the opposite case".
+Here is the catch. A branch can only **skip** code. It cannot say "run the next line only if". So an `if` is written the other way round: you jump *over* the body when the condition is **false**. From Lecture 13 (Oct 22): "Assembly tests opposite case".
 
 ```text
  C                          RISC-V
@@ -308,7 +310,7 @@ What went wrong?
 
 ## Step 4: `if/else`: the `j done`
 
-An `if/else` has two bodies, and exactly one must run. From Lecture 13 (Oct 22):
+An `if/else` has two bodies, and exactly one must run. From Lecture 13 (Oct 22), with `f` in `s0`, `g` in `s1`, `h` in `s2`, `i` in `s3` and `j` in `s4`:
 
 ```text
  C                          RISC-V
@@ -327,8 +329,8 @@ Trace with `i` = `j` = 5, `g` = 3, `h` = 4, `f` = 100. With `j done`: `f` = 7, t
 ```quiz
 In the lecture's if/else, the `j done` line is deleted. `g` = 3, `h` = 4, `i` = `j` = 5 and `f` starts at 100. What is `f` at the end?
 
-- [ ] 7, the same as before. :: Only with the `j done`. Without it the PC walks on from the `add` into the `sub`.
 - [x] 2
+- [ ] 7, the same as before. :: Only with the `j done`. Without it the PC walks on from the `add` into the `sub`.
 - [ ] 95 :: 95 is the else part on its own (100 - 5). The branch is not taken here, so the else part is not the first thing that runs.
 - [ ] The program never finishes. :: No loop is involved. The instructions just run top to bottom and stop.
 

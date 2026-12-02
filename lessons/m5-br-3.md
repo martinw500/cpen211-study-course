@@ -264,15 +264,15 @@ You could put the test at the **bottom** instead, so there is no `j` and one bra
 
 It is one instruction shorter per pass, but the body runs **before** anything is tested. Trace `sumto(0)`: `t0` = 0 + 1 = 1, `t1` = 2, then `2 <= 0` is false, so the loop ends. It returns **1**, not 0. A loop that tests at the bottom always runs at least once.
 
-This is the bug Lab 8 warns about. Its step 6 says: "Make sure your program works for N=0 to 10." A loop that goes wrong at N = 0 is the most common mistake there, and the fix is a test before the loop.
+This is the bug Lab 8 warns about. Its step 6 says: "Make sure your program works for N=0 to 10." N = 0 is exactly the case a bottom-tested loop gets wrong, and the fix is a test before the loop.
 
 ```quiz
 `sumto` with the test at the bottom is checked on 1, 5 and 10 and gets 1, 15 and 55: all correct. Which extra input exposes the bug?
 
+- [x] 0, because the body already runs once before the test can say no.
 - [ ] 100, because a bigger input fills up the loop's registers sooner. :: The loop only adds. A big n takes longer but does the same thing every pass.
 - [ ] 2, because it is the first even number the loop ever sees. :: The loop treats even and odd the same. Nothing special happens at 2.
-- [x] 0, because the body already runs once before the test can say no.
-- [ ] -1, because the loop would count down from there instead of up. :: The loop always counts up. -1 also fails, for the same reason as 0: the body runs once.
+- [ ] 3, because an odd count makes the bottom test run one pass too many. :: The test does not care about odd or even. `sumto(3)` gives 1 + 2 + 3 = 6, which is right.
 
 > Inputs 1, 5 and 10 all want at least one pass, so they cannot show it. 0 wants zero passes. A bottom-tested loop can't give that, so it returns 1.
 ```
@@ -393,8 +393,8 @@ done:
 A count-down loop tests `beqz t3, done` with `t3` starting at n. Which one is the real cost compared with an up-counting `for`?
 
 - [ ] It runs slower, because comparing with zero takes extra steps each pass. :: Comparing with `zero` is as fast as any other compare, and it saves loading a limit.
-- [ ] It only works when n is even, or when n is a power of two. :: The counter drops by 1 each pass, so any n reaches 0.
 - [x] The counter is used up, so the original n is gone for good.
+- [ ] It only works when n is even, or when n is a power of two. :: The counter drops by 1 each pass, so any n reaches 0.
 - [ ] It cannot be used with a `j` back to the top, so it needs a bottom test. :: The same `j` back to the top works with a count-down loop.
 
 > Counting down saves a register, because the limit is the register `zero`. The cost is that the counter is consumed, and any use of `i` as an index would see it going from n down to 1.
