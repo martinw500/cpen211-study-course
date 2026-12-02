@@ -14,7 +14,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 3. Sequential logic and FSMs | 28 | done |
 | 4. Digital building blocks | 30 | done |
 | 5. Stored-program computer, RISC-V assembly | 41 | done |
-| 6. C, memory, devices, interrupts | 35 | Units 1-5 done; Unit 6 written (review running); Unit 7 written (review waits for Unit 6's) |
+| 6. C, memory, devices, interrupts | 35 | Units 1-6 done; Unit 7 written (review running) |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
 Order of work from here:
@@ -25,7 +25,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat (resumed 3:02am Dec 2): Opus reviewer on M6 Unit 6 (`m6-irq-*`, written and committed 3:35am); M6 Unit 7 (`m6-review-1/2`) written and committed 3:45am; its Opus reviewer starts after Unit 6's (review-2 reuses irq's `take_turn`/`advance`, and its torn-mtimecmp quiz must agree with irq-4's `set_mtimer` use). Units 1-5 reviewed and committed. Then M7 prep. The Mac sleeps between 4:00 and 5:00; on wake, resume these from the second chat, or rerun from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat (resumed 3:02am Dec 2): Opus reviewer on M6 Unit 7 (`m6-review-1/2`, written and committed; told to drop the stale Lab-10 `take_turn` and judge the snake `tick` for Lab 9 distance); Opus-high M7 prep agent (edits only `docs/outlines/m7.md` and appends M7 to course.json as coming). M6 Units 1-6 reviewed and committed. The Mac sleeps between 4:00 and 5:00; on wake, resume these from the second chat, or rerun from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 - Night of Dec 1-2: a session cron resumes stopped agents at 3:02am; `scratchpad/night/watchdog.sh` keeps the Mac awake and sleeps it at 4:00 (4:30 if agents were busy at 3:50, 5:00 if still busy at 4:20). After the Mac wakes, resume any agent the sleep interrupted.
 
 ## How to do one unit
