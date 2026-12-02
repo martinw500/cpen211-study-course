@@ -33,9 +33,13 @@ C_HARNESS = r"""
 #define CHECK(name, exp, got) do { long long e_ = (long long)(exp), g_ = (long long)(got); \
   if (e_ == g_) printf("@@CASE\tpass\t%s\t\n", name); \
   else printf("@@CASE\tfail\t%s\texpected %lld, got %lld\n", name, e_, g_); fflush(stdout); } while (0)
+/* A case is one output line, so newlines and tabs inside strings go out escaped (the runner unescapes them). */
+static inline void esc_(const char *s) { for (; *s; s++) { if (*s == '\n') fputs("\\n", stdout); \
+  else if (*s == '\t') fputs("\\t", stdout); else if (*s == '\\') fputs("\\\\", stdout); else putchar(*s); } }
 #define CHECK_STR(name, exp, got) do { const char *e_ = (exp), *g_ = (got); \
   if (g_ && strcmp(e_, g_) == 0) printf("@@CASE\tpass\t%s\t\n", name); \
-  else printf("@@CASE\tfail\t%s\texpected \"%s\", got \"%s\"\n", name, e_, g_ ? g_ : "(null)"); fflush(stdout); } while (0)
+  else { printf("@@CASE\tfail\t%s\texpected \"", name); esc_(e_); fputs("\", got \"", stdout); \
+         esc_(g_ ? g_ : "(null)"); fputs("\"\n", stdout); } fflush(stdout); } while (0)
 #define CHECK_TRUE(name, cond, msg) do { if (cond) printf("@@CASE\tpass\t%s\t\n", name); \
   else printf("@@CASE\tfail\t%s\t%s\n", name, msg); fflush(stdout); } while (0)
 """
@@ -249,4 +253,6 @@ if __name__ == "__main__":  # self-check: python3 app/runner.py
     assert "crashed" in run_check("int f(void) { int *p = 0; return *p; }\n", 'CHECK("f", 0, f());', "function", "c")["error"]
     neg = run_check("inc:\n  addi a0, a0, 1\n  ret\n", "case: inc(-2)\n  li a0, -2\n  call inc\nexpect a0 = 0xFFFFFFFF\n", "function", "riscv")
     assert neg["ok"], neg
+    multi = run_check('const char *s(void) { return "a\\nb"; }\n', 'CHECK_STR("s", "a\\nc", s());', "function", "c")
+    assert multi["cases"][0]["message"] == 'expected "a\nc", got "a\nb"', multi
     print("runner self-check ok")
