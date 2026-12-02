@@ -939,33 +939,27 @@
           "lessons": [
             {
               "id": "m6-ptr-1",
-              "title": "Arrays and strings",
-              "coming": true
+              "title": "Arrays and strings"
             },
             {
               "id": "m6-ptr-2",
-              "title": "Addresses and pointers",
-              "coming": true
+              "title": "Addresses and pointers"
             },
             {
               "id": "m6-ptr-3",
-              "title": "Pointers as parameters",
-              "coming": true
+              "title": "Pointers as parameters"
             },
             {
               "id": "m6-ptr-4",
-              "title": "Pointer arithmetic",
-              "coming": true
+              "title": "Pointer arithmetic"
             },
             {
               "id": "m6-ptr-5",
-              "title": "Structs and typedef",
-              "coming": true
+              "title": "Structs and typedef"
             },
             {
               "id": "m6-ptr-practice",
-              "title": "Course practice: arrays, strings and pointers",
-              "coming": true
+              "title": "Course practice: arrays, strings and pointers"
             }
           ]
         },
