@@ -13,20 +13,19 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 2. Combinational logic and SystemVerilog | 33 | done |
 | 3. Sequential logic and FSMs | 28 | done |
 | 4. Digital building blocks | 30 | done |
-| 5. Stored-program computer, RISC-V assembly | 41 | Units 1-7 done; Unit 8 written (review running) |
+| 5. Stored-program computer, RISC-V assembly | 41 | done |
 | 6. C, memory, devices, interrupts | 35 | Units 1-2 done; Units 4-5 being written |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
 Order of work from here:
 1. Done: M5 Units 1-2, **M6 Units 1-2 early** (Martin asked 2026-12-01; Lab 9 is C): `m6-c-*` (Sonnet) and `m6-ptr-*` (Opus). M5 isn't written yet, so tell those writers: wherever the outline recalls an `m5-*` lesson, teach the idea in two sentences on the page (keep the link).
-2. Rest of M5: all written; Unit 8 review running.
-3. Rest of M6 (Units 3-7, Opus for Unit 6 irq), each reviewed. Units 3 (C to RISC-V) and 6 (interrupts) need M5 done.
-4. M7 prep (reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep), then its 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
+2. Rest of M6 (Units 3-7, Opus for Unit 6 irq), each reviewed. Units 3 (C to RISC-V) and 6 (interrupts) need M5 done.
+3. M7 prep (reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep), then its 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
 
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat (resumed 3:02am Dec 2 after the limit): writers on M6 Unit 4 (`m6-io-*`) and Unit 5 (`m6-time-*`), both Sonnet, drafts on disk; Opus reviewer on M5 Unit 8 (`m5-review-1/2`, written and committed, edits in progress). C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat (resumed 3:02am Dec 2 after the limit): writers on M6 Unit 4 (`m6-io-*`) and Unit 5 (`m6-time-*`), both Sonnet, drafts on disk. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 - Night of Dec 1-2: a session cron resumes stopped agents at 3:02am; `scratchpad/night/watchdog.sh` keeps the Mac awake and sleeps it at 4:00 (4:30 if agents were busy at 3:50, 5:00 if still busy at 4:20). After the Mac wakes, resume any agent the sleep interrupted.
 
 ## How to do one unit
