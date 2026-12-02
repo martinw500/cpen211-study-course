@@ -731,23 +731,19 @@
           "lessons": [
             {
               "id": "m5-mem-1",
-              "title": "Memory is a numbered list of bytes: lw and sw",
-              "coming": true
+              "title": "Memory is a numbered list of bytes: lw and sw"
             },
             {
               "id": "m5-mem-2",
-              "title": "Bytes, sign extension and little-endian",
-              "coming": true
+              "title": "Bytes, sign extension and little-endian"
             },
             {
               "id": "m5-mem-3",
-              "title": "Text is bytes: ASCII and strings",
-              "coming": true
+              "title": "Text is bytes: ASCII and strings"
             },
             {
               "id": "m5-mem-practice",
-              "title": "Course practice: memory",
-              "coming": true
+              "title": "Course practice: memory"
             }
           ]
         },
