@@ -184,6 +184,8 @@ ROM word:   jmp | target (4 bits) | instr (10 bits for SimpleCPU)
              1      0010             MOV R0, R0          next PC = 2
 ```
 
+This is a simplified version of the slides' picture. The slides add 7 bits to each word (17 bits in all): 4 for the new address, and 3 that pick *when* to load (never, always, or when a chosen flag is 1). Here one `jmp` bit stands for "always". The jump word's 10 CPU bits still go to the CPU and still run, so a jump word should hold a do-nothing instruction such as `MOV R0, R0`.
+
 A **conditional branch** loads the PC only *sometimes*: when a flag such as Z (zero) or N (negative) from the ALU is 1. That is how a program makes a decision without you. SimpleCPU's flags aren't wired to its PC in this course, so this unit stops at the plain jump. RISC-V's branches arrive in [Labels and branches: if](#/m5-br-1).
 
 ```code
@@ -347,7 +349,7 @@ lang: sv
 hint: Press Check. The starter shows 1 and then runs off the end of the program, so the PC goes past word 7.
 hint: Set up R2 = FF and R1 = +1 once. Then the loop: `ADD R0, R1`, `STORE R0, [R2]`, and a jump word back to the ADD.
 hint: Word 4: `begin jmp = 1'b1; target = 4'd2; instr = 10'b1_00_00_00_0_10; end`, with the ADD at word 2 and the STORE at word 3.
-Fill `program_rom` so the display shows 1, 2, 3, ... going up by 1 each time, forever. The program must stay within words 0 to 7. Registers start at 0. The check runs 40 clock edges and watches the display and the PC.
+Fill `program_rom` so the display shows 1, 2, 3, ... going up by 1 each time, forever. Only the ADD, the STORE and the jump should repeat; the setup words run once. The program must stay within words 0 to 7. Registers start at 0. The check runs 40 clock edges and watches the display and the PC.
 
 ~~~starter
 // SimpleCPU from the last lesson, squeezed into one module. Don't change it.
@@ -434,7 +436,7 @@ initial begin
     end
   end
   `CHECK("display changes that were not +1", bad, 0)
-  `CHECK_TRUE("the display changed at least 10 times in 40 edges", changes >= 10, "the display stopped counting: is there a jump back to the ADD?")
+  `CHECK_TRUE("the display changed at least 10 times in 40 edges", changes >= 10, "the display changed fewer than 10 times: is there a jump, and does it go back to the ADD rather than to a setup word?")
   `CHECK_TRUE("the PC stayed within words 0-7", maxpc <= 7, "the PC went past word 7: the program ran off its end instead of jumping back")
   $finish;
 end

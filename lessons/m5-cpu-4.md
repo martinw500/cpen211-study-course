@@ -61,7 +61,7 @@ always_comb
 
 The `default` is the do-nothing instruction from [LOAD, STORE and the output register](#/m5-cpu-3), `MOV R0, R0`. A default with wA = 0 would be a STORE, and would scribble on memory.
 
-The check plays your part on the board: it resets the CPU, then sets `step` = 0, 1, 2, ... and gives one clock edge for each. The CPU is the one from the last lesson, squeezed into one module and given in the editor.
+The check plays your part on the board: it resets the CPU, then sets `step` = 0, 1, 2, ... and gives one clock edge for each. The CPU is the one from the last lesson, squeezed into one module and given in the editor: `R` is `regfile4`'s array, the two `case` blocks are `alu8` and `resultmux`, and the `always_ff` does both `regfile4`'s write (wA = 1) and `datamem`'s write (wA = 0).
 
 ```code
 title: R2 = 3 and R3 = 6
@@ -183,24 +183,35 @@ The check reads registers with `cpu.R[2]`: a dot goes inside an instance to a si
 
 To show a result, end with the output pattern from Lecture 12: `MOV Rx, -1` to make the address 0xFF, then `STORE`. Plan the registers so the one holding the address doesn't get overwritten.
 
+Worked example: show 2 × 2 = 4 using MUL. R0 holds the value, R3 the address:
+
+```text
+#  instruction      R0  R3  display
+0  MOV R0, +1        1   0    00
+1  ADD R0, R0        2   0    00
+2  MUL R0, R0        4   0    00     4 = 2 x 2
+3  MOV R3, -1        4  FF    00     the address
+4  STORE R0, [R3]    4  FF    04     FF has bit 7 set: the display
+```
+
 ```quiz
-Write the 10 bits of `MUL R0, R1` (R0 = R0 × R1). Type 0 for every don't-care bit.
+Write the 10 bits of `MUL R1, R2` (R1 = R1 × R2). Type 0 for every don't-care bit.
 
-= 1000110001
-= 1 00 01 10 0 01
+= 1011010001
+= 1 01 10 10 0 01
 hint: Multiply is aluOp 10, and the result comes from the ALU.
-hint: wA = 1, rA = 00, rB = 01, aluOp = 10, imm = 0, selR = 01.
+hint: wA = 1, rA = 01, rB = 10, aluOp = 10, imm = 0, selR = 01.
 
-> wA = 1 (write R0), rA = 00 (R0, also the first operand), rB = 01 (R1), aluOp = 10 (multiply), imm = 0 (don't care), selR = 01 (ALU). So `1 00 01 10 0 01`.
+> wA = 1 (write R1), rA = 01 (R1, also the first operand), rB = 10 (R2), aluOp = 10 (multiply), imm = 0 (don't care), selR = 01 (ALU). So `1 01 10 10 0 01`.
 ```
 
 ```code
-title: Show 3 × 4
+title: Show 3 × 7
 lang: sv
 hint: Press Check. The starter stops before any STORE, so the display stays 00.
-hint: Build 3 in one register and 4 in another (a +1 and doubling), MUL them, then `MOV R2, -1` and `STORE` the product to `[R2]`.
-hint: `MOV R0,+1`; `MOV R1,+1`; `ADD R1,R1`; `ADD R0,R1` (3); `ADD R1,R1` (4); `MUL R0,R1` `1_00_01_10_0_01`; `MOV R2,-1` `1_10_00_00_1_11`; `STORE R0,[R2]` `0_00_10_00_0_00`.
-Fill `program_rom` so the display (`outReg`) ends showing 3 × 4 = 12 (0x0C), using MUL. Registers start at 0. The check runs steps 0 to 9 (10 words at most).
+hint: Keep a +1 in R0. Build 3 in R1 (double, then add the +1), copy it to R2 and make 7 (double, add the +1). MUL them, then `MOV R3, -1` and `STORE` the product to `[R3]`.
+hint: `MOV R0,+1`; `MOV R1,+1`; `ADD R1,R1`; `ADD R1,R0` (3); `MOV R2,R1`; `ADD R2,R2`; `ADD R2,R0` (7); `MUL R1,R2` `1_01_10_10_0_01`; `MOV R3,-1` `1_11_00_00_1_11`; `STORE R1,[R3]` `0_01_11_00_0_00`.
+Fill `program_rom` so the display (`outReg`) ends showing 3 × 7 = 21 (0x15), using MUL. Registers start at 0. The check runs steps 0 to 9 (10 words at most).
 
 ~~~starter
 // SimpleCPU from the last lesson, squeezed into one module. Don't change it.
@@ -257,7 +268,7 @@ initial begin
   for (int i = 0; i < 10; i++) begin
     step = i; @(posedge clk); #1;
   end
-  `CHECK("after steps 0-9: display shows 3 x 4", outReg, 8'd12)
+  `CHECK("after steps 0-9: display shows 3 x 7 = 21", outReg, 8'd21)
   $finish;
 end
 ~~~
@@ -296,14 +307,16 @@ endmodule
 module program_rom(input logic [3:0] step, output logic [9:0] instr);
   always_comb
     case (step)
-      4'd0:    instr = 10'b1_00_00_00_0_11;   // MOV R0, +1
+      4'd0:    instr = 10'b1_00_00_00_0_11;   // MOV R0, +1    R0 = 1
       4'd1:    instr = 10'b1_01_00_00_0_11;   // MOV R1, +1
       4'd2:    instr = 10'b1_01_01_00_0_01;   // ADD R1, R1    R1 = 2
-      4'd3:    instr = 10'b1_00_01_00_0_01;   // ADD R0, R1    R0 = 3
-      4'd4:    instr = 10'b1_01_01_00_0_01;   // ADD R1, R1    R1 = 4
-      4'd5:    instr = 10'b1_00_01_10_0_01;   // MUL R0, R1    R0 = 12
-      4'd6:    instr = 10'b1_10_00_00_1_11;   // MOV R2, -1    R2 = FF
-      4'd7:    instr = 10'b0_00_10_00_0_00;   // STORE R0, [R2]
+      4'd3:    instr = 10'b1_01_00_00_0_01;   // ADD R1, R0    R1 = 3
+      4'd4:    instr = 10'b1_10_01_00_0_10;   // MOV R2, R1    R2 = 3
+      4'd5:    instr = 10'b1_10_10_00_0_01;   // ADD R2, R2    R2 = 6
+      4'd6:    instr = 10'b1_10_00_00_0_01;   // ADD R2, R0    R2 = 7
+      4'd7:    instr = 10'b1_01_10_10_0_01;   // MUL R1, R2    R1 = 21
+      4'd8:    instr = 10'b1_11_00_00_1_11;   // MOV R3, -1    R3 = FF
+      4'd9:    instr = 10'b0_01_11_00_0_00;   // STORE R1, [R3]
       default: instr = 10'b1_00_00_00_0_10;   // MOV R0, R0 (does nothing)
     endcase
 endmodule

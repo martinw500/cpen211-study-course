@@ -167,15 +167,15 @@ A program runs `STORE R1, [R3]` with R1 = 0x2A and R3 = 3. Then you press reset.
 
 ### Lab 7 warm-up, smaller
 
-Based on Lab 7 warm-up step 13 ("Write a program for the SimpleCPU to initialize the registers ..."). This is a smaller version with different values: three registers instead of four, and the lab's own values are not used.
+Based on Lab 7 warm-up step 13 ("Write a program for the SimpleCPU to initialize the registers ..."). This is a smaller version of that one lab step, with different targets: two registers instead of four.
 
 ```code
-title: Based on Lab 7: set three registers
+title: Based on Lab 7: set two registers
 lang: sv
-hint: Press Check. The starter sets only R1.
-hint: Build 2 in R1 by doubling. Keep a +1 in R0 to make 3, and double the 2 again for 4.
-hint: `MOV R1,+1`; `ADD R1,R1` (2); `MOV R0,+1`; `MOV R2,R1` `1_10_01_00_0_10`; `ADD R2,R0` (3) `1_10_00_00_0_01`; `MOV R3,R1` `1_11_01_00_0_10`; `ADD R3,R3` (4) `1_11_11_00_0_01`.
-Fill `program_rom` so that R1 = 2, R2 = 3 and R3 = 4 at the end, using only `MOV` (±1 or a register) and `ADD`: no SUB, MUL, AND, LOAD or STORE. R0 may hold anything. The check runs all 16 steps and also reads every word.
+hint: Press Check. The starter only makes 2 in R0.
+hint: Keep the 2 in R0. A +1 in R3 plus that 2 gives 3. A copy of the 3 plus the 2 again gives 5.
+hint: `MOV R3,+1` `1_11_00_00_0_11`; `ADD R3,R0` (3) `1_11_00_00_0_01`; `MOV R2,R3` `1_10_11_00_0_10`; `ADD R2,R0` (5) `1_10_00_00_0_01`.
+Fill `program_rom` so that R2 = 5 and R3 = 3 at the end, using only `MOV` (±1 or a register) and `ADD`: no SUB, MUL, AND, LOAD or STORE. R0 and R1 may hold anything. The check runs all 16 steps and also reads every word.
 
 ~~~starter
 // SimpleCPU from the last lesson, squeezed into one module. Don't change it.
@@ -212,8 +212,8 @@ endmodule
 module program_rom(input logic [3:0] step, output logic [9:0] instr);
   always_comb
     case (step)
-      4'd0:    instr = 10'b1_01_00_00_0_11;   // MOV R1, +1
-      4'd1:    instr = 10'b1_01_01_00_0_01;   // ADD R1, R1   R1 = 2
+      4'd0:    instr = 10'b1_00_00_00_0_11;   // MOV R0, +1
+      4'd1:    instr = 10'b1_00_00_00_0_01;   // ADD R0, R0   R0 = 2
       default: instr = 10'b1_00_00_00_0_10;   // MOV R0, R0 (does nothing)
     endcase
 endmodule
@@ -238,9 +238,8 @@ initial begin
     @(posedge clk); #1;
   end
   `CHECK("words that are SUB, MUL, AND, LOAD or STORE", badwords, 0)
-  `CHECK("R1", cpu.R[1], 8'd2)
-  `CHECK("R2", cpu.R[2], 8'd3)
-  `CHECK("R3", cpu.R[3], 8'd4)
+  `CHECK("R2", cpu.R[2], 8'd5)
+  `CHECK("R3", cpu.R[3], 8'd3)
   $finish;
 end
 ~~~
@@ -279,13 +278,12 @@ endmodule
 module program_rom(input logic [3:0] step, output logic [9:0] instr);
   always_comb
     case (step)
-      4'd0:    instr = 10'b1_01_00_00_0_11;   // MOV R1, +1
-      4'd1:    instr = 10'b1_01_01_00_0_01;   // ADD R1, R1   R1 = 2
-      4'd2:    instr = 10'b1_00_00_00_0_11;   // MOV R0, +1
-      4'd3:    instr = 10'b1_10_01_00_0_10;   // MOV R2, R1
-      4'd4:    instr = 10'b1_10_00_00_0_01;   // ADD R2, R0   R2 = 3
-      4'd5:    instr = 10'b1_11_01_00_0_10;   // MOV R3, R1
-      4'd6:    instr = 10'b1_11_11_00_0_01;   // ADD R3, R3   R3 = 4
+      4'd0:    instr = 10'b1_00_00_00_0_11;   // MOV R0, +1
+      4'd1:    instr = 10'b1_00_00_00_0_01;   // ADD R0, R0   R0 = 2
+      4'd2:    instr = 10'b1_11_00_00_0_11;   // MOV R3, +1
+      4'd3:    instr = 10'b1_11_00_00_0_01;   // ADD R3, R0   R3 = 3
+      4'd4:    instr = 10'b1_10_11_00_0_10;   // MOV R2, R3
+      4'd5:    instr = 10'b1_10_00_00_0_01;   // ADD R2, R0   R2 = 5
       default: instr = 10'b1_00_00_00_0_10;   // MOV R0, R0 (does nothing)
     endcase
 endmodule
@@ -563,7 +561,7 @@ initial begin
   reset = 1;
   @(posedge clk); #1 reset = 0;
   last = outReg; changes = 0; bad = 0; first = 8'h00;
-  repeat (30) begin
+  repeat (40) begin
     @(posedge clk); #1;
     if (outReg !== last) begin
       if (changes == 0) first = outReg;
@@ -573,7 +571,7 @@ initial begin
   end
   `CHECK("first value shown", first, 8'hFE)
   `CHECK("later changes that were not -1", bad, 0)
-  `CHECK_TRUE("the display changed at least 8 times in 30 edges", changes >= 8, "the display stopped counting down: where does the jump go?")
+  `CHECK_TRUE("the display changed at least 8 times in 40 edges", changes >= 8, "the display stopped counting down: where does the jump go?")
   $finish;
 end
 ~~~

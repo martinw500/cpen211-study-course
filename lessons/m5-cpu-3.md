@@ -383,6 +383,8 @@ initial begin
   instr = 10'b1_00_11_00_0_00; @(posedge clk); #1   // LOAD R0, [R3]
   instr = 10'b1_00_00_00_0_10; #1                    // MOV R0, R0 (look at R0)
   `CHECK("after LOAD R0, [R3]: R0 = Mem[1]", dataA, 8'h02)
+  instr = 10'b1_11_10_00_0_01; @(posedge clk); #1   // ADD R3, R2 (reads FF on dataB, but wA = 1)
+  `CHECK("after ADD R3, R2 (wA=1, dataB=FF): display still 04", outReg, 8'h04)
   $finish;
 end
 ~~~

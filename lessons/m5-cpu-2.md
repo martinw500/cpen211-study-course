@@ -184,7 +184,7 @@ Every register starts at 0. What is the smallest number of SimpleCPU instruction
 - [ ] 3: `MOV R0, +1`, `ADD R0, R0` to make 2, then one more add. :: After those two, R0 = 2 and no other register holds a 1 to add. `ADD R0, R0` would give 4.
 - [ ] 5, because every odd number costs one extra MOV and one extra ADD. :: One extra register holding +1 is enough, and it can be reused. Four instructions do it.
 
-> Each MOV makes only ±1, and each ALU instruction combines two registers. A computer search over every possible program (all eight kinds of instruction, every register choice) shows that after two instructions R0 can only be 0, ±1 or ±2, and after three only 0, ±1, ±2 or ±4. Never 3. Four is enough: keep a +1 in R1 and add it twice.
+> Each MOV makes only ±1, and each ALU instruction combines two registers. A computer search over every possible program (every SimpleCPU instruction, every register choice) shows that after two instructions R0 can only be 0, ±1 or ±2, and after three only 0, ±1, ±2 or ±4. Never 3. Four is enough: keep a +1 in R1 and add it twice.
 ```
 
 The next block runs your words on a small model of SimpleCPU inside the check, starting from all-zero registers. Write each word as a 10-bit literal, for example `10'b1_01_00_00_0_11` for `MOV R1, +1`. The underscores are only for reading.
@@ -332,6 +332,9 @@ initial begin
   instr = 10'b1_10_11_00_1_10; @(posedge clk); #1   // MOV R2, R3 (aluOp, imm don't care)
   instr = 10'b0_10_00_00_0_01; #1
   `CHECK("after MOV R2, R3 with junk in aluOp and imm: R2", dataA, 8'hFF)
+  instr = 10'b0_10_01_00_0_01; @(posedge clk); #1   // ADD R2, R1 with wA = 0
+  instr = 10'b0_10_00_00_0_01; #1
+  `CHECK("ADD R2, R1 with wA=0: R2 still FF", dataA, 8'hFF)
   $finish;
 end
 ~~~

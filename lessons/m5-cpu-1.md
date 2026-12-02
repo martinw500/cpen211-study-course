@@ -121,7 +121,7 @@ lang: sv
 hint: Press Check. Nothing is ever written, because the check doesn't connect `wsel`: SimpleCPU has no such wires.
 hint: Delete the `wsel` port and write to `R[asel]`. Then make both reads plain reads, so R0 is an ordinary register.
 hint: `else if (wen) R[asel] <= din;` and `assign qa = R[asel];` `assign qb = R[bsel];`
-This is `regbank` cut to 4 registers of 8 bits. Change it into SimpleCPU's `regfile4`: remove the `wsel` port, write `din` into the register on port A (`asel`) at the rising edge when `wen` is 1, and make R0 an ordinary register. Keep the reset as it is.
+This is `regbank` cut to 4 registers of 8 bits, with the test-value reset added. Change it into SimpleCPU's `regfile4`: remove the `wsel` port, write `din` into the register on port A (`asel`) at the rising edge when `wen` is 1, and make R0 an ordinary register. Keep the reset as it is.
 
 ~~~starter
 module regfile4(input logic clk, reset, wen, input logic [1:0] wsel, asel, bsel,
@@ -164,6 +164,8 @@ initial begin
   @(posedge clk); #1
   `CHECK("wen=0 asel=1 din=EE: R1 still 7 on qa", qa, 8'd7)
   `CHECK("wen=0 asel=1 din=EE: R1 still 7 on qb", qb, 8'd7)
+  bsel = 2'd0; #1
+  `CHECK("bsel=0: qb is R0 = 40 (R0 is an ordinary register on port B too)", qb, 8'h40)
   $finish;
 end
 ~~~
@@ -295,6 +297,8 @@ Now join the parts. The instruction's fields steer the register file and the ALU
 
 The register file is the one from Step 2 (with its test-value reset), and the ALU is the one from Step 1. Both are given. Your job is the wiring.
 
+The check reads a register the way Lab 7's board does: it sets wA = 0 and puts the register's number in rA, then looks at `dataA`. No clock edge is needed, because a read is just wires.
+
 ```code
 title: The datapath
 lang: sv
@@ -401,8 +405,6 @@ module datapath(input logic clk, reset, input logic [9:0] instr,
 endmodule
 ~~~
 ```
-
-The check reads a register the way Lab 7's board does: it sets `wA` = 0 and puts the register's number in rA, then looks at `dataA`. No clock edge is needed, because a read is just wires.
 
 ```quiz
 In this lesson's datapath, the switches hold `0 10 01 00 x 01` (an ADD of R2 and R1, but with wA = 0) and the clock ticks. R2 = 3 and R1 = 0xF7. What happens?
