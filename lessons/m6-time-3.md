@@ -88,7 +88,7 @@ while (1) {
 
 The last line is the one that matters. It adds the period to the *previous deadline*, not to the time now. If you wrote `next = get_mtime() + PERIOD` instead, you would be back to "wait after the work", and the drift returns.
 
-If the work takes 2 ms, `wait_until` spends 8 ms polling. If it takes 7 ms it spends 3. If the work ever takes longer than the period, the deadline has already passed, the wait takes no time at all, and the next deadline is still on schedule, so the loop catches up.
+If the work takes 2 ms, the polling loop spends 8 ms. If it takes 7 ms it spends 3. If the work ever takes longer than the period, the deadline has already passed, the wait takes no time at all, and the next deadline is still on schedule, so the loop catches up.
 
 On the page, a stand-in `read_now()` plays `mtime`: it returns the time and lets one tick pass at each read, so polling uses up time as it does on the board.
 
@@ -196,7 +196,7 @@ uint64_t next_boundary(uint64_t now, uint64_t period) {
 
 ## Step 4: Changing the speed
 
-A fixed period is easy. Lab 10 asks for more. This is Lab 10 step (1), word for word: "Modify your program so the game speed can be increased/decreased on the fly, eg using SW[9:0]." The switches are 10 bits, so they give a number from 0 to 1023. The period can be computed from them each step, and since `next += period` uses the current period, a change takes effect at the next deadline.
+A fixed period is easy. Lab 10 asks for more. Part of Lab 10 step (1), word for word: "Modify your program so the game speed can be increased/decreased on the fly, eg using SW[9:0]." The switches are 10 bits, so they give a number from 0 to 1023. The period can be computed from them each step, and since `next += period` uses the current period, a change takes effect at the next deadline.
 
 A period of 0 would make every deadline already past, so the game would never wait. Add 1 so the smallest value of the switches still gives a period. Using 1 ms per switch step at 100 MHz (100,000 ticks):
 
@@ -290,8 +290,8 @@ title: Run steady steps
 lang: c
 hint: Press Check. The starter waits one period after the work, so each step slips.
 hint: Make the first deadline `start + period` before the loop. Inside the loop, call `wait_until(next)` and then add `period` to `next`. Never read the time to compute `next`.
-hint: `uint64_t next = start + period; for (...) { do_work(i); wait_until(next); next += period; }`
-Write `run_steps(start, steps, period)` using deadlines that advance by `period` each step. Then write `steps_in_window(start, end, period)`: how many multiples of `period` after `start` are at or before `end`, that is `(end - start) / period`.
+hint: `uint64_t next = start + period; for (...) { do_work(i); wait_until(next); next += period; }`, and `steps_in_window` is `(end - start) / period`.
+Write `run_steps(start, steps, period)` using deadlines that advance by `period` each step. Then write `steps_in_window(start, end, period)`: how many of the deadlines `start + period`, `start + 2 x period`, ... are at or before `end`.
 
 ~~~starter
 uint64_t sim_now;                          /* the page's stand-in for mtime */
@@ -361,7 +361,7 @@ uint32_t steps_in_window(uint64_t start, uint64_t end, uint64_t period) {
 In `run_steps`, which change brings back the drift?
 
 - [ ] Moving `do_work(i)` to after the `wait_until(next)` line in the loop. :: The work then happens right after each deadline, which is also steady. Only the order of work and waiting changes, not the schedule.
-- [ ] Making `next` a `uint64_t` instead of a `uint32_t` as before. :: The size only matters for very long runs. The schedule is the same.
+- [ ] Calling `do_work(i)` twice in each pass of the loop. :: More work leaves less of each period to wait, but the deadlines stay at start + n x period.
 - [ ] Printing the step number inside the loop, once for every step. :: Extra work changes how much of each period is left to wait, not when the deadlines are.
 - [x] Replacing `next += period;` with `next = read_now() + period;`.
 

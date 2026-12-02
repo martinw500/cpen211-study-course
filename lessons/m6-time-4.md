@@ -22,7 +22,7 @@ count         3    2    1    0->3   2    1    0->3
 TO flag       0    0    0    1      1    1    1   (stays 1 until software clears it)
 ```
 
-At tick 3 the count reaches 0, TO becomes 1 and the count reloads to 3. The flag keeps its 1 until someone clears it. The interval between time-outs is the start value: 3 ticks here, or 1,000,000 ticks (10 ms) for a start value of 1,000,000 at 100 MHz. The page's stand-in does the "reaches 0" step as a function.
+At tick 3 the count reaches 0, TO becomes 1 and the count reloads to 3. The flag keeps its 1 until someone clears it. In this model the interval between time-outs is the start value, which is also how the manual counts it (12,500,000 for 125 ms): 3 ticks here, or 1,000,000 ticks (10 ms) for a start value of 1,000,000 at 100 MHz. The page's stand-in does the "reaches 0" step as a function.
 
 ```code
 title: One tick of the timer
@@ -68,7 +68,7 @@ uint32_t timer_tick(uint32_t count, uint32_t start, int cont, int *to) {
 ```
 
 ```quiz
-An interval timer is in continuous mode with start value 1000 and 100 MHz ticks. How many ticks pass between one time-out (TO becoming 1) and the next?
+Using the model above, an interval timer is in continuous mode with start value 1000 and 100 MHz ticks. How many ticks pass between one time-out (TO becoming 1) and the next?
 
 = 1000
 = 1,000
@@ -96,7 +96,7 @@ address       offset   register                  bits
 
 **Control**: you write it. START (write a 1) begins counting, STOP halts it. CONT chooses continuous mode (reload at 0) or one-shot (stop at 0). ITO asks for an interrupt when TO becomes 1 ([Exceptions and interrupts](#/m6-irq-1) covers that; this lesson polls the flag instead).
 
-**Start value**: the 32-bit number is split in two registers because each is 16 bits wide. The manual's own default start value is 12,500,000 for 125 ms. That split is what the lecture called "just dumb": you write two registers where one 32-bit store would have done.
+**Start value**: the 32-bit number is split in two registers because each is 16 bits wide. The manual's own default start value is 12,500,000 for 125 ms. That split is what the instructor in Lecture 18 (Nov 12) called "just dumb": you write two registers where one 32-bit store would have done.
 
 A control word is plain bit arithmetic ([Operators, bits and shifts](#/m6-c-3)). START and CONT together is `(1 << 2) | (1 << 1)` = 0b0110 = 6.
 
@@ -144,7 +144,7 @@ To run a 10 ms period at 100 MHz, the start value is 10 ms x 100,000 ticks per m
 
 The order matters. START tells the timer to load the start value and begin counting. If you write START first, it loads whatever the two start registers held before, which is not your number. So: low half, high half, and the control word last.
 
-The page's `timer_write(reg, value)` is a stand-in for a store to one of the six registers (reg 0 is status, 1 control, 2 start low, 3 start high, 4 snapshot low, 5 snapshot high). Like the real device it loads its counter, `live_count`, from the start registers at the moment START is written. The real addresses are in the comments.
+The page's `timer_write(reg, value)` is a stand-in for a store to one of the six registers (reg 0 is status, 1 control, 2 start low, 3 start high, 4 snapshot low, 5 snapshot high). Like the real device it loads its counter, `live_count`, from the start registers at the moment START is written. On the board the line would be `TIMER[reg] = value;` with `volatile uint32_t *const TIMER = (uint32_t *)0xFF202000;`, the pointer style of [Memory-mapped I/O](#/m6-io-1). A plain array cannot load a counter when START is written, so the page uses a function that acts out what the device does.
 
 ```quiz
 The start value is 1,000,000 (0xF4240). What goes in the low 16-bit register? Type it in hex.
@@ -403,4 +403,4 @@ For a game loop with steady time steps, why does the course use `mtime` and a de
 - Six registers: status (TO bit 0, RUN bit 1), control (ITO 0, CONT 1, START 2, STOP 3), start value low and high, snapshot low and high.
 - The start value goes in as two 16-bit halves, and the control word with START goes last, because START loads the counter.
 - Test TO with `& 1` and clear it by writing the status register. A flag left set hides how many periods passed.
-- `mtime` is easier for steady steps: one 64-bit counter and a deadline, with no halves to split.
+- `mtime` is easier for steady steps: one 64-bit counter and a deadline, with no flag to clear and no 16-bit pieces.

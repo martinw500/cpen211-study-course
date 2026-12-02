@@ -112,14 +112,14 @@ hint: 4,294,967,296 + 100,000,000 = 4,394,967,296 ticks. Divide by 100,000,000 a
 ```
 
 ```quiz
-A game uses deadlines every 10 ms: 10, 20, 30, and so on, with `next += 10`. Step 0 starts at time 0, step 1 at 10. Step 1's work takes 12 ms, so it finishes at 22. At what time does step 3 start?
+A game uses deadlines every 10 ms: 10, 20, 30, and so on, with `next += 10`. Step 0 starts at time 0, step 1 at 10. Step 1's work takes 12 ms, so it finishes at 22. Step 2's work takes 3 ms. At what time does step 3 start?
 
-- [ ] 32, because step 2 starts at 22 and then waits another full 10 ms. :: That is "work, then delay". With deadlines, step 2 does not get a fresh 10 ms: its deadline is still 30, and it starts at 22 only because the work ran over.
+- [ ] 35, because step 2 starts at 22, works 3 ms and then waits 10 ms. :: That is "work, then delay". With deadlines there is no fresh 10 ms: after its work, step 2 waits only until the next deadline, 30.
 - [x] 30, because step 2 ran late but the deadlines did not move.
 - [ ] 22, because the late step shifts every step that comes after it. :: Step 2 starts at 22. Step 3 waits for its own deadline, 30.
 - [ ] 40, because a late step makes the loop skip one deadline. :: No deadline is skipped. The deadline for step 3 is 30, whenever step 2 started.
 
-> Step 2's deadline was 20 and the work finished at 22, so it started 2 ms late. Step 3's deadline is 30, and it starts there.
+> Step 2's deadline was 20, but step 1's work ran to 22, so step 2 started 2 ms late. Its 3 ms of work ended at 25, and the loop waited for the next deadline, 30. Step 3 starts there.
 ```
 
 ```quiz

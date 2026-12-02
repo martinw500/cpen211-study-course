@@ -65,8 +65,6 @@ uint64_t t = ((uint64_t)hi << 32) | lo;
 
 The cast `(uint64_t)` comes first so that the shift happens in 64 bits. Without it, `hi << 32` shifts a 32-bit number by its full width. That is undefined in C and the page stops the program with "shift exponent 32 is too large for 32-bit type". The bits you wanted would be lost anyway.
 
-A constant in C is an `int` unless told otherwise. To write a 64-bit constant, add the suffix `ull` (unsigned long long): `1ull << 40` is 2^40, while `1 << 40` has the same shift bug.
-
 Worked example: `hi = 2`, `lo = 0x540BE400`. The value is `2 << 32` (8,589,934,592) plus `0x540BE400` (1,410,065,408), which is 10,000,000,000 ticks, or 100 seconds.
 
 ```code
@@ -104,6 +102,42 @@ uint64_t join(uint32_t hi, uint32_t lo) {
 - [ ] `uint64_t t = hi * 32;` :: This is 32, not 2^32. Multiplying by 32 shifts by 5 places.
 
 > C chooses the width of an operation from its operands, not from where the answer goes. Cast one operand to 64 bits first, and the shift is a 64-bit shift.
+```
+
+The same rule bites in multiplication. A constant in C is an `int` unless told otherwise. Worked example, with `s` a `uint32_t` holding 50 seconds:
+
+```c
+uint64_t bad  = s * 100000000;       // 705,032,704
+uint64_t good = s * 100000000ull;    // 5,000,000,000
+```
+
+In the first line both operands are 32 bits, so the multiply is done in 32 bits. 5,000,000,000 is more than a `uint32_t` holds (about 4.29 billion), so it wraps to 705,032,704 before it is stored. The suffix `ull` (unsigned long long, 64 bits) makes the constant 64 bits, so the multiply is 64 bits too. Shifts are the same: `1ull << 40` is 2^40, while `1 << 40` has the shift bug from above.
+
+```code
+title: Seconds to ticks in 64 bits
+lang: c
+hint: Press Check. The starter multiplies in 32 bits, so anything over about 42 seconds wraps around.
+hint: Make one operand 64 bits before the multiply: put the `ull` suffix on the constant.
+hint: `return s * 100000000ull;`
+Write `ticks_from_s(s)`: how many `mtime` ticks pass in `s` seconds, as a 64-bit number.
+
+~~~starter
+uint64_t ticks_from_s(uint32_t s) {
+  return s * 100000000;
+}
+~~~
+~~~check
+CHECK("1 s", 100000000ull, ticks_from_s(1));
+CHECK("42 s still fits in 32 bits", 4200000000ull, ticks_from_s(42));
+CHECK("50 s (5,000,000,000) does not fit in 32 bits", 5000000000ull, ticks_from_s(50));
+CHECK("one hour", 360000000000ull, ticks_from_s(3600));
+CHECK("0 s", 0, ticks_from_s(0));
+~~~
+~~~solution
+uint64_t ticks_from_s(uint32_t s) {
+  return s * 100000000ull;
+}
+~~~
 ```
 
 ## Step 3: The torn read
@@ -157,7 +191,7 @@ Why does the loop read the high half a second time instead of the low half?
 
 ## Step 4: Write the safe read
 
-The page cannot put a counter at 0xFF202100, so a stand-in function plays `mtime`. `mtime_read(0)` returns the low half, `mtime_read(1)` the high half, and each read lets one tick pass, as the real counter does between loads. The check sets `sim_mtime` to a starting value and calls your function.
+The page cannot put a counter at 0xFF202100. In [Memory-mapped I/O](#/m6-io-1) the page pointed a `volatile uint32_t *const` at an array, but an array cannot count by itself, so here a stand-in function plays `mtime`. On the board the two reads would be `MTIME[0]` and `MTIME[1]`, with `volatile uint32_t *const MTIME = (uint32_t *)0xFF202100;` (volatile so that every read goes to the hardware, as in [volatile](#/m6-io-2)). `mtime_read(0)` returns the low half, `mtime_read(1)` the high half, and each read lets one tick pass, as the real counter does between loads. The check sets `sim_mtime` to a starting value and calls your function.
 
 Starting at 0xFFFFFFFF, the naive version (high, then low) gets 0, as in the trace. A correct read returns a value just after 0x1_0000_0000.
 
@@ -267,10 +301,10 @@ right order: write low 0      mtime = 0x00000000_00000000   <- cannot roll over 
 ```quiz
 Why does `mtime_set` write the low half as 0 first, instead of writing the real low half straight away?
 
-- [x] The old low half might roll over while the high half is being written, which would bump the new high half by one.
-- [ ] A write to the low half is faster than a write to the high half. :: Both are ordinary stores and take the same time. Speed is not the reason.
-- [ ] The hardware ignores the first write to a 64-bit register. :: Every store is taken. The order is chosen to avoid a roll-over, not to skip a write.
-- [ ] Writing 0 first resets the interrupt controller safely. :: Nothing is reset. The 0 only keeps the low half far from rolling over for the next few ticks.
+- [x] An old low half near the top could roll over and bump the new high.
+- [ ] A write to the low half is always faster than a write to the high half. :: Both are ordinary stores and take the same time. Speed is not the reason.
+- [ ] The hardware ignores the first write to any 64-bit register pair. :: Every store is taken. The order is chosen to avoid a roll-over, not to skip a write.
+- [ ] Writing 0 first safely resets the whole interrupt controller. :: Nothing is reset. The 0 only keeps the low half far from rolling over for the next few ticks.
 
 > With the low half set to 0, it will not roll over for billions of ticks, so the high half written next stays exactly what you wrote.
 ```

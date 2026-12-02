@@ -69,7 +69,7 @@ uint32_t delay_ns(uint32_t passes, uint32_t instr_per_pass, uint32_t ns_per_inst
 
 ## Step 2: Blinky: flip the LEDs, then wait
 
-Lecture 14's blinking program flips all the LEDs and then runs the delay. `not t4, t4` flips every bit of `t4`, and `sw` stores it in the LED register:
+Lecture 14's blinking program (slide 12) flips all the LEDs and then runs the delay. `not t4, t4` flips every bit of `t4`, and `sw` stores it in the LED register:
 
 ```asm
     li   t2, LEDR_BASE       # 0xFF200000 on the board
@@ -208,7 +208,7 @@ A game uses a delay loop tuned so one frame takes 20 ms on a 100 MHz board. You 
 
 ## Step 4: Count real cycles instead
 
-A better clock is a counter that adds 1 on every clock tick, whatever the program is doing. To wait, read the counter now, add the wait you want, and keep reading until the counter passes that target. Reading something over and over until it changes is called **polling** ([Polling: waiting for a slow device](#/m6-io-5)).
+A better clock is a counter that adds 1 on every clock tick, whatever the program is doing. In hardware that is just the counter `q <= q + 1` from [Shift registers and counters](#/m3-reg-5), clocked by the CPU clock. To wait, read the counter now, add the wait you want, and keep reading until the counter passes that target. Reading something over and over until it changes is called **polling** ([Polling: waiting for a slow device](#/m6-io-5)).
 
 RISC-V has such a counter in the CPU: the `cycle` register. It is a control and status register (CSR), a special register read with `csrr`, not with `lw`. `csrr t0, cycle` copies the counter into `t0`. In the RARS simulator the page uses, `cycle` goes up by 1 for each instruction run, so a `csrr`, three `nop`s and another `csrr` read values that differ by 4.
 
@@ -247,7 +247,9 @@ case: wait 1000 cycles
   sltu a3, t3, a1
 expect a2 = 0
 expect a3 = 0
-case: wait 50 cycles
+case: wait 50 cycles, after an earlier wait of 1000
+  li a0, 1000
+  call wait_cycles
   csrr s1, cycle
   li a0, 50
   call wait_cycles
@@ -276,7 +278,7 @@ Why is waiting for `cycle` to pass a target a better clock than a delay loop wit
 - [ ] The CPU runs faster while it waits on a counter, so the wait ends sooner and evenly. :: The CPU runs at the same speed. Only what it spends its time on changes.
 - [x] The loop stops at a target worked out from the clock, not at a pass count.
 - [ ] A counter loop uses fewer instructions per pass than a delay loop does. :: It uses about the same, and that does not matter: the loop ends when the counter says so, not after a fixed number of passes.
-- [ ] A counter cannot be deleted by the compiler, so the wait always happens. :: A compiler can still remove a wait whose result is never used. The reason this works is what it measures, not what it protects against.
+- [ ] A counter cannot be deleted by the compiler, so the wait always happens. :: A `volatile` delay loop also survives the compiler, and it still runs at the wrong speed on a faster CPU. Surviving is not the same as measuring time.
 
 > The delay loop measures time by guessing at how long a pass takes. The counter counts what actually happened, so the loop can take 2 or 20 instructions per pass and still stop at the right time.
 ```
