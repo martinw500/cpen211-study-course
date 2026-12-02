@@ -20,7 +20,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 Order of work from here:
 1. Done: M5 Units 1-2, **M6 Units 1-2 early** (Martin asked 2026-12-01; Lab 9 is C): `m6-c-*` (Sonnet) and `m6-ptr-*` (Opus). M5 isn't written yet, so tell those writers: wherever the outline recalls an `m5-*` lesson, teach the idea in two sentences on the page (keep the link).
 2. Rest of M6 (Units 3-7, Opus for Unit 6 irq), each reviewed. Units 3 (C to RISC-V) and 6 (interrupts) need M5 done.
-3. Done: M7 prep. ~~(reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep)~~ Now: M7's 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
+3. Done: M7 prep. Now: M7's 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
 
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
