@@ -34,9 +34,9 @@ At the deepest point three calls are running at once, each with its own `n`. In 
 ```quiz
 A student leaves out the base case: factorial always returns `n * factorial(n - 1)`. What happens when it is called with 3?
 
+- [x] It calls itself with 2, 1, 0, −1, ... and never returns, until the stack runs out.
 - [ ] It returns 0, because the chain eventually multiplies by factorial(0), which is 0. :: Nothing ever returns, so no multiplication happens. Without a base case no call can finish.
 - [ ] It returns 6 anyway, because the multiplication stops by itself once n reaches 1. :: Nothing in the code checks n any more. The calls go on to 0, −1, −2, ...
-- [x] It calls itself with 2, 1, 0, −1, ... and never returns, until the stack runs out.
 - [ ] The assembler or compiler rejects a function that calls itself with no stopping rule. :: Neither tool can tell whether a call chain ends. The program builds and runs, and fails while running.
 
 > The base case is the only place where a call can finish without another call. Without it, every call starts a new one. In assembly each call also pushes a frame, so `sp` keeps falling until it leaves the stack's memory.
@@ -373,9 +373,9 @@ Coming back: factorial(1) returns 1 and pops to FE0. factorial(2) loads `t1` = 2
 Why do the frames at FE0 and FD8 both hold `ra` = 0x8528, while the frame at FE8 holds something else?
 
 - [ ] 0x8528 is the address of `factorial` itself, so every call returns to the start of the function. :: `factorial` starts at 0x8500. 0x8528 is the line after the `jal`, in the middle of the function.
-- [x] Both were called by the `jal` at 0x8524 inside factorial; FE8 holds the outside caller's address.
 - [ ] The first saved `ra` is copied into every later frame so that the final return goes to the right place. :: Nothing copies frames. Each call saves whatever `ra` held when it started.
 - [ ] Only the deepest two frames are real, and FE8 still holds an old value from before the program ran. :: All three frames were written by their own `sw ra`. FE8's value differs because a different caller made that call.
+- [x] Both were called by the `jal` at 0x8524 inside factorial; FE8 holds the outside caller's address.
 
 > Each frame stores the `ra` its call arrived with. factorial(2) and factorial(1) were both called from the same `jal factorial` at 0x8524, so both arrived with 0x8528. factorial(3) was called from outside, so FE8 holds that caller's address.
 ```
@@ -471,7 +471,7 @@ From DDCA Exercise 6.34 (part a):
 >
 > (a) Translate the high-level function f into RISC-V assembly language. Pay particular attention to properly saving and restoring registers across function calls and using the RISC-V preserved register conventions. Clearly comment your code. Assume that the function starts at instruction address 0x8100. Keep local variable b in s4. Clearly comment your code.
 
-(The code boxes choose the address for you, so ignore 0x8100.) Two things to notice: `k` is needed after the call (for `b * k`), and `b` lives in `s4`, so `f` must save the caller's `s4`. Because every call of `f` saves and restores `s4`, your own `b` in `s4` survives the recursive call. By hand: f(0, 6) = 10 × 6 = 60, f(1, 5) = (7 + 1 + 60) × 5 = 340, f(2, 4) = (6 + 4 + 340) × 4 = 1400.
+(The code boxes choose the address for you, so ignore 0x8100.) Two things to notice. First, `k` is needed after the call (for `b * k`), and `a1` is not preserved, so save `k` in the frame. Second, `b` lives in `s4`, so `f` must save the caller's `s4`. Because every call of `f` saves and restores `s4`, your own `b` in `s4` survives the recursive call. By hand: f(0, 6) = 10 × 6 = 60, f(1, 5) = (7 + 1 + 60) × 5 = 340, f(2, 4) = (6 + 4 + 340) × 4 = 1400.
 
 ```code
 title: DDCA Exercise 6.34

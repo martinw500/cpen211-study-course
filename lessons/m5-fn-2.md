@@ -35,8 +35,8 @@ The instructor's word for this was "pollutes": the function left a mess in a reg
 ```quiz
 The caller had `s3` = 77 and called the `diffofsums` above with 2, 3, 4, 5. Why does it find `s3` = -4 afterward?
 
-- [ ] The function got a private copy of the registers, and its copy was written back when it returned. :: There are no copies. One register file serves the caller and the callee, so nothing is written back: it was overwritten in place.
 - [x] Caller and callee use the same flip-flops, so the callee's write to `s3` replaced the 77.
+- [ ] The function got a private copy of the registers, and its copy was written back when it returned. :: There are no copies. One register file serves the caller and the callee, so nothing is written back: it was overwritten in place.
 - [ ] `jr ra` copies `a0` into every `s` register so that the caller can find the result anywhere. :: `jr ra` only loads the PC. `s3` changed because of the `sub s3, ...` line.
 - [ ] RARS clears all registers that a function touched, as a safety measure, when it returns. :: The simulator does not clear anything. The -4 is the value the function wrote, left behind.
 
@@ -184,9 +184,9 @@ A `_start` that never returns may use `s` registers freely: nobody called it, so
 A caller keeps its loop counter in `t0` and calls `sq` each time round the loop. `sq` is `mul t0, a0, a0`, `mv a0, t0`, `ret`. What happens to the counter?
 
 - [ ] Nothing, because a function cannot change a register it was not given as an argument. :: Any instruction can write any register. Arguments are a convention about where inputs arrive, not a lock on the others.
-- [x] After each call `t0` holds the square, so the counter is wrong and the loop misbehaves.
 - [ ] `t0` is saved and restored by `jal` and `ret`, so the counter is still right afterward. :: `jal` writes only `ra` and the PC, and `ret` only loads the PC. Nothing saves `t0`.
 - [ ] The program stops with an error, because `sq` wrote a register that the caller was using. :: The hardware has no idea who is "using" a register. The write just happens, and the loop goes on with a wrong value.
+- [x] After each call `t0` holds the square, so the counter is wrong and the loop misbehaves.
 
 > `t0` is not preserved, and `sq` writes it. After each call the counter holds a square. The caller should keep its counter in an `s` register.
 ```
@@ -198,7 +198,7 @@ mode: program
 hint: Press Check. `sq` writes `t0`, and `t0` is also the loop counter.
 hint: Keep the counter and the total in `s` registers, which `sq` will not touch. The total must end up in `s1`.
 hint: `li s0, 1`, `li s1, 0`, `loop:`, `li t1, 4`, `bgt s0, t1, done`, `mv a0, s0`, `jal sq`, `add s1, s1, a0`, `addi s0, s0, 1`, `j loop`, `done:`, then the exit lines.
-The main part should leave 1² + 2² + 3² + 4² = 30 in `s1`, then exit with code 0, using the given `sq`. It keeps its counter in `t0`, which breaks. Fix the main part only; `sq` follows the convention and stays as it is.
+The main part should leave 1² + 2² + 3² + 4² = 30 in `s1`, then exit with code 0, using the given `sq`. It keeps its counter in `t0`, which breaks. Fix the main part only; `sq` follows the convention (it changes only `a` and `t` registers) and stays as it is.
 
 ~~~starter
 .global _start
@@ -220,8 +220,14 @@ done:
   ecall
 
 sq:
-  mul  t0, a0, a0
-  mv   a0, t0
+  mul  a0, a0, a0
+  mv   t0, a0       # a function may leave anything in t registers:
+  mv   t1, a0       # this one leaves the square in all of them
+  mv   t2, a0
+  mv   t3, a0
+  mv   t4, a0
+  mv   t5, a0
+  mv   t6, a0
   ret
 ~~~
 ~~~check
@@ -249,8 +255,14 @@ done:
   ecall
 
 sq:
-  mul  t0, a0, a0
-  mv   a0, t0
+  mul  a0, a0, a0
+  mv   t0, a0       # a function may leave anything in t registers:
+  mv   t1, a0       # this one leaves the square in all of them
+  mv   t2, a0
+  mv   t3, a0
+  mv   t4, a0
+  mv   t5, a0
+  mv   t6, a0
   ret
 ~~~
 ```

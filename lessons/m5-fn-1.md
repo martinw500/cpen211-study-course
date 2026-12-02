@@ -36,8 +36,8 @@ From Lecture 15 (Oct 29), with the slide's addresses:
 ```quiz
 Why does `jal` save PC + 4 in `ra`, and not PC itself?
 
-- [ ] PC is the address of the function, and the function has no use for its own address. :: PC here is the address of the `jal` line in the caller, not of the function. The function's address is the jump target.
 - [x] PC is the `jal` itself, so returning there would call the function again, forever.
+- [ ] PC is the address of the function, and the function has no use for its own address. :: PC here is the address of the `jal` line in the caller, not of the function. The function's address is the jump target.
 - [ ] The register `ra` is only 30 bits wide, so the hardware has to drop two bits and add 4. :: `ra` is a full 32-bit register like every other. The + 4 is one instruction's size in bytes.
 - [ ] The + 4 skips the first instruction of the function, which only holds the label. :: A label is not an instruction and takes no memory. The + 4 is about the caller's next line.
 
@@ -264,8 +264,8 @@ Suppose `sumsq` were a *function* (ending in `ret`) whose body is the code above
 
 - [ ] It returns to the check, since `ra` was set when the check called `sumsq`. :: It was, but each `jal sq` writes `ra` again. The check's return address is overwritten by the first inner call.
 - [ ] It returns to `sq`, since `sq` was the last function called. :: `ra` holds an address in the caller of `sq`, which is inside `sumsq`, not an address in `sq`.
-- [x] It jumps back into `sumsq`, after the second `jal sq`, forever.
 - [ ] The assembler refuses any function that itself contains a `jal`. :: Functions call functions all the time. The assembler has no rule against it; the problem appears only when the code runs.
+- [x] It jumps back into `sumsq`, after the second `jal sq`, forever.
 
 > Every `jal` overwrites `ra`. After the second `jal sq`, `ra` points at `add s1, s0, a0` inside `sumsq`. `sumsq`'s `ret` jumps there, runs the add again, reaches `ret` again, and so on forever. [Functions that call functions](#/m5-fn-4) shows how to save `ra` first.
 ```

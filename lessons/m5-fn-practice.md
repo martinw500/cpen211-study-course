@@ -130,8 +130,8 @@ hint: f returns g(b) + a + j, with j = a = 5.
 ```quiz
 From DDCA Exercise 6.21 (b): "Suppose Ben replaces the instruction at address 0x8014 with a nop." Which outcome?
 
-- [ ] (4) It runs correctly, because `a` is also kept safely in `s4` as j. :: f does keep j in `s4`, but the line at 0x8030 still loads `a` from 0xC(sp), which now holds whatever was there before.
 - [x] (3) A wrong value: 0x8030 loads a word nobody stored, so a0 = 14 + that word.
+- [ ] (4) It runs correctly, because `a` is also kept safely in `s4` as j. :: f does keep j in `s4`, but the line at 0x8030 still loads `a` from 0xC(sp), which now holds whatever was there before.
 - [ ] (2) It crashes, because the frame is now one word smaller than its `addi` reserved. :: The `addi sp, sp, -16` still runs, so the frame is the same size. One slot is simply left unwritten.
 - [ ] (1) An infinite loop, because `ra` is now stored at the wrong offset. :: Only the `sw a0` was removed. `ra` is still saved and restored at 0x4(sp).
 
@@ -198,7 +198,7 @@ int sub(int a, int b) {
 
 "(a) Implement the C code snippet in RISC-V assembly language. Use s4 to hold the variable i. Be sure to handle the stack pointer appropriately. The array is stored on the stack of the setArray function (see the end of Section 6.3.7). Clearly comment your code."
 
-Two changes for the code box. Call the third function `subtract`: RARS refuses a label that is an instruction name, and `sub` is one. And use this 52-byte frame for `setArray`, so the check can find the array after your function returns: `array[i]` at `4*i(sp)` (so `array[0]` at `0(sp)`, `array[9]` at `36(sp)`), `s5` at `40(sp)`, `s4` at `44(sp)`, `ra` at `48(sp)`. `num` arrives in `a0`.
+Two changes for the code box. Call the third function `subtract`: RARS refuses a label that is an instruction name, and `sub` is one. And use this 52-byte frame for `setArray`, so the check can find the array after your function returns: `array[i]` at `4*i(sp)` (so `array[0]` at `0(sp)`, `array[9]` at `36(sp)`), `s5` at `40(sp)`, `s4` at `44(sp)`, `ra` at `48(sp)`. `num` arrives in `a0`. The textbook's own solution uses 48 bytes, with no slot for `s5`; this frame has one more word because `num` must be kept in `s5` across the calls (the question after this box shows what goes wrong without it).
 
 ~~~starter
 setArray:
@@ -296,9 +296,9 @@ subtract:              # a0 = a - b
 ```quiz
 The textbook's published solution to Exercise 6.33 keeps `num` in `a0` for the whole loop and never saves it. Inside the loop it does `add a1, s4, zero`, `jal compare`, then stores `a0` into `array[i]`. Running it in RARS with num = 3 gives `array[2]` = 0 and `array[3]` = 0. Why?
 
+- [x] After the first call, `a0` holds a result, so later calls use 1 or 0 as `num`.
 - [ ] `compare` has its comparison backwards, so every stored result is flipped. :: For i = 0 it correctly stores 1. The comparison is fine; its inputs go wrong after the first call.
 - [ ] `s4` is not saved by `compare`, so the loop counter `i` gets corrupted. :: `compare` and `sub` never write `s4`, so `i` is fine. Look at what is in `a0` on the second pass.
-- [x] After the first call, `a0` holds a result, so later calls use 1 or 0 as `num`.
 - [ ] The array is stored above `sp`, in the caller's frame, so later calls overwrite it. :: The array is inside setArray's own frame, from `sp` up. Nothing overwrites it.
 
 > `a0` is both the argument and the return value. After compare(3, 0) returns 1, the loop calls compare(1, 1) = 1, then compare(1, 2) = 0, then compare(0, 3) = 0, ... so `array[2]` and `array[3]` are wrong. The fix is to keep `num` in an `s` register (saved in the frame) and copy it into `a0` before each call. A published solution can be wrong: test it.
@@ -436,7 +436,7 @@ A student moves a 32-bit function to the 64-bit `cpen211-ssh` server. It saves `
 - [ ] The frame is fine, but `sp` is no longer a multiple of 4, so every store fails. :: `sp` moves by 8, so it stays a multiple of 4 (and of 8).
 - [x] Each `sd` writes 8 bytes, so the two saves overlap and `ra` spills above the frame.
 
-> On the server each register needs 8 bytes, so the frame must be 16 bytes with offsets 8 and 0: `addi sp, sp, -16`, `sd ra, 8(sp)`, `sd s0, 0(sp)`. With the old numbers the two saves overlap, `s0`'s copy is half overwritten, and `ra`'s top half lands in the caller's frame.
+> On the server each register needs 8 bytes, so the frame must be 16 bytes with offsets 8 and 0: `addi sp, sp, -16`, `sd ra, 8(sp)`, `sd s0, 0(sp)`. With the old numbers the two 8-byte saves overlap at offsets 4 to 7, so whichever is stored second half-overwrites the other, and `ra`'s top half lands at offsets 8 to 11, in the caller's frame.
 ```
 
 ## Recap

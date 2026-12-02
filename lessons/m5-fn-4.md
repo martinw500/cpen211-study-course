@@ -35,8 +35,8 @@ In the code boxes, forgetting this gives the message "never finished (stopped af
 ```quiz
 A non-leaf function forgets to save `ra`. Why does the check report "never finished" instead of a wrong answer?
 
-- [ ] The inner function never returns, because its own `ra` was cleared by the outer one. :: The inner function returns fine: its `ra` was set by the inner call. The trouble starts at the outer `ret`.
 - [x] The outer `ret` lands after the inner call, so the function's last lines repeat forever.
+- [ ] The inner function never returns, because its own `ra` was cleared by the outer one. :: The inner function returns fine: its `ra` was set by the inner call. The trouble starts at the outer `ret`.
 - [ ] RARS stops any function that runs `call`, unless `ra` has been saved on the stack first. :: The simulator does not police the convention. It just runs the jumps, and these jumps form a loop.
 - [ ] The stack fills up with copies of `ra`, and the simulator stops when it runs out of memory. :: This function never pushes anything. It loops without touching the stack, until the instruction limit stops it.
 
@@ -134,7 +134,7 @@ Which of f1's five saves would it skip if it no longer needed `a0` and `a1` afte
 > `ra` is saved because there is a call. `s4`/`s5` are saved only if f1 writes them. `a0`/`a1` are saved only if f1 needs them after the call. Take those two reasons away and only `ra` is left.
 ```
 
-The `sq` in the next block uses `a1` and `t0` as scratch. The convention allows that, so your function cannot expect `a1` to survive. So store the argument in the frame before the call, and load it back after the call into a `t` register (not `a0`, which now holds the result).
+The `sq` in the next block wipes `a1` and every `t` register. The convention allows that, so your function cannot expect `a1`, or a copy of it in a `t` register, to survive the call. So store the argument in the frame before the call, and load it back after the call into a `t` register (not `a0`, which now holds the result).
 
 ```code
 title: Keep an argument across a call
@@ -154,10 +154,16 @@ sqplus:
   addi sp, sp, 4
   ret
 
-sq:
-  mv   a1, a0
-  mul  t0, a1, a1
-  mv   a0, t0
+sq:              # a stand-in for any function: it wipes every t register and a1
+  mul  a0, a0, a0
+  li   t0, -1
+  li   t1, -1
+  li   t2, -1
+  li   t3, -1
+  li   t4, -1
+  li   t5, -1
+  li   t6, -1
+  li   a1, -1
   ret
 ~~~
 ~~~check
@@ -171,6 +177,14 @@ case: sqplus(-2, 10) = 14
   li a1, 10
   call sqplus
 expect a0 = 14
+case: s0 and s1 survive
+  li s0, 60
+  li s1, 61
+  li a0, 3
+  li a1, 4
+  call sqplus
+expect s0 = 60
+expect s1 = 61
 case: sp is restored
   mv s11, sp
   li a0, 1
@@ -191,10 +205,16 @@ sqplus:
   addi sp, sp, 8
   ret
 
-sq:
-  mv   a1, a0
-  mul  t0, a1, a1
-  mv   a0, t0
+sq:              # a stand-in for any function: it wipes every t register and a1
+  mul  a0, a0, a0
+  li   t0, -1
+  li   t1, -1
+  li   t2, -1
+  li   t3, -1
+  li   t4, -1
+  li   t5, -1
+  li   t6, -1
+  li   a1, -1
   ret
 ~~~
 ```
@@ -232,16 +252,22 @@ lang: riscv
 hint: You need `b` after the first call and `sq(a)` after the second. Keep them in `s0` and `s1`. That means saving `ra`, `s0` and `s1`: a 12-byte frame.
 hint: After the saves: `mv s0, a1`, `call sq`, `mv s1, a0`, `mv a0, s0`, `call sq`, `add a0, s1, a0`. Then restore all three.
 hint: `addi sp, sp, -12`, `sw ra, 8(sp)`, `sw s0, 4(sp)`, `sw s1, 0(sp)`, the six lines above, `lw ra, 8(sp)`, `lw s0, 4(sp)`, `lw s1, 0(sp)`, `addi sp, sp, 12`, `ret`.
-Write `sumsq(a, b)`: it returns `sq(a) + sq(b)`, calling the given `sq` twice. `sq` uses `a1` and `t0` as scratch. The check tests the answer, that `s0` and `s1` survive, and that `sp` is restored.
+Write `sumsq(a, b)`: it returns `sq(a) + sq(b)`, calling the given `sq` twice. `sq` wipes `a1` and every `t` register, as before. The check tests the answer, that `s0` and `s1` survive, and that `sp` is restored.
 
 ~~~starter
 sumsq:
   ret
 
-sq:
-  mv   a1, a0
-  mul  t0, a1, a1
-  mv   a0, t0
+sq:              # a stand-in for any function: it wipes every t register and a1
+  mul  a0, a0, a0
+  li   t0, -1
+  li   t1, -1
+  li   t2, -1
+  li   t3, -1
+  li   t4, -1
+  li   t5, -1
+  li   t6, -1
+  li   a1, -1
   ret
 ~~~
 ~~~check
@@ -289,10 +315,16 @@ sumsq:
   addi sp, sp, 12
   ret
 
-sq:
-  mv   a1, a0
-  mul  t0, a1, a1
-  mv   a0, t0
+sq:              # a stand-in for any function: it wipes every t register and a1
+  mul  a0, a0, a0
+  li   t0, -1
+  li   t1, -1
+  li   t2, -1
+  li   t3, -1
+  li   t4, -1
+  li   t5, -1
+  li   t6, -1
+  li   a1, -1
   ret
 ~~~
 ```
@@ -426,7 +458,7 @@ lang: riscv
 hint: Keep `n` and the counter and the total somewhere `sq` won't touch: `s0` (counter), `s1` (total), `s2` (n). Save `ra`, `s0`, `s1`, `s2`: a 16-byte frame.
 hint: Loop: `bgt s0, s2, sdone`, `mv a0, s0`, `call sq`, `add s1, s1, a0`, `addi s0, s0, 1`, `j sloop`. At `sdone:` put `s1` in `a0` and restore everything.
 hint: Frame: `addi sp, sp, -16`, `sw ra, 12(sp)`, `sw s0, 8(sp)`, `sw s1, 4(sp)`, `sw s2, 0(sp)`; start with `mv s2, a0`, `li s0, 1`, `li s1, 0`; end with `mv a0, s1`, the four `lw` from the same offsets, `addi sp, sp, 16`, `ret`.
-Write `sumsqs(n)`: it returns `1² + 2² + ... + n²` (0 for n = 0) by calling the given `sq` once for each number. This `sq` wipes every `t` register on purpose, which the convention allows any function to do. The check tests the answer, that `s0`, `s1` and `s2` survive, and `sp`.
+Write `sumsqs(n)`: it returns `1² + 2² + ... + n²` (0 for n = 0) by calling the given `sq` once for each number. This `sq` is the same one as before: it wipes every `t` register, which the convention allows any function to do. The check tests the answer, that `s0`, `s1` and `s2` survive, and `sp`.
 
 ~~~starter
 sumsqs:

@@ -15,7 +15,7 @@ The **stack** is a region of ordinary memory, the same bytes `lw` and `sw` reach
 The stack **grows down**. To make room for two words, subtract 8 from `sp`; the two new words are the 8 bytes from the new `sp` up. From Lecture 15 (Oct 29), with the textbook's addresses (higher addresses at the top, the newest word at the bottom):
 
 ```text
- before: sp = 0xBEFFFAE8           after addi sp, sp, -8: sp = 0xBEFFFAE0
+ before: sp = 0xBEFFFAE8           after addi sp, sp, -8 and two sw: sp = 0xBEFFFAE0
 
  address    contents                address    contents
  BEFFFAE8   AB000001   <- sp        BEFFFAE8   AB000001
@@ -39,7 +39,7 @@ Everything at `sp` and above belongs to the callers. Everything below `sp` is fr
 `sp` = 0xBEFFFAE8, and the function runs `addi sp, sp, -8`. Which bytes may it now use for its own words?
 
 - [ ] 0xBEFFFAE8 to 0xBEFFFAEF, the 8 bytes starting at the old `sp`. :: The word at 0xBEFFFAE8 was already on the stack and belongs to a caller. The new room is below it.
-- [x] 0xBEFFFAE0 to 0xBEFFFAE7: two words, at 0(sp) and 4(sp).
+- [x] 0xBEFFFAE0 to 0xBEFFFAE7: the two words at 0(sp) and 4(sp), below the old `sp`.
 - [ ] 0xBEFFFAF0 to 0xBEFFFAF7, because subtracting moves the top of the stack up. :: The stack grows toward lower addresses. Subtracting 8 from `sp` makes room at lower addresses.
 - [ ] 0xBEFFFAE0 to 0xBEFFFAE8, because the room includes the byte the old `sp` pointed at. :: The old `sp`'s word is a caller's. The new room is exactly 8 bytes, E0 to E7.
 
@@ -191,7 +191,7 @@ Only `s3` is saved. `t0` and `t1` are not preserved, so the callee may change th
 ```quiz
 A function saves `s3` exactly as above but ends with `lw s3, 0(sp)` and then `jr ra`, leaving out `addi sp, sp, 4`. Its result and `s3` are both right. What is wrong?
 
-- [x] `sp` comes back 4 lower, so the caller's own `0(sp)` now points at the wrong word.
+- [x] `sp` comes back 4 lower than it was, so the caller's own `0(sp)` now points at the wrong word.
 - [ ] Nothing, because the extra word is below the caller's stack and nobody will look at it again. :: The word itself is harmless. The problem is that `sp` is preserved: the caller finds its stack pointer moved.
 - [ ] `s3` is wrong after all, because `lw` cannot read a word until `sp` has been moved back. :: `lw s3, 0(sp)` reads the right word: `sp` still points at it. Only `sp` itself is left wrong.
 - [ ] The `jr ra` fails, because `ra` was stored on the stack and is now at the wrong offset. :: This function never stored `ra`; it is still in its register. Only `sp` is off.
@@ -287,7 +287,7 @@ A function saves `s0` at `4(sp)` and `s1` at `0(sp)`, but when restoring it load
 
 - [ ] `s0` = 5 and `s1` = 9, because the stack hands back words in the order they were pushed. :: `lw` reads exactly the address you give it. It has no memory of which register stored the word.
 - [ ] An error, because a word stored by `s0` cannot be loaded into `s1`. :: A word in memory is just 32 bits. Any register can load it.
-- [x] `s0` = 9 and `s1` = 5: the two values come back swapped.
+- [x] `s0` = 9 and `s1` = 5: each `lw` reads the other register's word, so they swap.
 - [ ] `s0` = 0 and `s1` = 0, because the frame was overwritten by the function's work. :: Nothing overwrote the frame. The values are there, just loaded into the wrong registers.
 
 > `0(sp)` holds 9 (stored from `s1`) and `4(sp)` holds 5 (stored from `s0`). Loading them crosswise swaps the caller's registers: both are "preserved" registers with the wrong values.
