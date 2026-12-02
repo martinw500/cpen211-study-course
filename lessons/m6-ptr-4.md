@@ -194,7 +194,7 @@ uint32_t *pLEDR = (uint32_t *)0xFF200000;
 *pLEDR = 0x3FF;            // the value at 0xFF200000: all ten LEDs on
 ```
 
-When the instructor wrote the same kind of cast for the screen's address, he explained: "the conversion doesn't do anything. It's really just helping the right hand side match the type of the left hand side." The bits of the address stay exactly the same. (The slide's version also has the word `volatile` in front. It tells the compiler that a device can change this value by itself, so every read and write must really happen. Unit 4's [volatile](#/m6-io-2), coming soon, explains why that matters; this page's checks don't need it.)
+When the instructor wrote the same kind of cast for the screen's address, he explained: "the conversion doesn't do anything. It's really just helping the right hand side match the type of the left hand side." The bits of the address stay exactly the same. (The slide's version also has the word `volatile` in front. It tells the compiler that a device can change this value by itself, so every read and write must really happen. Unit 4's [volatile](#/m6-io-2) explains why that matters; this page's checks don't need it.)
 
 Pointer arithmetic works the same on these pointers. The switches answer 0x40 bytes after the LEDs, at 0xFF200040. A `uint32_t *` moves 4 bytes per step, so the switches are `pLEDR + 16`, not `pLEDR + 0x40`.
 
@@ -244,7 +244,7 @@ The board's screen is a memory of 16-bit pixels (the pixel buffer, 0x08000000 on
 uint16_t *pPixel = pVGA + (y << 8) + x;    // the compiler doubles it into bytes
 ```
 
-Lecture 16 stressed the scaling: "this is an offset ... to an unsigned short. 16 bit value's two bytes each. So when I say plus one here, I mean plus two bytes." Don't multiply by 2 yourself; the pointer type already does. (Unit 4's [Drawing on the VGA screen](#/m6-io-4), coming soon, uses this to draw.)
+Lecture 16 stressed the scaling: "this is an offset ... to an unsigned short. 16 bit value's two bytes each. So when I say plus one here, I mean plus two bytes." Don't multiply by 2 yourself; the pointer type already does. (Unit 4's [Drawing on the VGA screen](#/m6-io-4) uses this to draw.)
 
 ```code
 title: The address of a pixel

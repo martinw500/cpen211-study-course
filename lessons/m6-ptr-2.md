@@ -196,7 +196,7 @@ int sum_at(int *p, int *q) {
 *pc = 42;          // read pc (4), then write 42 into the box at address 4
 ```
 
-`pc` still holds 4. The box at address 4, which is `c`, now holds 42. No line said `c = 42`, but `c` changed, because `c` *is* the box at address 4. This is how C code talks to devices: on the board the LEDs answer at address 0xFF200000, so writing to "the value at 0xFF200000" turns LEDs on. (Unit 4's [Memory-mapped I/O: devices at addresses](#/m6-io-1), coming soon, builds on exactly this.)
+`pc` still holds 4. The box at address 4, which is `c`, now holds 42. No line said `c = 42`, but `c` changed, because `c` *is* the box at address 4. This is how C code talks to devices: on the board the LEDs answer at address 0xFF200000, so writing to "the value at 0xFF200000" turns LEDs on. (Unit 4's [Memory-mapped I/O: devices at addresses](#/m6-io-1) builds on exactly this.)
 
 Address 0 is never a real variable, so C uses it as "points nowhere" and names it `NULL`. The slide starts with `int *pc = 0;` for that reason. Reading or writing `*p` when `p` is `NULL` stops the program: on this page you would see "Your program crashed". Give a pointer a real address before you use `*` on it.
 

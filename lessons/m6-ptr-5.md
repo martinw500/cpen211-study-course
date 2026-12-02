@@ -232,7 +232,7 @@ typedef struct {
 #define GPIO0 ((GPIO*) GPIO0_BASE)
 ```
 
-Then `GPIO0->output_val` is the register at 0x10012000 + 0x0C. `volatile` tells the compiler that the device can change these values by itself, so every read and write must really happen. Unit 4's [volatile](#/m6-io-2), coming soon, explains why that matters. You can ignore it here: the page's checks use a plain struct variable, which nothing else changes.
+Then `GPIO0->output_val` is the register at 0x10012000 + 0x0C. `volatile` tells the compiler that the device can change these values by itself, so every read and write must really happen. Unit 4's [volatile](#/m6-io-2) explains why that matters. You can ignore it here: the page's checks use a plain struct variable, which nothing else changes.
 
 The DE10-Lite's pushbutton (KEY) port works the same way. It starts at 0xFF200050 and has four registers in a row: data at offset 0, an unused word at 4, the interrupt mask at 8, and the edge-capture register at 12 (0xFF20005C). The unused word must still be in the struct, or every field after it shifts down by 4 bytes.
 

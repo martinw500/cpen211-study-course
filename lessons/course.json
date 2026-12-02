@@ -967,33 +967,27 @@
           "lessons": [
             {
               "id": "m6-io-1",
-              "title": "Memory-mapped I/O: devices at addresses",
-              "coming": true
+              "title": "Memory-mapped I/O: devices at addresses"
             },
             {
               "id": "m6-io-2",
-              "title": "volatile",
-              "coming": true
+              "title": "volatile"
             },
             {
               "id": "m6-io-3",
-              "title": "Bits in device registers: keys and hex displays",
-              "coming": true
+              "title": "Bits in device registers: keys and hex displays"
             },
             {
               "id": "m6-io-4",
-              "title": "Drawing on the VGA screen",
-              "coming": true
+              "title": "Drawing on the VGA screen"
             },
             {
               "id": "m6-io-5",
-              "title": "Polling: waiting for a slow device",
-              "coming": true
+              "title": "Polling: waiting for a slow device"
             },
             {
               "id": "m6-io-practice",
-              "title": "Course practice: devices",
-              "coming": true
+              "title": "Course practice: devices"
             }
           ]
         },
