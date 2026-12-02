@@ -942,23 +942,19 @@
           "lessons": [
             {
               "id": "m6-asm-1",
-              "title": "Compiled loops and pointers",
-              "coming": true
+              "title": "Compiled loops and pointers"
             },
             {
               "id": "m6-asm-2",
-              "title": "Function calls as the compiler writes them",
-              "coming": true
+              "title": "Function calls as the compiler writes them"
             },
             {
               "id": "m6-asm-3",
-              "title": "The memory map",
-              "coming": true
+              "title": "The memory map"
             },
             {
               "id": "m6-asm-practice",
-              "title": "Course practice: C and assembly",
-              "coming": true
+              "title": "Course practice: C and assembly"
             }
           ]
         },
