@@ -95,7 +95,7 @@ volatile int c;                         // an int that may change by itself
 volatile uint32_t *pLEDR;               // pLEDR points at a volatile uint32_t
 ```
 
-Read the second line as: "the `uint32_t` at the other end is volatile". Every `*pLEDR` is then a real read or write. This is the form the lab code uses, as you saw in [Structs and typedef](#/m6-ptr-5) (`volatile uint32_t input_val;`).
+Read the second line as: "the `uint32_t` at the other end is volatile". Every `*pLEDR` is then a real read or write. This is the form the textbook's device code uses, as you saw in [Structs and typedef](#/m6-ptr-5) (`volatile uint32_t input_val;`), and the Lab 9 template declares its screen pointer the same way: `volatile pixel_t *pVGA`.
 
 There is a look-alike that does the wrong thing. If `volatile` sits *after* the star, `uint32_t *volatile p`, then the pointer variable `p` is volatile, but the number at the other end is not. The compiler may still skip reads of `*p`, which is exactly what you were trying to stop. Finally, `volatile uint32_t *const LEDR` adds that `LEDR` itself never changes (`const` after the star), while the register behind it is still volatile.
 

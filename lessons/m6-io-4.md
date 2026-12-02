@@ -142,7 +142,7 @@ void drawPixel(int y, int x, pixel_t colour) {
 }
 ```
 
-The argument order is **(y, x, colour)**, as in the Lab 9 template. The Lecture 16 slide for `ball()` calls `drawPixel(x++, y++, blk)`, which is the other order, so the slide and the template disagree. The page follows the template. Row first, then column, like reading a table.
+The argument order is **(y, x, colour)**, as in the Lab 9 template. The Lecture 16 slide for `ball()` defines `drawPixel(int x, int y, pixel_t colour)` and calls `drawPixel(x++, y++, blk)`, which is the other order, so the slide and the template disagree. The page follows the template. Row first, then column, like reading a table.
 
 Slide 38 of the same lecture has a trap. It writes `pVGA + ( y<<8 + x )`. In C, `+` binds tighter than `<<`, so that means `y << (8 + x)`, not `(y << 8) + x`. The next slide fixes it with brackets.
 

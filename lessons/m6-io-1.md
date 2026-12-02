@@ -26,7 +26,17 @@ The trick is the same **address decoder** you built in [Decoders](#/m2-block-3):
 
 The write data goes to *both*, but each one only loads it when its own write-enable is high. The LED register is a register with an enable, the one from [Enable and reset](#/m3-reg-3). Its outputs are not read by anything inside the chip. They are wires that go out to the LEDs.
 
-From DDCA Example e9.1: a device sits at 0x20001000, and `sw s0, 0(s1)` writes 7 to it, with `s1 = 0x20001000`. The decoder sees that address with `mem_write = 1` and raises the device's write enable. At the next clock edge the register takes the 7, and its outputs drive the pins. A load works the other way: the decoder steers a **read mux** so the device's output, not RAM's, reaches the CPU. You have seen this once already. In [LOAD, STORE and the output register](#/m5-cpu-3), a STORE whose address had bit 7 set went to the HEX display instead of memory. That was memory-mapped I/O in miniature, and this lesson is the general version.
+From DDCA Example e9.1: a device sits at 0x20001000, and `sw s0, 0(s1)` writes 7 to it, with `s1 = 0x20001000`. The decoder sees that address with `mem_write = 1` and raises the device's write enable. At the next clock edge the register takes the 7, and its outputs drive the pins. A load works the other way: the decoder steers a **read mux** so the device's output, not RAM's, reaches the CPU. In the textbook's figure there are two devices, so the mux has three inputs:
+
+```text
+ RAM data out ------>|00 \
+ device 1 out ------>|01  >----- read_data --> CPU (the value lw brings back)
+ device 2 out ------>|10 /
+                       ^
+                       RDsel (set by the decoder from the address)
+```
+
+You have seen this once already. In [LOAD, STORE and the output register](#/m5-cpu-3), a STORE whose address had bit 7 set went to the HEX display instead of memory. That was memory-mapped I/O in miniature, and this lesson is the general version.
 
 ```quiz
 `sw` stores 7 to the LED address 0xFF200000. Both the RAM and the LED register hang on the same write-data wires. What stops the 7 from also being written into RAM?
@@ -40,7 +50,7 @@ From DDCA Example e9.1: a device sits at 0x20001000, and `sw s0, 0(s1)` writes 7
 ```
 
 ```quiz
-In the full diagram, the read mux's `RDsel` picks the source of the data a `lw` brings back: `00` is RAM, `01` is device 1, `10` is device 2. A `lw` reads device 1's address. What does the decoder put on `RDsel`? Type the two bits.
+In the read-mux drawing above, `RDsel` picks the source of the data a `lw` brings back: `00` is RAM, `01` is device 1, `10` is device 2. A `lw` reads device 1's address. What does the decoder put on `RDsel`? Type the two bits.
 
 = 01
 hint: Which source does the load have to bring back?
@@ -102,7 +112,7 @@ address       what            direction
 0xFF200040    SW (10 switches) CPU reads it; the switches set it
 ```
 
-Each is a 32-bit register, but only the lowest 10 bits are connected to anything. Bit 0 goes to LEDR0, bit 9 to LEDR9. A store of `0xFFFFFFFF` to the LED address offers 32 bits of data, but only 10 of them have a wire to an LED. The rest go nowhere. The switch register is the mirror image: bits 9 to 0 are the switch wires, and the other bits mean nothing.
+Each answers to a 32-bit `lw` or `sw`, but the LED register has only 10 flip-flops. Bit 0 goes to LEDR0, bit 9 to LEDR9. A store of `0xFFFFFFFF` to the LED address offers 32 bits of data, but only 10 of them have a flip-flop and a wire to an LED. The board's manual says the upper bits "are ignored". The switch register is the mirror image: bits 9 to 0 are the switch wires, and the other bits mean nothing.
 
 In RISC-V, writing an address is just `la` (load address) and `sw`. This loop from Lecture 14 (Oct 27) keeps copying the switches to the LEDs. It uses `.equ` names for the addresses, as in [Anatomy of a program](#/m5-prog-1):
 
@@ -125,7 +135,7 @@ A program stores `0xFFFFFFFF` to the LED address. How many LEDs light up? Type a
 hint: How many of the register's bits have a wire to an LED?
 hint: There are LEDR9 to LEDR0.
 
-> Only bits 9 to 0 have a wire to an LED, so exactly 10 light up. The other 22 bits of the register are not connected to anything.
+> Only bits 9 to 0 have a wire to an LED, so exactly 10 light up. The other 22 bits of the stored value are ignored.
 ```
 
 Since the upper bits of the switch register mean nothing, a program that wants just the switches should drop them. `andi` with `0x3FF` (ten 1s) keeps bits 9 to 0, the mask idea from [Bits: logic and shift instructions](#/m5-rv-3).
@@ -273,7 +283,7 @@ On the board you would write `la t0, SW_BASE` with `SW_BASE` = 0xFF200040. Why d
 
 ## Step 4: A register that remembers
 
-The LED register is a flip-flop register. It keeps what was last written, and it can be read back with `lw`. The switch register is not like that: it holds nothing. Reading it just looks at the switch wires, so you always get the position right now. From Lecture 16 (Nov 3): the devices "act like an extension of memory". The value written to the LEDs is remembered, and every read of the switches gives the live value.
+The LED register is a flip-flop register. It keeps what was last written, and it can be read back with `lw`. The switch register is not like that: it holds nothing. Reading it just looks at the switch wires, so you always get the position right now. From Lecture 14 (Oct 27): "The devices act like an extension of memory." The value written to the LEDs is remembered, and every read of the switches gives the live value.
 
 Remembering is useful. To turn on one LED and leave the others as they were, read the whole register, set one bit, and write it back. This is the OR-with-a-mask idea from [Bits: logic and shift instructions](#/m5-rv-3):
 

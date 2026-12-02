@@ -80,7 +80,7 @@ copy_inverted:
 ~~~
 ```
 
-Lecture 14 (slide 39) shows "211" on the HEX displays as `(0x5B << 16) | (0x06 << 8) | 0x06`, with HEX3 left blank (all segments off). This is based on that example, for any number from 0 to 9999: the leading digits that are not needed stay blank, but the number 0 still shows one `0` on HEX0. So 211 is 0x005B0606 and 42 is 0x0000665B.
+Lecture 14 (slide 15) shows "211" on the HEX displays as `DIGIT2*256*256 + DIGIT1*256 + DIGIT1`, which is `(0x5B << 16) | (0x06 << 8) | 0x06` = 0x5B0606, with HEX3 left blank (all segments off). This is based on that example, for any number from 0 to 9999: the leading digits that are not needed stay blank, but the number 0 still shows one `0` on HEX0. So 211 is 0x005B0606 and 42 is 0x0000665B.
 
 ```code
 title: Show a number, leading digits blank
@@ -93,7 +93,7 @@ Write `show_blank(n)` for 0 to 9999: show the digits of `n` on HEX3-HEX0, with b
 ~~~starter
 uint32_t fake_io[0x60];                                   /* stands in for the device registers */
 volatile uint32_t *const HEX3_HEX0 = &fake_io[0x08];      /* 0xFF200020 on the board */
-const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x67};
 
 void show_blank(int n) {
   uint32_t word = 0;
@@ -116,12 +116,12 @@ CHECK("show_blank(42) = 0x0000665B", 0x665B, fake_io[0x08]);
 show_blank(1000);
 CHECK("show_blank(1000): zeros inside the number stay, 0x063F3F3F", 0x063F3F3F, fake_io[0x08]);
 show_blank(9999);
-CHECK("show_blank(9999) = 0x6F6F6F6F", 0x6F6F6F6F, fake_io[0x08]);
+CHECK("show_blank(9999) = 0x67676767", 0x67676767, fake_io[0x08]);
 ~~~
 ~~~solution
 uint32_t fake_io[0x60];                                   /* stands in for the device registers */
 volatile uint32_t *const HEX3_HEX0 = &fake_io[0x08];      /* 0xFF200020 on the board */
-const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x67};
 
 void show_blank(int n) {
   uint32_t word = 0;

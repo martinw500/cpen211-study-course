@@ -10,7 +10,7 @@ The video shows the wire protocol that a UART uses to send one character as a tr
 
 ## Step 1: The CPU is too fast
 
-The **JTAG UART** is the board's way to print text on your computer: a character stored to its data register travels to the computer over the USB cable, one bit after another. That is slow. The CPU can run about 100 million instructions a second (Lecture 14), so it can store a character every few nanoseconds, and the UART cannot send them that fast.
+The **JTAG UART** is the board's way to print text on your computer: a character stored to its data register travels to the computer over the USB cable, one bit after another. That is slow. The CPU can run about 100 million instructions a second (Lecture 14), so it can store a new character every few tens of nanoseconds, and the UART cannot send them that fast.
 
 So the UART has a small waiting line in front of it, a **FIFO** ("first in, first out": characters leave in the order they arrived). Each store adds a character at the back. The wire takes them off the front, slowly. The transmit FIFO holds 64 characters. If it is full when you store another one, that character is simply lost.
 
@@ -128,7 +128,7 @@ JTAG_UART[0] = c;
 
 `JTAG_UART` is a `volatile uint32_t *`, pointing at the data register (0xFF201000), so `JTAG_UART[1]` is the control register at 0xFF201004. It must be volatile, or the loop could read the control register once and spin forever, as in [volatile](#/m6-io-2).
 
-The page cannot run a UART, so the starter models one. `uart_store(c)` stands in for the line `JTAG_UART[0] = c;`: it adds the character to a pretend FIFO if there is room, and counts it as **dropped** if there is not. `uart_tick()` stands in for time passing: every few calls the pretend UART sends a character and frees a slot. The board needs neither. Your loop calls `uart_tick()` once each time it finds no space.
+The page cannot run a UART, so the starter models one. `uart_store(c)` stands in for the line `JTAG_UART[0] = c;`: it adds the character to a pretend FIFO if there is room, and counts it as **dropped** if there is not. `uart_tick()` stands in for time passing: every few calls the pretend UART sends a character and frees a slot. The board needs neither. Your loop calls `uart_tick()` once each time it finds no space. (This is the page's rule from here on: when touching a register makes the device *do* something, like taking a character, a small function stands in for that one pointer access. The timer lessons use the same trick.)
 
 ```code
 title: Send one character when there is space
@@ -287,7 +287,7 @@ int put_string(const char *s) {
 
 ## Step 4: Polling to receive
 
-Receiving is polling the other way round. Characters typed on the host arrive in a receive FIFO. To get one, read the data register and look at RVALID (bit 15). If it is 1, bits 7-0 are the character. If it is 0, nothing has arrived, and the low byte is meaningless. (On the real device, reading the data register with RVALID = 1 also takes that character out of the FIFO.)
+Receiving is polling the other way round. Characters typed on the host arrive in a receive FIFO. To get one, read the data register and look at RVALID (bit 15). If it is 1, bits 7-0 are the character. If it is 0, nothing has arrived, and the low byte is meaningless. On the real device, a read that finds RVALID = 1 also takes that character out of the FIFO. So read the register **once** into a variable, then test and use that copy. A second read would take the next character, or find nothing.
 
 There are two ways to use that. A **blocking** read loops until RVALID is 1, which is fine for a program that has nothing else to do. A **non-blocking** read checks once and returns right away with "nothing" if RVALID is 0. A game that must keep the snake moving whether or not a key was pressed needs the second kind. A common way to say "nothing" is to return -1, because no character has that value.
 
@@ -295,39 +295,45 @@ There are two ways to use that. A **blocking** read loops until RVALID is 1, whi
 title: Read a character without waiting
 lang: c
 hint: Press Check. The starter ignores RVALID and returns the whole register.
-hint: Test bit 15 first. If it is 0, return -1. Otherwise return the low 8 bits.
-hint: `if (((*DATA >> 15) & 1u) == 0) { return -1; }` then `return (int)(*DATA & 0xFF);`
-Write `get_char_nb()`: read the data register `*DATA`. Return -1 if no character is waiting (RVALID = 0), or the character (bits 7-0) if there is one.
+hint: Read the register once into a variable, `uint32_t d = read_data();`. Test bit 15 of `d`: if it is 0, return -1. Otherwise return the low 8 bits of `d`.
+hint: `uint32_t d = read_data(); if (((d >> 15) & 1u) == 0) { return -1; }` then `return (int)(d & 0xFF);`
+Write `get_char_nb()`: read the data register once. Return -1 if no character is waiting (RVALID = 0), or the character (bits 7-0) if there is one. `read_data()` is the page's stand-in for one read of `*DATA` (0xFF201000): each call gives what the register shows at that moment, and a read that finds a character takes it out of the FIFO, so the next read shows the next one.
 
 ~~~starter
-uint32_t fake_uart[2];                              /* [0] data 0xFF201000, [1] control 0xFF201004 */
-volatile uint32_t *const DATA = &fake_uart[0];
+uint32_t shows[4]; int n_shows, next_read;     /* the check fills this: the register's value at each read */
+uint32_t read_data(void) {                     /* stands in for one read of  *DATA  on the board */
+  return next_read < n_shows ? shows[next_read++] : 0;
+}
 
 int get_char_nb(void) {
-  return (int)*DATA;
+  return (int)read_data();
 }
 ~~~
 ~~~check
-fake_uart[0] = (1u << 15) | (2u << 16) | 'k';
-CHECK("a character 'k' waiting", 'k', get_char_nb());
-fake_uart[0] = 0x00007F41;
+shows[0] = (1u << 15) | (2u << 16) | 'k'; shows[1] = (1u << 15) | (1u << 16) | 'x';
+n_shows = 2; next_read = 0;
+CHECK("'k' and 'x' waiting: the first call gets 'k'", 'k', get_char_nb());
+CHECK("the second call gets 'x' (each call reads the register once)", 'x', get_char_nb());
+CHECK("then nothing is waiting: -1", -1, get_char_nb());
+shows[0] = 0x00007F41; n_shows = 1; next_read = 0;
 CHECK("RVALID = 0 (junk in the low byte): -1", -1, get_char_nb());
-fake_uart[0] = 0;
-CHECK("empty register: -1", -1, get_char_nb());
-fake_uart[0] = 0x00008000;
+shows[0] = 0x00008000; n_shows = 1; next_read = 0;
 CHECK("RVALID = 1 with the character 0: 0, not -1", 0, get_char_nb());
-fake_uart[0] = 0x000180FF;
+shows[0] = 0x000180FF; n_shows = 1; next_read = 0;
 CHECK("RVALID = 1, low byte 0xFF: 255", 255, get_char_nb());
 ~~~
 ~~~solution
-uint32_t fake_uart[2];                              /* [0] data 0xFF201000, [1] control 0xFF201004 */
-volatile uint32_t *const DATA = &fake_uart[0];
+uint32_t shows[4]; int n_shows, next_read;     /* the check fills this: the register's value at each read */
+uint32_t read_data(void) {                     /* stands in for one read of  *DATA  on the board */
+  return next_read < n_shows ? shows[next_read++] : 0;
+}
 
 int get_char_nb(void) {
-  if (((*DATA >> 15) & 1u) == 0) {
+  uint32_t d = read_data();
+  if (((d >> 15) & 1u) == 0) {
     return -1;
   }
-  return (int)(*DATA & 0xFF);
+  return (int)(d & 0xFF);
 }
 ~~~
 ```
@@ -345,7 +351,7 @@ A game moves the snake one pixel every few milliseconds and turns it when a key 
 
 ## Step 5: Put it together: polling in assembly
 
-Lecture 14's send loop in assembly does the same thing with `lw`, `srli` and a branch. The page's registers are `.data` words, as in [Memory-mapped I/O](#/m6-io-1). Nothing in the simulator ever frees a slot, so a loop that waits would wait forever if the check left the FIFO full. So `try_send` is checked both ways, and `send` is only checked with room available.
+Lecture 14's send loop in assembly does the same thing with `lw`, `srli` and a branch. The page's registers are `.data` words, as in [Memory-mapped I/O](#/m6-io-1). A `.data` word never changes by itself, so in the second block the given `try_send` also plays the hardware, as `uart_tick` did in C.
 
 First a non-blocking `try_send`: if WSPACE is 0 it returns `a1 = 0` and sends nothing. Otherwise it stores `a0` to the data register and returns `a1 = 1`.
 
@@ -444,7 +450,7 @@ no_space:
 ~~~
 ```
 
-Now the blocking `send` from the lecture slide: keep trying until it works. `send` calls `try_send`, so it must save `ra` on the stack first and restore it before returning, as in [Functions that call functions](#/m5-fn-4). It must not change `a0`, because `try_send` needs the same character each time. (The slide's loop also has a bug: its `bne` jumps to a label `wait_for_outp` that does not exist, because the loop's label is `wait_space`. A branch to a missing label will not assemble.)
+Now the blocking `send` from the lecture slide: keep trying until it works. `send` calls `try_send`, so it must save `ra` on the stack first and restore it before returning, as in [Functions that call functions](#/m5-fn-4). It must not change `a0`, because `try_send` needs the same character each time. On this page, each time `try_send` finds the FIFO full it frees one slot (as if the UART sent a character while you waited) and adds 1 to the word `WAITS`, so the check can start with the FIFO full and see that `send` kept trying. (The slide's loop also has a bug: its `bne` jumps to a label `wait_for_outp` that does not exist, because the loop's label is `wait_space`. A branch to a missing label will not assemble.)
 
 ```code
 title: Send, waiting until there is space
@@ -458,6 +464,7 @@ Write `send`: `a0` holds a character. Return only after it has been stored. (`tr
 .data
 UART_DATA: .word 0     # stands in for 0xFF201000
 UART_CTRL: .word 0     # stands in for 0xFF201004
+WAITS:     .word 0     # page only: how many times try_send found the FIFO full
 
 .text
 try_send:
@@ -469,7 +476,15 @@ try_send:
   sw   a0, 0(t0)
   li   a1, 1
   ret
-no_space:
+no_space:              # page only: while you wait, one slot frees up
+  lw   t1, 0(t0)
+  lui  t2, 0x10        # 0x10000 = 1 in the WSPACE field
+  add  t1, t1, t2
+  sw   t1, 0(t0)
+  la   t0, WAITS       # and the wait is counted
+  lw   t1, 0(t0)
+  addi t1, t1, 1
+  sw   t1, 0(t0)
   li   a1, 0
   ret
 
@@ -495,6 +510,17 @@ case: send 'E' (69) with one slot
   la t0, UART_DATA
   lw a2, 0(t0)
 expect a2 = 69
+case: FIFO full at first: send must try again (WAITS = 1), then 'N' (78) is stored
+  la t0, UART_CTRL
+  sw zero, 0(t0)
+  li a0, 78
+  call send
+  la t0, UART_DATA
+  lw a2, 0(t0)
+  la t0, WAITS
+  lw a3, 0(t0)
+expect a2 = 78
+expect a3 = 1
 case: the character is still in a0 when send returns
   la t0, UART_CTRL
   li t1, 0x00040000
@@ -507,6 +533,7 @@ expect a0 = 78
 .data
 UART_DATA: .word 0     # stands in for 0xFF201000
 UART_CTRL: .word 0     # stands in for 0xFF201004
+WAITS:     .word 0     # page only: how many times try_send found the FIFO full
 
 .text
 try_send:
@@ -518,7 +545,15 @@ try_send:
   sw   a0, 0(t0)
   li   a1, 1
   ret
-no_space:
+no_space:              # page only: while you wait, one slot frees up
+  lw   t1, 0(t0)
+  lui  t2, 0x10        # 0x10000 = 1 in the WSPACE field
+  add  t1, t1, t2
+  sw   t1, 0(t0)
+  la   t0, WAITS       # and the wait is counted
+  lw   t1, 0(t0)
+  addi t1, t1, 1
+  sw   t1, 0(t0)
   li   a1, 0
   ret
 

@@ -112,9 +112,9 @@ hint: Bit 8 is HEX1's segment 0, so segment 3 is 3 more.
 title: Finish the digit table
 lang: c
 hint: Press Check. The table has 0 to 7 from the lecture, but 8 and 9 are still 0 (all segments off).
-hint: An 8 lights all seven segments. A 9 is an 8 without the lower-left segment, segment 4.
-hint: 8 is `0b1111111` = 0x7F. 9 is 0x7F with bit 4 cleared: 0x6F.
-Fill in the entries for 8 and 9 in `digits`. Then `seg(d)` returns the pattern for digit `d`. Use the segment numbers above.
+hint: An 8 lights all seven segments. The lecture's 9 is segments 0, 1, 2, 5 and 6: the top loop and the right side, with no bottom bar.
+hint: 8 is `0b1111111` = 0x7F. 9 is `0b1100111` = 0x67 (0x7F with bits 3 and 4 cleared).
+Fill in the entries for 8 and 9 in `digits`. Then `seg(d)` returns the pattern for digit `d`. Use the segment numbers above. Draw the 9 the way the lecture's table does: segments 0, 1, 2, 5 and 6 (no bottom bar).
 
 ~~~starter
 const uint8_t digits[10] = {
@@ -133,12 +133,12 @@ CHECK("seg(2)", 0x5B, seg(2));
 CHECK("seg(5)", 0x6D, seg(5));
 CHECK("seg(7)", 0x07, seg(7));
 CHECK("seg(8): all seven segments", 0x7F, seg(8));
-CHECK("seg(9): all but segment 4", 0x6F, seg(9));
+CHECK("seg(9): segments 0, 1, 2, 5, 6", 0x67, seg(9));
 ~~~
 ~~~solution
 const uint8_t digits[10] = {
   0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07,
-  0x7F, 0x6F
+  0x7F, 0x67
 };
 
 uint8_t seg(int d) {
@@ -149,7 +149,7 @@ uint8_t seg(int d) {
 
 ## Step 3: Packing several digits into one word
 
-To show "211" on HEX2 to HEX0, put each digit's pattern in its own byte of the register: HEX0 in bits 7-0, HEX1 in bits 15-8, HEX2 in bits 23-16. A shift by 8 per display and an OR joins them. From Lecture 14 (slide 39), with `DIGIT2` = 0x5B and `DIGIT1` = 0x06:
+To show "211" on HEX2 to HEX0, put each digit's pattern in its own byte of the register: HEX0 in bits 7-0, HEX1 in bits 15-8, HEX2 in bits 23-16. A shift by 8 per display and an OR joins them. From Lecture 14 (Oct 27), slide 15, with `DIGIT2` = 0x5B and `DIGIT1` = 0x06, the slide writes `DIGIT2*256*256 + DIGIT1*256 + DIGIT1`. Multiplying by 256 is a shift left by 8, and adding bytes that do not overlap gives the same bits as OR, so in C it is:
 
 ```c
 (0x5B << 16) | (0x06 << 8) | 0x06      // = 0x5B0606: "2", "1", "1" on HEX2, HEX1, HEX0
@@ -179,7 +179,7 @@ Write `show_number(n)` for 0 to 9999. Write all four digits to the HEX3-HEX0 reg
 ~~~starter
 uint32_t fake_io[0x60];                                   /* stands in for the device registers */
 volatile uint32_t *const HEX3_HEX0 = &fake_io[0x08];      /* 0xFF200020 on the board */
-const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x67};
 
 void show_number(int n) {
   *HEX3_HEX0 = digits[n % 10];
@@ -193,14 +193,14 @@ CHECK("show_number(1234) = 0x065B4F66", 0x065B4F66, fake_io[0x08]);
 show_number(0);
 CHECK("show_number(0) = 0000 = 0x3F3F3F3F", 0x3F3F3F3F, fake_io[0x08]);
 show_number(9999);
-CHECK("show_number(9999) = 0x6F6F6F6F", 0x6F6F6F6F, fake_io[0x08]);
+CHECK("show_number(9999) = 0x67676767", 0x67676767, fake_io[0x08]);
 show_number(42);
 CHECK("show_number(42) = 0042 = 0x3F3F665B", 0x3F3F665B, fake_io[0x08]);
 ~~~
 ~~~solution
 uint32_t fake_io[0x60];                                   /* stands in for the device registers */
 volatile uint32_t *const HEX3_HEX0 = &fake_io[0x08];      /* 0xFF200020 on the board */
-const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x67};
 
 void show_number(int n) {
   uint32_t word = 0;
@@ -222,7 +222,7 @@ direction bit = 1   output: the board drives the pin, and writing the data bit s
 direction bit = 0   input:  the board lets go of the pin, and reading the data bit shows what is outside
 ```
 
-Changing one pin must not change the others, so this is the read-modify-write from the last lesson: read the register, OR in a mask to set a bit or AND with an inverted mask to clear it, and write it back. Why do the pins start as inputs? Because two drivers on one wire fight. If the board drove a pin to 1 while your circuit drove the same wire to 0, current would flow between the two outputs. [Two drivers on one wire](#/m2-gates-3) showed that, and this is the same problem on a header.
+Changing one pin must not change the others, so this is the read, change, write-back idea from Step 4 of [Memory-mapped I/O: devices at addresses](#/m6-io-1): read the register, OR in a mask to set a bit or AND with an inverted mask to clear it, and write it back. Why do the pins start as inputs? Because two drivers on one wire fight. If the board drove a pin to 1 while your circuit drove the same wire to 0, current would flow between the two outputs. [Two drivers on one wire](#/m2-gates-3) showed that, and this is the same problem on a header.
 
 ```quiz
 Pin 5 is wired to a circuit that drives it low. A program sets pin 5's direction bit to 1 and writes a 1 to its data bit. What happens?
@@ -298,7 +298,7 @@ Write `show_scores(score, best)` for digits 0 to 9: `score` on HEX0 and `best` o
 uint32_t fake_io[0x60];                                   /* stands in for the device registers */
 volatile uint32_t *const HEX3_HEX0 = &fake_io[0x08];      /* 0xFF200020 on the board */
 volatile uint32_t *const HEX5_HEX4 = &fake_io[0x0C];      /* 0xFF200030 on the board */
-const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x67};
 
 void show_scores(int score, int best) {
   *HEX3_HEX0 = digits[score];
@@ -313,13 +313,13 @@ CHECK("score 3 on HEX0, the others kept: HEX3-HEX0 = 0x3F5B064F", 0x3F5B064F, fa
 CHECK("best 7 on HEX4, HEX5 kept: HEX5-HEX4 = 0x00000607", 0x607, fake_io[0x0C]);
 show_scores(0, 9);
 CHECK("score 0, best 9: HEX3-HEX0 = 0x3F5B063F", 0x3F5B063F, fake_io[0x08]);
-CHECK("score 0, best 9: HEX5-HEX4 = 0x0000066F", 0x66F, fake_io[0x0C]);
+CHECK("score 0, best 9: HEX5-HEX4 = 0x00000667", 0x667, fake_io[0x0C]);
 ~~~
 ~~~solution
 uint32_t fake_io[0x60];                                   /* stands in for the device registers */
 volatile uint32_t *const HEX3_HEX0 = &fake_io[0x08];      /* 0xFF200020 on the board */
 volatile uint32_t *const HEX5_HEX4 = &fake_io[0x0C];      /* 0xFF200030 on the board */
-const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+const uint8_t digits[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x67};
 
 void show_scores(int score, int best) {
   *HEX3_HEX0 = (*HEX3_HEX0 & ~0x7Fu) | digits[score];
