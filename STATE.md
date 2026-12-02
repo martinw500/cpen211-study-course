@@ -13,7 +13,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 2. Combinational logic and SystemVerilog | 33 | done |
 | 3. Sequential logic and FSMs | 28 | done |
 | 4. Digital building blocks | 30 | done |
-| 5. Stored-program computer, RISC-V assembly | 41 | Units 1-2 done; Unit 3 being written |
+| 5. Stored-program computer, RISC-V assembly | 41 | Units 1-2 done; Unit 3 written (review running); Unit 4 being written |
 | 6. C, memory, devices, interrupts | 35 | Unit 1 done, Unit 2 being written |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
@@ -26,7 +26,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat: writers on M6 Unit 2 (`m6-ptr-*`, Opus) and M5 Unit 3 (`m5-mem-*`, Sonnet). One account hit its weekly limit (resets Dec 5, 5pm); now on the second account. C checks must pass the same on Windows gcc without sanitizers.
+- Second chat: writers on M6 Unit 2 (`m6-ptr-*`, Opus) and M5 Unit 4 (`m5-br-*`, Sonnet); Opus reviewer on M5 Unit 3 (`m5-mem-*`, written and committed). One account hit its weekly limit (resets Dec 5, 5pm); now on the second account. C checks must pass the same on Windows gcc without sanitizers.
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
