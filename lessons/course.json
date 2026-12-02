@@ -1017,38 +1017,31 @@
           "lessons": [
             {
               "id": "m6-irq-1",
-              "title": "Exceptions: traps and interrupts",
-              "coming": true
+              "title": "Exceptions: traps and interrupts"
             },
             {
               "id": "m6-irq-2",
-              "title": "Control registers and how to set them",
-              "coming": true
+              "title": "Control registers and how to set them"
             },
             {
               "id": "m6-irq-3",
-              "title": "The exception handler",
-              "coming": true
+              "title": "The exception handler"
             },
             {
               "id": "m6-irq-4",
-              "title": "Timer interrupts",
-              "coming": true
+              "title": "Timer interrupts"
             },
             {
               "id": "m6-irq-5",
-              "title": "Key interrupts and edge capture",
-              "coming": true
+              "title": "Key interrupts and edge capture"
             },
             {
               "id": "m6-irq-6",
-              "title": "Sharing data with an interrupt",
-              "coming": true
+              "title": "Sharing data with an interrupt"
             },
             {
               "id": "m6-irq-practice",
-              "title": "Course practice: exceptions and interrupts",
-              "coming": true
+              "title": "Course practice: exceptions and interrupts"
             }
           ]
         },
