@@ -18,9 +18,11 @@ In [SimpleCPU](#/m5-cpu-5) every line of assembly became one 10-bit word, and th
  not  rd, rs            xori rd, rs, -1
  nop                    addi zero, zero, 0
  j    L                 jal  zero, L
- ret                    jalr zero, 0(ra)
+ jal  L                 jal  ra, L                (one operand: the link goes in ra)
+ jr   rs                jalr zero, 0(rs)
+ ret                    jalr zero, 0(ra)          (the same word as jr ra)
  bgt  rs, rt, L         blt  rt, rs, L
- call L                 auipc ra, upper ; jalr ra, lower(ra)
+ call L                 auipc ra, upper ; jalr ra, lower(ra)   (GNU; RARS uses t1, see Step 3)
  la   rd, label         auipc rd, upper ; addi rd, rd, lower
 ```
 
@@ -32,7 +34,7 @@ Why `not` is `xori ..., -1`: the immediate `-1` is sign-extended to 32 ones, and
 `not t0, t1` becomes `xori t0, t1, -1`. Suppose t1 = 0x0000FFFF. What is t0 afterwards?
 
 - [ ] 0x00000000, because XOR with a 1 clears the bit. :: XOR with 1 flips the bit. A bit that was 1 becomes 0, but a bit that was 0 becomes 1.
-- [x] 0xFFFF0000, because every bit of t1 is flipped.
+- [x] 0xFFFF0000, because every one of t1's 32 bits is flipped.
 - [ ] 0xFFFFFFFF, because -1 is all ones and it is put in t0. :: The all-ones value is XORed with t1, not stored. The result keeps t1's bits flipped.
 - [ ] 0x0000FFFF, because the 12-bit immediate only reaches the low bits. :: The 12-bit immediate is sign-extended to 32 bits first ([Constants](#/m5-rv-2)), so all 32 bits are XORed.
 
@@ -72,20 +74,9 @@ invert:
 ~~~
 ```
 
-```quiz
-Which of these is a real instruction, one the hardware itself runs?
-
-- [ ] `bgt a0, a1, L`, a branch if a0 is bigger :: There is no real `bgt`. The assembler swaps the two registers and uses `blt`.
-- [ ] `nop`, which changes nothing at all :: `nop` is an `addi` that writes into `zero`, which throws the result away.
-- [ ] `mv a0, a1`, which copies a1 into a0 :: `mv` is a nickname. The assembler writes `addi a0, a1, 0` in its place.
-- [x] `xori a0, a1, -1`, which flips every bit
-
-> Only `xori` has its own 32-bit format. The other three are nicknames. The assembler is allowed to expand them because the real set already covers what they do.
-```
-
 ## Step 2: The two real jumps
 
-You met `call`, `ret` and `j` in the last unit. Behind them are exactly two real jump instructions.
+You met `j` in [branches](#/m5-br-1), and `jal f`, `jr ra`, `call` and `ret` in [Calling a function](#/m5-fn-1). Behind all of them are exactly two real jump instructions.
 
 ```text
  jal  rd, label        rd = PC + 4 ;  PC = address of label
@@ -96,9 +87,10 @@ You met `call`, `ret` and `j` in the last unit. Behind them are exactly two real
 
 The nicknames follow at once:
 
+- `jal f` with one operand, as you wrote it when calling a function, is short for `jal ra, f`. The link goes into `ra`.
 - `j L` is `jal zero, L`. The link is written into `zero`, which ignores it. This is a plain jump.
-- `call L`, when the target is near enough, can be a plain `jal ra, L`. The link goes into `ra`.
-- `ret` is `jalr zero, 0(ra)`. Jump to the address in `ra`, throw the new link away.
+- `call L`, when the target is near enough, can be a plain `jal ra, L`.
+- `jr ra` is `jalr zero, 0(ra)`: jump to the address in `ra`, throw the new link away. `ret` is the same word, which is why the last unit called `ret` and `jr ra` "the same instruction".
 
 Trace, with a `jal` at address 0x00400010:
 
@@ -111,37 +103,6 @@ Trace, with a `jal` at address 0x00400010:
 ```
 
 The link register can be any register. `ra` is only the one that `call` and `ret` agree on.
-
-```code
-title: A return without the word ret
-lang: riscv
-hint: `ret` is `jalr zero, 0(ra)`. Write that instead.
-hint: Put 7 in `a0` first with `addi`.
-hint: `addi a0, zero, 7` and then `jalr zero, 0(ra)`.
-Write `seven`: it returns 7 in `a0`. End it with the real instruction behind `ret`, not with `ret`.
-
-~~~starter
-seven:
-  ret
-~~~
-~~~check
-case: seven()
-  li a0, 0
-  call seven
-expect a0 = 7
-case: seven() leaves a1 alone
-  li a0, 0
-  li a1, 33
-  call seven
-expect a0 = 7
-expect a1 = 33
-~~~
-~~~solution
-seven:
-  addi a0, zero, 7
-  jalr zero, 0(ra)
-~~~
-```
 
 ```code
 title: Link in a register that is not ra
@@ -184,7 +145,7 @@ inc_a0:
 ```quiz
 `jal t0, helper` sits at address 0x00400010. What is in `t0` right after it runs?
 
-- [x] 0x00400014, the next instruction's address.
+- [x] 0x00400014, the address of the instruction after the `jal`.
 - [ ] The address of `helper`, the place the jump goes to. :: That goes into the PC. The link register gets the return address instead.
 - [ ] Nothing, since only `ra` can ever hold a link. :: `rd` is any register. `ra` is just the one the `call` and `ret` nicknames use.
 - [ ] 0x00400010, the address of the `jal` itself. :: The link is where to come back to. Coming back to the `jal` would run it again forever.
@@ -201,7 +162,9 @@ inc_a0:
  jalr  rd, lower12(rs) PC = rs + lower12
 ```
 
-`auipc` adds a 20-bit number (shifted left by 12, exactly as `lui` does) to **the address of the `auipc` itself**. With `upper20 = 0` it just copies the PC into `rd`. Then `jalr` adds the low 12 bits. Together they reach any address within 32 bits of the PC. That is how `call` is built when the function is far away, and how `la` finds a label: `auipc` plus `addi`. (RARS's dump confirms both. RARS uses `t1` as the temporary register for `call`, where the GNU assembler on the servers uses `ra`. The idea is the same.)
+`auipc` adds a 20-bit number (shifted left by 12, exactly as `lui` does) to **the address of the `auipc` itself**. With `upper20 = 0` it just copies the PC into `rd`. Then `jalr` adds the low 12 bits. Together they make a 32-bit offset, so they reach any address. That is how `call` is built when the function is far away, and how `la` finds a label: `auipc` plus `addi`.
+
+One difference you may notice. The GNU assembler on the servers expands `call f` to `auipc ra, upper` then `jalr ra, lower(ra)`, as in the table. RARS expands it to `auipc t1, upper` then `jalr ra, lower(t1)`: it builds the address in `t1` instead. Either way the `jalr` writes the link into `ra`, so the function returns the same way.
 
 Because `auipc` adds to the PC, it also lets us see the PC without knowing any absolute address:
 
@@ -246,10 +209,10 @@ gap:
 ```quiz
 A function sits 5 MB away from the `call`. One `jal` can only reach about 1 MB. What makes the call work?
 
-- [x] `auipc ra, upper` then `jalr ra, lower(ra)`: 20 + 12 offset bits.
 - [ ] The assembler uses two `jal` instructions in a row, each jumping 1 MB or less. :: The first `jal` would really jump and the second would never run, and five of them would still need five stops.
 - [ ] `jal` jumps by as many instructions as needed, because it counts words. :: The offset is a fixed-size field. A bigger distance simply does not fit.
 - [ ] The CPU adds an extra bit to the `jal` offset when the target is far away. :: The instruction has a fixed 32 bits. The offset cannot grow, so another instruction supplies the missing bits.
+- [x] `auipc ra, upper` then `jalr ra, lower(ra)`: 20 + 12 offset bits.
 
 > The offset of a far call is split in two: the upper 20 bits go into `auipc`, which adds them (shifted by 12) to the PC, and the lower 12 bits go into the `jalr`. The pair covers a 32-bit offset. A single `jal` stops at about 1 MB.
 ```
@@ -295,6 +258,11 @@ case: bigger(-5, -2) = -2
   li a1, -2
   call bigger
 expect a0 = 0xFFFFFFFE
+case: bigger(-3, 2) = 2 (signed)
+  li a0, -3
+  li a1, 2
+  call bigger
+expect a0 = 2
 case: bigger(4, 4) = 4
   li a0, 4
   li a1, 4
@@ -382,9 +350,9 @@ above:
 ```quiz
 You write `la t0, table` and then `bgt a0, a1, L`. How many real instructions does the assembler produce in total?
 
-- [x] 3: `la` is `auipc` + `addi`, and `bgt` is one `blt`.
 - [ ] 2, because each line you wrote becomes one instruction. :: `la` has to build a full address, and one 12-bit immediate cannot hold that.
 - [ ] 4, because each nickname becomes two instructions. :: Only `la` needs two. The swapped `blt` for `bgt` is one instruction.
+- [x] 3: `la` is `auipc` + `addi`, and `bgt` is one `blt`.
 - [ ] 1, because the assembler merges neighbouring lines together. :: It translates line by line and never merges.
 
 > `la` is `auipc` plus `addi` (two real instructions). `bgt` is a single `blt` with the registers swapped. Total three. A nickname does not always mean two: some are one-for-one renames.
@@ -393,6 +361,6 @@ You write `la t0, table` and then `bgt a0, a1, L`. How many real instructions do
 ## Recap
 
 - A pseudoinstruction is a nickname the assembler expands into one or two real instructions: `mv` is `addi rd, rs, 0`, `not` is `xori rd, rs, -1`, `nop` is `addi zero, zero, 0`, `bgt` is a swapped `blt`.
-- The two real jumps are `jal rd, label` and `jalr rd, imm(rs1)`. Both save `PC + 4` in `rd` (the link) and load the PC. `j` is `jal zero, ...`, `ret` is `jalr zero, 0(ra)`.
+- The two real jumps are `jal rd, label` and `jalr rd, imm(rs1)`. Both save `PC + 4` in `rd` (the link) and load the PC. `j L` is `jal zero, L`, `jal f` is `jal ra, f`, and `ret` and `jr ra` are both `jalr zero, 0(ra)`.
 - `auipc rd, upper` adds an upper immediate to its own address. With `jalr` it makes far calls, and with `addi` it makes `la`.
 - `objdump -d prog.s.exe -S` shows the real instructions on the server.

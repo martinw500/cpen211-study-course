@@ -100,7 +100,7 @@ In `sub t0, t1, t2` (rd = 5, rs1 = 6, rs2 = 7), which register number sits in bi
 
 - [ ] 5, because the destination is written first in the assembly, so it comes first in the word. :: The text order and the bit order are different. `rd` sits at the low end, bits 11:7.
 - [ ] 6, because the first source is the one that sits in the middle of the word. :: The first source, `rs1`, is at bits 19:15. Bits 24:20 are the next field up.
-- [x] 7, the second source `rs2`.
+- [x] 7, because bits 24:20 hold `rs2`, the second source.
 - [ ] 0, because bits 24:20 are unused in an R-type. :: Every bit of an R-type word belongs to a field. These five carry `rs2`.
 
 > The assembly lists `rd, rs1, rs2`, but the word lists them from the top as `rs2`, `rs1` and then `rd`. Bits 24:20 are `rs2` = 7 (`00111`).
@@ -263,7 +263,7 @@ endmodule
 Two R-type words have the same `op`, `rs1`, `rs2` and `rd`. One has `funct3 = 000` and `funct7 = 0100000`. The other has `funct3 = 000` and `funct7 = 0000000`. What are they?
 
 - [ ] `sub` and `and`, because `funct3` picks the operation and `funct7` is padding. :: `and` has `funct3 = 111`. With `funct3 = 000` in both words, the difference is only in `funct7`.
-- [x] `sub` and `add`, which differ only in bit 30.
+- [x] `sub` and `add`: the only difference is bit 30 of the word.
 - [ ] `add` and `sub`, but the one with the larger `funct7` is `add`. :: The larger `funct7` (32) is `sub`. `add` has 0.
 - [ ] Both are `add`; `funct7` only matters for immediates. :: R-types have no immediate. `funct7` is a real part of the operation code.
 
@@ -290,7 +290,7 @@ The same thing as code on the RISC-V side: shifts and masks cut a field out of a
 title: Cut out rs2 with a shift and a mask
 lang: riscv
 hint: `rs2` is at bits 24:20, so shift right by 20 to bring it to the bottom.
-hint: After `srli`, the upper bits still hold funct7. Keep only the low five bits with `andi` and 31.
+hint: After `srli`, the upper bits still hold funct7. Keep only the low five bits with `andi` and 31 (binary 11111). A mask with more ones lets a funct7 bit leak in.
 hint: `srli a0, a0, 20`, then `andi a0, a0, 31`, then `ret`.
 The word arrives in `a0`. Write `getrs2`: return the `rs2` field (bits 24:20) in `a0`.
 
@@ -311,6 +311,10 @@ case: getrs2(sub t0,t1,t2 = 0x407302B3) = 7
   li a0, 0x407302B3
   call getrs2
 expect a0 = 7
+case: getrs2(mul s0,s1,s2 = 0x03248433) = 18 (bit 25 is 1)
+  li a0, 0x03248433
+  call getrs2
+expect a0 = 18
 ~~~
 ~~~solution
 getrs2:

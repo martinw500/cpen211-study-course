@@ -110,17 +110,18 @@ A program has more than instructions. A running program uses four regions of mem
              |   addresses                    |
              |            ...                 |
              | heap: grows toward higher      |
-             |   addresses (malloc)           |
- 0x00013188  | global data (gp points here)   |
+             |   addresses                    |
+             +--------------------------------+
+             | global data                    |  gp = 0x00013188 points into it
  0x00010000  +--------------------------------+
-             | text: the instructions         |  <- PC starts at the first one
-             | (this example at 0x8534)       |
+             | text: the instructions         |
+ 0x00008534  |   (first instruction)          |  <- PC starts here
              +--------------------------------+
 ```
 
 The **text** region holds instructions. **Global data** holds variables that live for the whole program; the register `gp` points into it. The **stack** holds a function's saved registers and local values, and grows down. The **heap** holds memory a program asks for while running, and grows up. Because the stack and heap start far apart and grow toward each other, both have room.
 
-These exact numbers are the textbook's. Different machines choose different ones: RARS puts the text at 0x00400000 and the data at 0x10010000. That is why your programs use labels such as `la t0, mydata` and never type an absolute address.
+These numbers come from the textbook's answer to Exercise 6.45 (Step 4). Other maps pick other numbers: the lecture slide puts the text at 0x00008000 and the global data at 0x10000000, and RARS puts the text at 0x00400000 and the data at 0x10010000. That is why your programs use labels such as `la t0, mydata` and never type an absolute address.
 
 ```code
 title: Is this address in the text segment?
@@ -247,7 +248,7 @@ During a run of the program, does the CPU read the symbol table to find where `m
 
 ## Step 4: Addresses in a real exercise: DDCA Exercise 6.45
 
-From DDCA Exercise 6.45: "Repeat Exercise 6.44 for the following RISC-V code. Assume that the instructions are placed starting at memory address 0x8534 and that global variables g and h are at memory addresses 0x1305C and 0x13060." The parts of Exercise 6.44 used here: "(a) First, show the instruction address next to each assembly instruction." "(d) How big (how many bytes) are the data and text segments?" "(e) Sketch a memory map showing where data and instructions are stored ... Be sure to label the values of PC and gp at the beginning of the program."
+From DDCA Exercise 6.45: "Repeat Exercise 6.44 for the following RISC-V code. Assume that the instructions are placed starting at memory address 0x8534 and that global variables g and h are at memory addresses 0x1305C and 0x13060." The parts of Exercise 6.44 used here: "(a) First, show the instruction address next to each assembly instruction." "(d) How big (how many bytes) are the data and text segments?" "(e) Sketch a memory map showing where data and instructions are stored, similar to Figure 6.34. Be sure to label the values of PC and gp at the beginning of the program." (Figure 6.34 is a map like the one in Step 2.)
 
 ```asm
 main:      addi sp, sp, -8

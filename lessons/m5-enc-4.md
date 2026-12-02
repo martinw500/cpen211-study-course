@@ -29,7 +29,7 @@ lang: sv
 hint: Press Check. The starter says yes to everything.
 hint: Two conditions: the offset is even (bit 0 is 0), and it is at least -4096 and at most 4094.
 hint: `assign ok = (off[0] == 1'b0) && (off >= -4096) && (off <= 4094);`
-Write `breach`: `ok` is 1 when `off` (a signed 32-bit byte offset) is something a B-type branch can store.
+Write `breach`: `ok` is 1 when `off` (a signed 32-bit byte offset) is something a B-type branch can store. The port is declared `logic signed`, so `>=` and `<=` compare it as a two's complement number, the way `$signed(...)` did in [shifts](#/m4-shift-1). A plain bus would compare as unsigned, and -4096 would look huge.
 
 ~~~starter
 module breach(input logic signed [31:0] off, output logic ok);
@@ -209,7 +209,7 @@ endmodule
 ```quiz
 `lui` takes a 20-bit number, but `addi` takes a 12-bit one. Why does `li t0, 0x12345678` need both?
 
-- [x] `lui` sets bits 31:12 and `addi` the low 12 bits.
+- [x] `lui` sets bits 31:12, then `addi` adds in the low 12 bits.
 - [ ] `lui` loads the low 20 bits, and `addi` loads the top 12 bits. :: `lui` loads the upper 20 bits. The low 12 bits are zero until the `addi`.
 - [ ] `addi` is needed because `lui` cannot make a positive number by itself, only negative ones. :: `lui` can make any upper pattern. The limit is its 20-bit reach, not the sign.
 - [ ] `lui` alone sets all 32 bits, but the assembler adds `addi` to be safe. :: `lui` sets only the upper 20 bits and fills the low 12 with zeros. Something else has to supply them.
@@ -219,7 +219,7 @@ endmodule
 
 ## Step 4: J-type: `jal`
 
-`jal rd, label` has a destination register (the link) and a 21-bit offset (20 stored bits plus the dropped bit 0). **J-type** puts the offset in the 20 bits where `rs1`, `funct3` and `rs2`/`funct7` used to be, scrambled the same way as B:
+`jal rd, label` has a destination register (the link) and a 21-bit offset (20 stored bits plus the dropped bit 0). **J-type** puts the offset in the top 20 bits (where `funct7`, `rs2`, `rs1` and `funct3` sit in an R-type), scrambled too, in its own order:
 
 ```text
  bit   31   30      21  20   19      12 11    7 6      0
@@ -281,7 +281,7 @@ Why is `jalr rd, imm(rs1)` an I-type instruction and not J-type?
 - [ ] Because J-type words hold the opcode in a different place from I-type. :: Every format has the opcode at bits 6:0.
 - [ ] Because `jalr` can only jump short distances, so it needs a small field. :: It can reach any address: the target is a whole register plus 12 bits.
 - [ ] Because it has no `rd`, like a store, so it fits the S-type layout. :: `jalr` writes the link into `rd`, as `jal` does.
-- [x] Because it needs `rs1`, and J-type has no field for one.
+- [x] Because it needs a field for `rs1`, and J-type has none to give it.
 
 > `jal` has a 20-bit offset and fills the space where `rs1` would be. `jalr` jumps to `rs1 + imm`, so it must hold `rs1` and keeps only a 12-bit immediate: exactly the I-type layout.
 ```
@@ -376,7 +376,7 @@ In `extend`, the B and J rows end with `1'b0`, but the I and S rows do not. Why?
 
 - [ ] The 0 marks the instruction as a branch for the control unit to see, like a flag. :: The control unit uses `op`, not the extended value.
 - [ ] The extra 0 pads the result so that it is exactly 32 bits wide, as the datapath expects. :: The widths already add up. The 0 is a real bit of the result: the lowest bit.
-- [x] B and J offsets are even, so the unit puts back the dropped 0.
+- [x] B and J offsets are always even, so the unit puts back the bit 0 that was dropped.
 - [ ] B and J immediates are always positive, so a 0 is appended as a sign. :: Branches and jumps can go backward. The sign comes from the replicated `instr[31]`.
 
 > I and S immediates are full numbers, and all 12 bits are in the word. A branch or jump offset has its bit 0 dropped (it is always 0), and `1'b0` restores it. That is why the same 12 stored bits reach a 13-bit range.

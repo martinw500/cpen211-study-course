@@ -25,7 +25,7 @@ A negative immediate is the 12-bit two's complement number ([Two's complement](#
 ```text
  imm           rs1    f3   rd     op
  111111110010  00110  000  10010  0010011
- 1111 1111 0010 0011 0000 0010 0100 0001 0011 ... = 0xFF230913
+ 1111 1111 0010 0011 0000 1001 0001 0011   (regroup into 4-bit digits) = 0xFF230913
 ```
 
 ```code
@@ -227,9 +227,9 @@ endmodule
 
 ## Step 4: Immediates are signed: DDCA Exercise 6.25
 
-The textbook asks about three of these instructions. Here is the official wording of the exercises it builds on.
+Exercise 6.25 asks about the immediates in the four instructions of Exercise 6.23. Here are the three exercises in their own words.
 
-From DDCA Exercise 6.23: "Convert the following RISC-V assembly code into machine language. Write the instructions in hexadecimal."
+From DDCA Exercise 6.23: "Repeat Exercise 6.22 for the following RISC-V assembly code:" (Exercise 6.22 says "Convert the following RISC-V assembly code into machine language. Write the instructions in hexadecimal.")
 
 ```asm
 add  s7, s8, s9
@@ -238,11 +238,11 @@ ori  s3, s1, 0xABC
 lw   s4, 0x5C(t3)
 ```
 
-From DDCA Exercise 6.24: "Consider all instructions with an immediate field. (a) Which instructions ... use an immediate field in their machine code format? (b) What is the instruction type (I-, S-, B-, U-, or J-type) for the instructions from part (a)? (c) Write out the 5- to 21-bit immediates of each instruction from part (a) in hexadecimal. If the number is extended, also write them as 32-bit extended immediates. Otherwise, indicate that they are not extended."
+From DDCA Exercise 6.24: "Consider all instructions with an immediate field. (a) Which instructions from Exercise 6.22 use an immediate field in their machine code format? (b) What is the instruction type (I-, S-, B-, U-, or J-type) for the instructions from part (a)? (c) Write out the 5- to 21-bit immediates of each instruction from part (a) in hexadecimal. If the number is extended, also write them as 32-bit extended immediates. Otherwise, indicate that they are not extended."
 
 From DDCA Exercise 6.25: "Repeat Exercise 6.24 for the instructions in Exercise 6.23."
 
-The words (checked with RARS) are `0x019C0BB3`, `0x40C35293`, `0xABC4E993` and `0x05CE2A03`. Three have an immediate, and all three are I-type: `srai` (5-bit, not extended), `ori` and `lw`.
+The words (checked with RARS) are `0x019C0BB3`, `0x40C35293`, `0xABC4E993` and `0x05CE2A03`. Parts (a) and (b) wait for you in the [Course practice](#/m5-enc-practice) lesson. Here is part (c) for `ori`, which has a catch.
 
 One catch. RARS rejects `ori s3, s1, 0xABC` ("too large to fit into a sign-extended immediate"). 0xABC is `1010_1011_1100`, which has bit 11 set, so as a 12-bit signed number it is -1348. The official solution writes `ori s3, s1, -1348`. The word is the same either way, but the immediate is sign-extended to 32 bits before it is ORed.
 
@@ -303,7 +303,7 @@ A CPU needs the immediate as a 32-bit number to add it. The **extend unit** rebu
 
 Replication `{20{instr[31]}}` copies bit 31 twenty times ([Sign extension and zero extension](#/m1-sign-5)). The sign bit is at bit 31 in both formats, so the extension needs no decoding. (The textbook's Exercise 6.47 builds this unit step by step. Its part (b) uses a 1-bit control. We use 2 bits from the start because the next lesson adds two more formats, with codes `10` for B and `11` for J.)
 
-DDCA Exercise 6.47 (a)-(b): "Design a sign-extension unit for RISC-V immediates ... (a) ... sign-extends the 12-bit immediate in I-type instructions. The circuit's input is the upper 12 bits of the instruction, Instr31:20 ... The output is a 32-bit sign-extended immediate, ImmExt31:0. (b) Expand the sign-extension unit from part (a) to also sign-extend the 12-bit immediate found in S-type instructions."
+From DDCA Exercise 6.47: "Consider sign-extension of the immediates in RISC-V instructions. Design a sign-extension unit for RISC-V immediates using the steps below. Minimize the amount of hardware needed. (a) Sketch the schematic for a sign-extension unit that sign-extends the 12-bit immediate in I-type instructions. The circuit's input is the upper 12 bits of the instruction, Instr31:20, which encodes the 12-bit signed immediate. The output is a 32-bit sign-extended immediate, ImmExt31:0. (b) Expand the sign-extension unit from part (a) to also sign-extend the 12-bit immediate found in S-type instructions. Modify the inputs as needed, and reuse hardware when possible." Here you write it in SystemVerilog instead of sketching it.
 
 ```code
 title: The extend unit for I and S

@@ -1,22 +1,22 @@
 # Course practice: machine code
 
-Questions from the course's own material, plus new ones, on everything in this unit: pseudoinstructions, the six instruction formats, reading hex words, and addresses. The course's tests had no machine-translation questions (Piazza), so treat the typed hex answers as lab-skill drill. They are a good way to make the formats stick. Take your time and use the hints.
+Questions from the course's own material, plus new ones, on everything in this unit: pseudoinstructions, the six instruction formats, reading hex words, and addresses. Before Test 4 the instructor wrote on Piazza (@343): "There will be NO MACHINE LANGUAGE TRANSLATION questions on the test." So treat the typed hex answers as lab-skill drill. They are a good way to make the formats stick. Take your time and use the hints.
 
 ## Official questions
 
 ```quiz
-From DDCA Exercise 6.25 (a) and (b), on the instructions of Exercise 6.23: which of these use an immediate field in their machine code? Select all.
+From DDCA Exercise 6.25 (a) and (b): "Repeat Exercise 6.24 for the instructions in Exercise 6.23." Exercise 6.24 asks "(a) Which instructions from Exercise 6.22 use an immediate field in their machine code format? (b) What is the instruction type (I-, S-, B-, U-, or J-type) for the instructions from part (a)?" Select every instruction of Exercise 6.23 that uses an immediate field.
 
 - [ ] `add s7, s8, s9` :: All three operands are registers. An R-type word has `funct7` and `rs2` where an immediate would be.
 - [x] `srai t0, t1, 0xC`
 - [x] `ori s3, s1, -1348`
 - [x] `lw s4, 0x5C(t3)`
 
-> `srai` has a 5-bit shift amount, `ori` has a 12-bit immediate and `lw` has a 12-bit offset. All three are I-type. Only `add` is R-type, with no immediate.
+> `srai` has a 5-bit shift amount, `ori` has a 12-bit immediate and `lw` has a 12-bit offset. That answers (a). For (b), all three are I-type. Only `add` is R-type, with no immediate. (Exercise 6.23 writes `ori s3, s1, 0xABC`; [I-type and S-type](#/m5-enc-3) explains why it becomes -1348.)
 ```
 
 ```quiz
-From DDCA Exercise 6.22 (used here as extra drill). Convert `sw s9, 16(t4)` to machine code. Registers: s9 = x25, t4 = x29. Type the eight hex digits, no `0x`.
+From DDCA Exercise 6.22 (not on the course's problem-set list; extra drill): "Convert the following RISC-V assembly code into machine language. Write the instructions in hexadecimal." The line here is `sw s9, 16(t4)`. Registers: s9 = x25, t4 = x29. Type the eight hex digits, no `0x`.
 
 = 019EA823
 = 0x019EA823
@@ -27,7 +27,7 @@ hint: The offset 16 is 0000000_10000, so imm[11:5] = 0000000 and imm[4:0] = 1000
 ```
 
 ```quiz
-From DDCA Exercise 6.22 (extra drill). Convert `addi s3, s4, 28` to machine code. Registers: s3 = x19, s4 = x20. Type the eight hex digits.
+From DDCA Exercise 6.22 (extra drill), same wording: "Convert the following RISC-V assembly code into machine language. Write the instructions in hexadecimal." The line here is `addi s3, s4, 28`. Registers: s3 = x19, s4 = x20. Type the eight hex digits.
 
 = 01CA0993
 = 0x01CA0993
@@ -38,7 +38,7 @@ hint: 000000011100 10100 000 10011 0010011.
 ```
 
 ```quiz
-From DDCA Exercise 6.45 (d): the machine code of `sw s4, -300(gp)` (gp = x3, s4 = x20). Type the eight hex digits. Note that -300 as a 12-bit number is 0xED4.
+From DDCA Exercise 6.45, part (c) of Exercise 6.44: "Convert all instructions into machine code." (Part (c) is not on the course's problem-set list, and the official solution prints it under a second "(d)".) Here, just one line of the program in [The stored program](#/m5-enc-6): `sw s4, -300(gp)` (gp = x3, s4 = x20). Type the eight hex digits. Note that -300 as a 12-bit number is 0xED4.
 
 = ED41AA23
 = 0xED41AA23
@@ -110,7 +110,7 @@ The word `0x00000013` appears in compiled code. Its op is 0010011, funct3 = 000,
 
 - [ ] `lw zero, 0(zero)`, a load whose result is thrown away. :: A load has op 0000011. This word has op 0010011.
 - [ ] `add zero, zero, zero`, an add whose result is thrown away. :: The op field of an R-type is 0110011. This word has op 0010011, an I-type.
-- [x] `addi zero, zero, 0`, the nickname `nop`.
+- [x] `addi zero, zero, 0`, which the assembler calls `nop`.
 - [ ] An empty word that the CPU skips over without running it. :: The CPU never skips words. Every word it reaches is decoded and run.
 
 > op 0010011 with funct3 000 is `addi`. With rd = rs1 = zero and an immediate of 0, it adds 0 to zero and writes into `zero`, which ignores the write. So `nop` is a real, harmless instruction.

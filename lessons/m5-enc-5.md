@@ -29,7 +29,7 @@ Worked example, `0xFDA48393`:
  -> addi t2, s1, -38
 ```
 
-Be careful with each hex digit. If the second digit were 5 (`0xFDA58393`), rs1 would be 01011 = x11 = `a1`, and the instruction would be `addi t2, a1, -38`. One digit changes a register.
+Be careful with each hex digit. If the fourth digit were 5 (`0xFDA58393`), rs1 would be 01011 = x11 = `a1`, and the instruction would be `addi t2, a1, -38`. One digit changes a register.
 
 The sign-extended immediate of an I-type word is also one instruction away in RISC-V: an arithmetic right shift by 20 slides bits 31:20 to the bottom and copies the sign bit upward ([logic and shifts](#/m5-rv-3)).
 
@@ -233,7 +233,7 @@ The third is yours. A store has `rs2` at 24:20 and the split immediate: `imm[11:
 ```code
 title: Is this word a store?
 lang: riscv
-hint: The opcode is bits 6:0. Keep them with `andi` and 127.
+hint: The opcode is all seven bits 6:0. Keep them with `andi` and 127 (binary 1111111). A branch's opcode differs from a store's only in bit 6.
 hint: A store has op = 35. After `andi`, subtract 35 so a store gives 0, then turn "0" into 1 and everything else into 0 with `sltiu a0, a0, 1`.
 hint: `andi a0, a0, 127`, `addi a0, a0, -35`, `sltiu a0, a0, 1`, `ret`.
 The word arrives in `a0`. Write `isstore`: return 1 if it is a store (op = 35) and 0 otherwise.
@@ -257,6 +257,10 @@ case: isstore(add a0,a1,a0 = 0x00A58533) = 0
 expect a0 = 0
 case: isstore(addi sp,sp,-16 = 0xFF010113) = 0
   li a0, 0xFF010113
+  call isstore
+expect a0 = 0
+case: isstore(bne s8,s9 = 0xCB9C1263) = 0 (op 99 = 1100011 ends in the same six bits as 35)
+  li a0, 0xCB9C1263
   call isstore
 expect a0 = 0
 case: isstore(op 36, one above a store) = 0
