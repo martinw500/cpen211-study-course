@@ -1059,6 +1059,208 @@
           ]
         }
       ]
+    },
+    {
+      "n": 7,
+      "title": "Microarchitecture",
+      "blurb": "How a RISC-V processor is built from the pieces of Modules 1-5: the single-cycle datapath and its control unit (main decoder, ALU decoder, next PC), running a test program, and how long a program takes; the multicycle processor and its control FSM; pipelining, pipeline registers, data hazards, forwarding, the lw stall, flushing for branches and branch prediction; and how the three designs compare.",
+      "units": [
+        {
+          "title": "The single-cycle datapath",
+          "lessons": [
+            {
+              "id": "m7-dp-1",
+              "title": "Architecture, microarchitecture and the state",
+              "coming": true
+            },
+            {
+              "id": "m7-dp-2",
+              "title": "lw through the datapath",
+              "coming": true
+            },
+            {
+              "id": "m7-dp-3",
+              "title": "sw: a second immediate format and MemWrite",
+              "coming": true
+            },
+            {
+              "id": "m7-dp-4",
+              "title": "R-type: two new muxes",
+              "coming": true
+            },
+            {
+              "id": "m7-dp-5",
+              "title": "beq: choosing the next PC",
+              "coming": true
+            },
+            {
+              "id": "m7-dp-practice",
+              "title": "Course practice: the single-cycle datapath",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Single-cycle control and speed",
+          "lessons": [
+            {
+              "id": "m7-ctrl-1",
+              "title": "The main decoder",
+              "coming": true
+            },
+            {
+              "id": "m7-ctrl-2",
+              "title": "The ALU decoder",
+              "coming": true
+            },
+            {
+              "id": "m7-ctrl-3",
+              "title": "Adding addi and jal",
+              "coming": true
+            },
+            {
+              "id": "m7-ctrl-4",
+              "title": "Running a program: riscvtest",
+              "coming": true
+            },
+            {
+              "id": "m7-ctrl-5",
+              "title": "How long does a program take?",
+              "coming": true
+            },
+            {
+              "id": "m7-ctrl-6",
+              "title": "The single-cycle critical path",
+              "coming": true
+            },
+            {
+              "id": "m7-ctrl-practice",
+              "title": "Course practice: single-cycle control",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "The multicycle processor",
+          "lessons": [
+            {
+              "id": "m7-multi-1",
+              "title": "Why break an instruction into steps?",
+              "coming": true
+            },
+            {
+              "id": "m7-multi-2",
+              "title": "lw, cycle by cycle",
+              "coming": true
+            },
+            {
+              "id": "m7-multi-3",
+              "title": "sw, R-type and beq on the multicycle datapath",
+              "coming": true
+            },
+            {
+              "id": "m7-multi-4",
+              "title": "The control FSM",
+              "coming": true
+            },
+            {
+              "id": "m7-multi-5",
+              "title": "Adding I-type and jal to the FSM",
+              "coming": true
+            },
+            {
+              "id": "m7-multi-6",
+              "title": "Multicycle performance",
+              "coming": true
+            },
+            {
+              "id": "m7-multi-practice",
+              "title": "Course practice: the multicycle processor",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Pipelining",
+          "lessons": [
+            {
+              "id": "m7-pipe-1",
+              "title": "Overlapping instructions",
+              "coming": true
+            },
+            {
+              "id": "m7-pipe-2",
+              "title": "Pipeline registers",
+              "coming": true
+            },
+            {
+              "id": "m7-pipe-3",
+              "title": "Pipelined control: signals travel with the instruction",
+              "coming": true
+            },
+            {
+              "id": "m7-pipe-practice",
+              "title": "Course practice: pipelining",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Pipeline hazards",
+          "lessons": [
+            {
+              "id": "m7-haz-1",
+              "title": "Data hazards",
+              "coming": true
+            },
+            {
+              "id": "m7-haz-2",
+              "title": "Forwarding",
+              "coming": true
+            },
+            {
+              "id": "m7-haz-3",
+              "title": "The lw stall",
+              "coming": true
+            },
+            {
+              "id": "m7-haz-4",
+              "title": "Control hazards: flushing",
+              "coming": true
+            },
+            {
+              "id": "m7-haz-5",
+              "title": "Branch prediction",
+              "coming": true
+            },
+            {
+              "id": "m7-haz-6",
+              "title": "Pipelined performance, and why not 100 stages",
+              "coming": true
+            },
+            {
+              "id": "m7-haz-practice",
+              "title": "Course practice: hazards",
+              "coming": true
+            }
+          ]
+        },
+        {
+          "title": "Module review",
+          "lessons": [
+            {
+              "id": "m7-review-1",
+              "title": "Review: one instruction, two machines",
+              "coming": true
+            },
+            {
+              "id": "m7-review-2",
+              "title": "Review: the pipeline and beyond",
+              "coming": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }
