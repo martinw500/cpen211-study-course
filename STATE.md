@@ -14,7 +14,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 3. Sequential logic and FSMs | 28 | done |
 | 4. Digital building blocks | 30 | done |
 | 5. Stored-program computer, RISC-V assembly | 41 | Units 1-3 done; Units 4-5 being written |
-| 6. C, memory, devices, interrupts | 35 | Unit 1 done; Unit 2 written (review running) |
+| 6. C, memory, devices, interrupts | 35 | Units 1-2 done |
 | 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
 
 Order of work from here:
@@ -26,11 +26,11 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat: writers on M5 Unit 4 (`m5-br-*`, Sonnet) and M5 Unit 5 (`m5-prog-*`, Sonnet); Opus reviewer on M6 Unit 2 (`m6-ptr-*`, written and committed). One account hit its weekly limit (resets Dec 5, 5pm); now on the second account. C checks must pass the same on Windows gcc without sanitizers.
+- Second chat: writers on M5 Unit 4 (`m5-br-*`, Sonnet) and M5 Unit 5 (`m5-prog-*`, Sonnet). One account hit its weekly limit (resets Dec 5, 5pm); now on the second account. C checks must pass the same on Windows gcc without sanitizers.
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
-2. When it reports: `python3 tools/validate.py --no-net <ids>`, flip `coming` off in course.json (python load / pop('coming') / dump indent=2 ensure_ascii=False + newline), commit "content: module N unit K (...), not yet reviewed".
+2. When it reports: `python3 tools/validate.py --no-net <ids>`, flip `coming` off in course.json, drop now-stale "coming soon" next to links to those ids (`grep -n 'coming soon' lessons/*.md`) (python load / pop('coming') / dump indent=2 ensure_ascii=False + newline), commit "content: module N unit K (...), not yet reviewed".
 3. **Reviewer** (Agent, background): Opus, effort high. Prompt: "Follow `docs/pipeline/reviewer.md`", no fresh-student report (it reads cold as the student), shape rules in `docs/spec.md` / `writer.md` / `sources.md`; ask it to run mutant (wrong) solutions through `app/runner.py`, check re-teaching against named earlier lessons, verify the writer's "unsure" items against `../study-kit/`, and keep scratch files in its own scratchpad subfolder.
 4. When it reports: validate, commit "content: review fixes for ...", update this file.
 5. Module prep (before a module's writers): one Opus-high agent reconciles the outline with what earlier modules actually teach (per-module concept lists, syntax table, one-line recalls), rechecks videos (oEmbed, under ~20 min, prefer well-known channels), and appends the module to course.json as `coming` in one load/append/dump step.
