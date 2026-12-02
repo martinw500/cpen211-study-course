@@ -82,18 +82,27 @@ hint: The load reads addresses 2, 3, 4, 5. The byte at address 2 is the most sig
 ```quiz
 In the little-endian result 0xAC07ABCD, where do the bytes AC and 07 come from?
 
-- [x] The low bytes of the word at 4, at addresses 5 and 4. The load reaches into the next word.
 - [ ] The two highest bytes of the word at address 0, found at addresses 3 and 2, which hold AB and CD. :: Those hold AB and CD. They are the lower half of the result, at the end.
 - [ ] The bytes at addresses 6 and 7, because the load starts at 2 and reads upward for four whole bytes. :: The load reads four bytes: addresses 2, 3, 4 and 5. Addresses 6 and 7 are not touched.
 - [ ] The CPU makes them up with zeros, because the word was not aligned and part of it does not exist. :: Nothing is invented. An unaligned load simply reads four real bytes, starting at an odd position.
+- [x] The low bytes of the word at 4, at addresses 5 and 4. The load reaches into the next word.
 
 > The load reads addresses 2, 3, 4 and 5: CD, AB, 07, AC. The byte at the highest address (5, holding AC) is the most significant byte of the register, and the byte at 2 (CD) is the least. That gives 0xAC07ABCD.
 ```
 
-From Lecture 15 (Oct 29), the big-endian and little-endian example:
+From Lecture 15 (Oct 29), the big-endian and little-endian example. The slide says:
+
+> Suppose t0 initially contains 0x23456789. After following code runs on big-endian system, what value is s0? In a little-endian system?
+
+```asm
+sw t0, 0(zero)
+lb s0, 1(zero)
+```
+
+The slide asks two things, so here they are split into two questions.
 
 ```quiz
-From Lecture 15 (Oct 29): Suppose t0 initially contains 0x23456789. After following code runs on big-endian system, what value is s0? (`sw t0, 0(zero)` and then `lb s0, 1(zero)`.) Type the byte in hex, two digits.
+The slide's first part: on a **big-endian** system, what value is s0? Type the byte in hex, two digits.
 
 = 45
 = 0x45
@@ -105,7 +114,7 @@ hint: Address 0 holds 23, address 1 holds 45.
 ```
 
 ```quiz
-From Lecture 15 (Oct 29): the same code, `sw t0, 0(zero)` and then `lb s0, 1(zero)`, with t0 = 0x23456789. What value is s0 in a **little-endian** system? Type the byte in hex, two digits.
+The slide's second part: the same code with t0 = 0x23456789 on a **little-endian** system. What value is s0? Type the byte in hex, two digits.
 
 = 67
 = 0x67
@@ -122,7 +131,7 @@ lang: riscv
 hint: The starter does the first load and add. Each other word is a load from the next offset, then an add.
 hint: Offsets go 0, 4, 8, 12, 16, 20. Only `t1` keeps the running sum, and `a0` must end up with it.
 hint: Repeat `lw t2, 4(t5)` and `add t1, t1, t2`, then 8, 12, 16 and 20. Finish with `mv a0, t1` and `ret`.
-From Lecture 14 (Oct 27), adapted (the slide's array is "located in memory at address 0x100" and the sum goes in t1; here the array has a label and the sum goes in a0): array `A[*] = { 5, 3, -6, 19, 8, 12 }`. Add up all elements of the array. Write the straight-line version, six `lw` and `add` pairs, with no loop.
+Based on Lecture 14 (Oct 27) (the slide's array is "located in memory at address 0x100" and the sum goes in t1; here the array has a label and the sum goes in a0): array `A[*] = { 5, 3, -6, 19, 8, 12 }`. Add up all elements of the array. Write the straight-line version, six `lw` and `add` pairs, with no loop.
 
 ~~~starter
 .data
@@ -170,8 +179,8 @@ sum6:
 ```quiz
 Based on Lecture 15 (Oct 29), the loads: a byte in memory holds 0xC8, which is 200. You want 200 in a register so you can add it to a running total. Which load do you use?
 
-- [x] `lbu`: it gives 200, while `lb` gives -56 because bit 7 is 1.
 - [ ] `lb`, because it loads the byte as it is and `lbu` clears the top bit. :: `lb` sign-extends. The `u` in `lbu` means unsigned, and it is `lb` that treats bit 7 as a sign.
+- [x] `lbu`: it gives 200, while `lb` gives -56 because bit 7 is 1.
 - [ ] Either one, because both give 200 for any byte that fits in 8 bits. :: They agree only for bytes below 0x80. From 0x80 up they differ.
 - [ ] `lbu`, because `lb` stops with an error for numbers above 127. :: `lb` loads fine. It just reads 0xC8 as -56.
 
@@ -276,9 +285,9 @@ byteswap:
 ```quiz
 A program stores a string with `.ascii "Hello"`, and then a function reads bytes until it finds a 0. In the simulator it seems to work, but on another machine it sometimes prints extra characters after "Hello". Why?
 
-- [x] Other data follows the 'o' on that machine. `.ascii` writes no 0, so nothing stops the function.
 - [ ] The other machine is big-endian, so it reads the string backwards from its last character to its first. :: Characters are single bytes in increasing addresses on both byte orders. Endianness only reorders the bytes inside a word.
 - [ ] The other machine's `lbu` skips over bytes that are zero, so the function's test for a 0 never succeeds. :: `lbu` loads whatever byte is there, zero or not. The function's test sees it.
+- [x] Other data follows the 'o' on that machine. `.ascii` writes no 0, so nothing stops the function.
 - [ ] `.ascii` stores one byte too few, so the 'o' is cut off and the function reads into the next byte. :: The 'o' is stored. The problem is what comes after it, not what is in it.
 
 > `.ascii` stores only "Hello". The function works only when memory after it happens to be 0. `.asciz` writes the 0 so it works everywhere.

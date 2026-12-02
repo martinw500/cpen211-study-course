@@ -10,9 +10,9 @@ By the end of this lesson you can read and write words in memory with `lw` and `
 
 Registers are fast but few: 32 registers of 4 bytes is only 128 bytes. A program also needs room for tables, text and more, so a computer has a big **memory** next to the registers. It is slower, but it holds millions of bytes.
 
-You have already built memory as an array where an address picks one row ([Memory arrays: rows, columns and bit cells](#/m4-mem-1), [RAM and ROM in SystemVerilog](#/m4-mem-2)). SimpleCPU's `LOAD rA, [rB]` took the address from a register ([LOAD, STORE and the output register](#/m5-cpu-3)). In that memory, address 5 meant "the sixth word".
+You have already built memory as an array where an address picks one row ([Memory arrays: rows, columns and bit cells](#/m4-mem-1), [RAM and ROM in SystemVerilog](#/m4-mem-2)). SimpleCPU's `LOAD rA, [rB]` took the address from a register ([LOAD, STORE and the output register](#/m5-cpu-3)). In those memories one address picked one whole row. SimpleCPU's rows were 8 bits wide, so there one address was one byte.
 
-RISC-V does it differently: it gives every **byte** its own address. A word is 4 bytes ([Bytes, words and big powers of two](#/m1-num-4)), so one word uses four addresses in a row. The address of a word is the address of its first byte.
+RISC-V works on 32-bit words, but it still gives every **byte** its own address. A word is 4 bytes ([Bytes, words and big powers of two](#/m1-num-4)), so one word uses four addresses in a row. The address of a word is the address of its first byte.
 
 ```text
  byte address   what is there
@@ -30,9 +30,9 @@ The same fact explains why the program counter of a RISC-V CPU counts up by 4: e
 ```quiz
 Why do the addresses of consecutive words go 0, 4, 8, 12 and not 0, 1, 2, 3?
 
-- [x] Each byte has its own address and a word is 4 bytes, so the next one starts 4 on.
 - [ ] The memory can only be read once every fourth clock cycle, so the address numbers skip ahead by four. :: Timing has nothing to do with it. The numbers are positions of bytes, not times.
 - [ ] The addresses are written in hex, and hex counting naturally goes up in steps of four for each word. :: Hex counts 0, 1, 2, 3 just like decimal. A step of 4 is the same in any number base.
+- [x] Each byte has its own address and a word is 4 bytes, so the next one starts 4 on.
 - [ ] The first three addresses of every word are reserved for the CPU, and only the fourth one holds data. :: No byte is reserved. All four bytes at those addresses hold the word's data.
 
 > Memory is a list of bytes numbered 0, 1, 2, ... A word covers four bytes, so word 0 uses addresses 0 to 3, and word 1 starts at 4. Word n starts at 4n.
@@ -68,22 +68,22 @@ The textbook picture (Lecture 13, Oct 22) has a memory with these words:
    0            0xABCDEF78
 ```
 
-`lw s3, 8(zero)` uses the register `zero` as the base, so the address is 0 + 8 = 8, and `s3` becomes 0x01EE2842. (We can't write a plain number like 8 as an address in the code boxes. Step 3 shows how a program gets real addresses.)
+`lw s3, 8(zero)` uses the register `zero` as the base, so the address is 0 + 8 = 8, and `s3` becomes 0x01EE2842. (In the code boxes, address 8 is not real memory, so `8(zero)` would stop with an error. Step 3 shows how a program gets real addresses.)
 
 Because the offset counts bytes, the third word of a table (word 2) is at offset **8**, not 2. The offset is a 12-bit signed number, the same range as `addi` ([Constants: addi, li, mv and lui](#/m5-rv-2)): -2048 to 2047. A word must start at a multiple of 4. A word read from address 2 would stop the simulator with an "address not aligned" error. [Bytes, sign extension and little-endian](#/m5-mem-2) shows why.
 
 ```quiz
 `s0` holds the address 0x1000. The instruction `lw t1, 12(s0)` runs. Which word is read, and what happens to `s0`?
 
-- [x] The word at 0x100C, which is word 3 of the table. `s0` still holds 0x1000.
 - [ ] The word at 0x1030, because an offset of 12 means skip twelve whole words of the table. :: The offset counts bytes. Twelve bytes is three words, not twelve words.
+- [x] The word at 0x100C, which is word 3 of the table. `s0` still holds 0x1000.
 - [ ] The word at 0x100C, and afterwards `s0` is updated to hold 0x100C, the address it just read. :: `lw` only writes its destination register, `t1`. The base register is read and never changed.
 - [ ] The word at 0x1012, because 12 is added to 0x1000 as if it were written in hex. :: The 12 in the instruction is decimal. In hex it is 0xC, so the address is 0x100C.
 
 > The address is s0 + 12 = 0x1000 + 0xC = 0x100C, the start of word 3 (3 * 4 = 12). Only `t1` is written.
 ```
 
-In the next two blocks the check builds a table of words in memory and gives you its address in `a0`.
+In the next two blocks the check builds a table of words in memory and gives you its address in `a0`. Its setup lines use `sw` (Step 4) and the stack pointer `sp` (a later unit). You don't need to read them: just treat `a0` as the address of the table.
 
 ```code
 title: Word number 2
@@ -211,16 +211,16 @@ Why not write the address as a number, like the lecture's 0x100? The simulator p
 ```quiz
 A is as above. After `la t0, A`, what does `t0` hold, and what does `lw a0, 4(t0)` put in `a0`?
 
-- [x] `t0` holds the address where A starts, and `a0` becomes 3.
 - [ ] `t0` holds 5, the first value of A, and `a0` becomes 3. :: `la` never reads memory. It only puts an address in the register. Reading is `lw`'s job.
 - [ ] `t0` holds the address where A starts, and `a0` becomes -6. :: Offset 4 is word 1, which is 3. Offset 8 would be word 2.
 - [ ] `t0` holds the address where A starts, and `a0` becomes 5. :: Offset 0 would read the 5. Offset 4 skips one word.
+- [x] `t0` holds the address where A starts, and `a0` becomes 3.
 
 > `la t0, A` makes `t0` the address of the 5. `lw a0, 4(t0)` reads the word 4 bytes later, which is the 3.
 ```
 
 ```quiz
-The slide has `li t5, 0x100` to point at an array. Why do the code boxes use `la` with a label instead?
+A Lecture 14 (Oct 27) slide has `li t5, 0x100` to point at an array. Why do the code boxes use `la` with a label instead?
 
 - [x] The data's address depends on the machine, so a label lets the assembler fill in the real number.
 - [ ] `la` runs faster than `li` because it skips the register file and goes straight to the memory. :: Both write a register in one step. The reason is which number goes in.
@@ -304,7 +304,7 @@ sw rs2, offset(base)    # the word at address (base + offset) = rs2
 
 `sw` means "store word". It copies a register **into** memory. Notice the order: the register comes first, as in `lw`, but this time it is a **source**, the value to write. There is no destination register. The destination is memory. This is SimpleCPU's `STORE rA, [rB]` again: both registers are only read ([LOAD, STORE and the output register](#/m5-cpu-3)).
 
-The textbook example (Lecture 13): if `t7` holds 0xAABBCCDD, then `sw t7, 0x10(zero)` writes that value into the word at address 16. With a label:
+The textbook example (Lecture 13): if `t6` holds 0xAABBCCDD, then `sw t6, 0x10(zero)` writes that value into the word at address 16. (The slide says `t7`, a slip: the temporaries go only from `t0` to `t6`.) With a label:
 
 ```asm
 la t0, A          # t0 = address of A
@@ -317,9 +317,9 @@ Only the word at A + 4 changes. Its old value (the 3) is lost, and `t1` is uncha
 ```quiz
 Which line copies the value in `t1` into the word at the address `t0 + 8`?
 
-- [x] `sw t1, 8(t0)`
 - [ ] `sw 8(t0), t1` :: The register goes first, then the `offset(base)` part. The assembler rejects this order.
 - [ ] `lw t1, 8(t0)` :: That does the opposite. It copies the word from memory into `t1`.
+- [x] `sw t1, 8(t0)`
 - [ ] `sw t0, 8(t1)` :: The roles are swapped. This writes the value of `t0` into the word at address `t1 + 8`.
 
 > `sw` takes the value register first and the address as `offset(base)`. The memory word at `t0 + 8` receives a copy of `t1`.

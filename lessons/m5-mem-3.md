@@ -146,16 +146,17 @@ A string is stored as its characters at increasing addresses, one byte each. The
                             'C'    'A'    'T'    (end)
 ```
 
-Why a 0? A function given only the *address* of a string has to find where it stops. No character has the code 0, so the byte 0 marks the end. This is how C strings work, so `"CAT"` takes 4 bytes. `.ascii` is different: it adds **no** 0. Whatever data comes next in memory follows the last letter, and a function that looks for the end would run on past it. A program that prints an `.ascii` string is told its length by hand instead.
+Why a 0? A function given only the *address* of a string has to find where it stops. No letter, digit, space or symbol uses the code 0 (ASCII calls code 0 NUL, "nothing"), so the byte 0 can safely mark the end. This is how C strings work, so `"CAT"` takes 4 bytes. `.ascii` is different: it adds **no** 0. Whatever data comes next in memory follows the last letter, and a function that looks for the end would run on past it. A program that prints an `.ascii` string is told its length by hand instead.
 
 ```quiz
 From Lab 8 (Part A): the program's string ends with the two characters `\n`. "These two characters represent a single, non-printable ASCII character – what is the decimal and hexadecimal value of this non-printable character?"
 
-Type it as decimal, a comma, then hex, like `5,05`.
+Type the decimal value, a comma, then the hex value. For example, a character with code 0x05 would be typed `5,05`.
 
 = 10,0A
 = 10,0x0A
 = 10,A
+= 10,0xA
 hint: It is the newline character from the step above.
 hint: 0x0A in decimal is 10.
 
@@ -165,9 +166,9 @@ hint: 0x0A in decimal is 10.
 ```quiz
 A function looks for the end of a string by reading bytes until it finds a 0. It is given `.ascii "CAT"`, with other data right after it. What goes wrong?
 
-- [x] There is no 0 after the 'T', so the function reads on into the next bytes and never stops there.
 - [ ] It stops after the 'T', because the last letter of a string always ends the search for the function. :: Memory doesn't know where letters end. Only a 0 byte tells the function to stop.
 - [ ] It reads a 0 anyway, because the assembler always pads the memory after a string with zero bytes. :: The assembler adds a 0 only with `.asciz`. With `.ascii` the next byte is whatever comes next.
+- [x] There is no 0 after the 'T', so the function reads on into the next bytes and never stops there.
 - [ ] The assembler refuses to assemble it, because every string in a program needs a terminator byte. :: `.ascii` is allowed. The problem only shows up later, in code that expects a 0.
 
 > `.ascii` stores just the characters. A function that waits for a 0 has no signal to stop at the 'T'. Use `.asciz` when code needs to find the end.
@@ -190,9 +191,11 @@ after: .ascii "ZZZZ"
 case: bytes of greet
   la t0, greet
   lbu a0, 0(t0)
+  lbu a3, 1(t0)
   lbu a1, 2(t0)
   lbu a2, 3(t0)
 expect a0 = 0x48
+expect a3 = 0x69
 expect a1 = 0x0A
 expect a2 = 0
 ~~~
@@ -213,7 +216,7 @@ ori  t0, t0, 0x20     # 'A' (0x41) becomes 'a' (0x61)
 andi t0, t0, 0xDF     # 'a' (0x61) becomes 'A' (0x41)
 ```
 
-Both leave a letter alone if it is already the right case. `ori` on 'q' (0x71) changes nothing, because bit 5 is already 1. Subtracting 32 instead would damage a capital that is already a capital.
+Both leave a letter alone if it is already the right case. `ori` on 'q' (0x71) changes nothing, because bit 5 is already 1. Adding or subtracting 32 instead would wreck a letter that is already in the right case: 'I' (0x49) minus 32 is 0x29, the character ')'.
 
 To read a character from a string, use `lbu`: label's address with `la`, then the offset of the character you want.
 
@@ -229,8 +232,8 @@ lbu a0, 2(t0)      # a0 = 'S' = 0x53, the third character
 ```quiz
 `a0` holds the character 'q' (0x71), which is already lower case. What does `ori a0, a0, 0x20` leave in `a0`?
 
-- [x] 'q' (0x71) unchanged, because bit 5 was already 1.
 - [ ] 'Q' (0x51), because the OR switches the case. :: `ori` can only set bits to 1. It never clears bit 5, so it can't turn a letter into a capital.
+- [x] 'q' (0x71) unchanged, because bit 5 was already 1.
 - [ ] 0x91, because 0x20 is added to 0x71. :: `ori` is an OR, not an add. 0x71 OR 0x20 is still 0x71.
 - [ ] An error, because the letter is already lower case. :: Nothing checks the case. The instruction just ORs the bits.
 
@@ -369,4 +372,4 @@ upper3:
 - ASCII gives each character a one-byte number: 'A' = 0x41, 'a' = 0x61, '0' = 0x30 (not 0), space = 0x20. A capital and its lower-case letter differ by 0x20.
 - In assembly a character in quotes, like `'A'`, means its ASCII code. `\n` is one byte, 0x0A.
 - A string is its characters at increasing addresses. `.asciz` adds a 0 byte at the end, so code can find the end. `.ascii` adds none.
-- `lbu` reads a character, `sb` writes one, and `ori 0x20` or `andi 0xDF` changes its case by flipping one bit.
+- `lbu` reads a character, `sb` writes one, and `ori 0x20` or `andi 0xDF` changes its case by setting or clearing bit 5.

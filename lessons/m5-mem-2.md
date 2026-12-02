@@ -104,16 +104,16 @@ lb  rd, offset(base)    # rd = the byte at base + offset, sign-extended
 lbu rd, offset(base)    # rd = the byte at base + offset, zero-extended
 ```
 
-`lb` means "load byte". It reads one byte, so the offset counts single bytes and any address is fine. But a register holds 32 bits, so the load has to fill the top 24 bits. That is [sign and zero extension](#/m1-sign-5), done by the load itself:
+`lb` means "load byte". It reads just one byte, so any address is fine (there is no multiple-of-4 rule). But a register holds 32 bits, so the load has to fill the top 24 bits. That is [sign and zero extension](#/m1-sign-5), done by the load itself:
 
 - `lb` copies bit 7 of the byte into the top 24 bits (sign extension). The byte is read as a signed number.
 - `lbu` ("load byte unsigned") fills the top 24 bits with zeros. The byte is read as 0 to 255.
 
-Example with the table from last lesson, `A: .word 5, 3, -6, 19, 8, 12`. The word -6 is 0xFFFFFFFA, and its lowest byte, at A + 8, is 0xFA = 1111 1010:
+Example with the table from last lesson, `A: .word 5, 3, -6, 19, 8, 12`, after `la t1, A`. The word -6 is 0xFFFFFFFA, and its lowest byte, at A + 8, is 0xFA = 1111 1010:
 
 ```text
- lb  t0, 8(a)   ->  t0 = 0xFFFFFFFA = -6    (bit 7 is 1, so the top is all 1s)
- lbu t0, 8(a)   ->  t0 = 0x000000FA = 250   (the top is all 0s)
+ lb  t0, 8(t1)   ->  t0 = 0xFFFFFFFA = -6    (bit 7 is 1, so the top is all 1s)
+ lbu t0, 8(t1)   ->  t0 = 0x000000FA = 250   (the top is all 0s)
 ```
 
 Two more instructions, in one line: `lh` and `lhu` load a 2-byte **halfword** the same two ways, and `sh` stores one. Their addresses must be multiples of 2.
@@ -121,8 +121,8 @@ Two more instructions, in one line: `lh` and `lhu` load a 2-byte **halfword** th
 ```quiz
 The memory byte at some address is 0x80. After `lb t0, 0(a0)` and `lbu t1, 0(a0)`, what are `t0` and `t1`?
 
-- [x] `t0` = -128 (0xFFFFFF80) and `t1` = 128 (0x00000080).
 - [ ] Both are 128, because it is the same byte. :: The memory byte is the same, but the extension is not. `lb` sees bit 7 as a sign bit and fills the top with 1s.
+- [x] `t0` = -128 (0xFFFFFF80) and `t1` = 128 (0x00000080).
 - [ ] Both are -128, because the top bit is 1. :: Only `lb` treats the top bit as a sign. `lbu` always fills with zeros.
 - [ ] `t0` = 128 and `t1` = -128, because `u` means upside down. :: `u` means unsigned. The unsigned load can never give a negative number.
 
@@ -216,7 +216,7 @@ sb t1, 1(t0)       # byte 1 becomes AB
  after sb:     0x11   0x22   0xAB   0x44      word = 0x1122AB44
 ```
 
-A big-endian machine puts byte 1 second from the top, so there the same `sb` would give 0x11AB3344. On a little-endian machine you can read it straight off the table above.
+On a big-endian machine, `buf + 1` holds 0x22 (the second byte from the left of 0x11223344), so the same `sb` would give 0x11AB3344. Same instruction, different word: that is why byte order matters as soon as you touch single bytes.
 
 ```code
 title: Replace byte 1
@@ -265,10 +265,10 @@ Based on Lecture 15 (Oct 29):
 ```quiz
 On a RISC-V machine, `t0` holds 0x0A0B0C0D. The code runs `sw t0, 0(s1)` and then `lbu s2, 3(s1)`. What is `s2`?
 
-- [x] 0x0A, because the most significant byte is at the highest address.
 - [ ] 0x0D, because the number is written into memory from its left end, one byte at a time. :: That is what a big-endian machine does. RISC-V puts the least significant byte, 0D, at the lowest address and 0A at the highest.
 - [ ] 0x0A0B0C0D, because `sw` stored the whole word and `lbu` then reads it all back. :: `lbu` reads one byte and zero-fills the rest, so the answer can't be bigger than 255.
 - [ ] 0x0B, because byte 3 means the third byte, counting the first byte of the word as 1. :: Offsets count from 0: bytes 0, 1, 2, 3. Byte 3 is the fourth byte. 0B is at offset 2.
+- [x] 0x0A, because the most significant byte is at the highest address.
 
 > The bytes sit as 0D, 0C, 0B, 0A at offsets 0, 1, 2, 3. Offset 3 holds 0x0A. A big-endian machine would give 0x0D.
 ```
@@ -276,9 +276,9 @@ On a RISC-V machine, `t0` holds 0x0A0B0C0D. The code runs `sw t0, 0(s1)` and the
 ```quiz
 Why is the address of a word the same on big-endian and little-endian machines?
 
-- [x] Both use the same four addresses and name the word by its lowest one. They only differ in which byte goes where.
 - [ ] Big-endian machines store the same bytes in the same places but count their addresses downward from the top of memory. :: Addresses count upward on both kinds of machine. Only the placement of the number's bytes differs.
 - [ ] The CPU converts every address into little-endian form just before the memory sees it, so the two kinds of machine look the same. :: Nothing converts addresses. The order only decides which byte of a number lands in which address.
+- [x] Both use the same four addresses and name the word by its lowest one. They only differ in which byte goes where.
 - [ ] A word's address is stored in the most significant byte of the word on both kinds of machine, so it never changes. :: A word's address isn't stored inside the word. It is just the number of the lowest byte it uses.
 
 > A word at address 8 covers 8, 9, 10 and 11 on both machines. Big-endian puts the most significant byte at 8. Little-endian puts the least significant byte at 8.
