@@ -9,14 +9,14 @@ By the end of this lesson you can group related values in a `struct`, give types
 
 ## Step 1: `typedef` gives a type a second name
 
-`typedef` makes a new **name** for a type that already exists. From Lecture 16 (Nov 3):
+`typedef` makes a new **name** for a type that already exists. Based on Lecture 16 (Nov 3):
 
 ```c
 typedef uint16_t pixel_t;     // pixel_t now means uint16_t
 pixel_t colour = 0xF800;      // exactly the same as: uint16_t colour = 0xF800;
 ```
 
-The instructor: "pixel_t is now a type ... an alias for unsigned short." Nothing new is created. The compiler swaps `pixel_t` for `uint16_t` wherever it appears. It is still 2 bytes, and a `uint16_t *` still moves 2 bytes per step ([Pointer arithmetic](#/m6-ptr-4)). Why bother? The name says what the number *means*, and if the board changed to 32-bit pixels, one line would change. The `_t` at the end is only a naming habit for types, the same as in `uint16_t`.
+The slide writes `typedef unsigned short pixel_t;`. An `unsigned short` is 16 bits on the board, the same type as `uint16_t` ([Types and sizes](#/m6-c-2)); the lab code uses the `uint16_t` spelling. The instructor: "pixel_t is now a type ... an alias for unsigned short." Nothing new is created. The compiler swaps `pixel_t` for `uint16_t` wherever it appears. It is still 2 bytes, and a `uint16_t *` still moves 2 bytes per step ([Pointer arithmetic](#/m6-ptr-4)). Why bother? The name says what the number *means*, and if the board changed to 32-bit pixels, one line would change. The `_t` at the end is only a naming habit for types, the same as in `uint16_t`.
 
 ```quiz
 After `typedef uint16_t pixel_t;`, which statement is true?
@@ -232,7 +232,7 @@ typedef struct {
 #define GPIO0 ((GPIO*) GPIO0_BASE)
 ```
 
-Then `GPIO0->output_val` is the register at 0x10012000 + 0x0C. (Ignore `volatile` for now; [volatile](#/m6-io-2) explains it.)
+Then `GPIO0->output_val` is the register at 0x10012000 + 0x0C. `volatile` tells the compiler that the device can change these values by itself, so every read and write must really happen. Unit 4's [volatile](#/m6-io-2), coming soon, explains why that matters. You can ignore it here: the page's checks use a plain struct variable, which nothing else changes.
 
 The DE10-Lite's pushbutton (KEY) port works the same way. It starts at 0xFF200050 and has four registers in a row: data at offset 0, an unused word at 4, the interrupt mask at 8, and the edge-capture register at 12 (0xFF20005C). The unused word must still be in the struct, or every field after it shifts down by 4 bytes.
 

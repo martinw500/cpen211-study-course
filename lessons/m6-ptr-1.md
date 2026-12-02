@@ -17,7 +17,7 @@ An **array** is several values of one type, side by side in memory, under one na
 int a[5] = {3, 1, 4, 1, 5};    // five ints, filled in order
 ```
 
-`a[0]` is the first element and `a[4]` is the last. There is no `a[5]`. Indexing works as in Java. The difference is what you can see underneath: the five `int`s sit 4 bytes apart, so `a[i]` is at the address of `a[0]` plus 4 × i ([Walking through arrays](#/m5-br-4)). Say the array starts at address 0x100:
+`a[0]` is the first element and `a[4]` is the last. There is no `a[5]`. Indexing works as in Java. The difference is what you can see underneath: the five `int`s sit 4 bytes apart, so `a[i]` is at the address of `a[0]` plus 4 × i. (Module 5's [Walking through arrays](#/m5-br-4), coming soon, walks an array this way in assembly.) Say the array starts at address 0x100:
 
 ```text
 address   value   name
@@ -127,9 +127,9 @@ int count_negative(int a[], int n) {
 }
 ~~~
 ~~~check
-int d[6] = {-1, 2, -3, 0, 5, -6};
-CHECK("first 5 of {-1, 2, -3, 0, 5, -6}", 2, count_negative(d, 5));
-CHECK("first 3 of {-1, 2, -3, 0, 5, -6}", 2, count_negative(d, 3));
+int d[7] = {-1, 2, -3, 0, 5, -6, -7};
+CHECK("first 5 of {-1, 2, -3, 0, 5, -6, -7}", 2, count_negative(d, 5));
+CHECK("first 3 of {-1, 2, -3, 0, 5, -6, -7}", 2, count_negative(d, 3));
 CHECK("first 1: {-1}", 1, count_negative(d, 1));
 CHECK("first 6", 3, count_negative(d, 6));
 CHECK("n = 0", 0, count_negative(d, 0));
@@ -239,7 +239,7 @@ address   value   char
 printf("%c %d %s\n", word[0], word[0], word);   // prints:  C 67 CAT
 ```
 
-To find the length, walk until the 0 ([Walking through strings](#/m5-br-5) does the same walk in assembly). A parameter `const char s[]` is a string the function promises not to change.
+To find the length, walk until the 0. (Module 5's [Walking through strings](#/m5-br-5), coming soon, does the same walk in assembly.) A parameter `const char s[]` is a string the function promises not to change.
 
 ```quiz
 How many bytes does `"Hi\n"` take in memory?

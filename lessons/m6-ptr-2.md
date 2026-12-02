@@ -131,7 +131,7 @@ Outside a declaration, `*pc` means "the value at the address in `pc`". The lectu
 1. Read the box `pc` (address 8). It holds 4.
 2. Use that 4 as an address. Read the box at address 4. It holds 14.
 
-So `*pc` is 14. Reading `c` directly takes one read; reading it through `pc` takes two. The slides call the second kind **indirect** access. Here is the slide's table, from Lecture 16 (Nov 3), after these lines run:
+So `*pc` is 14. Reading `c` directly takes one read; reading it through `pc` takes two. The slides call the second kind **indirect** access. Here is the slide's table, from Lecture 16 (Nov 3), after these lines run (the slide's code, shortened a little):
 
 ```c
 int c = 14;
@@ -196,7 +196,7 @@ int sum_at(int *p, int *q) {
 *pc = 42;          // read pc (4), then write 42 into the box at address 4
 ```
 
-`pc` still holds 4. The box at address 4, which is `c`, now holds 42. No line said `c = 42`, but `c` changed, because `c` *is* the box at address 4. This is how C code talks to devices: on the board the LEDs answer at address 0xFF200000, so writing to "the value at 0xFF200000" turns LEDs on ([Memory-mapped I/O: devices at addresses](#/m6-io-1) builds on exactly this).
+`pc` still holds 4. The box at address 4, which is `c`, now holds 42. No line said `c = 42`, but `c` changed, because `c` *is* the box at address 4. This is how C code talks to devices: on the board the LEDs answer at address 0xFF200000, so writing to "the value at 0xFF200000" turns LEDs on. (Unit 4's [Memory-mapped I/O: devices at addresses](#/m6-io-1), coming soon, builds on exactly this.)
 
 Address 0 is never a real variable, so C uses it as "points nowhere" and names it `NULL`. The slide starts with `int *pc = 0;` for that reason. Reading or writing `*p` when `p` is `NULL` stops the program: on this page you would see "Your program crashed". Give a pointer a real address before you use `*` on it.
 
@@ -287,19 +287,18 @@ int *point_at_larger(int *a, int *b) {
 ```code
 title: Point at the first negative
 lang: c
-hint: Press Check. The starter returns the value, but the function must return an address.
-hint: `&a[i]` is the address of element `i`. Return it as soon as you find a negative one.
-hint: Inside the loop: `if (a[i] < 0) { return &a[i]; }`. After the loop: `return NULL;`
+hint: Press Check. The starter finds the right element when there is one. What does it return when none of the `n` elements is negative?
+hint: When the loop runs off the end without finding a negative, there is no element to point at. Return `NULL`, the "points nowhere" address.
+hint: After the loop: `if (i == n) { return NULL; }` and then `return &a[i];`
 Write `int *first_negative(int a[], int n)`: a pointer to the first of the `n` elements that is below 0, or `NULL` if there is none. The caller can then fix that element by writing through the pointer.
 
 ~~~starter
 int *first_negative(int a[], int n) {
-  for (int i = 0; i < n; i++) {
-    if (a[i] < 0) {
-      return a[i];
-    }
+  int i = 0;
+  while (i < n && a[i] >= 0) {    // skip the elements that are not negative
+    i++;
   }
-  return NULL;
+  return &a[i];                   // the address of element i, not its value
 }
 ~~~
 ~~~check
@@ -314,12 +313,14 @@ CHECK("b[1] is untouched", -3, b[1]);
 ~~~
 ~~~solution
 int *first_negative(int a[], int n) {
-  for (int i = 0; i < n; i++) {
-    if (a[i] < 0) {
-      return &a[i];
-    }
+  int i = 0;
+  while (i < n && a[i] >= 0) {    // skip the elements that are not negative
+    i++;
   }
-  return NULL;
+  if (i == n) {                   // ran off the end: no negative element
+    return NULL;
+  }
+  return &a[i];                   // the address of element i, not its value
 }
 ~~~
 ```

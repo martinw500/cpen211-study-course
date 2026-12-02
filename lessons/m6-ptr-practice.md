@@ -47,7 +47,7 @@ unsigned bin2dec(const char *s) {
 ~~~
 ```
 
-From DDCA Exercise 6.43(a) (Module 5 did not use this exercise; part (b), the assembly, is in [Course practice: C and assembly](#/m6-asm-practice)):
+From DDCA Exercise 6.43(a) (Module 5 did not use this exercise; part (b), the assembly, is in Unit 3's [Course practice: C and assembly](#/m6-asm-practice), coming soon):
 
 > Consider a function that sorts a 10-element array called scores from lowest to highest. After the function completes, scores[0] holds the smallest value and scores[9] holds the highest value.
 > (a) Write a high-level sort function that performs the function above. sort receives a single argument, the address of the scores array. Clearly comment your code.
