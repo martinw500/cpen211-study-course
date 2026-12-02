@@ -16,10 +16,10 @@ Your C program starts at `main`, but the *processor* does not. The first instruc
 _start:   set up sp (on the board: la sp, SDRAM_END+1; on Linux the OS did it)
           call main
           ... main runs, ends with ret ...        <- main's "return 0" lands here
-          exit with main's return value            (li a7, 93; ecall)
+          call exit with main's return value in a0  (on Linux it ends in li a7, 93; ecall)
 ```
 
-`main` is an ordinary function. `return 0;` is `mv a0, zero` (the result goes in `a0`, like any function) and `ret` jumps back to the line in `_start` after `call main`. That line then runs the exit `ecall` with `a0` as the exit code. So the exit code of a C program is exactly what `main` returned.
+`main` is an ordinary function. `return 0;` is `mv a0, zero` (the result goes in `a0`, like any function) and `ret` jumps back to the line in `_start` after `call main`. That line then exits, which ends in the exit `ecall` with `a0` as the exit code. So the exit code of a C program is exactly what `main` returned.
 
 ```code
 title: The start-up code
@@ -105,7 +105,7 @@ main:
   ret
 ```
 
-`jal add` is what `call add` expands to ([What the assembler really emits](#/m5-enc-1)). The frame holds `ra` and `s0`, and is 16 bytes because the stack stays on 16-byte boundaries ([Course practice: functions and the stack](#/m5-fn-practice)). Slots are 4 bytes in this RV32 listing. The cpen211-ssh servers run 64-bit RISC-V, where a saved register takes 8 bytes (`sd`/`ld`), but the pattern is the same.
+`jal add` is the short form of `call add`, which the tools use when `add` is near enough ([What the assembler really emits](#/m5-enc-1)). The `lui`/`addi` pair builds 29 × 4096 + 624 = 119408, the address where the string's bytes sit. The frame holds `ra` and `s0`, and is 16 bytes because the compiler keeps `sp` a multiple of 16 ([The stack](#/m5-fn-3)). Slots are 4 bytes in this RV32 listing. The cpen211-ssh servers run 64-bit RISC-V, where a saved register takes 8 bytes (`sd`/`ld`), but the pattern is the same.
 
 Why `s0`? After `jal add`, the answer `a` sits in `a0`. The next `jal add` is going to put a new number there, and `printf` needs *both* answers. The instructor says (transcript 01:03:36): "good thing I remembered the value of A ... otherwise I would lose the value of a". The calling convention says `a` and `t` registers may change in a call, and `s` registers come back unchanged ([The calling convention](#/m5-fn-2)). So the value that must survive goes into an `s` register, and `main` pays for that by saving the caller's `s0` first.
 
@@ -115,7 +115,7 @@ In the compiled `main`, the first result is copied into `s0` before the second `
 - [ ] Nothing: `t0` and `s0` are both ordinary registers, so `printf` would receive the same values either way. :: They differ in who promises what. A callee may overwrite `t0` freely, but must return `s0` unchanged.
 - [ ] `printf` only reads its arguments from `s` registers, so a value kept in `t0` would never reach it. :: `printf` reads `a0`, `a1` and `a2` like any function. The `mv a1, s0` line puts `a` there, whichever register held it.
 - [ ] The assembler would refuse `mv t0, a0`, because `t` registers cannot hold the result of a function. :: The assembler accepts it. The convention is a promise between functions, not something the assembler checks.
-- [x] The second `add` may overwrite `t0`, so `a` could be gone when `printf` needs it.
+- [x] The second `add` is allowed to overwrite `t0`, so `a` could be gone by the time `printf` needs it.
 
 > The convention lets a function change `t` registers, so a value kept in `t0` across a `jal` can be lost. A value kept in `s0` is safe, because every function must restore it. The price is one save and one restore in `main`.
 ```
@@ -336,7 +336,7 @@ The last `lw` is important. `bump` changed the word *in memory*, so a copy of `x
 In `inc_local`, why can't the compiler keep `x` only in `t0` and pass `bump` something that means "`t0`"?
 
 - [ ] `t0` is too small to hold an `int`, so a bigger value like that has to be stored in memory. :: A register holds a full 32-bit `int`. The problem is not the size.
-- [x] A register has no address, so `&x` needs a memory box.
+- [x] A register has no address, so there is nothing to pass for `&x`. Only a memory box has one.
 - [ ] `bump` would need `t0` for its own work, and its first instruction would overwrite the value. :: That is a real danger, but it is solved by saving the value somewhere. It does not explain why the *address* has to exist.
 - [ ] The convention forbids passing a `t` register to another function, so the value has to be in memory. :: Values may be passed in `a` registers. The convention does not stop you naming `t0` in a callee; it just has no address to give out.
 
@@ -372,6 +372,14 @@ case: s0 survives
   li s0, 33
   call inc_local
 expect s0 = 33
+case: the caller's own word at 0(sp) is not touched
+  addi sp, sp, -16
+  li t0, 123
+  sw t0, 0(sp)
+  call inc_local
+  lw a3, 0(sp)
+  addi sp, sp, 16
+expect a3 = 123
 case: sp is restored
   mv s11, sp
   call inc_local
@@ -414,7 +422,7 @@ sort2(pair);                  // sort2 puts the smaller value first
 `pair` is two words at `0(sp)` and `4(sp)`, and `sort2(pair)` gets `sp` as its argument. Write the function that does this, and returns the smaller value in `a0` and the larger in `a1`.
 
 ```code
-title: order two numbers through a frame array
+title: Order two numbers through a frame array
 lang: riscv
 hint: Press Check. The starter returns `a` and `b` as they came, in the wrong order for `order(9, 3)`.
 hint: Store `a` at 0(sp) and `b` at 4(sp) before the call (they arrive in `a0` and `a1`, which `sort2` may change). Pass `sp` in `a0`. After the call, load both words back.
@@ -463,6 +471,16 @@ case: s0 survives
   li a1, 4
   call order
 expect s0 = 41
+case: the caller's own word at 0(sp) is not touched
+  addi sp, sp, -16
+  li t0, 123
+  sw t0, 0(sp)
+  li a0, 5
+  li a1, 4
+  call order
+  lw a3, 0(sp)
+  addi sp, sp, 16
+expect a3 = 123
 case: sp is restored
   mv s11, sp
   li a0, 5

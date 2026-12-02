@@ -15,7 +15,7 @@ A compiler is a program that turns C into assembly. You wrote the assembly half 
 - an `if` branches *around* its body on the opposite test ([Labels and branches: if](#/m5-br-1));
 - `while` and `for` test at the top and jump back with `j` ([Loops: while and for](#/m5-br-3)).
 
-Here are the instructor's slides 6 to 8, with the registers `t0` to `t3` standing for the C variables `a`, `b`, `c` and `d`. From Lecture 16 (Nov 3):
+Here are the instructor's slides 6 and 7, with the registers `t0` to `t3` standing for the C variables `a`, `b`, `c` and `d`. (Slide 8 does the same for a `for` loop; you write that one in the Course practice.) From Lecture 16 (Nov 3):
 
 ```asm
 # t0 = a, t1 = b, t2 = c, t3 = d
@@ -39,7 +39,7 @@ What does the compiler emit for `if (a == b) { c++; }` when the body is `addi t2
 - [ ] `beq t0, t1, skip` :: That branches over the body exactly when a equals b, so the body would run only when they differ: the opposite of the C.
 - [x] `bne t0, t1, skip`
 - [ ] `blt t0, t1, skip` :: That skips the body only when a is less than b. Then `a > b` would run the body as if it were equal.
-- [ ] `beq t0, t1, skip` followed by a `j` that jumps into the body. :: That wraps the right idea in extra jumps. The compiler uses one branch on the opposite test.
+- [ ] `bge t0, t1, skip` :: That copies the `<` pattern. It skips whenever a >= b, so it skips the body when a equals b, the one case where it must run.
 
 > The branch is the way *around* the body, so it takes the opposite of the C condition: "equal" becomes "branch if not equal".
 ```
@@ -50,7 +50,7 @@ In C, `unsigned a = 0xFFFFFFFF, b = 1; if (a < b) c++;` leaves `c` alone. Which 
 - [x] `bgeu t0, t1, skip`, because unsigned, 0xFFFFFFFF is the biggest number.
 - [ ] `bge t0, t1, skip`, because the register holds the same bits either way, so the same branch works. :: The bits are the same, but `bge` reads them as signed. 0xFFFFFFFF is -1 signed, so -1 < 1 would run `c++`: the wrong answer for an unsigned variable.
 - [ ] `bne t0, t1, skip`, because `<` on unsigned numbers is the same test as "not equal". :: `bne` skips whenever the values differ, so `a < b` would never get to run the body, even for 1 < 2.
-- [ ] `bltu t0, t1, skip`, because the compiler jumps when the C condition is true. :: A branch skips the body only when the condition is *false*. `bltu` would skip exactly when `a < b`, and run the body when it is not.
+- [ ] `bltu t0, t1, skip`, which jumps when the C test is true. :: A branch skips the body only when the condition is *false*. `bltu` would skip exactly when `a < b`, and run the body when it is not.
 
 > The C type picks the branch. `unsigned` gives `bgeu` (opposite of `<`), where the bits 0xFFFFFFFF count as 4294967295, so `a >= b` and the body is skipped.
 ```
@@ -71,7 +71,7 @@ stars:
   bnez s0, stars       # the test is at the bottom
 ```
 
-Why count down? Comparing with zero needs no second register, so the loop is one instruction shorter than "compare `i` with the limit". The test at the bottom runs the body once before testing, which is fine when the count is known to be 100. When the count comes from an argument, it could be 0, and the compiler adds a first test to skip the loop entirely (the bottom-test trap of [Loops: while and for](#/m5-br-3)).
+Why count down? `bnez` compares with the `zero` register, so no second register has to hold the limit, as "compare `i` with 100" would need. The test at the bottom runs the body once before testing, which is fine when the count is known to be 100. When the count comes from an argument, it could be 0, and the compiler adds a first test to skip the loop entirely (the bottom-test trap of [Loops: while and for](#/m5-br-3)).
 
 ```quiz
 The loop `for (int i = 0; i < n; i++) putchar('*');` takes `n` as a function argument. Why can't the compiler unroll it into separate calls?
@@ -79,7 +79,7 @@ The loop `for (int i = 0; i < n; i++) putchar('*');` takes `n` as a function arg
 - [ ] Unrolling only works for `printf` and `putchar` calls, not for other kinds of loop body, so a loop like this is always kept. :: The body can be anything. What matters is whether the compiler knows the count.
 - [ ] The loop would need at least 8 registers to run, and a function argument leaves too few of them free. :: A loop like this uses two or three registers. Registers are not what stops unrolling.
 - [ ] A compiler is only allowed to unroll loops whose count is below 5, and `n` might be larger than that. :: There is no such rule. A compiler may unroll more or fewer, but only when it knows the count.
-- [x] It does not know how many copies to write: `n` can differ on every call.
+- [x] It does not know how many copies to write, because `n` arrives while the program runs and can differ on every call.
 
 > Unrolling means writing out one copy of the body per trip. That needs the trip count at compile time. A count that arrives while the program runs forces a real loop.
 ```
@@ -312,13 +312,13 @@ int sum_range(int *p, int *end) {
 }
 ```
 
-Addresses are never negative numbers, so the compiler compares them as **unsigned**: `bgeu`, not `bge`. That matters on the DE10-Lite, where the devices sit at 0xFF200000. As a signed number that is negative, so a signed `p < end` would put a device pointer *before* an SDRAM one.
+Addresses are never negative numbers, so the compiler compares them as **unsigned**: `bgeu`, not `bge`. That matters on the DE10-Lite, where the devices sit at 0xFF200000. As a signed number that is negative, so a signed `p < end` would put a device pointer *before* an SDRAM one. One check case below passes `p = 0xFF200000` with `end` on the stack: `p` is already past `end`, so the loop must not run at all. With `bge` it runs and tries to read address 0xFF200000, which the simulator reports as a runtime error.
 
 ```code
 title: Walk until end
 lang: riscv
 hint: Press Check. The starter returns `p`, not a sum.
-hint: Keep the total in `t0`. At the top: `bgeu a0, a1, ...` leaves the loop once `p` reaches `end`. In the body: `lw`, `add`, then move `a0` on by 4 and `j` back.
+hint: Keep the total in `t0`. At the top: `bgeu a0, a1, ...` (unsigned, not `bge`) leaves the loop once `p` reaches or passes `end`. In the body: `lw`, `add`, then move `a0` on by 4 and `j` back.
 hint: `lw t1, 0(a0)`, `add t0, t0, t1`, `addi a0, a0, 4`, `j sr_loop`; after the loop `mv a0, t0`.
 Write `sum_range(p, end)`: `p` is in `a0` and `end` in `a1`. Add up the ints from `p` up to but not including `end`, and return the sum in `a0`. When `p` equals `end` there is nothing to add.
 
@@ -363,6 +363,11 @@ case: empty range (p equals end) = 0
   mv a1, sp
   call sum_range
   addi sp, sp, 16
+expect a0 = 0
+case: p = 0xFF200000 is above end (unsigned), so there is nothing to add
+  li a0, 0xFF200000
+  mv a1, sp
+  call sum_range
 expect a0 = 0
 case: s0 survives
   li s0, 5

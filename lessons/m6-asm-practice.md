@@ -276,7 +276,7 @@ Based on Lecture 16 (Nov 3), slides 6-8: with signed `int` variables in `t0` and
 - [ ] `bgt t0, t1, skip` :: That skips the body exactly when a > b, which is when the C wants the body to *run*.
 - [ ] `blt t0, t1, skip` :: That skips only when a < b. For a == b the body would run, but `a > b` is false, so it must not.
 - [x] `ble t0, t1, skip`
-- [ ] `bge t0, t1, skip` :: That skips when a >= b, so for a == b the body would be skipped; but then a > b would be skipped too, and it is the case that must run.
+- [ ] `bge t0, t1, skip` :: That skips when a >= b, which includes every a > b: exactly the cases where the body must run.
 
 > The branch jumps around the body when the condition is false. The opposite of `a > b` is `a <= b`, which is `ble`.
 ```
@@ -285,8 +285,8 @@ Based on Lecture 16 (Nov 3), slides 6-8: with signed `int` variables in `t0` and
 Based on Lecture 16 (Nov 3), slides 6-8: the variables are `unsigned int x, y;` in `t0` and `t1`. Which branch skips the body of `if (x >= y) { c++; }`?
 
 - [ ] `blt t0, t1, skip` :: `blt` compares as signed numbers. An unsigned 0x80000000 is huge but `blt` would read it as negative.
-- [ ] `bge t0, t1, skip` :: That is the C test itself, signed, and it skips when the body should run.
-- [ ] `bltu t0, t1, skip` followed by `j skip` :: A second jump would skip the body in every case. One branch is enough.
+- [ ] `bgeu t0, t1, skip` :: That is the C test itself. It skips the body exactly when the body should run.
+- [ ] `bgtu t0, t1, skip` :: That skips only when x > y. For x < y the body would run, though `x >= y` is false.
 - [x] `bltu t0, t1, skip`
 
 > The opposite of "x >= y" is "x < y", and unsigned variables need the unsigned branch: `bltu`.
@@ -344,7 +344,7 @@ Now the frame. Suppose `main` is entered with `sp = 0x03FFFFF0`. The listing mak
 ```
 
 ```quiz
-With the picture above, at what address is the caller's `s0` saved? Type it in hex with 8 digits, as `0x03FFFFE8` is written.
+With the picture above, at what address is the caller's `s0` saved? Type it in hex with 8 digits, as `0x0000ABCD` is written.
 
 = 0x03FFFFE8
 = 03FFFFE8
@@ -416,12 +416,100 @@ abs_done:
 ~~~
 ```
 
+A pointer to 16-bit elements, as the VGA pixel buffer uses. Each element is 2 bytes, so the pointer moves by 2 and the store is `sh`, which writes 2 bytes and leaves the neighbours alone ([Bytes, sign extension and little-endian](#/m5-mem-2)).
+
+```code
+title: Fill 16-bit pixels
+lang: riscv
+hint: Press Check. The starter writes nothing, so the words keep their 0x1111 pattern.
+hint: First skip everything if `n <= 0` (`blez a1, ...`). In the loop: `sh a2, 0(a0)`, move `a0` on by 2 (one `uint16_t`), count `a1` down, and branch back while it is not zero.
+hint: `blez a1, f_done`, `f_loop: sh a2, 0(a0)`, `addi a0, a0, 2`, `addi a1, a1, -1`, `bnez a1, f_loop`, `f_done: ret`.
+Write `fill16(p, n, colour)` for `void fill16(uint16_t *p, int n, uint16_t colour) { for (int i = 0; i < n; i++) p[i] = colour; }`. `p` is in `a0`, `n` in `a1` and `colour` in `a2`. The check fills four words with 0x11111111 first, so any byte you should not touch still reads 0x11.
+
+~~~starter
+fill16:
+  ret
+~~~
+~~~check
+case: fill16(p, 3, 0xF800) writes 3 pixels and stops
+  addi sp, sp, -16
+  li t0, 0x11111111
+  sw t0, 0(sp)
+  sw t0, 4(sp)
+  sw t0, 8(sp)
+  mv a0, sp
+  li a1, 3
+  li a2, 0xF800
+  call fill16
+  lw a3, 0(sp)
+  lw a4, 4(sp)
+  lw a5, 8(sp)
+  addi sp, sp, 16
+expect a3 = 0xF800F800
+expect a4 = 0x1111F800
+expect a5 = 0x11111111
+case: fill16(p, 1, 0x07E0) writes only the first 2 bytes
+  addi sp, sp, -16
+  li t0, 0x11111111
+  sw t0, 0(sp)
+  mv a0, sp
+  li a1, 1
+  li a2, 0x07E0
+  call fill16
+  lw a3, 0(sp)
+  addi sp, sp, 16
+expect a3 = 0x111107E0
+case: fill16(p, 0, 0xF800) writes nothing
+  addi sp, sp, -16
+  li t0, 0x11111111
+  sw t0, 0(sp)
+  mv a0, sp
+  li a1, 0
+  li a2, 0xF800
+  call fill16
+  lw a3, 0(sp)
+  addi sp, sp, 16
+expect a3 = 0x11111111
+case: fill16(p, -1, 0xF800) writes nothing
+  addi sp, sp, -16
+  li t0, 0x11111111
+  sw t0, 0(sp)
+  mv a0, sp
+  li a1, -1
+  li a2, 0xF800
+  call fill16
+  lw a3, 0(sp)
+  addi sp, sp, 16
+expect a3 = 0x11111111
+case: s0 survives
+  li s0, 8
+  addi sp, sp, -16
+  mv a0, sp
+  li a1, 2
+  li a2, 5
+  call fill16
+  addi sp, sp, 16
+expect s0 = 8
+~~~
+~~~solution
+fill16:
+  blez a1, f_done        # n <= 0: no pixels at all
+f_loop:
+  sh   a2, 0(a0)         # p[i] = colour, 2 bytes
+  addi a0, a0, 2         # p++ for a uint16_t *: 2 bytes along
+  addi a1, a1, -1
+  bnez a1, f_loop        # test at the bottom (n > 0 is known here)
+f_done:
+  ret
+~~~
+```
+
 ```quiz
 The instructor compiled a loop that prints a star five times and the output had no loop, only five calls in a row. With 100,000 stars the compiler would build a loop instead. Why does it make sense to unroll 5 but not 100,000?
 
 - [ ] A loop of 100,000 trips cannot be counted in a 32-bit register, so the compiler has to avoid it. :: 100,000 is a small number for a 32-bit register, which holds over 4 billion.
-- [x] Five copies cost little and save the loop's counting. 100,000 copies make a huge program.
-- [ ] The compiler can only unroll a loop when the loop body is a function call, as `putchar` is. :: Unrolling works on any body. What decides it is the trip count, and how much code it would produce.
+- [x] Five copies cost little and skip the counting. 100,000 copies would make a huge program.
+- [ ] The compiler can only unroll a loop whose body is a function call. :: Unrolling works on any body. What decides it is the trip count, and how much code it would produce.
 - [ ] Unrolling is a trick for printing; it does not change speed or size for any other kind of loop. :: Unrolling removes the counting and branching on every trip (the loop overhead), so it changes speed for any loop, at the price of a bigger program.
 
 > Unrolling trades program size for speed. A few copies cost little and remove the loop overhead. Many copies make the program large, so the compiler builds a loop.
@@ -430,10 +518,10 @@ The instructor compiled a loop that prints a star five times and the output had 
 ```quiz
 `const char *msg = "hello";` is global and the program prints `msg`. In which section does the text `hello` sit, and why does a write like `msg[0] = 'J'` have no safe meaning?
 
-- [x] In .rodata, which holds data that must not be written.
+- [x] In .rodata, the section for data the program must not write.
 - [ ] In .bss, because it has no variable name of its own, so its bytes are free to be changed. :: .bss holds globals that start at zero. A literal has fixed contents ("hello"), so it is stored in the file.
 - [ ] In .data, because the text is stored in the file, so it is read-write like any global is. :: .data is for globals the program may change. A string literal is constant text, so it is stored with the read-only data.
-- [ ] On the stack, because the literal is copied there when the function that uses it starts. :: A literal is not copied. The code gets the address of the bytes in the read-only data section.
+- [ ] On the stack, copied there when the function starts. :: A literal is not copied. The code gets the address of the bytes in the read-only data section.
 
 > A string literal is constant text and lives in .rodata. `msg` holds only the address. Writing through that address would change read-only data, which is why the pointer is declared `const char *`.
 ```
@@ -441,23 +529,12 @@ The instructor compiled a loop that prints a star five times and the output had 
 The last question looks at `twice_add` from [Function calls as the compiler writes them](#/m6-asm-2) again. Its frame is 16 bytes, `ra` at 12(sp), `s0` at 8(sp).
 
 ```quiz
-`twice_add` makes the frame with `addi sp, sp, -16`. A caller had `sp = 0x03FFFFF0`. What is `sp` when `twice_add` returns, after its `addi sp, sp, 16`? Type it in hex, as `0x03FFFFE0` is written.
-
-= 0x03FFFFF0
-= 03FFFFF0
-hint: The frame is removed by the matching `addi`.
-hint: `-16` then `+16` cancel out.
-
-> Every function must give `sp` back unchanged: the `-16` at the start and the `+16` at the end cancel. That is what the `s11` check in the code boxes tests.
-```
-
-```quiz
 In `twice_add`, what happens to the value in `s0` that the *caller* had, and why?
 
 - [ ] It is lost, because `twice_add` uses `s0` for its own value, as any function is allowed to do. :: A function may use an `s` register only if it restores it. Otherwise the caller's value, which it was promised would come back, would be lost.
 - [ ] It stays in `s0` the whole time, because `s` registers are never changed by any function. :: `twice_add` does write `s0`. The registers are protected by the function saving and restoring them, not by hardware.
-- [ ] It is copied into `ra`, so that the final `ret` can bring it back to the caller's code. :: `ra` holds the return address, nothing else. Using it for `s0` would send `ret` to the wrong place.
-- [x] It is stored at 8(sp) at the start and loaded back before `ret`.
+- [ ] It is copied into `ra`, so `ret` can bring it back. :: `ra` holds the return address, nothing else. Using it for `s0` would send `ret` to the wrong place.
+- [x] It is stored at 8(sp) at the start, and loaded back into `s0` just before `ret`.
 
 > `s0` is the caller's promise: it must come back unchanged. `twice_add` keeps the promise by saving it in its frame (`sw s0, 8(sp)`) and loading it back (`lw s0, 8(sp)`).
 ```
@@ -465,6 +542,6 @@ In `twice_add`, what happens to the value in `s0` that the *caller* had, and why
 ## Recap
 
 - Compilers emit the patterns of Module 5: branch around an `if` body on the opposite test, test loops at the top, and pick signed or unsigned branches from the C types.
-- A pointer is an address in a register, and a C array in memory is walked with `lw`/`sw` and offsets of `4 * i`.
+- A pointer is an address in a register, and a C array in memory is walked in steps of the element size: 4 bytes with `lw`/`sw` for `int`, 2 bytes with `lhu`/`sh` for `uint16_t`.
 - A function that calls saves `ra` and any `s` register it uses in its frame, and a value needed after a call goes in an `s` register.
 - Read-only data (`const` globals, string literals) lives in `.rodata`. Locals live on the stack.

@@ -14,7 +14,8 @@ On the DE10-Lite the processor sends an address and the hardware decides what an
 
 ```text
  address                         what is there
- 0xFF200000 and up               devices: LEDs, switches, keys, timers ...
+ 0xFF200000 and up               devices: LEDs, switches, keys, UART, timers ...
+                                 (the last one listed ends at 0xFF204021)
         ... gap: nothing here ...
  0x09001FFF
  0x09000000                      character buffer (8 KiB, text on the screen)
@@ -60,7 +61,7 @@ uint32_t region_size(uint32_t first, uint32_t last) {
 The SDRAM is 64 MiB, which is 0x04000000 bytes, yet its last address is written 0x03FFFFFF and not 0x04000000. Why?
 
 - [ ] The very last address is kept free so that the processor can tell where memory ends. :: Nothing is reserved at the end. Every address up to the last one holds a byte you can use.
-- [x] Counting starts at 0, so the last of N bytes is number N - 1.
+- [x] Counting starts at 0, so the last of N bytes is number N - 1, here 0x04000000 - 1.
 - [ ] Addresses are counted in words, so the last one is 4 less than the byte count of the memory. :: Addresses here count single bytes. A word covers four addresses, but the numbering is per byte.
 - [ ] The hardware ignores the top address bit, which is why 0x04000000 itself can never be used. :: The size is not about ignoring a bit. 64 MiB is exactly 2^26 bytes, numbered 0 to 2^26 - 1.
 
@@ -69,7 +70,7 @@ The SDRAM is 64 MiB, which is 0x04000000 bytes, yet its last address is written 
 
 ## Step 2: Where each kind of C variable goes
 
-Inside the program's own memory, every kind of C data has a place. [Anatomy of a program](#/m5-prog-1) listed the sections: text, rodata, data, bss, heap, stack. The new part is which C line puts something where (Lecture 16, slide 12):
+Inside the program's own memory, every kind of C data has a place. [Anatomy of a program](#/m5-prog-1) listed the sections: text, rodata, data, bss, heap, stack. Lecture 16's slide 12 lists those sections. The new part, in this table, is which C line puts something where:
 
 ```text
  C                                  goes in           why
@@ -82,7 +83,7 @@ Inside the program's own memory, every kind of C data has a place. [Anatomy of a
  malloc(100)                        the heap          asked for while running (no malloc on bare metal)
 ```
 
-`.data` needs room in the program file because it holds the starting values. `.bss` only needs a note saying "reserve this many bytes and fill them with zero when the program starts", so a 64 MB array in `.bss` makes a tiny file.
+`.data` needs room in the program file because it holds the starting values. `.bss` only needs a note saying "reserve this many bytes", so a 64 MB array in `.bss` makes a tiny file. C promises that those bytes start at zero, but something has to write the zeros. On Linux the operating system does it. On bare metal only the start-up code can, which is why the slide says a `.bss` value starts at "0 or random".
 
 The stack starts at the top of RAM and grows down. The heap starts above the program's data and grows up. They grow toward each other. That works while RAM is bigger than both together. When they meet, one overwrites the other: this is called a collision.
 
@@ -177,10 +178,10 @@ Lecture 18's example program uses a different line, `li sp, SDRAM_END-3` (slide 
 ```quiz
 Lecture 18's start-up uses `li sp, SDRAM_END-3`, which is 0x03FFFFFC. Compared with `la sp, SDRAM_END+1`, what happens?
 
-- [x] It works, but the top word of RAM is never used.
+- [x] It works, but the top word of RAM (0x03FFFFFC to 0x03FFFFFF) is never used.
 - [ ] The first push stores to 0x04000000, which does not exist, so the program crashes at once. :: That address would be reached with `sp` = 0x04000004. Starting at 0x03FFFFFC, the first push goes *down*, to 0x03FFFFF8.
 - [ ] The stack is misaligned from the start, because 0x03FFFFFC is not a multiple of 4 bytes. :: 0x03FFFFFC ends in C, which is 12, a multiple of 4. It is aligned.
-- [ ] It only works on a 64-bit processor, where a word is 8 bytes and the arithmetic differs. :: This is a 32-bit RISC-V and a word is 4 bytes. The subtraction counts bytes either way.
+- [ ] It only works on a 64-bit processor, where a word is 8 bytes. :: This is a 32-bit RISC-V and a word is 4 bytes. The subtraction counts bytes either way.
 
 > Both start-up lines are valid. With `SDRAM_END-3` the first push stores at 0x03FFFFF8, so the word at 0x03FFFFFC stays unused. `SDRAM_END+1` uses it: the tidy version.
 ```
@@ -250,12 +251,12 @@ A program prints with `li a7, 64` and `ecall`, and works on cpen211-ssh. Why doe
 A pointer into the wrong region is the classic bare-metal bug. Write the function that names the region of any address.
 
 ```code
-title: kind of address
+title: What kind of address?
 lang: c
 hint: Press Check. The starter calls everything RAM.
 hint: Test the ranges one by one with `>=` on the first address and `<=` on the last. Anything that matches none of them is 0.
 hint: `if (a <= 0x03FFFFFF) return 1;` then the pixel range `0x08000000` to `0x0800FFFF` and the character range `0x09000000` to `0x09001FFF` both return 2, `a >= 0xFF200000 && a <= 0xFF2FFFFF` returns 3, else 0.
-Write `int kind(uint32_t a)`: 1 if `a` is in the SDRAM (0x00000000 to 0x03FFFFFF), 2 if it is in the pixel buffer (0x08000000 to 0x0800FFFF) or the character buffer (0x09000000 to 0x09001FFF), 3 if it is in the device window (0xFF200000 to 0xFF2FFFFF, which holds every device this course uses), and 0 if nothing is there.
+Write `int kind(uint32_t a)`: 1 if `a` is in the SDRAM (0x00000000 to 0x03FFFFFF), 2 if it is in the pixel buffer (0x08000000 to 0x0800FFFF) or the character buffer (0x09000000 to 0x09001FFF), 3 if it is in the device window, and 0 if nothing is there. The board's manual lists every device between 0xFF200000 and 0xFF204021, with small gaps between them. To keep the function short, this task treats the whole block 0xFF200000 to 0xFF2FFFFF as the device window.
 
 ~~~starter
 int kind(uint32_t a) {
