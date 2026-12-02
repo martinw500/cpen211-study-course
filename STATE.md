@@ -15,7 +15,7 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 4. Digital building blocks | 30 | done |
 | 5. Stored-program computer, RISC-V assembly | 41 | done |
 | 6. C, memory, devices, interrupts | 35 | done (all 7 units reviewed) |
-| 7. Microarchitecture | 33 | outline written, **not yet reconciled** with M1-M6, not in course.json |
+| 7. Microarchitecture | 33 | prep done; m7-dp-2 written; Units 1 and 3 being written |
 
 Order of work from here:
 1. Done: M5 Units 1-2, **M6 Units 1-2 early** (Martin asked 2026-12-01; Lab 9 is C): `m6-c-*` (Sonnet) and `m6-ptr-*` (Opus). M5 isn't written yet, so tell those writers: wherever the outline recalls an `m5-*` lesson, teach the idea in two sentences on the page (keep the link).
@@ -25,7 +25,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat (Dec 2): M7 prep done and committed (outline reconciled, 33 M7 lessons in course.json as coming). Opus writer on the model lesson `m7-dp-2` alone; when it reports, pass its style notes to the Unit 1 (rest of dp) and Unit 3 (multi, Opus) writers. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat (Dec 2): M7 prep done. Model lesson `m7-dp-2` written and committed (its trace style is now in `docs/outlines/m7.md`; reviewed with the rest of Unit 1). Writers running: M7 Unit 1 rest (`m7-dp-1,3,4,5,practice`, Sonnet) and Unit 3 (`m7-multi-*`, Opus). Next: Units 2 and 5 writers, then reviewers. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
