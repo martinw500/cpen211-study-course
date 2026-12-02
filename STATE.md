@@ -20,12 +20,12 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 Order of work from here:
 1. Done: M5 Units 1-2, **M6 Units 1-2 early** (Martin asked 2026-12-01; Lab 9 is C): `m6-c-*` (Sonnet) and `m6-ptr-*` (Opus). M5 isn't written yet, so tell those writers: wherever the outline recalls an `m5-*` lesson, teach the idea in two sentences on the page (keep the link).
 2. Rest of M6 (Units 3-7, Opus for Unit 6 irq), each reviewed. Units 3 (C to RISC-V) and 6 (interrupts) need M5 done.
-3. M7 prep (reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep), then its 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
+3. Done: M7 prep. ~~(reconcile `docs/outlines/m7.md` with M1-M6 and add it to course.json, same prompt shape as the M5/M6 prep)~~ Now: M7's 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
 
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat (resumed 10:20am Dec 2): Opus-high M7 prep agent (edits only `docs/outlines/m7.md` and appends M7 to course.json as coming). Module 6 is finished (all 7 units reviewed). Next: M7 writers, model lesson m7-dp-2 first. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat (Dec 2): M7 prep done and committed (outline reconciled, 33 M7 lessons in course.json as coming). Opus writer on the model lesson `m7-dp-2` alone; when it reports, pass its style notes to the Unit 1 (rest of dp) and Unit 3 (multi, Opus) writers. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
