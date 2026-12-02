@@ -92,9 +92,9 @@ p++;
 *p = p - a;
 ~~~
 
-- [x] `{23, 8, 38, 3, 23}`
 - [ ] `{23, 8, 38, 12, 23}` :: Close, but `p - a` counts elements, not bytes. p is 3 elements past a, so the value stored is 3, not 12.
 - [ ] `{23, 8, 15, 3, 23}` :: `*q = *q + *p` wrote into a[2], so a[2] is 15 + 23 = 38. It did not stay 15.
+- [x] `{23, 8, 38, 3, 23}`
 - [ ] `{4, 8, 38, 3, 23}` :: The first line, `*p = *q`, copied 23 into a[0], where p pointed. a[0] is no longer 4.
 
 > Follow where each pointer points. `*p = *q` puts 23 in a[0]. q moves back to a[2], and `*q = *q + *p` makes a[2] = 15 + 23 = 38. `p = q` copies the address, so p is at a[2], and `p++` moves it to a[3]. Last, `p - a` is the distance in elements: 3.
@@ -163,7 +163,7 @@ lang: c
 hint: Press Check. The starter counts spaces and adds 1, which is wrong for an empty string and for runs of spaces.
 hint: Keep `in_word`, 0 at the start. For each character: a non-space while `in_word` is 0 starts a word (count it). Then set `in_word` to whether this character is a non-space.
 hint: `if (*s != ' ' && !in_word) { n++; } in_word = (*s != ' '); s++;`
-Write `int count_words(const char *s)`: the number of words in the string.
+Write `int count_words(const char *s)`: the number of words in the string. The check puts a few extra letters after each string's 0, so a loop that reads past the end counts them and fails.
 
 ~~~starter
 int count_words(const char *s) {
@@ -178,14 +178,22 @@ int count_words(const char *s) {
 }
 ~~~
 ~~~check
-CHECK_TRUE("empty string: 0 words", count_words("") == 0, "an empty string has no words");
-CHECK("hello: 1", 1, count_words("hello"));
-CHECK("one two three: 3", 3, count_words("one two three"));
-CHECK("a b c d e: 5", 5, count_words("a b c d e"));
-CHECK("two spaces between words: 2", 2, count_words("two  words"));
-CHECK("spaces around: 2", 2, count_words("   two   words  "));
-CHECK("only spaces: 0", 0, count_words("     "));
-CHECK("one letter: 1", 1, count_words("x"));
+char s0[] = "\0ghost";                  /* each string has junk after its 0 */
+char s1[] = "hello\0 junk";
+char s2[] = "one two three\0 junk";
+char s3[] = "a b c d e\0 junk";
+char s4[] = "two  words\0 junk";
+char s5[] = "   two   words  \0 junk";
+char s6[] = "     \0 junk";
+char s7[] = "x\0 junk";
+CHECK_TRUE("empty string: 0 words", count_words(s0) == 0, "an empty string has no words (and the loop must stop at its 0)");
+CHECK("hello: 1 (2 means you read past the 0)", 1, count_words(s1));
+CHECK("one two three: 3", 3, count_words(s2));
+CHECK("a b c d e: 5", 5, count_words(s3));
+CHECK("two spaces between words: 2", 2, count_words(s4));
+CHECK("spaces around: 2", 2, count_words(s5));
+CHECK("only spaces: 0", 0, count_words(s6));
+CHECK("one letter: 1", 1, count_words(s7));
 ~~~
 ~~~solution
 int count_words(const char *s) {
@@ -297,7 +305,7 @@ A new version of `count_words` calls a helper `is_space(c)` once per character. 
 - [ ] Keep both in `t` registers, because `t` registers are the fast ones. :: Nothing in the convention makes `t` registers fast. They are simply the ones any called function may overwrite, so `is_space` can destroy them.
 - [ ] Keep both in `a` registers, because `is_space` receives its argument in `a0`. :: `a0` carries the argument in and the answer out, so the pointer would be overwritten at once. The `a` registers are not kept safe across a call either.
 - [ ] Keep them in `ra`, since it already holds an address and a count is small. :: `call is_space` overwrites `ra` with the return address. `ra` must itself be saved, not used for data.
-- [x] Keep both in `s` registers, and save `ra` and those `s` registers on the stack first.
+- [x] Keep both in `s` registers, after pushing `ra` and those `s` registers.
 
 > A value that has to survive a `call` goes in an `s` register, because a called function must give those back. Using `s0` and `s1` means the caller's copies must be saved on the stack first and restored before `ret`, and `ra` must be saved too, since each `call` overwrites it.
 ```
@@ -317,7 +325,7 @@ lang: c
 hint: Press Check. The starter writes 0 into both results, so every answer is wrong.
 hint: Start `*jump = 0` and `*at = -1`. Loop `i` while `i + 1 < n`, compute the gap `a[i + 1] - a[i]`, flip its sign if it is negative, and update only when it is strictly bigger than `*jump` (so a tie keeps the first). Set `*at = i` at the same time.
 hint: `*jump = 0; *at = -1; for (int i = 0; i + 1 < n; i++) { int d = a[i + 1] - a[i]; if (d < 0) d = -d; if (d > *jump || *at < 0) { *jump = d; *at = i; } }`
-Write `biggest_jump`. A gap of 0 still counts as a gap, so for `{5, 5, 5}` the answer is a jump of 0 at index 0.
+Write `biggest_jump`. A gap of 0 still counts as a gap, so for `{5, 5, 5}` the answer is a jump of 0 at index 0. Each test array has an extra 1000 after its last reading, so a loop that reads one past the end finds a huge jump.
 
 ~~~starter
 void biggest_jump(const int a[], int n, int *jump, int *at) {
@@ -327,35 +335,35 @@ void biggest_jump(const int a[], int n, int *jump, int *at) {
 ~~~
 ~~~check
 int j, w;
-int a1[6] = {3, 9, 4, 4, 20, 1};
+int a1[7] = {3, 9, 4, 4, 20, 1, 1000};   /* the last value is past the end */
 j = 99; w = 99;
 biggest_jump(a1, 6, &j, &w);
-CHECK("{3,9,4,4,20,1}: jump 19", 19, j);
+CHECK("{3,9,4,4,20,1}: jump 19 (999 means you read the 1000 past the end)", 19, j);
 CHECK("{3,9,4,4,20,1}: at index 4", 4, w);
-int a2[3] = {5, 5, 5};
+int a2[4] = {5, 5, 5, 1000};
 j = 99; w = 99;
 biggest_jump(a2, 3, &j, &w);
 CHECK("{5,5,5}: jump 0", 0, j);
 CHECK("{5,5,5}: at index 0", 0, w);
-int a3[4] = {0, 4, 0, 4};
+int a3[5] = {0, 4, 0, 4, 1000};
 j = 99; w = 99;
 biggest_jump(a3, 4, &j, &w);
 CHECK("{0,4,0,4}: a tie keeps the first, index 0", 0, w);
 CHECK("{0,4,0,4}: jump 4", 4, j);
-int a4[2] = {10, 2};
+int a4[3] = {10, 2, 1000};
 j = 99; w = 99;
 biggest_jump(a4, 2, &j, &w);
 CHECK("{10,2}: a drop counts, 8", 8, j);
 CHECK("{10,2}: at index 0", 0, w);
-int a5[5] = {1, 2, 3, 4, 50};
+int a5[6] = {1, 2, 3, 4, 50, 1000};
 j = 99; w = 99;
 biggest_jump(a5, 5, &j, &w);
 CHECK("last pair is checked: jump 46", 46, j);
 CHECK("last pair is checked: at 3", 3, w);
-int a6[1] = {7};
+int a6[2] = {7, 1000};
 j = 99; w = 99;
 biggest_jump(a6, 1, &j, &w);
-CHECK("one reading: jump 0", 0, j);
+CHECK("one reading: jump 0 (993 means you read past the end)", 0, j);
 CHECK("one reading: at -1", -1, w);
 j = 99; w = 99;
 biggest_jump(a6, 0, &j, &w);
