@@ -196,7 +196,8 @@ initial begin
   @(posedge clk); #1
   // cycle 3: sw x8, 12(x9) in Decode; sub now in Execute
   RegWriteD = 0; MemWriteD = 1; ALUSrcD = 1; ALUControlD = 3'b000; RdD = 5'd12;
-  #1 `CHECK("cycle 3, sub in E: MemWriteE (the sw behind it is still in Decode)", MemWriteE, 1'b0)
+  #1 `CHECK("cycle 3, sub in E: RegWriteE = 1 (the sw in Decode has 0)", RegWriteE, 1'b1)
+     `CHECK("cycle 3, sub in E: MemWriteE (the sw behind it is still in Decode)", MemWriteE, 1'b0)
      `CHECK("cycle 3, sub in E: ALUSrcE", ALUSrcE, 1'b0)
      `CHECK("cycle 3, sub in E: ALUControlE = subtract", ALUControlE, 3'b001)
      `CHECK("cycle 3, sub in E: RdE = 8", RdE, 5'd8)
@@ -376,6 +377,7 @@ CHECK("cycle 9: instruction 5 writes x10", 10, wb_reg(rd, regw, 6, 9));
 CHECK("cycle 10: instruction 6 is a store: no write", -1, wb_reg(rd, regw, 6, 10));
 CHECK("cycle 11: the program has ended", -1, wb_reg(rd, regw, 6, 11));
 CHECK("cycle 0: before the program", -1, wb_reg(rd, regw, 6, 0));
+CHECK("only the first 4 instructions (n = 4), cycle 9: there is no instruction 5", -1, wb_reg(rd, regw, 4, 9));
 ~~~
 ~~~solution
 int wb_reg(const int *rd, const int *regw, int n, int c) {
@@ -490,6 +492,8 @@ initial begin
   // cycle 4: I1 in M, I2 in E; I3 = sub x7, x5, x6 in Decode
   RegWriteD = 1; MemWriteD = 0; ALUSrcD = 0; ALUControlD = 3'b001; RdD = 5'd7;
   #1 `CHECK("cycle 4, lw in M: MemWriteM = 0", MemWriteM, 1'b0)
+     `CHECK("cycle 4, sw in E: ALUSrcE = 1 (the sub in Decode has 0)", ALUSrcE, 1'b1)
+     `CHECK("cycle 4, sw in E: ALUControlE = add (the sub in Decode has subtract)", ALUControlE, 3'b000)
   @(posedge clk); #1
   // cycle 5: I1 (lw) in W with its loaded data; I2 (sw) in M; I3 (sub) in E; Decode empty
   RegWriteD = 0; MemWriteD = 0; ALUSrcD = 0; ALUControlD = 3'b000; RdD = 5'd0;

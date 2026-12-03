@@ -17,22 +17,21 @@ The lecture asks: what if two states (two instructions) were active at a time? T
 - Two active steps must not use the same hardware. (The multicycle design shared one memory and one ALU, so it can't do this. The pipelined design goes back to separate instruction and data memories.)
 - Every instruction must take the same steps, so a later instruction can never catch up with an earlier one.
 
-Here is a 5-bit register that tracks which steps are busy. Bit 0 is the first step, bit 4 the last. Each edge shifts every bit up one place and puts a new bit in at the bottom. That new bit is `start`: 1 means "begin a new instruction now".
+Here is a small model of that, before any real datapath. It is a 5-bit shift register `busy` (a register whose bits move one place at each edge, as in [Counters and shift registers with a load](#/m4-seq-1)). Bit 0 is the first step, bit 4 the last, and each 1 stands for one instruction. Each edge moves every bit up one place and puts a new bit in at the bottom. That new bit is `start`: 1 means "begin a new instruction now".
+
+Because every 1 moves exactly one place per edge, no 1 can ever pass another. That is the "every instruction takes the same steps" rule. And if a new 1 enters at every edge, all five steps end up busy at once.
 
 ```text
- busy = [bit4 bit3 bit2 bit1 bit0]      start = 1 only before edge 1
+ busy = [bit4 bit3 bit2 bit1 bit0]
 
- cycle   start   busy       what it means
-   1      1      00000      nothing running yet (the start bit is waiting)
-   2      0      00001      one instruction, in step 1
-   3      0      00010      the same instruction, in step 2
-   6      0      10000      the same instruction, in step 5
-
- start = 1 before every edge:
-
-   2      1      00001
-   3      1      00011      two instructions, in steps 1 and 2
-   6      1      11111      all five steps busy at once
+ cycle   one start (start = 1 only before edge 1)   start = 1 before every edge
+   1     00000  nothing running yet                  00000
+   2     00001  one instruction, in step 1           00001
+   3     00010  the same instruction, in step 2      00011  two instructions, steps 1 and 2
+   4     00100                                       00111
+   5     01000                                       01111
+   6     10000  the same instruction, in step 5      11111  all five steps busy at once
+   7     00000  it has left                          11111  still all five
 ```
 
 ```code
@@ -90,10 +89,10 @@ endmodule
 ```quiz
 An `add` has nothing to do in the data-memory step. Why does the pipeline still make it pass through that step, instead of skipping ahead?
 
-- [x] It would reach the last step a cycle early, beside the one ahead, and both would need the single write port.
+- [x] It would reach the last step a cycle early, beside the instruction ahead of it, and both would then need the one write port.
 - [ ] The ALU result is not ready until the memory step is reached, so the `add` has to wait there for it, and the result isn't known sooner. :: The ALU result is ready at the end of the ALU step. The `add` only carries it along.
 - [ ] A step that is skipped would make the clock period longer for every single instruction that is in the pipeline at the time. :: The period is set by the slowest step. Skipping a step doesn't change how long any step takes.
-- [ ] A step with nobody in it loses the values that are stored in its pipeline registers, so it must always be kept busy. :: Registers hold their values for as long as they are not loaded. An empty step does nothing, and nothing is lost.
+- [ ] A step with nobody in it loses the values that are stored in its registers, so it must always be kept busy by something. :: Registers hold their values for as long as they are not loaded. An empty step does nothing, and nothing is lost.
 
 > Equal-length paths keep instructions in order. If `lw` is in the memory step and an `add` behind it skipped that step, both would arrive at the write-back step in the same cycle, and the register file can write only one value per edge. Giving every instruction all five steps means exactly one instruction is in each step, and exactly one reaches the end per cycle. This is the "all paths equal length" part of the lecture's answer.
 ```
@@ -113,7 +112,7 @@ The classic pipeline has five **stages**. A stage is one step of the instruction
 
 Every instruction goes through all five. An `add` does its sum in E, does nothing in M, and is written in W. The lecture: the result "was available earlier... But we just carried the value forward." A `sw` writes its memory in M and does nothing in W.
 
-Each stage has its own hardware, so two instructions never fight over it. The instruction memory is used only in F, the ALU only in E, the data memory only in M. The register file is read in D and written in W, through different ports.
+Each stage has its own hardware, so two instructions never fight over it. The instruction memory is used only in F, the ALU only in E, the data memory only in M. The register file is read in D and written in W, through different ports. Between each pair of stages sits a **pipeline register**: a bank of flip-flops that hands one stage's results to the next stage at the rising edge. The next lesson builds them.
 
 To track where an instruction is, count its **age**: the number of cycles since it was fetched. Age 0 means F, age 1 means D, age 2 means E, age 3 means M, age 4 means W.
 
@@ -174,10 +173,12 @@ endmodule
 
 Two numbers describe how fast a processor runs instructions:
 
-- **Latency**: the time one instruction takes from the start of its first step to the end of its last.
+- **Latency**: the time one instruction takes from the start of its first step to the end of its last. (You met the word once, for the synchronizer's two-edge delay in [Metastability and synchronizers](#/m3-time-4).)
 - **Throughput**: how many instructions finish per unit time.
 
-Use the stage delays from [The single-cycle critical path](#/m7-ctrl-6): instruction memory 200 ps, register-file read 100 ps, ALU 120 ps, data memory 200 ps, register-file write 60 ps. (This comparison, from Figure 7.47, ignores the muxes and the registers' own delays, so it is a simplified picture.)
+Use the delays from [The single-cycle critical path](#/m7-ctrl-6) (DDCA Table 7.7): instruction memory 200 ps, register-file read 100 ps, ALU 120 ps, data memory 200 ps, register-file setup (the write) 60 ps.
+
+This comparison is the textbook's Figure 7.47, and it is simplified: it leaves out the muxes and the registers' own delays. That is why the single-cycle time here is 680 ps and not the 750 ps you found in that lesson. The 750 also counted the PC's clock-to-Q (40 ps) and the result mux (30 ps): 750 − 40 − 30 = 680. (Lecture 21 rounds it to "about 700 picoseconds".) A real pipeline pays those delays too, so its true clock period is longer than 200 ps; a later lesson works it out.
 
 ```text
  single-cycle: one instruction runs all five parts, one after another
@@ -248,7 +249,7 @@ For a long program the pipeline's speedup over the single-cycle processor is 680
 - [ ] Filling the pipeline costs 4 cycles before the first instruction finishes, and that cost counts every time. :: That is a fixed cost. Over millions of instructions it disappears, and the ratio still stays near 3.4.
 - [x] The stages are unequal, so all of them get the slowest one's 200 ps. Five equal stages would be 136 ps.
 - [ ] Some instructions depend on earlier ones, so the pipeline has to wait for those results to be ready. :: That does cost speed in a real pipeline, but this calculation assumes none. The 3.4 comes only from the delays.
-- [ ] The pipeline registers add some delay to every stage, which slows the clock down a little bit. :: They do in a real design, but this comparison ignores them. The 3.4 would stay without them.
+- [ ] The pipeline registers add some delay to every stage, which slows the clock down a little bit. :: They do in a real design, but Figure 7.47 ignores them. The 3.4 comes without them.
 
 > The single-cycle time is the sum of the five delays: 680 ps. The pipeline period is the maximum: 200 ps. The sum is 5 times the average stage (136 ps), so the speedup is 5 only when the maximum equals the average, meaning all stages are equal. The two memories at 200 ps hold the whole pipeline back.
 ```
@@ -359,16 +360,16 @@ long long speedup_x100(long long n, long long single_ps, long long tc_ps) {
 ```
 
 ```quiz
-From DDCA Question 7.1: "Explain the advantages of pipelined microprocessors." Which of these belong in a good answer? Select all that apply.
+From DDCA Question 7.1: "Explain the advantages of pipelined microprocessors." Which of these belong in a good answer? Select all that apply. (A **hazard unit** is a circuit that spots instructions that depend on each other; Unit 5 builds it.)
 
 - [x] Each stage has less logic than the whole instruction, so the clock period can be shorter.
-- [ ] Each single instruction finishes sooner than it did before. :: Latency gets worse here: 1000 ps against 680 ps. The gain is in how many finish per second.
-- [x] Temporal parallelism: with the pipeline full, one instruction finishes every cycle, up to N times the throughput of an unpipelined processor for N stages (ideally).
-- [ ] The program needs fewer instructions to do the same job. :: The instruction count belongs to the program and the architecture. A microarchitecture doesn't change it.
-- [x] The speedup costs extra hardware, mainly the pipeline registers and a hazard unit, so a good answer also names that price.
+- [ ] Each single instruction finishes sooner, because each of its stages is short. :: Latency gets worse here: 1000 ps against 680 ps. The gain is in how many finish per second.
+- [x] Temporal parallelism: with the pipe full, one instruction finishes every cycle.
+- [ ] The program needs fewer instructions, since each stage does part of the work. :: The instruction count belongs to the program and the architecture. A microarchitecture doesn't change it.
+- [x] It costs extra hardware (pipeline registers, a hazard unit), and a good answer says so.
 - [ ] The processor needs less hardware, because the stages share the ALU and the memory. :: That is the multicycle design. Pipelining gives every stage its own hardware.
 
-> Model answer: pipelining gives a faster cycle time (each stage is a small part of the instruction) and temporal parallelism (every stage is busy every cycle). Under ideal conditions an N-stage pipeline is N times faster than a non-pipelined processor. The price is more hardware (the pipeline registers and the hazard unit). Pipelining doesn't shorten a single instruction, and unequal stages keep the real speedup below N, as the 3.4 shows.
+> Model answer (from the textbook's solution): pipelining gives a faster cycle time (each stage is a small part of the instruction) and temporal parallelism (every stage is busy every cycle). Under ideal conditions an N-stage pipeline is N times faster than a non-pipelined processor. The price is more hardware (the pipeline registers and the hazard unit). Pipelining doesn't shorten a single instruction, and unequal stages keep the real speedup below N, as the 3.4 shows.
 ```
 
 The next lesson, [Pipeline registers](#/m7-pipe-2), builds the registers that sit between the stages.

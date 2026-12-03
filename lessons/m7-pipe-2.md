@@ -169,7 +169,7 @@ endmodule
 ```
 
 ```quiz
-Use the table's program. Cycle 5 is the next row: I1 has moved on, and I4 and I5 have entered the pipeline. In cycle 5, what number is `RdE`? Type the register number in decimal.
+Use the table's program. Cycle 5 is the next row: every instruction moves one stage on, I1 reaches W, and I5 is fetched. In cycle 5, what number is `RdE`? Type the register number in decimal.
 
 = 4
 hint: Which instruction is in the Execute stage in cycle 5? I1 was in Memory in cycle 4, so it is in Writeback now. The one that was in D in cycle 4 has moved to E.
@@ -200,7 +200,7 @@ lang: sv
 hint: Press Check. The starter writes to `RdD`, the destination of whichever instruction is in Decode.
 hint: The data arriving at `din` is `ResultW`, from the Writeback stage. The address must come from the same stage.
 hint: `.wsel(RdW)`
-`wb_path` holds the rd chain from the last step and the course's `regbank` (given). Fix the write address so that `ResultW` goes to the register of the instruction that is in Writeback. The check runs the program above and reads registers back with `asel`.
+`wb_path` holds the rd chain from the last step and the course's `regbank #(5, 32)` from [Register files](#/m4-mem-3) (given). Its ports in the slide's names: `wen` = WE3, `wsel` = A3, `din` = WD3, `asel` = A1, `qa` = RD1. Fix the write address so that `ResultW` goes to the register of the instruction that is in Writeback. The check runs the program above and reads registers back with `asel`.
 
 ~~~starter
 module regbank #(parameter AW = 3, DW = 8)
@@ -394,26 +394,29 @@ The course rule says every flip-flop uses the rising edge. In a pipelined proces
 The plain pipeline register from Step 1 always loads. Real pipelines need two more behaviours, previewed here and used in the next unit:
 
 - **Stall**: hold the instruction where it is for a cycle. The register ignores its input and keeps its value, which is an enable input as in [Enable and reset](#/m3-reg-3).
-- **Flush**: throw the instruction away. The register loads zero instead, which turns the instruction in it into one that writes nothing.
+- **Flush**: throw the instruction away. The register loads zero instead. An instruction word of all zeros has opcode 0000000, which matches no row of `main_dec`, so all its write enables are 0: it writes nothing.
 
-The general register is `flopenrc`, with `reset`, `en` (enable) and `clear`. The order of the checks is the same as in that lesson: reset first, then the enable, and only then the choice between loading and clearing. Write it with `else if`, because a second plain `if` could undo the reset, as in [Counters and shift registers with a load](#/m4-seq-1). A clear takes effect at the next rising edge and only when `en` is 1.
+The general register is `flopenrc`, with `reset`, `en` (enable) and `clear`. The order of the checks is the same as in that lesson: reset first, then the enable, and only then the choice between loading and clearing. Write it with `else if`, because a second plain `if` could undo the reset, as in [Counters and shift registers with a load](#/m4-seq-1).
+
+A clear takes effect at the next rising edge and **only when `en` is 1**. With `en` = 0 the register holds, even if `clear` = 1. This is how the textbook's `flopenrc` behaves. In the next unit the register is never told to stall and flush in the same cycle, so this order never changes what the processor does, but the register must still have one exact rule.
 
 ```text
  edge   reset en clear   d      q after
   1      1    1   0     0xAB    0x00     reset wins
   2      0    1   0     0xAB    0xAB     loads d
   3      0    0   0     0xCD    0xAB     en = 0: holds (a stall)
-  4      0    1   1     0xCD    0x00     clear = 1: flushed
-  5      0    1   0     0xCD    0xCD     loads d again
+  4      0    0   1     0xCD    0xAB     en = 0: still holds, the clear is ignored
+  5      0    1   1     0xCD    0x00     en = 1, clear = 1: flushed
+  6      0    1   0     0xCD    0xCD     loads d again
 ```
 
 ```code
 title: One register with load, hold and clear
 lang: sv
 hint: Press Check. The starter ignores `en` and `clear`, so it always loads `d`.
-hint: Priority order: `if (reset) ... else if (en) begin if (clear) ... else ... end`.
+hint: Priority order: `if (reset) ... else if (en) begin if (clear) ... else ... end`. The clear sits inside the enable, so `en` = 0 holds even when `clear` = 1.
 hint: `if (reset) q <= 0; else if (en) if (clear) q <= 0; else q <= d;`
-Write `flopenrc`: at each rising edge, `q` becomes 0 if `reset`; otherwise, if `en`, it becomes 0 if `clear` and `d` if not; otherwise it holds.
+Write `flopenrc`: at each rising edge, `q` becomes 0 if `reset`; otherwise, if `en`, it becomes 0 if `clear` and `d` if not; otherwise (`en` = 0) it holds, whatever `clear` is.
 
 ~~~starter
 module flopenrc #(parameter WIDTH = 8)
@@ -436,8 +439,9 @@ initial begin
   @(posedge clk); #1 `CHECK("load: q = 0xAB", q, 8'hAB)
   en = 0; d = 8'hCD;
   @(posedge clk); #1 `CHECK("en = 0: holds 0xAB", q, 8'hAB)
-  @(posedge clk); #1 `CHECK("en = 0 again: still 0xAB", q, 8'hAB)
-  en = 1; clear = 1;
+  clear = 1;
+  @(posedge clk); #1 `CHECK("en = 0 and clear = 1: holds 0xAB (a clear needs en = 1)", q, 8'hAB)
+  en = 1;
   @(posedge clk); #1 `CHECK("clear = 1: q = 0", q, 8'h00)
   clear = 0;
   @(posedge clk); #1 `CHECK("load again: q = 0xCD", q, 8'hCD)
@@ -567,4 +571,4 @@ The next lesson, [Pipelined control: signals travel with the instruction](#/m7-p
 - Names carry the stage letter: PCF, InstrD, RdE, ALUResultM, ResultW. The same instruction has a different name in every stage, and within one cycle each stage holds a different instruction.
 - Bug one: the write address must come from Writeback (`RdW`), not from the instruction now in Decode (`RdD`). Rd travels down the pipeline with its instruction.
 - Bug two: a read can fall in the same cycle as the write to the same register. `regfile_neg` writes in the first half (falling edge) so the read in the second half sees the new value. It is the one exception to "never `negedge`", and the instructor says "I don't like that solution".
-- `flopenrc` is the general pipeline register: reset first, then enable (stall holds), then clear (flush) or load.
+- `flopenrc` is the general pipeline register: reset first, then enable (stall holds), then clear (flush) or load. A clear counts only when `en` is 1.

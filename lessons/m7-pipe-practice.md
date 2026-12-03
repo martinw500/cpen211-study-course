@@ -33,11 +33,11 @@ hint: The `xor` is in Writeback, and `xor s1, s2, s3` has destination s1.
 ```quiz
 From DDCA Exercise 7.29. Which registers are being read in cycle 5? Select all that apply.
 
-- [x] s1, the base address of the `sw`, which is in Decode.
-- [ ] s2 and s3, the sources of the `xor`. :: The xor read s2 and s3 in cycle 2, when it was in Decode. In cycle 5 it is writing its result.
-- [x] s4, the data that the `sw` will store, also read in Decode.
+- [x] s1, the base address of the `sw`.
+- [ ] s2 and s3, the two sources of the `xor`. :: The xor read s2 and s3 in cycle 2, when it was in Decode. In cycle 5 it is writing its result.
+- [x] s4, the data the `sw` will store.
 - [ ] s7, the base address of the `lw`. :: The lw read s7 in cycle 4, when it was in Decode. Now it is in Execute and already holds the value.
-- [ ] s0 and s1, the sources of the `or`. :: The or is only being fetched in cycle 5. It reads its registers in cycle 6.
+- [ ] s0 and s1, the two sources of the `or`. :: The or is only being fetched in cycle 5. It reads its registers in cycle 6.
 
 > Registers are read only in Decode, so only the `sw` reads in cycle 5: its rs1 (s1) and its rs2 (s4). The textbook solution adds the point that matters: s1 is written (by `xor`, in the first half of the cycle) and read (by `sw`, in the second half) in the same cycle. That is exactly the case the falling-edge register file handles, and no hazard arises.
 ```
@@ -45,7 +45,7 @@ From DDCA Exercise 7.29. Which registers are being read in cycle 5? Select all t
 ```quiz
 From DDCA Exercise 7.29. In cycle 5, `xor` writes s1 and the `sw` reads s1, so the same register is written and read in one cycle. Why does the `sw` still get the new s1 without any extra hardware?
 
-- [ ] The ALU forwards the result of the `xor` straight to the `sw`, so no register file read is involved. :: Forwarding sends a result to the Execute stage, from Memory or Writeback. Here the `sw` is in Decode, reading the register file.
+- [ ] A wire carries the `xor` result straight to the `sw`, so the register file is never read. :: This unit's pipeline has no such wire. The `sw` is in Decode and reads the register file like any other instruction.
 - [ ] The `sw` reads s1 in the first half of the cycle, before the write in the second half of it. :: It is the other way round. The write is in the first half, and the read in the second.
 - [ ] The register file ignores a read of a register that is being written in that same cycle. :: It doesn't ignore reads. A read always returns the stored value, and the early write makes that value the new one.
 - [x] The register file writes in the first half, so the second-half `sw` read sees the new s1.
@@ -55,7 +55,7 @@ From DDCA Exercise 7.29. In cycle 5, `xor` writes s1 and the `sw` reads s1, so t
 
 ### Lecture 21 (Nov 24): what if the next instruction needs the result?
 
-During the lecture a student asked what happens if the next instruction depends on the outcome of the one before it. The instructor answered with a load: the `lw` "is going to generate its result only after looking it up in memory", and if the next instruction wants that number, "You can't look into the future and bring it back to now."
+During the lecture a student asked what happens if the next instruction depends on the outcome of the one before it (the recording garbles the question, so this is a paraphrase). The instructor answered with a load: the `lw` "is going to generate its result only after looking it up in memory", and if the next instruction wants that number, "You can't look into the future and bring it back to now." So, he said, "we're going to have to stall": pause the later instruction until the value exists.
 
 ```quiz
 From Lecture 21 (Nov 24). A `lw x5, 0(x10)` is followed directly by `add x6, x5, x7`. When the `add` is in Decode and reads x5, in which stage is the `lw`, and has it produced its data?
@@ -117,7 +117,7 @@ hint: Only I4 and I5 qualify: I4 is in Writeback, and I5 is in Memory.
 ### Latency or throughput?
 
 ```quiz
-A designer rebalances the stages so that all five take 150 ps each. The single-cycle processor needs 750 ps for an instruction (the sum of the same five delays). Compared with the single-cycle processor, what happens to the latency of one instruction and to the throughput?
+A made-up processor has five parts whose delays add up to 750 ps, so its single-cycle version needs 750 ps per instruction. A designer pipelines it and balances the stages so that all five take 150 ps each. Compared with the single-cycle processor, what happens to the latency of one instruction and to the throughput?
 
 - [ ] The latency is five times better, and the throughput stays the same as the single-cycle one. :: Latency is the time for one instruction. It is 5 × 150 = 750 ps, the same as before.
 - [x] The latency stays 750 ps, and the throughput is five times better, one finishing per 150 ps.
