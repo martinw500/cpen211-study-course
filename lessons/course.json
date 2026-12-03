@@ -1099,38 +1099,31 @@
           "lessons": [
             {
               "id": "m7-ctrl-1",
-              "title": "The main decoder",
-              "coming": true
+              "title": "The main decoder"
             },
             {
               "id": "m7-ctrl-2",
-              "title": "The ALU decoder",
-              "coming": true
+              "title": "The ALU decoder"
             },
             {
               "id": "m7-ctrl-3",
-              "title": "Adding addi and jal",
-              "coming": true
+              "title": "Adding addi and jal"
             },
             {
               "id": "m7-ctrl-4",
-              "title": "Running a program: riscvtest",
-              "coming": true
+              "title": "Running a program: riscvtest"
             },
             {
               "id": "m7-ctrl-5",
-              "title": "How long does a program take?",
-              "coming": true
+              "title": "How long does a program take?"
             },
             {
               "id": "m7-ctrl-6",
-              "title": "The single-cycle critical path",
-              "coming": true
+              "title": "The single-cycle critical path"
             },
             {
               "id": "m7-ctrl-practice",
-              "title": "Course practice: single-cycle control",
-              "coming": true
+              "title": "Course practice: single-cycle control"
             }
           ]
         },
