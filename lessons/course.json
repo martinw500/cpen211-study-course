@@ -1139,38 +1139,31 @@
           "lessons": [
             {
               "id": "m7-multi-1",
-              "title": "Why break an instruction into steps?",
-              "coming": true
+              "title": "Why break an instruction into steps?"
             },
             {
               "id": "m7-multi-2",
-              "title": "lw, cycle by cycle",
-              "coming": true
+              "title": "lw, cycle by cycle"
             },
             {
               "id": "m7-multi-3",
-              "title": "sw, R-type and beq on the multicycle datapath",
-              "coming": true
+              "title": "sw, R-type and beq on the multicycle datapath"
             },
             {
               "id": "m7-multi-4",
-              "title": "The control FSM",
-              "coming": true
+              "title": "The control FSM"
             },
             {
               "id": "m7-multi-5",
-              "title": "Adding I-type and jal to the FSM",
-              "coming": true
+              "title": "Adding I-type and jal to the FSM"
             },
             {
               "id": "m7-multi-6",
-              "title": "Multicycle performance",
-              "coming": true
+              "title": "Multicycle performance"
             },
             {
               "id": "m7-multi-practice",
-              "title": "Course practice: the multicycle processor",
-              "coming": true
+              "title": "Course practice: the multicycle processor"
             }
           ]
         },
