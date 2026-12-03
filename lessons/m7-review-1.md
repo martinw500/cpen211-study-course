@@ -1,34 +1,37 @@
 # Review: one instruction, two machines
 
-By the end of this lesson you can follow one instruction through the single-cycle and the multicycle processor, say which control signals each one raises and when, count what each machine pays in cycles and picoseconds, and explain why the multicycle design never beat the single-cycle one here.
+By the end of this lesson you can follow one instruction through the single-cycle and the multicycle processor, say which control signals each one raises and when, and count what each machine pays in cycles and picoseconds.
 
 ## Step 1: One instruction, one cycle or four
 
-The single-cycle processor does a whole instruction in one clock period. Every wire of the datapath is used at once, and the control signals stay fixed until the edge ([lw through the datapath](#/m7-dp-2), [sw: a second immediate format and MemWrite](#/m7-dp-3)). The multicycle processor does one small step per cycle, and the registers between steps (`A`, `B`, `ALUOut`, `Data`) hold each step's result until the next ([Why break an instruction into steps?](#/m7-multi-1), [sw, R-type and beq on the multicycle datapath](#/m7-multi-3)).
+The single-cycle processor does a whole instruction in one clock period. Every wire of the datapath is used at once, and the control signals stay fixed until the edge ([lw through the datapath](#/m7-dp-2), [sw: a second immediate format and MemWrite](#/m7-dp-3)). The multicycle processor does one slow step per cycle, and its nonarchitectural registers (`Instr`, `OldPC`, `A`, `WriteData`, `ALUOut`, `Data`) carry each step's result into the next cycle ([Why break an instruction into steps?](#/m7-multi-1), [sw, R-type and beq on the multicycle datapath](#/m7-multi-3)).
 
 Take `sw x6, 8(x5)`. In both machines the ALU adds rs1 and the immediate 8 to make the address, and the memory is written with rs2. What differs is *when*:
 
 ```text
- single-cycle (750 ps, 1 cycle)    ALUSrc = 1, ImmSrc = 01, MemWrite = 1, RegWrite = 0
-                                   all of them from the first instant, written at the one edge
- multicycle (4 cycles)             Fetch   IRWrite = 1, PC + 4
-                                   Decode  A <- x5, B <- x6
-                                   MemAdr  ALUOut <- x5 + 8        (AdrSrc = 0: the memory still looks at the PC)
-                                   MemWr   AdrSrc = 1, MemWrite = 1 (the memory looks at ALUOut; written at the edge)
+ single-cycle (1 cycle of 750 ps)   ALUSrc = 1, ImmSrc = 01, MemWrite = 1, RegWrite = 0
+                                    all fixed from the first instant; memory written at the one edge
+ multicycle (4 cycles of 375 ps)    Fetch    IRWrite = 1, PC <- PC + 4
+                                    Decode   A <- x5, WriteData <- x6
+                                    MemAdr   the ALU adds x5 + 8; ALUOut catches it at the edge
+                                    MemWr    ResultSrc = 00, AdrSrc = 1: the memory sees ALUOut;
+                                             MemWrite = 1: memory written at the edge
 ```
+
+(The slides call the last state MemWrite. The course's `mc_fsm` names it `MemWr`, because `MemWrite` is already the name of an output.)
 
 ```quiz
-In the multicycle `sw`, the MemAdr state has the address in the ALU's output wire already. Why must `MemWrite` stay 0 there, and wait for MemWr?
+Someone wants `sw` to take 3 cycles. In MemAdr they set ResultSrc = 10 and AdrSrc = 1, so the fresh sum goes straight from the ALU through Result to the memory, and they raise MemWrite there. The store lands at the right address. What does the change cost?
 
-- [ ] `ALUOut` is not loaded until the end of MemAdr, and a write raised during that cycle would store whatever old value `ALUOut` still holds. :: Backwards on timing: the write needs the *address* from `ALUOut`, but the problem is not that `ALUOut` is empty. In MemWr the address is there from the start of the cycle, and the write still waits for the edge.
-- [x] During MemAdr, `AdrSrc` is 0, so the memory's address input is the PC. A write there would put `x6` over the instruction at the PC.
-- [ ] The register file can only be read or the memory written in one cycle, never both in the same state. :: Nothing stops a state from reading registers and writing memory. MemWr itself writes the memory while `B` is already held.
-- [ ] Writing needs two clock periods, so MemWrite must be raised one state early and held. :: A memory write takes one edge, the one at the end of MemWr. Raising it earlier only writes in the wrong place.
+- [x] One state now chains the ALU and the memory, so the clock period of every cycle must fit both.
+- [ ] Nothing: `sw` drops to 3 cycles, the CPI falls a little, and every other instruction stays the same. :: Tc must fit the slowest path of any state. That state now chains the ALU and the memory, so every cycle of every instruction gets longer.
+- [ ] The store writes the wrong data, because `WriteData` catches x6 only at the edge that ends MemAdr. :: `WriteData` caught x6 at edge 2, the end of Decode. It holds it all through MemAdr.
+- [ ] The memory is still busy fetching the next instruction during MemAdr, so the write has to wait. :: The next instruction is fetched only after the `sw` ends. Nothing else uses the memory in MemAdr.
 
-> The address mux (`AdrSrc`) decides what the memory sees. In MemAdr it is 0, so the address is the PC, and a write there would overwrite the instruction just fetched. MemWr switches `AdrSrc` to 1 so the memory sees `ALUOut`, and only then is `MemWrite` raised. In the single-cycle processor the same job needs no waiting, because there is only one address input and no sequence.
+> The new MemAdr path runs A, the SrcA mux, the ALU, the Result mux, the Adr mux and then the memory, all in one cycle. That is the ALU and the memory back to back, the very sum the multicycle design split apart ([Multicycle performance](#/m7-multi-6)). Saving one cycle on `sw` would stretch Tc for every instruction. The real design waits instead: ALUOut catches the address at edge 3, and MemWr starts from that register.
 ```
 
-A fast way to check you have the multicycle picture: write a meter that watches the FSM's state and counts clock cycles and instructions. An instruction is finished in the state after which the FSM goes back to `Fetch`. The states are numbered as in the course's `mc_fsm`: Fetch 0, Decode 1, MemAdr 2, MemRead 3, MemWB 4, MemWr 5, ExecuteR 6, ALUWB 7, ExecuteI 8, JAL 9, BEQ 10. `JAL` goes on to `ALUWB`, so the last state of `jal` is `ALUWB`.
+A fast way to check you have the multicycle picture: write a meter that watches the FSM's state and counts clock cycles and instructions. An instruction is finished in the state after which the FSM goes back to `Fetch`. The states are numbered as on the course's `mc_fsm` output `snum`: Fetch 0, Decode 1, MemAdr 2, MemRead 3, MemWB 4, MemWr 5, ExecuteR 6, ALUWB 7, ExecuteI 8, JAL 9, BEQ 10. `JAL` goes on to `ALUWB`, so the last state of `jal` is `ALUWB`.
 
 ```code
 title: A CPI meter on the FSM
@@ -112,8 +115,6 @@ Its CPI on the run above: 20 cycles for 5 instructions is 4.
 
 Both machines use the same *idea*: the opcode picks the signals. In the single-cycle processor `main_dec` is a table with one row per opcode, and every signal is a function of the opcode alone ([The main decoder](#/m7-ctrl-1)). In the multicycle processor the opcode is looked at once, in Decode, to choose a path, and the signals come from the state ([The control FSM](#/m7-multi-4)). The ALU decoder is shared: both machines hand it a 2-bit `ALUOp` (the single-cycle from `main_dec`, the multicycle from the state) and the instruction word ([The ALU decoder](#/m7-ctrl-2)).
 
-One detail is a trap in both: `sub` and `add` have the same funct3, and only bit 30 differs. But bit 30 is also a bit of the *immediate* of an I-type word, so the decoder must only trust it for an R-type.
-
 ```quiz
 `RegWrite` is stuck at 0 in the multicycle processor (nothing ever writes the register file). Which describes `lw x5, 0(x6)`?
 
@@ -125,144 +126,211 @@ One detail is a trap in both: `sub` and `add` have the same funct3, and only bit
 > Control outputs are wires that *act* on the datapath. They are not read by the next-state logic, so a stuck output changes what the machine does, never when it moves on. Which instructions are broken is the same set as in the single-cycle processor: `lw`, R-type, I-type and `jal` (they write a register), while `sw` and `beq` still work.
 ```
 
-The fix for the trap goes into the ALU decoder. The decoder gets the whole instruction word, so it can look at `instr[5]` too: for an R-type, bit 5 of the opcode field is 1, and for an I-type ALU instruction it is 0.
+The two control units share one more thing: Zero never goes into the decoder or the FSM, only into one gate after them. [Course practice: single-cycle control](#/m7-ctrl-practice) added `bne` to the single-cycle processor with one changed line, `PCSrc = (Branch & (Zero ^ instr[12])) | Jump`. `bne` has the same opcode as `beq` (99); only funct3 differs, and its low bit `instr[12]` is 0 for `beq` and 1 for `bne`.
+
+Now add `bne` to the multicycle processor. Before you type, decide which parts have to change: the FSM's arrows, the instruction decoder (ImmSrc), the ALU decoder, or the PCWrite gate `PCWrite = PCUpdate | (Branch & Zero)` ([sw, R-type and beq on the multicycle datapath](#/m7-multi-3)).
 
 ```code
-title: The ALU decoder on four new words
+title: bne on the multicycle machine
 lang: sv
-hint: Press Check. The starter treats bit 30 alone as "subtract", so `addi x5, x6, -1`, whose immediate has bit 30 set, becomes a subtract.
-hint: `sub` is when bit 30 is 1 **and** the opcode bit 5 is 1 (it is an R-type). ALUOp 10 reads funct3: 000 add or sub, 010 slt, 110 or, 111 and.
-hint: `assign sub = instr[30] & instr[5];`
-Write `alu_dec`, with ALUControl 000 add, 001 subtract, 010 and, 011 or, 101 slt. `ALUOp` 00 always means add and 01 always means subtract (a `beq`). `ALUOp` 10 looks at funct3.
+hint: Press Check. The starter takes a `bne` when the registers are equal, the way a `beq` would, and stays put when they differ.
+hint: The FSM already sends `bne` to the BEQ state, because it looks only at op. So only the gate changes: in BEQ, a `bne` should load the PC when Zero is 0. XOR Zero with `Instr[12]`.
+hint: `assign PCWrite = PCUpdate | (Branch & (Zero ^ Instr[12]));`
+`mc_fsm` is the complete 11-state FSM from [Adding I-type and jal to the FSM](#/m7-multi-5), given. In `mc_branch`, fix the PCWrite line so both `beq` and `bne` work. The check plays the datapath: it loads each word into `Instr` when Fetch ends, and plays Zero.
 
 ~~~starter
-module alu_dec(input  logic [31:0] instr,
-               input  logic [1:0]  ALUOp,
-               output logic [2:0]  ALUControl);
-  logic sub;
-  assign sub = instr[30];
-  always_comb
-    case (ALUOp)
-      2'b00: ALUControl = 3'b000;
-      2'b01: ALUControl = 3'b001;
-      default:
-        case (instr[14:12])
-          3'b000:  ALUControl = sub ? 3'b001 : 3'b000;
-          3'b010:  ALUControl = 3'b101;
-          3'b110:  ALUControl = 3'b011;
-          3'b111:  ALUControl = 3'b010;
-          default: ALUControl = 3'b000;
-        endcase
+module mc_fsm(input  logic       clk, reset,
+              input  logic [6:0] op,
+              output logic       AdrSrc, IRWrite, PCUpdate, Branch, RegWrite, MemWrite,
+              output logic [1:0] ALUSrcA, ALUSrcB, ResultSrc, ALUOp,
+              output logic [3:0] snum);
+  typedef enum logic [3:0] {Fetch, Decode, MemAdr, MemRead, MemWB, MemWr,
+                            ExecuteR, ALUWB, ExecuteI, JAL, BEQ} statetype;
+  statetype state, nextstate;
+
+  always_ff @(posedge clk)
+    if (reset) state <= Fetch;
+    else       state <= nextstate;
+  assign snum = state;
+
+  always_comb begin
+    nextstate = Fetch;
+    case (state)
+      Fetch:    nextstate = Decode;
+      Decode:   if (op == 7'b0000011 || op == 7'b0100011) nextstate = MemAdr;
+                else if (op == 7'b0110011)                 nextstate = ExecuteR;
+                else if (op == 7'b0010011)                 nextstate = ExecuteI;
+                else if (op == 7'b1101111)                 nextstate = JAL;
+                else if (op == 7'b1100011)                 nextstate = BEQ;
+      MemAdr:   if (op == 7'b0000011) nextstate = MemRead;
+                else                  nextstate = MemWr;
+      MemRead:  nextstate = MemWB;
+      ExecuteR, ExecuteI, JAL: nextstate = ALUWB;
+      default:  nextstate = Fetch;
     endcase
+  end
+
+  always_comb begin
+    AdrSrc = 0; IRWrite = 0; PCUpdate = 0; Branch = 0; RegWrite = 0; MemWrite = 0;
+    ALUSrcA = 2'b00; ALUSrcB = 2'b00; ResultSrc = 2'b00; ALUOp = 2'b00;
+    case (state)
+      Fetch:    begin AdrSrc = 0; IRWrite = 1; ALUSrcA = 2'b00; ALUSrcB = 2'b10;
+                      ALUOp = 2'b00; ResultSrc = 2'b10; PCUpdate = 1; end
+      Decode:   begin ALUSrcA = 2'b01; ALUSrcB = 2'b01; ALUOp = 2'b00; end
+      MemAdr:   begin ALUSrcA = 2'b10; ALUSrcB = 2'b01; ALUOp = 2'b00; end
+      MemRead:  begin ResultSrc = 2'b00; AdrSrc = 1; end
+      MemWB:    begin ResultSrc = 2'b01; RegWrite = 1; end
+      MemWr:    begin ResultSrc = 2'b00; AdrSrc = 1; MemWrite = 1; end
+      ExecuteR: begin ALUSrcA = 2'b10; ALUSrcB = 2'b00; ALUOp = 2'b10; end
+      ExecuteI: begin ALUSrcA = 2'b10; ALUSrcB = 2'b01; ALUOp = 2'b10; end
+      JAL:      begin ALUSrcA = 2'b01; ALUSrcB = 2'b10; ALUOp = 2'b00;
+                      ResultSrc = 2'b00; PCUpdate = 1; end
+      ALUWB:    begin ResultSrc = 2'b00; RegWrite = 1; end
+      BEQ:      begin ALUSrcA = 2'b10; ALUSrcB = 2'b00; ALUOp = 2'b01;
+                      ResultSrc = 2'b00; Branch = 1; end
+      default: ;
+    endcase
+  end
+endmodule
+
+module mc_branch(input  logic        clk, reset, Zero,
+                 input  logic [31:0] Instr,
+                 output logic        PCWrite,
+                 output logic [3:0]  snum);
+  logic AdrSrc, IRWrite, PCUpdate, Branch, RegWrite, MemWrite;
+  logic [1:0] ALUSrcA, ALUSrcB, ResultSrc, ALUOp;
+  mc_fsm fsm(.clk(clk), .reset(reset), .op(Instr[6:0]), .AdrSrc(AdrSrc), .IRWrite(IRWrite),
+             .PCUpdate(PCUpdate), .Branch(Branch), .RegWrite(RegWrite), .MemWrite(MemWrite),
+             .ALUSrcA(ALUSrcA), .ALUSrcB(ALUSrcB), .ResultSrc(ResultSrc), .ALUOp(ALUOp), .snum(snum));
+  assign PCWrite = PCUpdate | (Branch & Zero);     // beq only: fix this line
 endmodule
 ~~~
 ~~~check
-logic [31:0] instr = 0;
-logic [1:0]  ALUOp = 0;
-logic [2:0]  ALUControl;
-alu_dec dut(.instr(instr), .ALUOp(ALUOp), .ALUControl(ALUControl));
+logic clk = 0; always #5 clk = ~clk;
+logic reset, Zero, PCWrite;
+logic [3:0] snum;
+logic [31:0] Instr;
+mc_branch dut(.clk(clk), .reset(reset), .Zero(Zero), .Instr(Instr), .PCWrite(PCWrite), .snum(snum));
+task automatic branch(input logic [31:0] w, input logic z, input logic taken, input string name);
+  begin
+    Zero = 0; #1 `CHECK({name, ": Fetch writes the PC (PC + 4)"}, PCWrite, 1'b1)
+    @(posedge clk); #1 Instr = w; #1;
+    Zero = 0; #1 `CHECK({name, ": Decode never writes the PC (Zero = 0)"}, PCWrite, 1'b0)
+    Zero = 1; #1 `CHECK({name, ": Decode never writes the PC (Zero = 1)"}, PCWrite, 1'b0)
+    @(posedge clk); #1 Zero = z; #1;
+    `CHECK({name, ": third cycle is the BEQ state (10)"}, snum, 4'd10)
+    `CHECK({name, ": PCWrite in BEQ"}, PCWrite, taken)
+    @(posedge clk); #1;
+    `CHECK({name, ": back in Fetch after 3 cycles"}, snum, 4'd0)
+  end
+endtask
 initial begin
-  instr = 32'h407302B3; ALUOp = 2'b10; #1 `CHECK("sub x5, x6, x7", ALUControl, 3'b001)
-  instr = 32'hFFF30293; ALUOp = 2'b10; #1 `CHECK("addi x5, x6, -1 (bit 30 is in the immediate)", ALUControl, 3'b000)
-  instr = 32'h007322B3; ALUOp = 2'b10; #1 `CHECK("slt x5, x6, x7", ALUControl, 3'b101)
-  instr = 32'h00736293; ALUOp = 2'b10; #1 `CHECK("ori x5, x6, 7", ALUControl, 3'b011)
-  instr = 32'h007372B3; ALUOp = 2'b10; #1 `CHECK("and x5, x6, x7", ALUControl, 3'b010)
-  instr = 32'h00730293; ALUOp = 2'b10; #1 `CHECK("addi x5, x6, 7", ALUControl, 3'b000)
-  instr = 32'h40730293; ALUOp = 2'b00; #1 `CHECK("ALUOp 00 adds whatever the bits say", ALUControl, 3'b000)
-  instr = 32'h00730463; ALUOp = 2'b01; #1 `CHECK("beq: ALUOp 01 subtracts", ALUControl, 3'b001)
+  Instr = 32'h0; Zero = 0; reset = 1; @(posedge clk); #1 reset = 0;
+  branch(32'h00628463, 1'b1, 1'b1, "00628463 beq x5,x6,+8 with x5 = x6 (taken)");
+  branch(32'h00628463, 1'b0, 1'b0, "00628463 beq x5,x6,+8 with x5 != x6 (not taken)");
+  branch(32'h00629463, 1'b0, 1'b1, "00629463 bne x5,x6,+8 with x5 != x6 (taken)");
+  branch(32'h00629463, 1'b1, 1'b0, "00629463 bne x5,x6,+8 with x5 = x6 (not taken)");
+  branch(32'hFE6298E3, 1'b0, 1'b1, "FE6298E3 bne x5,x6,-16 with x5 != x6 (taken)");
+  Zero = 0; #1 `CHECK("007362B3 or t0,t1,t2: Fetch writes the PC", PCWrite, 1'b1)
+  @(posedge clk); #1 Instr = 32'h007362B3;
+  @(posedge clk); #1 Zero = 0; #1
+  `CHECK("007362B3 or t0,t1,t2: ExecuteR with Zero = 0 must not write the PC", PCWrite, 1'b0)
+  Zero = 1; #1
+  `CHECK("007362B3 or t0,t1,t2: ExecuteR with Zero = 1 must not write the PC", PCWrite, 1'b0)
   $finish;
 end
 ~~~
 ~~~solution
-module alu_dec(input  logic [31:0] instr,
-               input  logic [1:0]  ALUOp,
-               output logic [2:0]  ALUControl);
-  logic sub;
-  assign sub = instr[30] & instr[5];
-  always_comb
-    case (ALUOp)
-      2'b00: ALUControl = 3'b000;
-      2'b01: ALUControl = 3'b001;
-      default:
-        case (instr[14:12])
-          3'b000:  ALUControl = sub ? 3'b001 : 3'b000;
-          3'b010:  ALUControl = 3'b101;
-          3'b110:  ALUControl = 3'b011;
-          3'b111:  ALUControl = 3'b010;
-          default: ALUControl = 3'b000;
-        endcase
+module mc_fsm(input  logic       clk, reset,
+              input  logic [6:0] op,
+              output logic       AdrSrc, IRWrite, PCUpdate, Branch, RegWrite, MemWrite,
+              output logic [1:0] ALUSrcA, ALUSrcB, ResultSrc, ALUOp,
+              output logic [3:0] snum);
+  typedef enum logic [3:0] {Fetch, Decode, MemAdr, MemRead, MemWB, MemWr,
+                            ExecuteR, ALUWB, ExecuteI, JAL, BEQ} statetype;
+  statetype state, nextstate;
+
+  always_ff @(posedge clk)
+    if (reset) state <= Fetch;
+    else       state <= nextstate;
+  assign snum = state;
+
+  always_comb begin
+    nextstate = Fetch;
+    case (state)
+      Fetch:    nextstate = Decode;
+      Decode:   if (op == 7'b0000011 || op == 7'b0100011) nextstate = MemAdr;
+                else if (op == 7'b0110011)                 nextstate = ExecuteR;
+                else if (op == 7'b0010011)                 nextstate = ExecuteI;
+                else if (op == 7'b1101111)                 nextstate = JAL;
+                else if (op == 7'b1100011)                 nextstate = BEQ;
+      MemAdr:   if (op == 7'b0000011) nextstate = MemRead;
+                else                  nextstate = MemWr;
+      MemRead:  nextstate = MemWB;
+      ExecuteR, ExecuteI, JAL: nextstate = ALUWB;
+      default:  nextstate = Fetch;
     endcase
+  end
+
+  always_comb begin
+    AdrSrc = 0; IRWrite = 0; PCUpdate = 0; Branch = 0; RegWrite = 0; MemWrite = 0;
+    ALUSrcA = 2'b00; ALUSrcB = 2'b00; ResultSrc = 2'b00; ALUOp = 2'b00;
+    case (state)
+      Fetch:    begin AdrSrc = 0; IRWrite = 1; ALUSrcA = 2'b00; ALUSrcB = 2'b10;
+                      ALUOp = 2'b00; ResultSrc = 2'b10; PCUpdate = 1; end
+      Decode:   begin ALUSrcA = 2'b01; ALUSrcB = 2'b01; ALUOp = 2'b00; end
+      MemAdr:   begin ALUSrcA = 2'b10; ALUSrcB = 2'b01; ALUOp = 2'b00; end
+      MemRead:  begin ResultSrc = 2'b00; AdrSrc = 1; end
+      MemWB:    begin ResultSrc = 2'b01; RegWrite = 1; end
+      MemWr:    begin ResultSrc = 2'b00; AdrSrc = 1; MemWrite = 1; end
+      ExecuteR: begin ALUSrcA = 2'b10; ALUSrcB = 2'b00; ALUOp = 2'b10; end
+      ExecuteI: begin ALUSrcA = 2'b10; ALUSrcB = 2'b01; ALUOp = 2'b10; end
+      JAL:      begin ALUSrcA = 2'b01; ALUSrcB = 2'b10; ALUOp = 2'b00;
+                      ResultSrc = 2'b00; PCUpdate = 1; end
+      ALUWB:    begin ResultSrc = 2'b00; RegWrite = 1; end
+      BEQ:      begin ALUSrcA = 2'b10; ALUSrcB = 2'b00; ALUOp = 2'b01;
+                      ResultSrc = 2'b00; Branch = 1; end
+      default: ;
+    endcase
+  end
+endmodule
+
+module mc_branch(input  logic        clk, reset, Zero,
+                 input  logic [31:0] Instr,
+                 output logic        PCWrite,
+                 output logic [3:0]  snum);
+  logic AdrSrc, IRWrite, PCUpdate, Branch, RegWrite, MemWrite;
+  logic [1:0] ALUSrcA, ALUSrcB, ResultSrc, ALUOp;
+  mc_fsm fsm(.clk(clk), .reset(reset), .op(Instr[6:0]), .AdrSrc(AdrSrc), .IRWrite(IRWrite),
+             .PCUpdate(PCUpdate), .Branch(Branch), .RegWrite(RegWrite), .MemWrite(MemWrite),
+             .ALUSrcA(ALUSrcA), .ALUSrcB(ALUSrcB), .ResultSrc(ResultSrc), .ALUOp(ALUOp), .snum(snum));
+  assign PCWrite = PCUpdate | (Branch & (Zero ^ Instr[12]));
 endmodule
 ~~~
 ```
+
+Only the gate changed. `bne` has `beq`'s opcode, so the FSM already sends it to BEQ (3 cycles), `imm_dec` already gives ImmSrc = 10, and BEQ already sends ALUOp = 01 (subtract). In both machines the new instruction is only a new way of reading Zero.
 
 ## Step 3: The price of each design
 
 Time = instructions × CPI × Tc ([How long does a program take?](#/m7-ctrl-5)). The single-cycle processor has CPI 1 and Tc = 750 ps, set by the `lw` path ([The single-cycle critical path](#/m7-ctrl-6)). The multicycle processor needs Tc ≥ tpcq + tdec + 2 tmux + max(tALU, tmem) + tsetup = 375 ps, but each instruction takes 3 to 5 cycles ([Multicycle performance](#/m7-multi-6)). A cycle is exactly half as long, so the multicycle processor would only win if its average CPI were under 2.
 
 ```quiz
-Halve the memory delay (200 ps to 100 ps) and keep the other delays of the course table (tpcq 40, tdec 25, tmux 30, tALU 120, tsetup 50). What is the multicycle clock period now? Type a number in ps.
+A different chip has a faster memory (150 ps instead of 200) and a slower ALU (160 ps instead of 120). The other delays stay as in the course table: tpcq 40, tdec 25, tmux 30, tsetup 50. What is the multicycle clock period? Type a number in ps.
 
-= 295
-hint: The formula has max(tALU, tmem). Which is larger after the change?
-hint: 40 + 25 + 2 x 30 + 120 + 50.
+= 335
+hint: There are two candidate paths, one through the ALU and one through the memory. Each has tpcq + tdec + 2 tmux + tsetup plus its slow part.
+hint: The formula takes max(tALU, tmem). Which is larger now? 40 + 25 + 2 x 30 + that + 50.
 
-> With tmem = 100 the ALU (120) is the larger, so Tc = 40 + 25 + 60 + 120 + 50 = 295 ps. The single-cycle processor, which pays the memory twice, drops from 750 to 550. The multicycle one drops only from 375 to 295, because once the memory is no longer the slowest part, the ALU path sets the period.
+> The ALU path is 40 + 25 + 60 + 160 + 50 = 335 ps, and the memory path 40 + 25 + 60 + 150 + 50 = 325 ps, so Tc = 335 ps: on this chip the ALU sets the period. The single-cycle path pays the memory twice and the ALU once: 40 + 2(150) + 100 + 160 + 30 + 60 = 690 ps. The multicycle period is again only about half of that, so it still needs a CPI near 2 to break even.
 ```
 
-A loop shows why the *dynamic* mix is what counts ([Multicycle performance](#/m7-multi-6)). This loop body runs `n` times, and `bne` is a branch that takes 3 cycles like `beq`:
-
-```asm
-loop: lw   t2, 0(t3)      # 5 cycles
-      add  t4, t4, t2     # 4 cycles
-      addi t3, t3, 4      # 4 cycles
-      bne  t3, t5, loop   # 3 cycles
-```
-
-```code
-title: Cycles of a loop on the multicycle machine
-lang: riscv
-hint: Press Check. The starter treats every instruction as 2 cycles, so it gives 8n.
-hint: One pass is 5 + 4 + 4 + 3 = 16 cycles, and 16 is 2 to the power 4, so a left shift by 4 multiplies by 16.
-hint: `slli a0, a0, 4` then `ret`.
-Write `loop_cycles`: `a0` holds `n` (the number of passes), return the multicycle cycle count of those passes in `a0`.
-
-~~~starter
-loop_cycles:
-  slli a0, a0, 3
-  ret
-~~~
-~~~check
-case: loop_cycles(0)
-  li a0, 0
-  call loop_cycles
-expect a0 = 0
-case: loop_cycles(1)
-  li a0, 1
-  call loop_cycles
-expect a0 = 16
-case: loop_cycles(10)
-  li a0, 10
-  call loop_cycles
-expect a0 = 160
-case: loop_cycles(1000)
-  li a0, 1000
-  call loop_cycles
-expect a0 = 16000
-~~~
-~~~solution
-loop_cycles:
-  slli a0, a0, 4
-  ret
-~~~
-```
-
-Here is the whole comparison as one function. A program has `lw`, `sw`, `alu` (R-type and I-type), `beq` and `jal` instructions, in the counts given. Cycles per type are 5, 4, 4, 3, 4. Return how many picoseconds the multicycle processor takes *more* than the single-cycle one (a negative number would mean it wins).
+Here is the whole comparison as one function. A program has `lw`, `sw`, `alu` (R-type and I-type), `beq` and `jal` instructions, in the counts given. Cycles per type are 5, 4, 4, 3, 4, and the periods are 375 ps and 750 ps, as in the course table. Return how many picoseconds the multicycle processor takes *more* than the single-cycle one (a negative number would mean it wins).
 
 ```code
 title: Which machine wins, and by how much
 lang: c
-hint: Press Check. The starter gives every instruction 2 cycles, so it is wrong for the lw and for jal.
+hint: Press Check. The starter gives every instruction 2 cycles, so the two times always cancel and it returns 0.
 hint: Single-cycle time is `n * 750`, with n the sum of all counts. Multicycle time is `cycles * 375`, with 5 per lw, 4 per sw, alu and jal, 3 per beq.
 hint: `int n = lw + sw + alu + beq + jal; int cycles = 5*lw + 4*(sw+alu+jal) + 3*beq; return cycles * 375 - n * 750;`
 Write `long long mc_minus_sc_ps(int lw, int sw, int alu, int beq, int jal)`.
@@ -295,7 +363,7 @@ Look at the checks: no program has a negative answer. The cheapest instruction (
 ```quiz
 Why does the multicycle processor, with a clock twice as fast, still lose to the single-cycle one on every program of this machine?
 
-- [ ] Its extra registers (`A`, `B`, `ALUOut`, `Data`) have a clock-to-Q delay that makes every cycle slower than 375 ps. :: That delay is already inside the 375 ps. And it would make Tc bigger, not change how many cycles an instruction takes.
+- [ ] Its extra registers (`A`, `WriteData`, `ALUOut`, `Data`) have a clock-to-Q delay that makes every cycle slower than 375 ps. :: That delay is already inside the 375 ps. And it would make Tc bigger, not change how many cycles an instruction takes.
 - [x] Every instruction takes at least 3 cycles, so its average CPI is above 2, and the clock is only 2 times faster.
 - [ ] The control FSM needs an extra cycle between instructions to decide what comes next. :: The FSM decides in Decode, which is one of the counted cycles. There is no extra gap between instructions.
 - [ ] The multicycle processor can only run one instruction at a time, but the single-cycle one runs several at once. :: Neither one overlaps instructions. The single-cycle processor also runs one at a time, in its one long cycle.
@@ -303,10 +371,141 @@ Why does the multicycle processor, with a clock twice as fast, still lose to the
 > A time of CPI × Tc is 4.12 × 375 = 1545 ps per instruction against 1 × 750 = 750 ps. The clock would have to be more than 4.12 times faster to win, and splitting the work only made it 2 times faster, because the memory read in MemRead and Fetch is still one whole cycle's worth. The multicycle design is a step on the way to the pipeline, which keeps the short cycle and brings the CPI back to about 1.
 ```
 
+## Step 4: Put it together: time a run from its words
+
+A real run is a list of machine words: the ones the processor actually fetches, loop passes included (the dynamic trace). The multicycle FSM picks its path from each word's opcode, the low 7 bits ([Reading machine code, and addressing modes](#/m5-enc-5)): 3 for `lw`, 35 for `sw`, 51 for R-type, 19 for I-type, 99 for `beq` and `bne`, 111 for `jal`. The path length is the cycle count. So the words alone give both machines' times. One loop pass as a worked example:
+
+```text
+ word        opcode   instruction          multicycle cycles
+ 0x000E2383  3        lw   t2, 0(t3)       5
+ 0x007E8EB3  51       add  t4, t4, t2      4
+ 0x004E0E13  19       addi t3, t3, 4       4
+ 0xFFEE1AE3  99       bne  t3, t5, loop    3
+                                           16 cycles x 375 ps = 6000 ps
+ single-cycle: 4 instructions x 750 ps = 3000 ps         multicycle - single-cycle = 3000 ps
+```
+
+```code
+title: Time a run from its machine words
+lang: riscv
+hint: Press Check. The starter counts every word as 4 cycles, so a `lw` (5) and a branch (3) come out wrong.
+hint: The opcode is the low 7 bits: `andi t2, t2, 0x7F`. Opcode 3 (`lw`) takes 5 cycles, opcode 99 (a branch) takes 3, and every other word here takes 4.
+hint: After `lw t2, 0(a0)`: `andi t2, t2, 0x7F` and `li t3, 4`, then `li t4, 3` / `bne t2, t4, notlw` / `li t3, 5` / `notlw:`, and the same pattern with 99 and 3.
+Write `mc_extra_ps`. `a0` holds the address of `a1` instruction words in memory, each a `lw`, `sw`, R-type, I-type, `beq`, `bne` or `jal`. Return in `a0` how many picoseconds the multicycle processor takes more than the single-cycle one for that run: 375 × (its cycles) − 750 × (number of words). The loop and the final arithmetic are done. Fix the line that decides the cycles of one word.
+
+~~~starter
+mc_extra_ps:
+  li   t0, 0              # total multicycle cycles
+  mv   t1, a1             # words left
+next:
+  beq  t1, zero, done
+  lw   t2, 0(a0)          # the next instruction word
+  li   t3, 4              # its cycles: fix this
+  add  t0, t0, t3
+  addi a0, a0, 4
+  addi t1, t1, -1
+  j    next
+done:
+  li   t4, 375
+  mul  t0, t0, t4         # multicycle time in ps
+  li   t4, 750
+  mul  t1, a1, t4         # single-cycle time in ps
+  sub  a0, t0, t1
+  ret
+~~~
+~~~check
+case: no words: 0
+  li a0, 0
+  li a1, 0
+  call mc_extra_ps
+expect a0 = 0
+case: one bne (3 cycles): 1125 - 750 = 375
+  addi sp, sp, -16
+  li t0, 0xFE6298E3
+  sw t0, 0(sp)
+  mv a0, sp
+  li a1, 1
+  call mc_extra_ps
+  addi sp, sp, 16
+expect a0 = 375
+case: sw, jal (4 + 4 cycles): 3000 - 1500 = 1500
+  addi sp, sp, -16
+  li t0, 0x01D52023
+  sw t0, 0(sp)
+  li t0, 0x010000EF
+  sw t0, 4(sp)
+  mv a0, sp
+  li a1, 2
+  call mc_extra_ps
+  addi sp, sp, 16
+expect a0 = 1500
+case: one loop pass lw, add, addi, bne (16 cycles): 6000 - 3000 = 3000
+  addi sp, sp, -16
+  li t0, 0x000E2383
+  sw t0, 0(sp)
+  li t0, 0x007E8EB3
+  sw t0, 4(sp)
+  li t0, 0x004E0E13
+  sw t0, 8(sp)
+  li t0, 0xFFEE1AE3
+  sw t0, 12(sp)
+  mv a0, sp
+  li a1, 4
+  call mc_extra_ps
+  addi sp, sp, 16
+expect a0 = 3000
+case: lw, lw, or, beq (5 + 5 + 4 + 3 = 17 cycles): 6375 - 3000 = 3375
+  addi sp, sp, -16
+  li t0, 0x000E2383
+  sw t0, 0(sp)
+  sw t0, 4(sp)
+  li t0, 0x007362B3
+  sw t0, 8(sp)
+  li t0, 0x00628463
+  sw t0, 12(sp)
+  mv a0, sp
+  li a1, 4
+  call mc_extra_ps
+  addi sp, sp, 16
+expect a0 = 3375
+~~~
+~~~solution
+mc_extra_ps:
+  li   t0, 0              # total multicycle cycles
+  mv   t1, a1             # words left
+next:
+  beq  t1, zero, done
+  lw   t2, 0(a0)          # the next instruction word
+  andi t2, t2, 0x7F       # its opcode
+  li   t3, 4              # sw, R-type, I-type, jal: 4 cycles
+  li   t4, 3
+  bne  t2, t4, notlw
+  li   t3, 5              # lw: 5 cycles
+notlw:
+  li   t4, 99
+  bne  t2, t4, notbr
+  li   t3, 3              # beq, bne: 3 cycles
+notbr:
+  add  t0, t0, t3
+  addi a0, a0, 4
+  addi t1, t1, -1
+  j    next
+done:
+  li   t4, 375
+  mul  t0, t0, t4         # multicycle time in ps
+  li   t4, 750
+  mul  t1, a1, t4         # single-cycle time in ps
+  sub  a0, t0, t1
+  ret
+~~~
+```
+
+Every answer is positive, for any run you could build: the cheapest word costs 3 × 375 = 1125 ps on the multicycle processor against 750 ps on the single-cycle one.
+
 ## Recap
 
-- One `sw`: one long cycle in the single-cycle processor; four short ones in the multicycle one. The memory is written only in MemWr, after `AdrSrc` has switched from the PC to `ALUOut`.
-- The decoder is a table (opcode to signals) in one machine and a state machine in the other. Control outputs act on the datapath but are never read back by the next-state logic, so a stuck output never hangs an FSM.
-- Both machines share the ALU decoder. The `sub` test must be `instr[30] & instr[5]`, because bit 30 of an I-type word is part of its immediate.
-- Multicycle Tc is 375 ps because only one slow part fits in each cycle, so it takes max(ALU, memory), not their sum.
-- At CPI 4.12 and half the period, the multicycle processor is slower than the single-cycle one. It needs a CPI under 2 to win, and no instruction takes fewer than 3 cycles.
+- One `sw`: one long cycle in the single-cycle processor, four short ones in the multicycle one, with `A`, `WriteData` and `ALUOut` carrying values between them. Writing the memory already in MemAdr would put the ALU and the memory in one cycle and stretch every cycle.
+- Control is a table from the opcode in one machine and a Moore FSM in the other. Control outputs act on the datapath but are never read by the next-state logic, so a stuck output breaks what an instruction does, never when the FSM moves on.
+- `bne` has `beq`'s opcode, so in both machines only the gate that reads Zero changes: `Zero ^ instr[12]`.
+- Multicycle Tc takes max(ALU, memory), not their sum: 375 ps with the course's delays, half of 750. So the multicycle processor wins only below CPI 2, and no instruction takes fewer than 3 cycles.
+- A run's cost comes from its words: the opcode picks the FSM path, and the path length is the cycle count.
