@@ -334,6 +334,12 @@ initial begin
   PCSrcE = 0;
   #1 `CHECK("beq not taken in E: FlushD", FlushD, 1'b0)
      `CHECK("beq not taken in E: FlushE", FlushE, 1'b0)
+  Rs1D = 28; Rs2D = 23; RdE = 23; ResultSrcE = 2'b01;
+  #1 `CHECK("add s8,t3,s7 in D (s7 is rs2), lw s7 in E: StallD", StallD, 1'b1)
+  Rs1D = 1; Rs2D = 0; RdE = 1; ResultSrcE = 2'b10; PCSrcE = 1;
+  #1 `CHECK("reader of ra in D, jal ra in E (ResultSrc 10, not a load): StallD", StallD, 1'b0)
+  PCSrcE = 0; Rs1E = 7; Rs2E = 0; RdM = 9; RegWriteM = 1; RdW = 7; RegWriteW = 0;
+  #1 `CHECK("beq in W (bits 11:7 = 7, RegWrite 0): no forward", ForwardAE, 2'b00)
   $finish;
 end
 ~~~

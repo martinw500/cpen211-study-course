@@ -193,7 +193,7 @@ You have built this exact counter: it is `sat2`, the 2-bit saturating up/down co
 - **An enable.** As in `pred1`, the counter moves only when `update` = 1.
 - **Counting mistakes**, in Step 4.
 
-On the slides' loop, after the first run the counter sits at 00. The final taken `bge` moves it only to 01, which still guesses not taken. So the next run's first `bge` is guessed right, and only the last one is wrong: 1 per run. The slides: "Only mispredicts last branch of loop."
+On the slides' loop, the ten not-taken `bge`s hold the counter at 00 (it can't go lower). The final taken `bge` moves it only to 01, which still guesses not taken. So the next run's first `bge` is guessed right, and only the last one is wrong: 1 per run. The slides: "Only mispredicts last branch of loop."
 
 ```quiz
 A 2-bit predictor starts at 00. The branch then goes taken, taken, not taken, taken. What is the counter after these four updates? Type it as two bits.
@@ -202,7 +202,7 @@ A 2-bit predictor starts at 00. The branch then goes taken, taken, not taken, ta
 hint: Step through the table: from 00, taken goes to 01.
 hint: 00 -> 01 -> 10 -> 01 -> 10.
 
-> 00, taken: 01. Taken: 10. Not taken: 01. Taken: 10, weakly taken. Its guesses before each update were not taken, not taken, taken, not taken, so all four were wrong. A pattern that keeps changing direction beats any predictor; a 2-bit predictor wins on branches that mostly go one way.
+> 00, taken: 01. Taken: 10. Not taken: 01. Taken: 10, weakly taken. Its guesses before each update were not taken, not taken, taken, not taken, so all four were wrong. A branch that keeps changing direction fools a 2-bit counter; it wins on branches that mostly go one way.
 ```
 
 The starter below is `sat2`'s counter, renamed. Make it a predictor.

@@ -26,7 +26,7 @@ or   s4, s1, s2       # s4 = s1 | s2
 lw   s5, 16(s2)       # s5 = memory[s2+16]
 ```
 
-Exercises 7.28 and 7.30 have no official solution. The answers here were checked with a script that models the pipeline. Count only registers an instruction really uses (a `lw` reads only rs1).
+Exercises 7.28 and 7.30 have no official solution, so the answers here are this course's own, checked with a script that models the pipeline. Count only registers an instruction really uses (a `lw` reads only rs1).
 
 ```quiz
 From DDCA Exercise 7.28. Type the register written in cycle 5, then the registers read in cycle 5 (rs1 first), with spaces between them.
@@ -63,7 +63,7 @@ hint: Yes, so cycle 5 holds: bubble in E, `lw s2` in M, `addi` in W, and `lw s5`
 
 ### DDCA Exercise 7.34: cycles and CPI
 
-From DDCA Exercise 7.34: "How many cycles are required for the pipelined RISC-V processor to issue all of the instructions for the program in Exercise 7.30? What is the CPI of the processor on this program?" (No official solution; script-checked.)
+From DDCA Exercise 7.34: "How many cycles are required for the pipelined RISC-V processor to issue all of the instructions for the program in Exercise 7.30? What is the CPI of the processor on this program?" (No official solution: the answer below is this course's own, checked with a script.)
 
 ```text
  cycle:              1   2   3   4   5   6   7   8   9  10  11  12
@@ -181,8 +181,8 @@ A designer's hazard unit raises StallF and StallD for a lw-use pair but forgets 
 
 - [ ] Nothing goes wrong, because holding Fetch and Decode is enough to keep the `and` from running early. :: The Decode/Execute register still loads at the edge, so a copy of `and` enters Execute anyway.
 - [ ] The `lw` runs twice, because it stays in the Execute stage for one more cycle. :: That is what happens if the register in front of Execute is *held*. Here it isn't held; it loads.
-- [x] A copy of `and` enters Execute a cycle early with the wrong s7, while the real `and` waits.
 - [ ] The pipeline freezes, because lwStall stays 1 for as long as the `and` waits in Decode. :: In cycle 4 Execute holds the `and` copy, which is not a load, so lwStall drops to 0.
+- [x] A copy of `and` enters Execute a cycle early with the wrong s7, while the real `and` waits.
 
 > Without FlushE, the register in front of Execute loads what Decode holds, which is the `and`. So in cycle 4 one copy of `and` runs with the wrong s7 (the forward from Memory gives the address 0x2028, not the data), and in cycle 5 the held `and` runs again correctly. The wrong copy still writes s8 in its Writeback; for a `sw` it would store a wrong value. Clearing E turns that copy into a harmless bubble.
 ```
@@ -237,6 +237,9 @@ initial begin
   // nothing matches
   Rs2E = 21; RdM = 9; RdW = 8; RD2E = 32'h1234;
   #1 `CHECK("no match: register file value", WriteDataE, 32'h1234)
+  // beq in W with bits 11:7 = 7 (RegWrite 0), sw t2 in E
+  Rs2E = 7; RdM = 9; RegWriteM = 1; RdW = 7; RegWriteW = 0; RD2E = 3; ALUResultM = 5; ResultW = 99;
+  #1 `CHECK("beq in W (RegWrite 0): t2 from the register file", WriteDataE, 32'd3)
   $finish;
 end
 ~~~

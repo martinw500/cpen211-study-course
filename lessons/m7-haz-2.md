@@ -250,8 +250,8 @@ The register file throws away writes to x0 and always reads it as 0. But the for
 ```quiz
 Why does the forwarding logic need `(Rs1E != 0)` when the register file already makes x0 read as 0?
 
-- [ ] Without it, the register file would store the 12 in x0, and later reads of x0 would give 12. :: The register file still ignores writes to x0. The danger is only on the forwarding path.
 - [x] Forwarding wires bypass the register file, and a writer of x0 still carries its result on them.
+- [ ] Without it, the register file would store the 12 in x0, and later reads of x0 would give 12. :: The register file still ignores writes to x0. The danger is only on the forwarding path.
 - [ ] It saves power, because comparing every source register against x0 each cycle would waste energy. :: It is about correctness. Without it, `sub s2, zero, s3` gets 12 instead of 0.
 - [ ] It is only needed for `lw`, because a load into x0 still puts the memory data on the result bus. :: Any instruction with rd = x0 and RegWrite = 1 does it, as `add zero, s4, s5` shows.
 
@@ -401,6 +401,10 @@ initial begin
   Rs1E = 0; Rs2E = 19; RdM = 0; RdW = 0; RegWriteM = 1; RegWriteW = 1;
   RD1E = 0; RD2E = 2; ALUResultM = 12; ResultW = 12;
   #1 `CHECK("sub s2,zero,s3 after add zero,s4,s5: x0 stays 0", SrcAE, 32'd0)
+  // sub t1,t0,s3 in E, sw (bits 11:7 = 5) in M, beq (bits 11:7 = 5) in W: neither writes t0
+  Rs1E = 5; Rs2E = 19; RdM = 5; RdW = 5; RegWriteM = 0; RegWriteW = 0;
+  RD1E = 3; RD2E = 2; ALUResultM = 32'h00002000; ResultW = 32'h1;
+  #1 `CHECK("sub t1,t0,s3 with sw in M and beq in W (RegWrite 0): t0 from the register file", SrcAE, 32'd3)
   $finish;
 end
 ~~~

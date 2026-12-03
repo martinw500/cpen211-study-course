@@ -232,6 +232,9 @@ initial begin
   // writer two ahead, reader uses it as rs2
   Rs1D = 28; Rs2D = 7; RdE = 9; RdM = 7; RegWriteM = 1;
   #1 `CHECK("and s8,t3,t2 in D, addi t2 in M", nop, 1'b1)
+  // sw in M writes nothing either
+  Rs1D = 24; Rs2D = 19; RdE = 9; RegWriteE = 1; RdM = 24; RegWriteM = 0;
+  #1 `CHECK("sub s2,s8,s3 in D, sw s3,24(s4) in M (RegWrite 0)", nop, 1'b0)
   $finish;
 end
 ~~~

@@ -145,7 +145,7 @@ The time for 100 billion instructions:
  single-cycle:  100 × 10^9 × 1    × 750 ps  = 75 s
  multicycle:    100 × 10^9 × 4.12 × 375 ps  = 154.5 s   (the slides say 155)
 
- speedup over single-cycle = 75 / time:   single 1,   multicycle 0.49 (slides 0.5),   pipelined 1.74 (slides 1.7)
+ speedup over single-cycle = 75 / time:   single 1,   multicycle 0.485 (slides 0.5),   pipelined 1.74 (slides 1.7)
 ```
 
 The pipeline wins, but by 1.74, not the 5 you might hope for from five stages. Three things eat the gain. Hazards push the CPI up from 1 to 1.23. The stages are unequal: Execute needs 350 ps while Writeback needs only 260. And each stage pays the register overhead tpcq + tsetup = 90 ps on its own, where the single-cycle processor paid it once.
@@ -252,7 +252,9 @@ From DDCA Question 7.2 (the textbook gives no solution; compare with the model a
 
 ## Step 5: Put it together
 
-Example 7.11 in the textbook combines both effects. Split a 750 ps path into N stages with 90 ps overhead each. Start from the 5-stage CPI of 1.23, and say each extra stage adds 0.1 to the CPI (more stalls and longer flushes). The time per instruction is CPI × Tc:
+Example 7.11 in the textbook combines both effects. Split a 750 ps path into N stages with 90 ps overhead each. Start from the 5-stage CPI, and say each extra stage adds 0.1 to the CPI (more stalls and longer flushes). The time per instruction is CPI × Tc.
+
+One note on the numbers. The textbook's wording starts from a CPI of 1.25, but its answers (295 ps at 5 stages, 281 ps at 8) only come out with 1.23, the slides' CPI. With 1.25 they would be 300 ps and 285 ps. The best N is 8 either way. This page uses 1.23 so its table matches the textbook's answers:
 
 ```text
  N:          5      6      7      8      9     10     12
@@ -306,7 +308,7 @@ With the same model (90 ps overhead, CPI 1.23 at 5 stages, +0.1 per extra stage)
 hint: A longer path means each extra stage saves more logic delay before the overhead takes over.
 hint: Compare CPI × Tc for 8, 9 and 10 stages: (1000/n + 90) × (1.23 + 0.1(n - 5)).
 
-> n = 8: 215 × 1.53 = 329.0 ps. n = 9: 201.1 × 1.63 = 327.8 ps. n = 10: 190 × 1.73 = 328.7 ps. So 9 is best, one more than for 750 ps: the more logic there is to split, the deeper the best pipeline. Still, the three are within half a picosecond of each other: past a point, more stages buy almost nothing.
+> n = 8: 215 × 1.53 = 329.0 ps. n = 9: 201.1 × 1.63 = 327.8 ps. n = 10: 190 × 1.73 = 328.7 ps. So 9 is best, one more than for 750 ps: the more logic there is to split, the deeper the best pipeline. Still, the three are within about 1 ps of each other: past a point, more stages buy almost nothing.
 ```
 
 ## Recap

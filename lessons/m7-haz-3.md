@@ -91,7 +91,7 @@ The fix is a **stall**: keep `and` in Decode for one extra cycle. Then it starts
  cycle:            1   2   3   4   5   6   7   8   9
  lw  s7, 40(s5)    F   D   E   M   W
  and s8, s7, t3        F   D   D   E   M   W            stalled in D; cycle 5: s7 = 9 from W (01)
- or  t2, s6, s7            F   F   D   E   M   W        stalled in F; cycle 6: reads x23 = 9
+ or  t2, s6, s7            F   F   D   E   M   W        stalled in F; cycle 5: reads x23 = 9 in D (half-cycle)
  sub s3, s7, s2                    F   D   E   M   W
  (bubble)                      E   M   W            cycle 4: Execute holds a "nop"
 ```
