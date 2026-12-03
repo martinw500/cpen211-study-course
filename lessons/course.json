@@ -1186,38 +1186,31 @@
           "lessons": [
             {
               "id": "m7-haz-1",
-              "title": "Data hazards",
-              "coming": true
+              "title": "Data hazards"
             },
             {
               "id": "m7-haz-2",
-              "title": "Forwarding",
-              "coming": true
+              "title": "Forwarding"
             },
             {
               "id": "m7-haz-3",
-              "title": "The lw stall",
-              "coming": true
+              "title": "The lw stall"
             },
             {
               "id": "m7-haz-4",
-              "title": "Control hazards: flushing",
-              "coming": true
+              "title": "Control hazards: flushing"
             },
             {
               "id": "m7-haz-5",
-              "title": "Branch prediction",
-              "coming": true
+              "title": "Branch prediction"
             },
             {
               "id": "m7-haz-6",
-              "title": "Pipelined performance, and why not 100 stages",
-              "coming": true
+              "title": "Pipelined performance, and why not 100 stages"
             },
             {
               "id": "m7-haz-practice",
-              "title": "Course practice: hazards",
-              "coming": true
+              "title": "Course practice: hazards"
             }
           ]
         },
