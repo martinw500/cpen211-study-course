@@ -486,13 +486,14 @@ endmodule
 ```
 
 ```quiz
-`lw` has the row 1 00 1 0 1 0 00 (RegWrite, ImmSrc, ALUSrc, MemWrite, ResultSrc, Branch, ALUOp). Counting each wire as one bit (ImmSrc and ALUOp have two), how many of `main_dec`'s output wires are 1 for a `lw`? Type a number.
+The starter above fed `main_dec` with `word[31:25]` instead of `word[6:0]`. For `lw x6, -4(x9)` (0xFFC4A303), what happens?
 
-= 3
-hint: Go through the row and mark each 1: RegWrite, ImmSrc (two bits), ALUSrc, MemWrite, ResultSrc, Branch, ALUOp (two bits).
-hint: Only RegWrite, ALUSrc and ResultSrc are 1.
+- [ ] It still works, because the opcode is stored twice, once at each end of the word. :: The opcode is only in bits 6:0. Bits 31:25 of a `lw` are the top of its offset.
+- [ ] `main_dec` sees op = 3 anyway, because only the low bits of a 7-bit port are used. :: The port takes exactly the seven wires it is given. Here those are bits 31:25, not 6:0.
+- [x] `main_dec` sees op = 127, an unknown opcode, so it gives its defaults and the `lw` writes nothing.
+- [ ] `main_dec` sees op = 127 and treats it as an R-type, since it has the most 1s. :: A `case` matches exact values only. 127 is in no row, so the defaults are used.
 
-> RegWrite, ALUSrc and ResultSrc are 1. Those three wires make the register file write, the ALU's second input the offset, and the value written back the one from memory. Everything else is 0 for a `lw`.
+> 0xFFC4A303 starts with 1111 1111, so bits 31:25 are 1111111 = 127. That is the top of the offset -4, not an opcode. 127 matches no row, so the defaults hold: RegWrite = 0, MemWrite = 0. The `lw` silently does nothing, and x6 never gets its 10. The defaults kept it safe, but the program is still wrong.
 ```
 
 ## Recap

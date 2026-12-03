@@ -136,7 +136,7 @@ lang: sv
 hint: Press Check. The starter has only two inputs: it can't give PCPlus4.
 hint: Use a `case (ResultSrc)`: 2'b00 gives ALUResult, 2'b01 gives ReadData, 2'b10 gives PCPlus4.
 hint: `2'b10: Result = PCPlus4;` and a `default` that gives ALUResult.
-Write `pick_result3`. The value 2'b11 is never used, so give `ALUResult` for it.
+Write `pick_result3`. The value 2'b11 is never used, so it is a don't care: give any value (the solution gives `ALUResult`).
 
 ~~~starter
 module pick_result3(input  logic [1:0]  ResultSrc,

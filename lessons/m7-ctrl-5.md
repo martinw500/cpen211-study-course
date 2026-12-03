@@ -56,7 +56,7 @@ hint: 4 x 500.
 
 ## Step 2: A faster clock isn't always a faster computer
 
-The lecture's aside: you may have bought a CPU by looking at one number. "Oh, this is 3.6 and that's 2.8. I'm going to buy the 3.6. That's gigahertz, that's faster, right? Maybe. Maybe not."
+The lecture's aside: you may have bought a CPU by looking at one number. "Oh this is 3.6 and that's 2.8. I'm going to buy the 3.6. That's gigahertz. That's faster. Right? Maybe. Maybe not."
 
 Here is a concrete case. Machine A runs at 3.6 GHz but needs CPI = 2 for a program. Machine B runs at only 2.8 GHz but has CPI = 1. The same program (the same number of instructions, say 10^9):
 
@@ -240,7 +240,7 @@ long long exec_ps(long long n, long long cpi_x100, long long tc_ps) {
 ~~~
 ~~~check
 CHECK("100 billion x CPI 1 x 750 ps = 75 s", 75000000000000LL, exec_ps(100000000000LL, 100, 750));
-CHECK("ALU 20 ps faster: Tc 730 ps = 73 s", 73000000000000LL, exec_ps(100000000000LL, 100, 730));
+CHECK("100 billion x CPI 1 x 730 ps = 73 s", 73000000000000LL, exec_ps(100000000000LL, 100, 730));
 CHECK("50 billion x CPI 2 x 1000 ps = 100 s", 100000000000000LL, exec_ps(50000000000LL, 200, 1000));
 CHECK("2 billion x CPI 1 x 500 ps = 1 s", 1000000000000LL, exec_ps(2000000000LL, 100, 500));
 CHECK("1 instruction x CPI 1.5 x 400 ps = 600 ps", 600, exec_ps(1, 150, 400));

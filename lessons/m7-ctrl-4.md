@@ -474,55 +474,52 @@ Now the memory part. `sw x7, 84(x3)` at 0x34: x3 = 12, so the address is 12 + 84
 
 `jal x3, end` at 0x40: Jump = 1, PCSrc = 1, ImmSrc = 11, and the result mux picks PCPlus4, so x3 = 0x44. PCNext = 0x40 + 8 = 0x48. The `addi` at 0x44 is skipped. `add x2, x2, x9` gives x2 = 7 + 18 = 25. The last store, `sw x2, 0x20(x3)`, uses the new x3: 0x44 + 0x20 = 0x64 = 100. It stores 25 there.
 
-So the program's final answer lands at address 100. The testbench's rule, in words: every time the processor writes memory, look at the address. A write of 25 at address 100 means success. A write anywhere else, except address 96, means failure. Here is that judge as a circuit, and not the textbook's testbench, just the rule:
+So the program's final answer lands at address 100. The testbench that comes with the program (Lab 11 hands it out ready-made) watches every memory write: 25 at address 100 means success, and a write anywhere else means failure, except at address 96.
+
+Look at what that last store depends on. Its base register is x3, and x3 was written by the `jal`. So the store's address is (link value) + 0x20. The link value has to be PC + 4. The code below makes that chain: the value `jal` writes, then the address of a store that uses it as its base. The store's offset is S-type, so you rebuild it from the word as in [I-type and S-type](#/m5-enc-3): `{{20{sw[31]}}, sw[31:25], sw[11:7]}`.
 
 ```code
-title: The program's success rule
+title: The jump's link feeds the last store
 lang: sv
-hint: Press Check. The starter calls every write a success and never a failure.
-hint: `ok` needs MemWrite, address 100 and value 25. `bad` is a write that isn't `ok` and isn't at address 96.
-hint: `assign ok = MemWrite & (DataAdr == 32'd100) & (WriteData == 32'd25);` and `assign bad = MemWrite & ~ok & (DataAdr != 32'd96);`
-Write `write_judge`. `ok` is 1 for the success write. `bad` is 1 for any other write, except the program's own store to address 96. When MemWrite is 0 both are 0.
+hint: Press Check. The starter links the address of the `jal` itself and ignores the store's offset.
+hint: `link` is the address of the next instruction, PC + 4. The store's address is `link` plus the sign-extended S-type offset (bits 31:25 and 11:7 of the store word).
+hint: `assign link = PC + 32'd4;` and `assign addr = link + {{20{sw[31]}}, sw[31:25], sw[11:7]};`
+Write `link_store`. `PC` is the address of a `jal`, and `sw` is a store word whose base register is the one that `jal` wrote. `link` is the value the `jal` writes into its rd, and `addr` is the address that store writes to.
 
 ~~~starter
-module write_judge(input  logic        MemWrite,
-                   input  logic [31:0] DataAdr, WriteData,
-                   output logic        ok, bad);
-  assign ok  = MemWrite;
-  assign bad = 1'b0;
+module link_store(input  logic [31:0] PC, sw,
+                  output logic [31:0] link, addr);
+  assign link = PC;
+  assign addr = link;
 endmodule
 ~~~
 ~~~check
-logic MemWrite; logic [31:0] DataAdr, WriteData; logic ok, bad;
-write_judge dut(.MemWrite(MemWrite), .DataAdr(DataAdr), .WriteData(WriteData), .ok(ok), .bad(bad));
+logic [31:0] PC, sw, link, addr;
+link_store dut(.PC(PC), .sw(sw), .link(link), .addr(addr));
 initial begin
-  MemWrite = 1; DataAdr = 32'd100; WriteData = 32'd25; #1
-  `CHECK("store 25 at 100: ok", ok, 1'b1)  `CHECK("store 25 at 100: bad", bad, 1'b0)
-  MemWrite = 1; DataAdr = 32'd96; WriteData = 32'd7; #1
-  `CHECK("store 7 at 96 (the program's own store): ok", ok, 1'b0)  `CHECK("store 7 at 96: bad", bad, 1'b0)
-  MemWrite = 1; DataAdr = 32'd100; WriteData = 32'd24; #1
-  `CHECK("store 24 at 100: ok", ok, 1'b0)  `CHECK("store 24 at 100 (wrong value): bad", bad, 1'b1)
-  MemWrite = 1; DataAdr = 32'd104; WriteData = 32'd25; #1
-  `CHECK("store 25 at 104 (wrong address): ok", ok, 1'b0)  `CHECK("store 25 at 104: bad", bad, 1'b1)
-  MemWrite = 0; DataAdr = 32'd100; WriteData = 32'd25; #1
-  `CHECK("no write (MemWrite = 0): ok", ok, 1'b0)  `CHECK("no write: bad", bad, 1'b0)
-  MemWrite = 1; DataAdr = 32'd0; WriteData = 32'd0; #1
-  `CHECK("store 0 at 0: bad", bad, 1'b1)
+  PC = 32'h40; sw = 32'h0221A023; #1
+  `CHECK("jal at 0x40: link (x3) = 0x44", link, 32'h44)
+  `CHECK("0221A023 sw x2, 0x20(x3): address 0x44 + 0x20 = 100 (with link = 0x40 it would be 96, the program's own store)", addr, 32'd100)
+  PC = 32'h1000; sw = 32'h0221A023; #1
+  `CHECK("jal at 0x1000: link = 0x1004", link, 32'h1004)
+  `CHECK("sw x2, 0x20(x3) after it: address 0x1024", addr, 32'h1024)
+  PC = 32'h200; sw = 32'hFE11AE23; #1
+  `CHECK("jal at 0x200: link = 0x204", link, 32'h204)
+  `CHECK("FE11AE23 sw x1, -4(x3): address 0x204 - 4 = 0x200", addr, 32'h200)
   $finish;
 end
 ~~~
 ~~~solution
-module write_judge(input  logic        MemWrite,
-                   input  logic [31:0] DataAdr, WriteData,
-                   output logic        ok, bad);
-  assign ok  = MemWrite & (DataAdr == 32'd100) & (WriteData == 32'd25);
-  assign bad = MemWrite & ~ok & (DataAdr != 32'd96);
+module link_store(input  logic [31:0] PC, sw,
+                  output logic [31:0] link, addr);
+  assign link = PC + 32'd4;                                   // what jal writes into rd
+  assign addr = link + {{20{sw[31]}}, sw[31:25], sw[11:7]};   // S-type offset, sign-extended
 endmodule
 ~~~
 ```
 
 ```quiz
-The success rule lets a write to address 96 pass without being called a failure. Why?
+The testbench's rule lets a write to address 96 pass without being called a failure. Why?
 
 - [ ] The data memory has no row at address 96, so a write there is thrown away. :: Address 96 is row 24, well inside a 64-word memory. The write really happens.
 - [ ] Address 96 is where the program's final answer, 25, is supposed to land. :: The answer goes to address 100. Address 96 holds the number 7.
@@ -801,16 +798,16 @@ hint: x3 = 12, and subtracting -9 adds 9.
 > The ALU computes 12 - (-9) = 21 instead of 12 + (-9) = 3. Everything after that is wrong, and 25 is never stored. That is why a whole program is a good test: one bad control bit in one instruction ruins the final answer.
 ```
 
-You can also run the program itself. RARS (the simulator behind the RISC-V checks) puts a program at an address of its own, and it rejects stores to the absolute addresses 96 and 100 that the original uses. So the three memory accesses move to a small array in `.data`: the array's first word plays address 96 and its second plays address 100. The starter is the program with its original memory lines. Fix them, and end with an exit call instead of the endless loop.
+You can also run the program itself. RARS (the simulator behind the RISC-V checks) puts a program at an address of its own, and it rejects stores to the absolute addresses 96 and 100 that the original uses. So the three memory accesses move to a small array in `.data`: the array's first word plays address 96 and its second plays address 100. The starter is the program with its original memory lines. Fix them. RARS checks only registers, so after the last store load that word back with `lw x10, 4(x6)`, and end with an exit call instead of the endless loop.
 
 ```code
 title: Run riscvtest in RARS
 lang: riscv
 mode: program
 hint: Press Check. RARS stops at the first store: "address out of range".
-hint: Put `la x6, scratch` before the first store, then use `0(x6)` for address 96 (`sw` and `lw`) and `4(x6)` for the last store. End with `li a7, 93` and `ecall`.
+hint: Put `la x6, scratch` before the first store, then use `0(x6)` for address 96 (`sw` and `lw`) and `4(x6)` for the last store. Then `lw x10, 4(x6)`, `li a7, 93` and `ecall`.
 hint: Replace `sw x7, 84(x3)` with `la x6, scratch` and `sw x7, 0(x6)`, `lw x2, 96(x0)` with `lw x2, 0(x6)`, and `sw x2, 0x20(x3)` with `sw x2, 4(x6)`.
-Make the test program run to its end in RARS. `expect x2 = 25`, `x9 = 18` and `x7 = 7`.
+Make the test program run to its end in RARS. The check expects x2 = 25, x9 = 18, x7 = 7, and x10 = 25 (the word the last store wrote).
 
 ~~~starter
 main:     addi x2, x0, 5
@@ -842,6 +839,7 @@ scratch:  .word 0, 0
 expect x2 = 25
 expect x9 = 18
 expect x7 = 7
+expect x10 = 25
 expect exited = yes
 ~~~
 ~~~solution
@@ -866,6 +864,7 @@ around:   slt  x4, x7, x2
           addi x2, x0, 1
 end:      add  x2, x2, x9
           sw   x2, 4(x6)
+          lw   x10, 4(x6)
           li   a7, 93
           ecall
 
@@ -879,6 +878,6 @@ scratch:  .word 0, 0
 - `riscvtest` uses every supported instruction so that one wrong control bit changes the final answer. A correct processor writes 25 to address 100.
 - Each instruction's signals come from the control unit alone: the register written is `rd` only when RegWrite = 1, and a branch is taken only when Branch and Zero are both 1.
 - The `beq` at 0x18 is not taken (11 - 3 = 8) and the one at 0x20 is (0 - 0 = 0, PCNext = 0x28). `jal` writes 0x44 into x3 and jumps to 0x48.
-- The success rule ignores the program's own store to address 96, and flags any other write except 25 at 100.
+- `jal` links PC + 4 = 0x44, and the last store uses it: 0x44 + 0x20 = 100. The testbench's rule ignores the program's own store to address 96 and calls any other write except 25 at 100 a failure.
 - A subtract decoded from bit 30 alone turns `addi x7, x3, -9` into 12 - (-9) = 21. The program finds that, and `sub = instr[30] & instr[5]` fixes it.
 - Next: how fast does a program run? [How long does a program take?](#/m7-ctrl-5)

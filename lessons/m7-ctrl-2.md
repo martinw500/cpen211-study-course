@@ -294,7 +294,7 @@ Fill in the control signals for `and x5, x6, x7`. Type them in the order RegWrit
 hint: Use the R-type row of the main decoder: 1 XX 0 0 0 0 10.
 hint: The ALU decoder gets ALUOp = 10 and funct3 = 111, which is and: 010.
 
-> RegWrite = 1 (x5 is written), ImmSrc = XX (R-type has no immediate), ALUSrc = 0 (SrcB is rs2), MemWrite = 0, ResultSrc = 0 (the ALU's answer is written), Branch = 0, ALUOp = 10 and ALUControl = 010 (AND). Typing 00 for ImmSrc is also fine, since an X can be anything.
+> RegWrite = 1 (x5 is written), ImmSrc = XX (R-type has no immediate), ALUSrc = 0 (SrcB is rs2), MemWrite = 0, ResultSrc = 0 (the ALU's answer is written), Branch = 0, ALUOp = 10 and ALUControl = 010 (AND). The checker also accepts 00 for ImmSrc, the value `main_dec`'s default gives.
 ```
 
 Now wire both decoders together. `main_dec` and `alu_dec` are given. Write `decode2`, which connects them: the main decoder's ALUOp output feeds the ALU decoder.

@@ -13,13 +13,13 @@ The [last lesson](#/m7-ctrl-5) said a single-cycle processor's time is instructi
 There is one clock, and every instruction gets exactly one period of it. So the period must be long enough for the *slowest* instruction. [How fast can the clock go?](#/m3-time-2) gave the rule for one register-to-register path: Tc is at least tpcq + tpd + tsetup (clock-to-Q of the first register, the logic in between, and the setup time of the next register). The whole processor is one such path: it starts at the PC register and ends at a register that is written at the next edge, the register file (or the PC itself).
 
 ```text
- instruction   path it needs                        length (found in the next steps)
- lw            PC > IMem > RF > ALU > DMem > mux > RF     750 ps
- R-type        PC > IMem > RF > ALU > mux > RF            550 ps
- beq           PC > IMem > RF > ALU > AND-OR > mux > PC   560 ps
+ instruction   path it needs                                 length (found in the next steps)
+ lw            PC > IMem > RF > ALU > DMem > mux > RF              750 ps
+ R-type        PC > IMem > RF > SrcB mux > ALU > mux > RF          580 ps
+ beq           PC > IMem > RF > SrcB mux > ALU > AND-OR > mux > PC  shorter than lw (you add it up in the practice)
 ```
 
-If the clock used 550 ps, a `lw` would not have finished when the edge came, and the register file would store a value that was still changing. So Tc = 750 ps for all of them: the longest path.
+If the clock used 580 ps, a `lw` would not have finished when the edge came, and the register file would store a value that was still changing. So Tc = 750 ps for all of them: the longest path.
 
 ```code
 title: The slowest path sets the clock
@@ -33,9 +33,9 @@ Write `long long slowest(long long a, long long b, long long c)`: the clock peri
 long long slowest(long long a, long long b, long long c) { return a; }
 ~~~
 ~~~check
-CHECK("lw 750, R 550, beq 560: 750", 750, slowest(750, 550, 560));
-CHECK("R 550, lw 750, beq 560: 750", 750, slowest(550, 750, 560));
-CHECK("R 550, beq 560, lw 750: 750", 750, slowest(550, 560, 750));
+CHECK("750, 580, 600: 750", 750, slowest(750, 580, 600));
+CHECK("580, 750, 600: 750", 750, slowest(580, 750, 600));
+CHECK("580, 600, 750: 750", 750, slowest(580, 600, 750));
 CHECK("all equal: 100", 100, slowest(100, 100, 100));
 ~~~
 ~~~solution
@@ -133,19 +133,21 @@ hint: Two memory delays, one for the instruction and one for the data: 400 in al
 
 ## Step 3: Other instructions are shorter
 
-An R-type instruction doesn't use the data memory at all. Its path skips the second memory read and the immediate path: PC, instruction memory, register file read, ALU, result mux, register file setup. That is 40 + 200 + 100 + 120 + 30 + 60.
+An R-type instruction doesn't use the data memory at all. Its path skips the second memory read: PC, instruction memory, register file read, ALU, result mux, register file setup. But look at the ALU's second input. For a `lw` it was the immediate, and the register file's RD1 went straight to SrcA. For an R-type, SrcB is RD2, and RD2 reaches the ALU *through the SrcB mux* (ALUSrc = 0 picks it). So the R-type path has one mux more before the ALU than you might expect.
+
+The book and the slides add up only the `lw` path, so this R-type number is the lesson's own sum from Table 7.7. If you leave out the SrcB mux you get 550 ps, which is a common slip (and happens to equal the answer to Exercise 7.7 below, which is about something else).
 
 ```quiz
-Add up the R-type path: tpcq + tmem + tRFread + tALU + tmux + tRFsetup, with the values from the table. What is it, in picoseconds? Type a number.
+Add up the R-type path: tpcq + tmem + tRFread + tmux (the SrcB mux) + tALU + tmux (the result mux) + tRFsetup, with the values from the table. What is it, in picoseconds? Type a number.
 
-= 550
-hint: It is the `lw` path (750) without the data memory read (200).
-hint: 40 + 200 + 100 + 120 + 30 + 60.
+= 580
+hint: Seven terms: clock-to-Q, one memory read, the register file read, two muxes, the ALU and the register file setup.
+hint: 40 + 200 + 100 + 30 + 120 + 30 + 60. (550 means you skipped the SrcB mux that RD2 passes through.)
 
-> 550 ps, which is 200 ps shorter than the `lw` path, exactly the data memory's delay. An R-type instruction would be happy with a 550 ps clock, but the clock is set by the `lw`.
+> 40 + 200 + 100 + 30 + 120 + 30 + 60 = 580 ps. Compared with the `lw` (750), it loses the data memory read (200) but gains the SrcB mux (30), because for `lw` that mux was on the shorter, hidden immediate path. An R-type instruction would be happy with a 580 ps clock, but the clock is set by the `lw`.
 ```
 
-So how much time does the single clock waste? Suppose a program is 25 `lw` and 75 R-type instructions. A processor that could give each instruction exactly its own period would take 25 x 750 + 75 x 550 = 60000 ps. The real single-cycle processor gives every instruction 750 ps: 100 x 750 = 75000 ps. The difference is time spent waiting.
+So how much time does the single clock waste? Suppose a program is 25 `lw` and 75 R-type instructions. A processor that could give each instruction exactly its own period would take 25 x 750 + 75 x 580 = 62250 ps. The real single-cycle processor gives every instruction 750 ps: 100 x 750 = 75000 ps. The difference is time spent waiting.
 
 ```code
 title: Time wasted by one clock
@@ -161,10 +163,10 @@ long long wasted_ps(long long n_lw, long long n_r, long long tc_lw, long long tc
 }
 ~~~
 ~~~check
-CHECK("25 lw (750) + 75 R-type (550): 75000 - 60000", 15000, wasted_ps(25, 75, 750, 550));
-CHECK("only lw: nothing wasted", 0, wasted_ps(40, 0, 750, 550));
-CHECK("only R-type: each of 40 waits 200 ps", 8000, wasted_ps(0, 40, 750, 550));
-CHECK("10 lw + 10 R-type: 20 x 750 - (7500 + 5500)", 2000, wasted_ps(10, 10, 750, 550));
+CHECK("25 lw (750) + 75 R-type (580): 75000 - 62250", 12750, wasted_ps(25, 75, 750, 580));
+CHECK("only lw: nothing wasted", 0, wasted_ps(40, 0, 750, 580));
+CHECK("only R-type: each of 40 waits 170 ps", 6800, wasted_ps(0, 40, 750, 580));
+CHECK("10 lw + 10 R-type: 20 x 750 - (7500 + 5800)", 1700, wasted_ps(10, 10, 750, 580));
 ~~~
 ~~~solution
 long long wasted_ps(long long n_lw, long long n_r, long long tc_lw, long long tc_r) {
@@ -278,6 +280,6 @@ long long tc_single(long long tpcq, long long tmem, long long trf, long long tde
 
 - One clock serves every instruction, so its period is the longest path: for the single-cycle processor that is the `lw`, PC > instruction memory > register file > ALU > data memory > mux > register file setup.
 - Tc = 40 + 200 + 100 + 120 + 200 + 30 + 60 = 750 ps (1.33 GHz). The memory read counts twice, and the immediate path (90 ps) loses to the register file read (100 ps).
-- An R-type path is 550 ps. A shorter instruction can't make the clock shorter. It just waits.
+- An R-type path is 580 ps (no data memory, but RD2 goes through the SrcB mux). A shorter instruction can't make the clock shorter. It just waits.
 - To go faster, speed up a part on the longest path, counting each time it appears: halving the memory gives 550 ps, a 20 ps faster ALU gives 730 ps.
 - Next, the course practice for this unit: [Course practice: single-cycle control](#/m7-ctrl-practice).

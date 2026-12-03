@@ -1,6 +1,6 @@
 # Course practice: single-cycle control
 
-This lesson collects practice for Unit 2 in four groups: textbook exercises (DDCA Exercises 7.1, 7.3, 7.5 and 7.9), one question from Lecture 19, small pieces in the spirit of Lab 11, and new questions. You need [The main decoder](#/m7-ctrl-1), [The ALU decoder](#/m7-ctrl-2) and [Adding addi and jal](#/m7-ctrl-3). The performance lessons have their own official practice inside them (Exercises 7.7 and 7.8).
+This lesson collects practice for Unit 2 in four groups: textbook exercises (DDCA Exercises 7.1, 7.3, 7.5 and 7.9), one question based on Lecture 19, small pieces in the spirit of Lab 11, and new questions. You need [The main decoder](#/m7-ctrl-1), [The ALU decoder](#/m7-ctrl-2) and [Adding addi and jal](#/m7-ctrl-3). The performance lessons have their own official practice inside them (Exercises 7.7 and 7.8).
 
 ## From the textbook: DDCA Exercise 7.1
 
@@ -35,7 +35,7 @@ From DDCA Exercise 7.1 (b): **ALUOp1** stuck at 0. What instructions would malfu
 ```
 
 ```quiz
-From DDCA Exercise 7.1 (c): **ALUOp0** stuck at 0. What instructions would malfunction? Tick every one.
+From DDCA Exercise 7.1 (c): **ALUOp0** stuck at 0. What instructions would malfunction? (Here exactly one does: which?)
 
 - [ ] `lw` (load word, I-type) :: `lw` has ALUOp = 00 already.
 - [ ] `sw` (store word, S-type) :: `sw` has ALUOp = 00 already.
@@ -77,7 +77,7 @@ From DDCA Exercise 7.1 (f): **ImmSrc0** stuck at 0. What instructions would malf
 ```
 
 ```quiz
-From DDCA Exercise 7.1 (g): **ResultSrc1** stuck at 0. What instructions would malfunction? Tick every one.
+From DDCA Exercise 7.1 (g): **ResultSrc1** stuck at 0. What instructions would malfunction? (Here exactly one does: which?)
 
 - [ ] `lw` (load word, I-type) :: `lw` has ResultSrc = 01, so bit 1 is already 0.
 - [ ] `sw` (store word, S-type) :: `sw` writes no register, so ResultSrc is a don't care.
@@ -91,7 +91,7 @@ From DDCA Exercise 7.1 (g): **ResultSrc1** stuck at 0. What instructions would m
 ```
 
 ```quiz
-From DDCA Exercise 7.1 (h): **ResultSrc0** stuck at 0. What instructions would malfunction? Tick every one.
+From DDCA Exercise 7.1 (h): **ResultSrc0** stuck at 0. What instructions would malfunction? (Here exactly one does: which?)
 
 - [x] `lw` (load word, I-type)
 - [ ] `sw` (store word, S-type) :: `sw` writes no register, so ResultSrc is a don't care.
@@ -134,7 +134,7 @@ From DDCA Exercise 7.1 (j): **ALUSrc** stuck at 0. What instructions would malfu
 
 ## From the textbook: DDCA Exercise 7.3
 
-Exercise 7.3 reads: "Modify the single-cycle RISC-V processor to implement one of the following instructions. See Appendix B for a definition of the instructions. Mark up a copy of Figure 7.15 to indicate the changes to the datapath. Name any new control signals. Mark up a copy of Tables 7.3 and 7.6 to show the changes to the ALU Decoder and Main Decoder. Also, mark up any changes to the ALU, ALU Decoder, and Main Decoder diagrams (see Figure 7.16) as needed. Describe any other changes that are required." The choices are (a) xor, (b) sll, (c) srl and (d) bne. You can't mark up figures here, so (a) and (d) are code and (b) and (c) ask which parts change.
+Exercise 7.3 reads: "Modify the single-cycle RISC-V processor to implement one of the following instructions. See Appendix B for a definition of the instructions. Mark up a copy of Figure 7.15 to indicate the changes to the datapath. Name any new control signals. Mark up a copy of Tables 7.3 and 7.6 to show the changes to the ALU Decoder and Main Decoder. Also, mark up any changes to the ALU, ALU Decoder, and Main Decoder diagrams (see Figure 7.16) as needed. Describe any other changes that are required." The choices are (a) xor, (b) sll, (c) srl and (d) bne. You can't mark up figures here, so (a) and (d) are code and (b) and (c) ask which parts change. Exercise 7.9 then asks for one of these in HDL: the (d) block below is that, for this course's control unit.
 
 (a) `xor` is an R-type instruction: op = 51 and funct3 = 100, so the main decoder already handles it. The ALU needs a new operation, an XOR of A and B, as a new input to its result mux, with the code ALUControl = 100 (the same codes as before, plus this one). The datapath doesn't change. Only the ALU decoder needs a new row.
 
@@ -223,37 +223,27 @@ endmodule
 ```
 
 ```quiz
-From DDCA Exercise 7.3 (b): add `sll`, a shift left. `sll rd, rs1, rs2` is an R-type instruction with funct3 = 001 that shifts rs1 left by the low 5 bits of rs2. Which description of the change is right?
-
-- [ ] The main decoder gets a new row for `sll`, because it needs different mux settings from the other R-type instructions. :: `sll` has the same op (51) and the same mux settings as `add`. It needs no new row.
-- [x] The ALU gets a shifter and a new ALUControl code, and the ALU decoder gets a funct3 = 001 row. The rest stays.
-- [ ] The register file needs a third read port, which supplies the shift amount to the ALU separately. :: The shift amount is the low five bits of rs2, which already arrives on the second read port.
-- [ ] Only the ALU decoder changes, because the ALU can already shift and just needs to be told to. :: None of the five ALU operations shifts. The ALU needs a new part.
-
-> `sll` fits the R-type pattern: same op, same registers, same write-back. What is new is an operation. So the ALU grows a shifter (an extra input on its result mux, with a new ALUControl code) and the ALU decoder maps funct3 = 001 to it. Nothing about the datapath wiring or the main decoder changes.
-```
-
-```quiz
-From DDCA Exercise 7.3 (c): add `srl`, a shift right (R-type, funct3 = 101; note sll's funct3 is 001). Tick every part that has to change.
+From DDCA Exercise 7.3 (b) and (c): add `sll` (shift left) or `srl` (shift right). Both are R-type instructions: `sll` has funct3 = 001, `srl` has funct3 = 101, and each shifts rs1 by the low 5 bits of rs2. For either one, tick every part that has to change.
 
 - [x] The ALU needs a right shifter and a new ALUControl code.
 - [x] The ALU decoder needs a row for funct3 = 101.
 - [ ] The main decoder needs a new row, because a right shift is a new kind of instruction. :: `srl` is an R-type (op = 51), and the R-type row already sets every datapath signal it needs.
 - [ ] The result mux needs a fourth input for the shifted value. :: The shifter sits inside the ALU. The ALU's output goes to the same ALUResult input as always.
 - [ ] ImmSrc needs a new code, because the shift amount is a constant. :: `srl` takes its amount from rs2, not from an immediate. (Only the immediate forms, `srli`, use a constant.)
+- [ ] The register file needs a third read port for the shift amount. :: The shift amount is the low 5 bits of rs2, which already arrives on the second read port.
 
-> The only new thing is the operation. It goes into the ALU (a shifter and a code) and the ALU decoder (a row). The main decoder, the datapath muxes and the immediate logic are untouched.
+> The only new thing is the operation. It goes into the ALU (a shifter and a new ALUControl code, as an extra input on the ALU's result mux) and the ALU decoder (a funct3 row). The main decoder, the datapath muxes and the immediate logic are untouched. The book's solution says the same for both: "We only modify the ALU and the ALU Decoder"
 ```
 
 (d) `bne rs1, rs2, offset` branches when the registers are *different*. It is a B-type instruction like `beq`, with funct3 = 001 instead of 000. The main decoder reads only `op`, so `bne` already gets the `beq` row (ImmSrc = 10, Branch = 1, ALUOp = 01) and the ALU subtracts. What has to change is how Zero is used. For `beq` a branch is taken when Zero = 1. For `bne` it is taken when Zero = 0. funct3's lowest bit, `instr[12]`, tells them apart (0 for `beq`, 1 for `bne`), so the new equation is: `PCSrc = (Branch & (Zero ^ instr[12])) | Jump`.
 
 ```code
-title: Exercise 7.3(d): bne
+title: Exercise 7.3(d) in HDL: bne
 lang: sv
 hint: Press Check. With the starter `bne` never branches when the registers differ.
 hint: A `beq` is taken when Zero is 1, a `bne` when Zero is 0. XOR Zero with `instr[12]` to flip the meaning for `bne`.
 hint: `assign PCSrc = (Branch & (Zero ^ instr[12])) | Jump;`
-Change one line of `control_unit` so that it also runs `bne`. `main_dec` and `alu_dec` are given and don't change.
+Based on DDCA Exercise 7.9 (HDL for one Exercise 7.3 instruction). Change one line of `control_unit` so that it also runs `bne`. `main_dec` and `alu_dec` are given and don't change.
 
 ~~~starter
 module main_dec(input  logic [6:0] op,
@@ -323,6 +313,9 @@ initial begin
   instr = 32'h008001EF; Zero = 1; #1 `CHECK("008001EF jal, Zero = 1: PCSrc", PCSrc, 1'b1)
   instr = 32'hFFC4A303; Zero = 0; #1 `CHECK("FFC4A303 lw (no branch), Zero = 0: PCSrc", PCSrc, 1'b0)
   instr = 32'hFFC4A303; Zero = 1; #1 `CHECK("FFC4A303 lw (no branch), Zero = 1: PCSrc", PCSrc, 1'b0)
+  instr = 32'h00B51863; Zero = 0; #1 `CHECK("00B51863 bne x10,x11,16, registers differ: PCSrc", PCSrc, 1'b1)
+  `CHECK("00B51863 bne: ImmSrc = 10", ImmSrc, 2'b10)  `CHECK("00B51863 bne: RegWrite", RegWrite, 1'b0)
+  instr = 32'h00B50863; Zero = 1; #1 `CHECK("00B50863 beq x10,x11,16, registers equal: PCSrc", PCSrc, 1'b1)
   $finish;
 end
 ~~~
@@ -381,155 +374,9 @@ endmodule
 ~~~
 ```
 
-## From the textbook: DDCA Exercise 7.9
-
-Exercise 7.9 asks to "modify the HDL code for the single-cycle RISC-V processor ... to handle one of the new instructions from Exercise 7.3." Here is a version for this course's control unit, in the spirit of Exercise 7.9 (Based on DDCA Exercise 7.9): give `control_unit` both `xor` and `bne`. The check uses fresh words: `xor x10, x11, x12` (0x00C5C533), `bne x10, x11, 16` (0x00B51863) and `beq x10, x11, 16` (0x00B50863).
-
-```code
-title: Based on Exercise 7.9: xor and bne together
-lang: sv
-hint: Press Check. The unmodified unit gets `xor` wrong and takes `bne` the wrong way round.
-hint: Two edits: a funct3 = 100 row in `alu_dec`, and a different PCSrc line in `control_unit`.
-hint: `3'b100: ALUControl = 3'b100;` in `alu_dec`, and `assign PCSrc = (Branch & (Zero ^ instr[12])) | Jump;`
-Edit the modules so that `control_unit` runs `xor` and `bne` as well as everything it ran before.
-
-~~~starter
-module main_dec(input  logic [6:0] op,
-                output logic       RegWrite, ALUSrc, MemWrite, Branch, Jump,
-                output logic [1:0] ImmSrc, ResultSrc, ALUOp);
-  always_comb begin
-    RegWrite = 0; MemWrite = 0; Branch = 0; Jump = 0;
-    ImmSrc = 2'b00; ALUSrc = 0; ResultSrc = 2'b00; ALUOp = 2'b00;
-    case (op)
-      7'd3:  begin RegWrite = 1; ALUSrc = 1; ResultSrc = 2'b01; end            // lw
-      7'd35: begin ImmSrc = 2'b01; ALUSrc = 1; MemWrite = 1; end               // sw
-      7'd51: begin RegWrite = 1; ALUOp = 2'b10; end                            // R-type
-      7'd99: begin ImmSrc = 2'b10; Branch = 1; ALUOp = 2'b01; end              // beq
-      7'd19: begin RegWrite = 1; ALUSrc = 1; ALUOp = 2'b10; end                // I-type ALU
-      7'd111: begin RegWrite = 1; ImmSrc = 2'b11; ResultSrc = 2'b10; Jump = 1; end   // jal
-      default: ;
-    endcase
-  end
-endmodule
-
-module alu_dec(input  logic [31:0] instr,
-               input  logic [1:0]  ALUOp,
-               output logic [2:0]  ALUControl);
-  logic sub;
-  assign sub = instr[30] & instr[5];
-  always_comb
-    case (ALUOp)
-      2'b00: ALUControl = 3'b000;
-      2'b01: ALUControl = 3'b001;
-      default:
-        case (instr[14:12])
-          3'b000:  ALUControl = sub ? 3'b001 : 3'b000;
-          3'b010:  ALUControl = 3'b101;
-          3'b110:  ALUControl = 3'b011;
-          3'b111:  ALUControl = 3'b010;
-          default: ALUControl = 3'b000;
-        endcase
-    endcase
-endmodule
-
-module control_unit(input  logic [31:0] instr,
-                    input  logic        Zero,
-                    output logic        RegWrite, ALUSrc, MemWrite, PCSrc,
-                    output logic [1:0]  ImmSrc, ResultSrc,
-                    output logic [2:0]  ALUControl);
-  logic Branch, Jump;
-  logic [1:0] ALUOp;
-  main_dec md(.op(instr[6:0]), .RegWrite(RegWrite), .ALUSrc(ALUSrc), .MemWrite(MemWrite),
-              .Branch(Branch), .Jump(Jump), .ImmSrc(ImmSrc), .ResultSrc(ResultSrc), .ALUOp(ALUOp));
-  alu_dec ad(.instr(instr), .ALUOp(ALUOp), .ALUControl(ALUControl));
-  assign PCSrc = (Branch & Zero) | Jump;
-endmodule
-
-~~~
-~~~check
-logic [31:0] instr; logic Zero, RegWrite, ALUSrc, MemWrite, PCSrc; logic [1:0] ImmSrc, ResultSrc; logic [2:0] ALUControl;
-control_unit dut(.instr(instr), .Zero(Zero), .RegWrite(RegWrite), .ALUSrc(ALUSrc), .MemWrite(MemWrite),
-                 .PCSrc(PCSrc), .ImmSrc(ImmSrc), .ResultSrc(ResultSrc), .ALUControl(ALUControl));
-initial begin
-  instr = 32'h00C5C533; Zero = 0; #1
-  `CHECK("00C5C533 xor x10,x11,x12: ALUControl = 100", ALUControl, 3'b100)
-  `CHECK("00C5C533 xor: RegWrite", RegWrite, 1'b1)
-  `CHECK("00C5C533 xor: ALUSrc", ALUSrc, 1'b0)
-  `CHECK("00C5C533 xor: PCSrc", PCSrc, 1'b0)
-  instr = 32'h00B51863; Zero = 0; #1
-  `CHECK("00B51863 bne x10,x11,16, registers differ: PCSrc", PCSrc, 1'b1)
-  `CHECK("00B51863 bne: ALUControl = subtract", ALUControl, 3'b001)
-  `CHECK("00B51863 bne: ImmSrc = 10", ImmSrc, 2'b10)
-  `CHECK("00B51863 bne: RegWrite", RegWrite, 1'b0)
-  instr = 32'h00B51863; Zero = 1; #1 `CHECK("00B51863 bne, registers equal: PCSrc", PCSrc, 1'b0)
-  instr = 32'h00B50863; Zero = 1; #1 `CHECK("00B50863 beq x10,x11,16, registers equal: PCSrc", PCSrc, 1'b1)
-  instr = 32'h00B50863; Zero = 0; #1 `CHECK("00B50863 beq, registers differ: PCSrc", PCSrc, 1'b0)
-  instr = 32'h402383B3; Zero = 0; #1 `CHECK("402383B3 sub x7,x7,x2: ALUControl", ALUControl, 3'b001)
-  instr = 32'hFF718393; Zero = 0; #1 `CHECK("FF718393 addi x7,x3,-9: ALUControl", ALUControl, 3'b000)
-  instr = 32'h0041A233; Zero = 0; #1 `CHECK("0041A233 slt x4,x3,x4: ALUControl", ALUControl, 3'b101)
-  instr = 32'h008001EF; Zero = 1; #1 `CHECK("008001EF jal: PCSrc", PCSrc, 1'b1)
-  $finish;
-end
-~~~
-~~~solution
-module main_dec(input  logic [6:0] op,
-                output logic       RegWrite, ALUSrc, MemWrite, Branch, Jump,
-                output logic [1:0] ImmSrc, ResultSrc, ALUOp);
-  always_comb begin
-    RegWrite = 0; MemWrite = 0; Branch = 0; Jump = 0;
-    ImmSrc = 2'b00; ALUSrc = 0; ResultSrc = 2'b00; ALUOp = 2'b00;
-    case (op)
-      7'd3:  begin RegWrite = 1; ALUSrc = 1; ResultSrc = 2'b01; end            // lw
-      7'd35: begin ImmSrc = 2'b01; ALUSrc = 1; MemWrite = 1; end               // sw
-      7'd51: begin RegWrite = 1; ALUOp = 2'b10; end                            // R-type
-      7'd99: begin ImmSrc = 2'b10; Branch = 1; ALUOp = 2'b01; end              // beq
-      7'd19: begin RegWrite = 1; ALUSrc = 1; ALUOp = 2'b10; end                // I-type ALU
-      7'd111: begin RegWrite = 1; ImmSrc = 2'b11; ResultSrc = 2'b10; Jump = 1; end   // jal
-      default: ;
-    endcase
-  end
-endmodule
-
-module alu_dec(input  logic [31:0] instr,
-               input  logic [1:0]  ALUOp,
-               output logic [2:0]  ALUControl);
-  logic sub;
-  assign sub = instr[30] & instr[5];
-  always_comb
-    case (ALUOp)
-      2'b00: ALUControl = 3'b000;
-      2'b01: ALUControl = 3'b001;
-      default:
-        case (instr[14:12])
-          3'b000:  ALUControl = sub ? 3'b001 : 3'b000;
-          3'b010:  ALUControl = 3'b101;
-          3'b110:  ALUControl = 3'b011;
-          3'b111:  ALUControl = 3'b010;
-          3'b100:  ALUControl = 3'b100;   // xor
-          default: ALUControl = 3'b000;
-        endcase
-    endcase
-endmodule
-
-module control_unit(input  logic [31:0] instr,
-                    input  logic        Zero,
-                    output logic        RegWrite, ALUSrc, MemWrite, PCSrc,
-                    output logic [1:0]  ImmSrc, ResultSrc,
-                    output logic [2:0]  ALUControl);
-  logic Branch, Jump;
-  logic [1:0] ALUOp;
-  main_dec md(.op(instr[6:0]), .RegWrite(RegWrite), .ALUSrc(ALUSrc), .MemWrite(MemWrite),
-              .Branch(Branch), .Jump(Jump), .ImmSrc(ImmSrc), .ResultSrc(ResultSrc), .ALUOp(ALUOp));
-  alu_dec ad(.instr(instr), .ALUOp(ALUOp), .ALUControl(ALUControl));
-  assign PCSrc = (Branch & (Zero ^ instr[12])) | Jump;
-endmodule
-
-~~~
-```
-
 ## From the textbook: DDCA Exercise 7.5
 
-Exercise 7.5 extends the instruction set with `lwpostinc`: "`lwpostinc rd, imm(rs)` is equivalent to the following two instructions: `lw rd, 0(rs)` and `addi rs, rs, imm`." It asks you to do what Exercise 7.3 asks for it. Try it in your own words first (what changes in the datapath, and what new control is needed?), then pick every point that belongs in a good answer.
+Exercise 7.5 reads: "Extend the RISC-V instruction set to include lwpostinc, which performs postindexing. lwpostinc rd, imm(rs) is equivalent to the following two instructions:" `lw rd, 0(rs)` then `addi rs, rs, imm`. "Repeat Exercise 7.3 for lwpostinc with post-indexing." Try it in your own words first (what changes in the datapath, and what new control is needed?), then pick every point that belongs in a good answer.
 
 ```quiz
 From DDCA Exercise 7.5 (`lwpostinc rd, imm(rs)`): explain what has to change in the single-cycle processor. Pick every point that belongs in a good answer.
@@ -544,10 +391,10 @@ From DDCA Exercise 7.5 (`lwpostinc rd, imm(rs)`): explain what has to change in 
 > Model answer: this single instruction does two register writes in one cycle. The register file therefore needs a second write port (the textbook's register file has only one). The load address is rs + 0, so ALUSrc needs a way to pick the constant 0 (or the address bypasses the adder), and a second adder computes rs + imm to be written back into rs. A new control signal turns on the second write, and the main decoder gets a new row. Real processors often avoid this by splitting such an instruction into two simple internal steps, called micro-operations, which [Review: the pipeline and beyond](#/m7-review-2) comes back to.
 ```
 
-## From Lecture 19
+## Based on Lecture 19
 
 ```quiz
-From Lecture 19 (Nov 17): counting the control unit's wires, the lecturer says "You want to do a 12 input K-map? No. Map. No. Yes. Awesome exam question." The split design has a main decoder with 7 inputs (the 7 opcode bits) and an ALU decoder with 7 inputs (ALUOp, funct3, op5 and funct7b5). If each decoder is written as one truth table with 2^inputs rows, how many rows do the two tables have in total? Type a number.
+Based on Lecture 19 (Nov 17): counting the control unit's 12 inputs, the lecturer asks whether you want to do "a 12 input" K-map (the auto-transcript hears "car"), then answers himself: "No. Map. No. Yes. Yeah. Awesome exam question." The split design has a main decoder with 7 inputs (the 7 opcode bits) and an ALU decoder with 7 inputs (ALUOp, funct3, op5 and funct7b5). If each decoder is written as one truth table with 2^inputs rows, how many rows do the two tables have in total? Type a number.
 
 = 256
 hint: Each table has 2^7 rows.
@@ -564,9 +411,9 @@ Lab 11's processor can run only 13 instructions: `add`, `sub`, `and`, `or`, `slt
 title: A big constant, by doubling
 lang: riscv
 hint: Press Check. The starter returns the small constant.
-hint: Doubling a number shifts it left by one bit. You need to shift 0x123 left by 20 bits, so double it 20 times.
-hint: `add a0, a0, a0` twenty times (write it out or use a short loop with a counter).
-Write `big`: with only `addi` and `add` (no `lui` and no shifts, which the CPU lacks), return 0x12300000 in `a0`.
+hint: Doubling a number shifts it left by one bit. 0x01230000 is 0x123 shifted left by 16 bits (four hex digits), so double it 16 times.
+hint: `add a0, a0, a0` sixteen times. (A loop also works, but it must end with `beq`: `bne` is not one of the 13.)
+Write `big`: with only `addi` and `add` (no `lui` and no shifts, which the CPU lacks), return 0x01230000 in `a0`.
 
 ~~~starter
 big:
@@ -576,15 +423,11 @@ big:
 ~~~check
 case: big()
   call big
-expect a0 = 0x12300000
+expect a0 = 0x01230000
 ~~~
 ~~~solution
 big:
   addi a0, zero, 0x123
-  add  a0, a0, a0
-  add  a0, a0, a0
-  add  a0, a0, a0
-  add  a0, a0, a0
   add  a0, a0, a0
   add  a0, a0, a0
   add  a0, a0, a0
@@ -639,9 +482,9 @@ Lab 11 says a data location "must small enough to fit into a positive immediate 
 - [ ] The immediate is 12 bits, so its largest value is 0xFFF, and the memory is 256 bits big, so the limit is 0x100. :: The immediate is a signed number: bit 11 is the sign, so only values below 0x800 are positive. And the memory has 256 bytes, not bits.
 - [ ] The first limit protects the instruction memory from stray stores, and the second one protects the register file. :: Both limits are about the address of a data word: the first about the offset in `lw`/`sw`, the second about the memory.
 - [ ] Both limits come from the 32-bit width of the PC, which is also why both of them are powers of two. :: The PC isn't involved. The limits come from the instruction's immediate field and the size of the memory.
-- [x] The `lw` offset is 12-bit signed, so 0x800 and up would read as negative; and the data memory is 0x100 bytes, so 0x100 or more is past its end.
+- [x] The offset is 12-bit signed, so 0x800 and up reads as negative, and the data memory ends at byte 0x100.
 
-> `lw t0, 0x80(zero)` puts 0x80 in the 12-bit immediate: fine, and below 0x100, so the word exists. 0x800 would be read as -2048, and 0x100 or more is outside the 256 bytes of the data memory. The smaller limit wins: addresses must be below 0x100.
+> `lw t0, 0xC8(zero)` puts 0xC8 (200) in the 12-bit immediate: fine, and below 0x100, so the word exists. 0x800 would be read as -2048, and 0x100 or more is outside the 256 bytes of the data memory. The smaller limit wins: addresses must be below 0x100.
 ```
 
 ```code
@@ -672,6 +515,11 @@ case: max2(-2, -5)
   li a1, -5
   call max2
 expect a0 = -2
+case: max2(-1, 2)
+  li a0, -1
+  li a1, 2
+  call max2
+expect a0 = 2
 case: max2(4, 4)
   li a0, 4
   li a1, 4
@@ -727,18 +575,19 @@ Based on DDCA Exercise 7.2 (c): ALUOp0 is stuck at 1. (Assume the ALU decoder tr
 ```
 
 ```quiz
-The critical path of a `beq` runs: PC clock-to-Q, instruction memory, register file read, ALU, the AND-OR gate that makes PCSrc, the PCNext mux, and the setup time of the PC. With tpcq = 40, tmem = 200, tRFread = 100, tALU = 120, tAND-OR = 20, tmux = 30 and tsetup = 50 (all in ps), how long is that path? Type a number.
+The book and slides add up only the `lw` path, so this one is the course's own reading of the datapath. A `beq` runs: PC clock-to-Q, instruction memory, register file read, the SrcB mux (RD2 goes through it, as for R-type), ALU, the AND-OR gate that makes PCSrc, the PCNext mux, and the setup time of the PC register. With tpcq = 40, tmem = 200, tRFread = 100, tmux = 30, tALU = 120, tAND-OR = 20 and tsetup = 50 (all in ps), how long is that path? Type a number.
 
-= 560
-hint: Add the seven terms. There is only one memory read.
-hint: 40 + 200 + 100 + 120 + 20 + 30 + 50.
+= 590
+hint: Add the eight terms. There is only one memory read, and two muxes.
+hint: 40 + 200 + 100 + 30 + 120 + 20 + 30 + 50.
 
-> 40 + 200 + 100 + 120 + 20 + 30 + 50 = 560 ps. That is shorter than the `lw` path (750 ps), which has a second memory read and ends in a longer setup. Because one clock serves every instruction, the `lw` still sets the period.
+> 40 + 200 + 100 + 30 + 120 + 20 + 30 + 50 = 590 ps. (560 means you skipped the SrcB mux.) It ends at the PC, whose setup is tsetup = 50, not at the register file. The branch target, PC + ImmExt, is ready long before Zero, so it isn't on the critical path. 590 is shorter than the `lw` path (750 ps), so the `lw` still sets the period.
 ```
 
 ## Recap
 
 - A stuck control wire only hurts the instructions that need a 1 (or a 0) there: read the main decoder's table row by row. Write enables RegWrite and MemWrite matter for every instruction that is not supposed to write.
 - New instructions mostly add a row, an ALU operation or a Zero rule: `xor` is an ALU operation plus an ALU decoder row, `bne` is `PCSrc = (Branch & (Zero ^ instr[12])) | Jump`, and `sll`/`srl` are an ALU shifter plus a row.
+- The `beq` path (590 ps) and the R-type path (580 ps) both pass the SrcB mux, and both are shorter than the `lw` path (750 ps).
 - Lab 11's CPU runs only 13 instructions. `li`/`la` with big values, shifts, `bge` and `ret` need others, and a data offset must be below 0x800 (12-bit signed) and inside the memory (below 0x100).
 - Splitting the control unit turns one 12-input table into two 7-input tables and a gate.
