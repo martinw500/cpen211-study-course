@@ -25,7 +25,7 @@ Order of work from here:
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat (Dec 2): M7 Unit 1 reviewed. Unit 3 (`m7-multi-*`) reviewed. Unit 2 (`m7-ctrl-*`) written; Opus reviewer running. Writers running: Unit 4 (`m7-pipe-*`, Sonnet) and Unit 5 (`m7-haz-*`, Opus). Next: their reviewers, then Unit 6 (review, Sonnet) and its reviewer. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat (Dec 2-3): M7 Units 1 and 3 reviewed. Stopped by the 5-hour limit at ~1am Dec 3, partial work saved: the Unit 2 reviewer (edits in `m7-ctrl-*`; also settling the 550 vs 580 ps R-type path), the Unit 4 writer (`m7-pipe-*` drafted) and the Unit 5 writer (`m7-haz-1` started). A cron resumes them at 3:21am; `scratchpad/night/watchdog2.sh` sleeps the Mac once idle after 3:35, at 4:00 if idle, 4:30 at the latest. Next: Units 4-5 reviewers, then Unit 6 (review). If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
