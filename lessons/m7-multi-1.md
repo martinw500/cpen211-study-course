@@ -12,7 +12,7 @@ The single-cycle processor from Units 1 and 2 finishes every instruction in one 
 
 Lecture 20 (Nov 19) lists three costs of doing everything in one cycle:
 
-- **Every instruction gets 750 ps.** An `add` skips the data memory, so its path is only 550 ps, but the clock can't change speed for each instruction. In the lecture's words, some instructions "might be able to run faster, but they're not allowed to".
+- **Every instruction gets 750 ps.** An `add` never uses the data memory, so its path is shorter, but the clock can't change speed for each instruction. In the lecture's words, some instructions "might be able to run faster, but they're not allowed to".
 - **Two memories.** One cycle must read the instruction *and* read or write data. A memory has one set of address wires, so it can look up only one address at a time. The single-cycle design therefore has an instruction memory and a separate data memory.
 - **Three adders.** The ALU, the PC + 4 adder and the PCTarget adder all work in the same cycle, so each needs its own circuit.
 
@@ -66,7 +66,7 @@ endmodule
 ```
 
 ```quiz
-The slides call separate instruction and data memories "unrealistic". What is unrealistic about them?
+Lecture 20's slide 7 replaces the two memories with one "single unified memory", calling that "more realistic". What is unrealistic about separate instruction and data memories?
 
 - [ ] A computer can't read two memories in the same clock cycle. :: It can. Each memory has its own address wires, and the single-cycle design reads both in one cycle.
 - [x] Real machines keep a program and its data in one memory, and load programs as data.
@@ -80,7 +80,7 @@ The slides call separate instruction and data memories "unrealistic". What is un
 
 Split `lw` into its slow parts and give each part its own cycle: read the instruction from memory, read the register file, add in the ALU, read the data from memory, write the register file. Now the clock only has to fit *one* of those parts, not all five in a row, so the period is much shorter.
 
-Simple instructions need fewer steps. This unit's design takes 3 cycles for `beq`, 4 for `add`, `addi`, `sw` and `jal`, and 5 for `lw` (Lesson 4 shows where those numbers come from). The lecture put the hope like this: "the add running faster in three clock cycles at the high speed, instead of in one clock of the slowest speed".
+Simple instructions need fewer steps. This unit's design takes 3 cycles for `beq`, 4 for `add`, `addi`, `sw` and `jal`, and 5 for `lw` (Lesson 4 shows where those numbers come from). The lecture put the hope like this, guessing three cycles for an add before the design was finished: "the add running faster in three clock cycles at the high speed, instead of in one clock of the slowest speed".
 
 An instruction's time is now its number of cycles times the period. Worked example with a period of 180 ps:
 

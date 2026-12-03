@@ -42,7 +42,7 @@ At which rising edge does `sw x6, 8(x9)` change memory[0x200C]?
 > Cycle 4 is the first cycle in which both things the memory needs are steady at its inputs: the address (from ALUOut, caught at edge 3) and the data (from WriteData, caught at edge 2). MemWrite = 1 during that cycle, and the write happens at the edge that ends it, edge 4.
 ```
 
-Something must make each control signal 1 in the right cycle. For a machine that only ran stores, a 2-bit counter would do: it counts 0, 1, 2, 3 (Fetch, Decode, MemAdr, MemWrite) and the outputs depend only on the count. Lesson 4 replaces it with the real control FSM, because other instructions take other numbers of cycles.
+Something must make each control signal 1 in the right cycle. For a machine that only ran stores, a 2-bit counter ([Shift registers and counters](#/m3-reg-5)) would do: it counts 0, 1, 2, 3 (Fetch, Decode, MemAdr, MemWrite) and the outputs depend only on the count. Lesson 4 replaces it with the real control FSM, because other instructions take other numbers of cycles.
 
 ```code
 title: A store-only sequencer
@@ -311,6 +311,17 @@ endmodule
 ~~~
 ```
 
+```quiz
+Someone suggests dropping OldPC. In Decode the PC always holds this instruction's address + 4, so why not have the ALU compute PC − 4 + ImmExt? What is wrong with that?
+
+- [ ] PC − 4 points to the wrong place after a taken branch, since the PC just jumped there. :: In Decode the PC always holds OldPC + 4, because Fetch loaded it with PC + 4 one edge earlier. The number would be right.
+- [ ] Subtracting is slower than adding, so the Decode cycle would set a longer Tc. :: The ALU subtracts with the same adder (`a + ~b + 1`), so it takes the same time.
+- [ ] The register file uses the PC during Decode, so the ALU can't read it then. :: The register file is addressed by the instruction's fields, not the PC. One register can feed many inputs.
+- [x] It is two additions in one cycle, and there is only one ALU to do them.
+
+> The number would be right, but PC − 4 + ImmExt is two operations, and the one ALU does one per cycle. Doing both in one cycle needs a second adder, the very hardware this design set out to remove. Doing them in two cycles makes `beq` take 4 cycles. OldPC costs only 32 flip-flops that load at the same edge as `Instr`.
+```
+
 ## Step 4: BEQ: compare, and maybe load the PC
 
 The third cycle of `beq`, called **BEQ**, sets ALUSrcA = 10 (A), ALUSrcB = 00 (WriteData) and ALUOp = 01, so the ALU subtracts: 14 − 14 = 0, and Zero = 1. At the same time **ResultSrc = 00** puts ALUOut, the target from Decode, on Result, which is the PC's input.
@@ -403,18 +414,6 @@ endmodule
 ## Step 5: Put it together
 
 Cycle counts so far: `lw` 5, `sw` 4, R-type 4, `beq` 3.
-
-```quiz
-`beq x4, x4, L7` at 0x100C again (x4 = 14, offset -12). What does ALUOut hold right after edge 3, the end of the BEQ cycle? Type 8 hex digits.
-
-= 0x00000000
-= 00000000
-= 0
-hint: The target 0x1000 was in ALUOut during BEQ. What did the ALU compute during BEQ?
-hint: BEQ subtracts A − WriteData, and ALUOut catches every ALU result.
-
-> During BEQ, ALUOut still shows 0x1000 (caught at edge 2), and that is what the PC loads at edge 3. At the same edge ALUOut catches the ALU's subtraction, 14 − 14 = 0x00000000. One edge, two registers: the PC gets ALUOut's old value while ALUOut takes a new one.
-```
 
 Here is a slice that runs `or` and both kinds of `beq` through the real registers: the registers and muxes of [lw, cycle by cycle](#/m7-multi-2), the `alu`, and the two pieces from this lesson that make branches work.
 

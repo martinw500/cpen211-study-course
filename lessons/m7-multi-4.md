@@ -279,7 +279,7 @@ Why do the arrows that pick an instruction's path leave Decode, and not Fetch?
 > The FSM picks its next state from `op = Instr[6:0]`. All through Fetch, `Instr` still shows the previous instruction, because the new word loads only at the edge that ends Fetch. So an arrow out of Fetch would choose using the *old* opcode. Decode is the first cycle with the right opcode on `op`, so the paths split there. Every state is one cycle, so each path's length is that instruction's cycle count.
 ```
 
-The whole FSM for these four kinds of instruction is below. The state named MemWrite on the slides is called `MemWr` here, because `MemWrite` is already an output's name. The states are listed in the slides' order, so their numbers match S0 to S10; the output `snum` shows the number, for the checks. S8 and S9 (ExecuteI and JAL) are listed but unused until the next lesson.
+The code is the three-block FSM from [The three-block FSM](#/m3-hdl-1): a state register, a next-state block and an output block, with a `typedef enum` naming the states. The whole FSM for these four kinds of instruction is below. The state named MemWrite on the slides is called `MemWr` here, because `MemWrite` is already an output's name. The states are listed in the slides' order, so their numbers match S0 to S10; the output `snum` shows the number, for the checks. S8 and S9 (ExecuteI and JAL) are listed but unused until the next lesson.
 
 The next-state block starts with `nextstate = Fetch;`: every state that isn't given an arrow goes back to Fetch. That covers the four last states, and an unknown opcode in Decode, which just moves on to the next instruction.
 

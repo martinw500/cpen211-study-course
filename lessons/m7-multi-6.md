@@ -140,7 +140,7 @@ L1:
 Done:
 ```
 
-Two notes before counting. `j L1` is a pseudoinstruction for `jal x0, L1`: a `jal` that throws away its return address, so it takes `jal`'s 4 cycles. `bge` is not one of the instructions the FSM in this unit handles, but it is a branch like `beq`: compare in the ALU, then maybe load the target into the PC. Count it as 3 cycles, as the exercise intends.
+Two notes before counting. `j L1` is a pseudoinstruction for `jal x0, L1`: a `jal` that throws away its return address, so it takes `jal`'s 4 cycles. `bge` is not one of the instructions the FSM in this unit handles, but it is a branch like `beq`: compare in the ALU, then maybe load the target into the PC. Count it as 3 cycles, as the official solution does.
 
 Now trace the dynamic instruction stream. The `bge` runs once for each value of s0 that is tested: 5, 4, 3, 2, 1 (not taken) and 0 (taken, exit).
 
@@ -270,14 +270,14 @@ The slides' example: a program of 100 billion instructions with the SPECINT2000 
  single-cycle:  100 x 10^9 x 1    x 750 ps =  75 s
 ```
 
-The multicycle processor is about **twice as slow**. The clock is twice as fast (375 ps against 750), but each instruction takes about four cycles instead of one. The instructor's verdict at the end of Lecture 20: "Although our clock speed is twice as fast, it ends up being twice as slow because it's four cycles per instruction on average instead of one. All that work and let us do is share that adder three times. I'm disappointed."
+The multicycle processor is about **twice as slow**. The clock is twice as fast (375 ps against 750), but each instruction takes about four cycles instead of one. The instructor's verdict at the end of Lecture 20: "Although our clock speed is twice as fast, it ends up being twice as slow because it's four cycles per instruction on average instead of one." All that work, he added, only let the design share one adder three ways. "I'm disappointed."
 
 Why didn't splitting `lw` into five steps make the period five times shorter?
 
 - **The steps aren't equal.** The memory step needs 200 ps, the ALU step 120 ps. Every cycle gets the memory's time, even one that only uses the ALU.
 - **Overhead is paid every cycle.** tpcq + tsetup = 90 ps, plus tdec and two muxes, come with every one of the four or five cycles. In the single-cycle design they came once per instruction.
 
-What the multicycle design did buy is cheaper hardware: one memory instead of two, and one ALU instead of an ALU plus two adders. It pays for that with five nonarchitectural registers and bigger muxes.
+What the multicycle design did buy is cheaper hardware: one memory instead of two, and one ALU instead of an ALU plus two adders. It pays for that with six nonarchitectural registers and bigger muxes.
 
 ```code
 title: Execution time in picoseconds
@@ -325,7 +325,7 @@ The 200 ps memory read sets Tc = 375 ps. Which change would make the multicycle 
 - [ ] Remove the decoder delay by computing the control signals one cycle early. :: That saves 25 ps, giving 350 ps × 4.12 = 1442 ps per instruction, still worse than 750.
 - [x] Fetch the next instruction while this one is still in a later step.
 
-> To beat 750 ps per instruction at Tc ≈ 375 ps, the processor needs a CPI near 1, not near 4. Tweaking the delays or merging states can't get there. Having several instructions in flight at once, each in a different step, can: that is pipelining, the next unit ([Overlapping instructions](#/m7-pipe-1)). It keeps the short cycle and still finishes about one instruction per cycle.
+> To beat 750 ps per instruction at Tc ≈ 375 ps, the processor needs a CPI near 1, not near 4. Tweaking the delays or merging states can't get there. Having several instructions in flight at once, each in a different step, can: that is pipelining, the next unit ([Overlapping instructions](#/m7-pipe-1), coming soon). It keeps the short cycle and still finishes about one instruction per cycle.
 ```
 
 ## Recap

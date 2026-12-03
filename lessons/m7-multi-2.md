@@ -292,7 +292,7 @@ endmodule
 
 ## Step 4: MemRead and MemWB: two more cycles through Result
 
-**Cycle 4, MemRead.** The address is in ALUOut. It reaches the memory through two muxes: **ResultSrc = 00** puts ALUOut on Result, and **AdrSrc = 1** puts Result on Adr. The memory reads byte address 0x2000 (row 0x800, as in [lw through the datapath](#/m7-dp-2)), and ReadData = 10. The **Data** register catches 10 at edge 4.
+**Cycle 4, MemRead.** The address is in ALUOut. It reaches the memory through two muxes: **ResultSrc = 00** puts ALUOut on Result, and **AdrSrc = 1** puts Result on Adr. (Why not wire ALUOut straight into the Adr mux? For these instructions that would work just as well. The course's slides route it through Result, so this unit does too.) The memory reads byte address 0x2000 (row 0x800, as in [lw through the datapath](#/m7-dp-2)), and ReadData = 10. The **Data** register catches 10 at edge 4.
 
 At edge 4 ALUOut is overwritten too, with whatever the ALU happened to compute in cycle 4. That's fine. The address was needed only during cycle 4, and it was there.
 
@@ -476,8 +476,10 @@ initial begin
   `CHECK("lw x6,-4(x9), after edge 1: Instr", Instr, 32'hFFC4A303)
   ALUSrcA = 2'b01; ALUSrcB = 2'b01; ResultSrc = 2'b00; IRWrite = 0; PCWrite = 0; #6  // Decode
   `CHECK_TRUE("lw x6,-4(x9), late in Decode: A", A !== 32'h00002004, "A must not show x9 yet: it catches RD1 at the edge that ends Decode")
+  `CHECK_TRUE("lw x6,-4(x9), late in Decode: WriteData", WriteData !== 32'h0000011C, "WriteData must not show x28 yet: like A, it catches RD2 at the edge that ends Decode")
   @(posedge clk); #1
   `CHECK("lw x6,-4(x9), after edge 2 (Decode): A = x9", A, 32'h00002004)
+  `CHECK("lw x6,-4(x9), after edge 2: WriteData = x28 (unused by lw)", WriteData, 32'h0000011C)
   `CHECK("lw x6,-4(x9), after edge 2: ALUOut = OldPC + imm", ALUOut, 32'h00000FFC)
   cyc(0, 0, 0, 0, 2'b10, 2'b01, 2'b00);                     // MemAdr
   `CHECK("lw x6,-4(x9), after edge 3 (MemAdr): ALUOut = address", ALUOut, 32'h00002000)

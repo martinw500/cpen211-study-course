@@ -40,6 +40,18 @@ Why does `addi` get its own state, ExecuteI, instead of ExecuteR choosing ALUSrc
 > In this design every control signal depends only on the state (Moore), so "use the immediate" must be a state, not a decision inside ExecuteR. Making ALUSrcB depend on op inside ExecuteR would turn that output into a Mealy one. The cost of the Moore way is one more state. The datapath doesn't change at all, since the SrcB mux already has an ImmExt input.
 ```
 
+ExecuteI sends ALUOp = 10, the same as ExecuteR, so the unchanged ALU decoder picks the operation from funct3. That is safe only because it checks the opcode too.
+
+```quiz
+In ExecuteI of `addi x7, x3, -9` (0xFF718393), the ALU decoder gets ALUOp = 10 and looks at the word. funct3 is 000, and bit 30 is 1 because the immediate is negative. What ALUControl does `alu_dec` give? Type the 3 bits.
+
+= 000
+hint: `alu_dec` subtracts only when funct7b5 (bit 30) *and* op5 (bit 5) are both 1.
+hint: The I-type opcode is 0010011. What is its bit 5?
+
+> `sub = Instr[30] & Instr[5]` = 1 & 0 = 0, so ALUControl = 000, an add: 12 + (−9) = 3, as in the table. A decoder that looked at bit 30 alone would subtract and write 12 − (−9) = 21 into x7. In an I-type word bit 30 belongs to the immediate, not to funct7, and op5 = 0 is how the decoder tells.
+```
+
 ```code
 title: Add ExecuteI
 lang: sv
@@ -210,17 +222,6 @@ Then **ALUWB**, shared with R-type and I-type, writes ALUOut into rd. Cycle by c
 Edge 3 is the clever part. During JAL, ALUOut shows the target (caught at edge 2), and it flows through Result to the PC's input. At the same time the ALU computes OldPC + 4. At edge 3 the PC takes the target and ALUOut takes the return address, at the same instant. One register, read and rewritten in one cycle.
 
 Notice which register makes the return address possible: OldPC, still holding 0x40 in cycle 3. That's two cycles after it was loaded. It holds because its enable is IRWrite, which is 0 after Fetch.
-
-```quiz
-For `jal x3, end` at 0x40, what does ALUOut hold right after edge 2, the end of Decode? Type 8 hex digits.
-
-= 0x00000048
-= 00000048
-hint: In Decode the ALU adds OldPC and ImmExt, for every instruction.
-hint: OldPC = 0x40 and the J-type offset is 8.
-
-> Decode always computes OldPC + ImmExt, and for `jal` ImmSrc = 11 makes ImmExt the jump offset, 8. So ALUOut = 0x40 + 8 = 0x00000048 after edge 2: the jump target, ready before the FSM has even reached the JAL state. The return address 0x44 goes into ALUOut one edge later.
-```
 
 ```code
 title: jal through the registers

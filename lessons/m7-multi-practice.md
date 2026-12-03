@@ -68,7 +68,7 @@ From DDCA Exercise 7.11 (f): ALUSrcA0 is stuck at 0. Which instructions malfunct
 - [x] jal
 - [ ] addi :: ExecuteI uses 10 (A). Bit 0 is already 0.
 
-> ALUSrcA = 01 picks OldPC. With bit 0 stuck, Decode's 01 becomes 00, and the ALU adds the immediate to PC (already PC + 4) instead of OldPC. Only instructions that use that sum break: `beq` jumps 4 bytes too far when taken, and `jal` also needs 01 in its JAL state for the return address OldPC + 4 (it gets PC + 4 = OldPC + 8). The official solution: "jal and beq – The branch/jump target address will not be able to be calculated because OldPC can never be selected."
+> ALUSrcA = 01 picks OldPC. With bit 0 stuck, Decode's 01 becomes 00, and the ALU adds the immediate to PC (already PC + 4) instead of OldPC. Only instructions that use that sum break: `beq` jumps 4 bytes too far when taken, and `jal` also needs 01 in its JAL state for the return address OldPC + 4 (it gets PC + 4 = OldPC + 8). The official solution: "jal and beq – The branch/jump target address will not be able to be calculated because OldPC can never be selected and used due to the stuck-at-0 ALUSrcA0."
 ```
 
 ```quiz
@@ -91,7 +91,7 @@ From DDCA Exercise 7.11 (b): ResultSrc0 is stuck at 0. Which instructions malfun
 - [ ] `lw` and `sw`, because both send the address in ALUOut through Result. :: That uses ResultSrc = 00, which bit 0 stuck at 0 can't change.
 - [ ] `lw` and `jal`, because both write the register file from Result. :: `jal` writes in ALUWB with ResultSrc = 00 (ALUOut). Only MemWB uses 01.
 
-> ResultSrc = 01 picks Data, the word read from memory. Only `lw`'s MemWB needs it. Stuck at 0, it becomes 00, and the register file gets ALUOut instead: whatever junk the ALU computed in MemRead, not the loaded word. The official solution: "lw – Instead of loading the data read from the memory into the register, the previous ALU result will be stored."
+> ResultSrc = 01 picks Data, the word read from memory. Only `lw`'s MemWB needs it. Stuck at 0, it becomes 00, and the register file gets ALUOut instead: whatever junk the ALU computed in MemRead, not the loaded word. The official solution: "lw – Instead of loading the data read from the memory into the register, the previous ALU result will be stored as the result because ResultSource would be 00 instead of 01."
 ```
 
 ### DDCA Exercise 7.21: a slower register file
@@ -114,7 +114,7 @@ hint: 40 + 2 × 100 + 50.
 ```quiz
 From DDCA Exercise 7.21. Should Alyssa switch?
 
-- [ ] No: every instruction reads the register file, so the CPI goes up. :: The number of cycles per instruction comes from the FSM, and it doesn't change. Only Tc could change.
+- [ ] No: every instruction reads the register file in Decode, so the CPI goes up for all of them. :: The number of cycles per instruction comes from the FSM, and it doesn't change. Only Tc could change.
 - [ ] No: the 100 extra ps add to the 375 ps period, giving 475 ps. :: The register file is on Decode's path, not the memory path. Delays on different paths don't add.
 - [x] Yes: the Decode path grows to 290 ps, still under the 375 ps memory path, so Tc stays.
 - [ ] Yes: the register file isn't on any path that the clock period has to fit. :: It is, in Decode. That path is just shorter than the memory's.
@@ -127,7 +127,7 @@ From DDCA Exercise 7.21. Should Alyssa switch?
 The first slides of Lecture 21 (Ch7C slides 6-8) show the multicycle FSM with the note "Only 1 state active at a time", and then ask: "What if 2 states (2 instructions) active at a time?" For example, the next instruction could be in Fetch while this one is in Decode.
 
 ```quiz
-From Lecture 21 (Ch7C slide 8). Suppose two instructions were each in a different state of the multicycle FSM in the same cycle. Which of these become real problems? Select all that apply, then compare your reasoning with the explanation.
+From Lecture 21 (Nov 24), Ch7C slide 8. Suppose two instructions were each in a different state of the multicycle FSM in the same cycle. Which of these become real problems? Select all that apply, then compare your reasoning with the explanation.
 
 - [x] Both states might need the same hardware in the same cycle, such as the one memory or the one ALU.
 - [x] If the second instruction takes a different, shorter path, both instructions could arrive in the same state together.
@@ -135,7 +135,7 @@ From Lecture 21 (Ch7C slide 8). Suppose two instructions were each in a differen
 - [x] The registers that catch values, such as Instr and ALUOut, would be overwritten by the other instruction.
 - [ ] The clock period would have to double, since two instructions now have to share every single cycle. :: Each instruction still does one step per cycle. Tc stays set by the slowest step.
 
-> The slide lists the concerns: "2 states must not use same resources", must the second instruction follow right behind or can it take a different path, and "if different paths, what if the path lengths aren't equal?" Add one more from this unit: Instr, A, WriteData and ALUOut hold one value each, so two instructions would trample each other's caught values. The fix for all of these is the next unit, pipelining ([Overlapping instructions](#/m7-pipe-1)): give every instruction the same five steps, separate hardware for each step (two memories again, and separate adders), and a register between steps that carries each instruction's values along with it.
+> The slide lists the concerns: "2 states must not use same resources", must the second instruction follow right behind or can it take a different path, and "if different paths, what if the path lengths aren't equal?" Add one more from this unit: Instr, A, WriteData and ALUOut hold one value each, so two instructions would trample each other's caught values. The fix for all of these is the next unit, pipelining ([Overlapping instructions](#/m7-pipe-1), coming soon): give every instruction the same five steps, separate hardware for each step (two memories again, and separate adders), and a register between steps that carries each instruction's values along with it.
 ```
 
 ## New questions
