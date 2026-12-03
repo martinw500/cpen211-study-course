@@ -113,47 +113,6 @@ Read the offset out of `Instr = 0x0064A423`, bit by bit:
 
 The same word read as an I-type would give `Instr[31:20]` = 0x006 = 6. That's wrong: 6 is rs2's register number glued to the upper bits. So the same 32 bits give a different number depending on the format, and something must say which. [I-type and S-type](#/m5-enc-3) showed this with the word 0xFE79AD23: read as I-type it gave −25 instead of the true −6.
 
-```code
-title: One word, two readings
-lang: sv
-hint: Press Check. The starter reads the S-type offset with the I-type bits, so `immS` is 6, not 8.
-hint: The S-type offset is `Instr[31:25]` on top of `Instr[11:7]`. Sign-extend from bit 31 as before.
-hint: `assign immS = {{20{Instr[31]}}, Instr[31:25], Instr[11:7]};`
-Write `bothimm`: `immI` is the I-type immediate of `Instr` and `immS` is the S-type immediate, both sign-extended to 32 bits.
-
-~~~starter
-module bothimm(input  logic [31:0] Instr,
-               output logic [31:0] immI, immS);
-  assign immI = {{20{Instr[31]}}, Instr[31:20]};
-  assign immS = {{20{Instr[31]}}, Instr[31:20]};
-endmodule
-~~~
-~~~check
-logic [31:0] Instr, immI, immS;
-bothimm dut(.Instr(Instr), .immI(immI), .immS(immS));
-initial begin
-  Instr = 32'h0064A423; #1
-  `CHECK("0064A423 sw x6,8(x9): S reading = 8", immS, 32'd8)
-  `CHECK("0064A423 read as I-type = 6 (rs2 glued on)", immI, 32'd6)
-  Instr = 32'hFE64AC23; #1
-  `CHECK("FE64AC23 sw x6,-8(x9): S reading = -8", immS, 32'hFFFFFFF8)
-  `CHECK("FE64AC23 read as I-type = -26", immI, 32'hFFFFFFE6)
-  Instr = 32'hFFC4A303; #1
-  `CHECK("FFC4A303 lw x6,-4(x9): I reading = -4", immI, 32'hFFFFFFFC)
-  Instr = 32'h7E90AFA3; #1
-  `CHECK("7E90AFA3 sw x9,2047(x1): S reading = 2047", immS, 32'h000007FF)
-  $finish;
-end
-~~~
-~~~solution
-module bothimm(input  logic [31:0] Instr,
-               output logic [31:0] immI, immS);
-  assign immI = {{20{Instr[31]}}, Instr[31:20]};
-  assign immS = {{20{Instr[31]}}, Instr[31:25], Instr[11:7]};
-endmodule
-~~~
-```
-
 ```quiz
 In `sw x6, 8(x9)` = 0x0064A423, which bits hold the low five bits of the offset 8 (that is 01000)?
 
@@ -170,19 +129,7 @@ In `sw x6, 8(x9)` = 0x0064A423, which bits hold the low five bits of the offset 
 > In an S-type word, imm[4:0] sits in bits 11:7. They read 01000 = 8, and imm[11:5] (bits 31:25) is 0000000, so the offset is 8. A store has no `rd`, so the five bits that `rd` would use are free to hold part of the number.
 ```
 
-## Step 3: ImmSrc: a control signal for the extend unit
-
-The datapath now has two immediate wirings, one for loads and one for stores. A mux picks between them. Its select is a new control signal, **ImmSrc** ("immediate source"). In the slides' first version it is one bit: `ImmSrc = 0` is the I-type (loads), `ImmSrc = 1` is the S-type (stores).
-
-```text
- ImmSrc   ImmExt                                           used by
-   0      {{20{Instr[31]}}, Instr[31:20]}                  lw
-   1      {{20{Instr[31]}}, Instr[31:25], Instr[11:7]}     sw
-```
-
-This mux is the `extend` unit you built in [I-type and S-type](#/m5-enc-3) (there with two select bits, ready for more formats). Why can't `extend` look at the word and decide for itself? It is given only bits 31:7 and has no `op`. The bits themselves don't say which format they are in: 0x0064A423 read both ways is a perfectly good number. Only the opcode says it. So some circuit that reads the opcode must set `ImmSrc`. That circuit is the control unit, built in Unit 2. For now the check drives it by hand.
-
-First the new address, in one slice: the store's address is rs1's value plus the S-type offset.
+Now build the new address in one small slice: the store's address is rs1's value plus the S-type offset, written inline with its two pieces.
 
 ```code
 title: The store address
@@ -221,6 +168,18 @@ endmodule
 ~~~
 ```
 
+## Step 3: ImmSrc: a control signal for the extend unit
+
+The datapath now has two immediate wirings, one for loads and one for stores. A mux picks between them. Its select is a new control signal, **ImmSrc** ("immediate source"). In the slides' first version it is one bit: `ImmSrc = 0` is the I-type (loads), `ImmSrc = 1` is the S-type (stores).
+
+```text
+ ImmSrc   ImmExt                                           used by
+   0      {{20{Instr[31]}}, Instr[31:20]}                  lw
+   1      {{20{Instr[31]}}, Instr[31:25], Instr[11:7]}     sw
+```
+
+This mux is the `extend` unit you built in [I-type and S-type](#/m5-enc-3). Why can't `extend` look at the word and decide for itself? It is given only bits 31:7 and has no `op`. The bits themselves don't say which format they are in: 0x0064A423 read both ways is a perfectly good number. Only the opcode says it. So some circuit that reads the opcode must set `ImmSrc`. That circuit is the control unit, built in Unit 2. For now the check drives it by hand.
+
 ```quiz
 The extend unit gets `Instr[31:7]` and `ImmSrc`. Someone suggests removing `ImmSrc` and letting the extend unit look at its own input bits to find out whether the word is a load or a store. Why can't it?
 
@@ -230,6 +189,77 @@ The extend unit gets `Instr[31:7]` and `ImmSrc`. Someone suggests removing `ImmS
 - [ ] Loads and stores use different registers, so the extend unit would have to read the register file first. :: The immediate has nothing to do with which registers are read.
 
 > The same 25 bits mean one number for a load and another for a store. Nothing in them says which. The opcode does, and it is not part of the extend unit's input. So the control unit reads the opcode and drives ImmSrc.
+```
+
+Here is `extend` from [Branches, jumps and lui](#/m5-enc-4), given as finished code. Its select `immsrc` is already two bits wide (`00` I, `01` S, and `10`, `11` for formats still to come), so the slides' one-bit ImmSrc is its low bit for now: connect `{1'b0, ImmSrc}`.
+
+```code
+title: ImmSrc steers the extend unit
+lang: sv
+hint: Press Check. The starter never uses `extend`, so ImmExt is 0 and every address is just RD1.
+hint: Make an instance of `extend`: its `instr` input takes `Instr[31:7]`, its `immsrc` takes `{1'b0, ImmSrc}`, and its `immext` output drives `ImmExt`.
+hint: `extend ext(.instr(Instr[31:7]), .immsrc({1'b0, ImmSrc}), .immext(ImmExt));`
+Finish `ldstimm`: replace the `assign ImmExt` line with an instance of the given `extend`, steered by the control input `ImmSrc` (0 for a load, 1 for a store). `Addr` is already `RD1 + ImmExt`.
+
+~~~starter
+module extend(input logic [31:7] instr,
+              input logic [1:0] immsrc,
+              output logic [31:0] immext);
+  always_comb
+    case (immsrc)
+      2'b00:   immext = {{20{instr[31]}}, instr[31:20]};
+      2'b01:   immext = {{20{instr[31]}}, instr[31:25], instr[11:7]};
+      2'b10:   immext = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
+      2'b11:   immext = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
+      default: immext = 32'b0;
+    endcase
+endmodule
+
+module ldstimm(input  logic [31:0] Instr, RD1,
+               input  logic        ImmSrc,
+               output logic [31:0] ImmExt, Addr);
+  assign ImmExt = 32'd0;
+  assign Addr = RD1 + ImmExt;
+endmodule
+~~~
+~~~check
+logic [31:0] Instr, RD1, ImmExt, Addr; logic ImmSrc;
+ldstimm dut(.Instr(Instr), .RD1(RD1), .ImmSrc(ImmSrc), .ImmExt(ImmExt), .Addr(Addr));
+initial begin
+  Instr = 32'hFFC4A303; RD1 = 32'h00002004; ImmSrc = 0; #1
+  `CHECK("FFC4A303 lw x6,-4(x9), ImmSrc=0: ImmExt = -4", ImmExt, 32'hFFFFFFFC)
+  `CHECK("FFC4A303 lw x6,-4(x9), ImmSrc=0: Addr", Addr, 32'h00002000)
+  Instr = 32'h0064A423; ImmSrc = 1; #1
+  `CHECK("0064A423 sw x6,8(x9), ImmSrc=1: ImmExt = 8", ImmExt, 32'd8)
+  `CHECK("0064A423 sw x6,8(x9), ImmSrc=1: Addr", Addr, 32'h0000200C)
+  Instr = 32'hFE64AC23; ImmSrc = 1; #1
+  `CHECK("FE64AC23 sw x6,-8(x9), ImmSrc=1: Addr", Addr, 32'h00001FFC)
+  Instr = 32'h0064A423; ImmSrc = 0; #1
+  `CHECK("sw word with the wrong ImmSrc = 0: ImmExt = 6 (rs2 glued on)", ImmExt, 32'd6)
+  $finish;
+end
+~~~
+~~~solution
+module extend(input logic [31:7] instr,
+              input logic [1:0] immsrc,
+              output logic [31:0] immext);
+  always_comb
+    case (immsrc)
+      2'b00:   immext = {{20{instr[31]}}, instr[31:20]};
+      2'b01:   immext = {{20{instr[31]}}, instr[31:25], instr[11:7]};
+      2'b10:   immext = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
+      2'b11:   immext = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
+      default: immext = 32'b0;
+    endcase
+endmodule
+
+module ldstimm(input  logic [31:0] Instr, RD1,
+               input  logic        ImmSrc,
+               output logic [31:0] ImmExt, Addr);
+  extend ext(.instr(Instr[31:7]), .immsrc({1'b0, ImmSrc}), .immext(ImmExt));
+  assign Addr = RD1 + ImmExt;
+endmodule
+~~~
 ```
 
 ## Step 4: MemWrite and RegWrite
@@ -321,68 +351,112 @@ Here is the whole cycle of `sw x6, 8(x9)` in time order, to compare with the tab
  rising edge 2       word 0x200C <- 10 and PC <- 0x00001008, at the same instant
 ```
 
+And the datapath with every wire at its value, just before edge 2:
+
+```text
+ PC = 0x1004 --> instr mem --> Instr = 0x0064A423
+    [19:15] = 9 --> A1 --> RD1 = x9 = 0x2004 --------------------> SrcA = 0x2004 --+
+    [31:7] --> extend (ImmSrc = 1) --> ImmExt = 0x00000008 -----> SrcB = 8 -------+
+                                                                                   v
+                                                         ALU add 000 --> ALUResult = 0x200C --> data mem address
+    [24:20] = 6 --> A2 --> RD2 = x6 = 10 --> WriteData = 10 ------------------------------> data mem write data
+                                                         data mem: MemWrite = 1, at edge 2 the word at 0x200C <- 10
+    [11:7] = 8  --> A3, but RegWrite = 0, so no register changes
+ PCPlus4 = 0x1008 waiting at the PC register: at edge 2, PC <- 0x1008
+```
+
 Until edge 2 the memory still holds 7. A store, like every instruction here, changes state only at the edge that ends its cycle. The control signals of `sw`: **ImmSrc = 1**, **RegWrite = 0**, **MemWrite = 1**, **ALUControl = 000**.
 
-Now one slice that handles both `lw` and `sw`, with ImmSrc as an input. It produces the immediate, the address and the data for memory.
-
-```quiz
-`sw x7, 84(x3)` is the word 0x0471AA23, and x3 holds 12. What byte address does the store write to? Type it in decimal.
-
-= 96
-= 0x60
-= 0x00000060
-hint: The address is x3 plus the offset.
-hint: The offset is 84 (0x54), and 12 + 84 is the answer.
-
-> 12 + 84 = 96 = 0x60. The offset sits in imm[11:5] = 0000010 (bits 31:25) on top of imm[4:0] = 10100 (bits 11:7), which is 0000010 10100 = 84.
-```
+Your last module puts the whole lesson in one slice. It works out this lesson's three control signals from the opcode, steers `extend` with ImmSrc, and makes the address and the data for memory. The register file and the memories stay outside, and the check plays them by giving `RD1` and `RD2`.
 
 ```code
 title: One slice for lw and sw
 lang: sv
-hint: Press Check. The starter ignores ImmSrc and always uses the I-type bits, so every store goes to the wrong address.
-hint: Build both immediates, then pick with `ImmSrc ? immS : immI`. Then `Addr = RD1 + ImmExt`. `WriteData` is `RD2`.
-hint: `assign ImmExt = ImmSrc ? {{20{Instr[31]}}, Instr[31:25], Instr[11:7]} : {{20{Instr[31]}}, Instr[31:20]};`
-Write `ldstaddr`. `ImmExt` is the I-type immediate when `ImmSrc` = 0 and the S-type immediate when `ImmSrc` = 1. `Addr` is `RD1 + ImmExt`, and `WriteData` is `RD2`.
+hint: Press Check. The starter drives every output with 0.
+hint: Set RegWrite, MemWrite and ImmSrc to 0 first, then `case (Instr[6:0])`: lw (3) sets RegWrite; sw (35) sets MemWrite and ImmSrc. Then the `extend` instance from the last block, `Addr = RD1 + ImmExt` and `WriteData = RD2`.
+hint: `7'd35: begin MemWrite = 1; ImmSrc = 1; end` and `extend ext(.instr(Instr[31:7]), .immsrc({1'b0, ImmSrc}), .immext(ImmExt));`
+Write `ldstslice`. From the opcode: a `lw` (3) has RegWrite = 1, MemWrite = 0, ImmSrc = 0; a `sw` (35) has RegWrite = 0, MemWrite = 1, ImmSrc = 1; any other word writes nothing. `ImmExt` comes from the given `extend`, `Addr` is `RD1 + ImmExt`, and `WriteData` is `RD2`.
 
 ~~~starter
-module ldstaddr(input  logic [31:0] Instr, RD1, RD2,
-                input  logic        ImmSrc,
-                output logic [31:0] ImmExt, Addr, WriteData);
-  assign ImmExt = {{20{Instr[31]}}, Instr[31:20]};
-  assign Addr = RD1 + ImmExt;
-  assign WriteData = RD2;
+module extend(input logic [31:7] instr,
+              input logic [1:0] immsrc,
+              output logic [31:0] immext);
+  always_comb
+    case (immsrc)
+      2'b00:   immext = {{20{instr[31]}}, instr[31:20]};
+      2'b01:   immext = {{20{instr[31]}}, instr[31:25], instr[11:7]};
+      2'b10:   immext = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
+      2'b11:   immext = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
+      default: immext = 32'b0;
+    endcase
+endmodule
+
+module ldstslice(input  logic [31:0] Instr, RD1, RD2,
+                 output logic        RegWrite, MemWrite, ImmSrc,
+                 output logic [31:0] ImmExt, Addr, WriteData);
+  assign RegWrite = 1'b0;
+  assign MemWrite = 1'b0;
+  assign ImmSrc = 1'b0;
+  assign ImmExt = 32'd0;
+  assign Addr = 32'd0;
+  assign WriteData = 32'd0;
 endmodule
 ~~~
 ~~~check
-logic [31:0] Instr, RD1, RD2, ImmExt, Addr, WriteData; logic ImmSrc;
-ldstaddr dut(.Instr(Instr), .RD1(RD1), .RD2(RD2), .ImmSrc(ImmSrc),
-             .ImmExt(ImmExt), .Addr(Addr), .WriteData(WriteData));
+logic [31:0] Instr, RD1, RD2, ImmExt, Addr, WriteData; logic RegWrite, MemWrite, ImmSrc;
+ldstslice dut(.Instr(Instr), .RD1(RD1), .RD2(RD2), .RegWrite(RegWrite), .MemWrite(MemWrite),
+              .ImmSrc(ImmSrc), .ImmExt(ImmExt), .Addr(Addr), .WriteData(WriteData));
 initial begin
-  Instr = 32'hFFC4A303; RD1 = 32'h00002004; RD2 = 32'd0; ImmSrc = 0; #1
-  `CHECK("FFC4A303 lw x6,-4(x9), ImmSrc=0: ImmExt", ImmExt, 32'hFFFFFFFC)
-  `CHECK("FFC4A303 lw x6,-4(x9), ImmSrc=0: Addr", Addr, 32'h00002000)
-  Instr = 32'h0064A423; RD1 = 32'h00002004; RD2 = 32'd10; ImmSrc = 1; #1
-  `CHECK("0064A423 sw x6,8(x9), ImmSrc=1: ImmExt", ImmExt, 32'd8)
-  `CHECK("0064A423 sw x6,8(x9), ImmSrc=1: Addr", Addr, 32'h0000200C)
-  `CHECK("0064A423 sw x6,8(x9): WriteData", WriteData, 32'd10)
-  Instr = 32'h0471AA23; RD1 = 32'd12; RD2 = 32'd7; ImmSrc = 1; #1
-  `CHECK("0471AA23 sw x7,84(x3), ImmSrc=1: Addr", Addr, 32'h00000060)
-  Instr = 32'hFE64AC23; RD1 = 32'h00002004; RD2 = 32'd10; ImmSrc = 1; #1
-  `CHECK("FE64AC23 sw x6,-8(x9), ImmSrc=1: Addr", Addr, 32'h00001FFC)
-  Instr = 32'h0142A903; RD1 = 32'h10000FF0; RD2 = 32'd0; ImmSrc = 0; #1
-  `CHECK("0142A903 lw x18,20(x5), ImmSrc=0: Addr", Addr, 32'h10001004)
-  Instr = 32'h0064A423; RD1 = 32'h00002004; RD2 = 32'd10; ImmSrc = 0; #1
-  `CHECK("sw word with the wrong ImmSrc = 0 reads the I-type bits: ImmExt = 6", ImmExt, 32'd6)
+  Instr = 32'hFFC4A303; RD1 = 32'h00002004; RD2 = 32'd99; #1
+  `CHECK("FFC4A303 lw x6,-4(x9): RegWrite", RegWrite, 1'b1)
+  `CHECK("FFC4A303 lw x6,-4(x9): MemWrite", MemWrite, 1'b0)
+  `CHECK("FFC4A303 lw x6,-4(x9): ImmSrc = 0", ImmSrc, 1'b0)
+  `CHECK("FFC4A303 lw x6,-4(x9): Addr", Addr, 32'h00002000)
+  Instr = 32'h0064A423; RD1 = 32'h00002004; RD2 = 32'd10; #1
+  `CHECK("0064A423 sw x6,8(x9): RegWrite", RegWrite, 1'b0)
+  `CHECK("0064A423 sw x6,8(x9): MemWrite", MemWrite, 1'b1)
+  `CHECK("0064A423 sw x6,8(x9): ImmSrc = 1", ImmSrc, 1'b1)
+  `CHECK("0064A423 sw x6,8(x9): ImmExt = 8", ImmExt, 32'd8)
+  `CHECK("0064A423 sw x6,8(x9): Addr", Addr, 32'h0000200C)
+  `CHECK("0064A423 sw x6,8(x9): WriteData = x6 = 10", WriteData, 32'd10)
+  Instr = 32'h0471AA23; RD1 = 32'd12; RD2 = 32'd7; #1
+  `CHECK("0471AA23 sw x7,84(x3), x3=12: Addr = 96", Addr, 32'd96)
+  Instr = 32'hFE64AC23; RD1 = 32'h00002004; RD2 = 32'd10; #1
+  `CHECK("FE64AC23 sw x6,-8(x9): Addr", Addr, 32'h00001FFC)
+  Instr = 32'h0142A903; RD1 = 32'h10000FF0; RD2 = 32'd0; #1
+  `CHECK("0142A903 lw x18,20(x5): Addr", Addr, 32'h10001004)
+  Instr = 32'hFE420AE3; RD1 = 32'd14; RD2 = 32'd14; #1
+  `CHECK("FE420AE3 beq (not added yet): RegWrite", RegWrite, 1'b0)
+  `CHECK("FE420AE3 beq (not added yet): MemWrite", MemWrite, 1'b0)
   $finish;
 end
 ~~~
 ~~~solution
-module ldstaddr(input  logic [31:0] Instr, RD1, RD2,
-                input  logic        ImmSrc,
-                output logic [31:0] ImmExt, Addr, WriteData);
-  assign ImmExt = ImmSrc ? {{20{Instr[31]}}, Instr[31:25], Instr[11:7]}
-                         : {{20{Instr[31]}}, Instr[31:20]};
+module extend(input logic [31:7] instr,
+              input logic [1:0] immsrc,
+              output logic [31:0] immext);
+  always_comb
+    case (immsrc)
+      2'b00:   immext = {{20{instr[31]}}, instr[31:20]};
+      2'b01:   immext = {{20{instr[31]}}, instr[31:25], instr[11:7]};
+      2'b10:   immext = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};
+      2'b11:   immext = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
+      default: immext = 32'b0;
+    endcase
+endmodule
+
+module ldstslice(input  logic [31:0] Instr, RD1, RD2,
+                 output logic        RegWrite, MemWrite, ImmSrc,
+                 output logic [31:0] ImmExt, Addr, WriteData);
+  always_comb begin
+    RegWrite = 0; MemWrite = 0; ImmSrc = 0;            // anything else writes nothing
+    case (Instr[6:0])
+      7'd3:    RegWrite = 1;                           // lw: I-type offset
+      7'd35:   begin MemWrite = 1; ImmSrc = 1; end     // sw: S-type offset
+      default: ;
+    endcase
+  end
+  extend ext(.instr(Instr[31:7]), .immsrc({1'b0, ImmSrc}), .immext(ImmExt));
   assign Addr = RD1 + ImmExt;
   assign WriteData = RD2;
 endmodule

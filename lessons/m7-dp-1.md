@@ -85,64 +85,52 @@ You have met a processor already. In [An instruction is a set of control bits](#
 
 A RISC-V word is not like that. It is a compressed code: a 7-bit `op`, then `funct3`, `funct7`, and fields for registers and a constant. Nothing in it says "write the register file". Some circuit must work that out from `op`. That circuit is the **control unit**, and it is new in this module. The loop of registers, ALU and memories is the same loop you built for SimpleCPU, only bigger.
 
-The code below is the old, easy kind of decode: the ten bits of SimpleCPU's word, fanned out as bundles of wires.
+Here is the difference in hardware. In SimpleCPU, "write a register?" is one switch wire, `sw[9]`. In RISC-V the same question has no wire of its own: the answer depends on which instruction the opcode names. `lw`, the arithmetic instructions and `jal` write a destination register rd. `sw` and the branches have no rd and must write nothing.
 
 ```code
-title: Decode as wires
+title: One question, two machines
 lang: sv
-hint: Press Check. In the starter `rA` and `rB` are swapped.
-hint: The word is `wA rA rB aluOp imm selR`, most significant bit first. `rA` is the two bits right after `wA`.
-hint: `assign wA = sw[9]; assign rA = sw[8:7]; assign rB = sw[6:5]; assign aluOp = sw[4:3]; assign imm = sw[2]; assign selR = sw[1:0];`
-Write `swwires`: split the 10-bit SimpleCPU word `sw` into its six fields. No gates are needed.
+hint: Press Check. The starter says every RISC-V word writes a register, so the `sw` and `beq` words fail.
+hint: Look only at `instr[6:0]`. From the opcode table in [Reading machine code](#/m5-enc-5): lw is 3, I-type arithmetic 19, R-type 51, jal 111, sw 35, branches 99. Which of them have an rd?
+hint: `case (instr[6:0]) 7'd3, 7'd19, 7'd51, 7'd111: RegWrite = 1; default: RegWrite = 0; endcase` inside `always_comb`.
+`wA` is SimpleCPU's answer, already done: one wire. Write `RegWrite`, the RISC-V answer: 1 when the 32-bit word `instr` writes a destination register, 0 when it doesn't.
 
 ~~~starter
-module swwires(input  logic [9:0] sw,
-               output logic       wA,
-               output logic [1:0] rA, rB, aluOp,
-               output logic       imm,
-               output logic [1:0] selR);
-  assign wA = sw[9];
-  assign rA = sw[6:5];
-  assign rB = sw[8:7];
-  assign aluOp = sw[4:3];
-  assign imm = sw[2];
-  assign selR = sw[1:0];
+module writes_reg(input  logic [9:0]  sw,
+                  input  logic [31:0] instr,
+                  output logic        wA, RegWrite);
+  assign wA = sw[9];          // SimpleCPU: the bit is in the word
+  assign RegWrite = 1'b1;
 endmodule
 ~~~
 ~~~check
-logic [9:0] sw; logic wA, imm; logic [1:0] rA, rB, aluOp, selR;
-swwires dut(.sw(sw), .wA(wA), .rA(rA), .rB(rB), .aluOp(aluOp), .imm(imm), .selR(selR));
+logic [9:0] sw; logic [31:0] instr; logic wA, RegWrite;
+writes_reg dut(.sw(sw), .instr(instr), .wA(wA), .RegWrite(RegWrite));
 initial begin
-  sw = 10'b1_10_01_00_0_10; #1  // MOV R2, R1
-  `CHECK("MOV R2,R1: wA", wA, 1'b1)
-  `CHECK("MOV R2,R1: rA = R2", rA, 2'd2)
-  `CHECK("MOV R2,R1: rB = R1", rB, 2'd1)
-  `CHECK("MOV R2,R1: selR = 10", selR, 2'b10)
-  sw = 10'b1_01_01_00_0_01; #1  // ADD R1, R1
-  `CHECK("ADD R1,R1: aluOp = 00", aluOp, 2'b00)
-  `CHECK("ADD R1,R1: selR = 01", selR, 2'b01)
-  sw = 10'b0_01_10_10_1_00; #1
-  `CHECK("0 01 10 10 1 00: wA", wA, 1'b0)
-  `CHECK("0 01 10 10 1 00: rA", rA, 2'd1)
-  `CHECK("0 01 10 10 1 00: rB", rB, 2'd2)
-  `CHECK("0 01 10 10 1 00: aluOp", aluOp, 2'b10)
-  `CHECK("0 01 10 10 1 00: imm", imm, 1'b1)
-  `CHECK("0 01 10 10 1 00: selR", selR, 2'b00)
+  sw = 10'b1_10_01_00_0_10; instr = 32'hFFC4A303; #1
+  `CHECK("SimpleCPU MOV R2,R1: wA", wA, 1'b1)
+  `CHECK("FFC4A303 lw x6,-4(x9) writes x6", RegWrite, 1'b1)
+  instr = 32'h0064A423; #1 `CHECK("0064A423 sw x6,8(x9) writes no register", RegWrite, 1'b0)
+  instr = 32'h0062E233; #1 `CHECK("0062E233 or x4,x5,x6 writes x4", RegWrite, 1'b1)
+  instr = 32'hFE420AE3; #1 `CHECK("FE420AE3 beq x4,x4,-12 writes no register", RegWrite, 1'b0)
+  instr = 32'hFF718393; #1 `CHECK("FF718393 addi x7,x3,-9 writes x7", RegWrite, 1'b1)
+  instr = 32'h008000EF; #1 `CHECK("008000EF jal x1,8 writes x1 (the return address)", RegWrite, 1'b1)
+  sw = 10'b0_01_11_00_0_00; instr = 32'h00729463; #1
+  `CHECK("SimpleCPU STORE R1,[R3]: wA", wA, 1'b0)
+  `CHECK("00729463 bne x5,x7,8 writes no register", RegWrite, 1'b0)
   $finish;
 end
 ~~~
 ~~~solution
-module swwires(input  logic [9:0] sw,
-               output logic       wA,
-               output logic [1:0] rA, rB, aluOp,
-               output logic       imm,
-               output logic [1:0] selR);
-  assign wA = sw[9];
-  assign rA = sw[8:7];
-  assign rB = sw[6:5];
-  assign aluOp = sw[4:3];
-  assign imm = sw[2];
-  assign selR = sw[1:0];
+module writes_reg(input  logic [9:0]  sw,
+                  input  logic [31:0] instr,
+                  output logic        wA, RegWrite);
+  assign wA = sw[9];          // SimpleCPU: the bit is in the word
+  always_comb                 // RISC-V: gates work it out from the opcode
+    case (instr[6:0])
+      7'd3, 7'd19, 7'd51, 7'd111: RegWrite = 1;   // lw, I-type, R-type, jal
+      default:                    RegWrite = 0;   // sw, branches
+    endcase
 endmodule
 ~~~
 ```
@@ -240,7 +228,7 @@ The **control** is the steering: a few wires, one to three bits each, that carry
 ```text
  32-bit wires  (datapath)         1-3 bit wires  (control)
  PC, Instr, ImmExt                RegWrite, MemWrite
- SrcA, SrcB, ALUResult            ALUSrc, ImmSrc[1:0]
+ SrcA, SrcB, ALUResult            ALUSrc, ImmSrc
  ReadData, WriteData, Result      ALUControl[2:0]
 ```
 
@@ -292,7 +280,7 @@ Which of these wires are control signals, not datapath? Select all.
 
 ## Step 5: Put it together: a tiny control unit
 
-SimpleCPU's control bits came straight from the switches. Here is the bridge in hardware: a **decoder** that takes a short **opcode**, a code for the operation, and produces the SimpleCPU control bits. There are four operations, so the opcode has two bits:
+SimpleCPU's control bits came straight from the switches. Suppose its words were compressed the RISC-V way. Then it would need a small control unit: a **decoder** that takes a short **opcode**, a code for the operation, and produces the SimpleCPU control bits. There are four operations, so the opcode has two bits:
 
 ```text
  opcode  operation      wA   aluOp   selR

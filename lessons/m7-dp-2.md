@@ -102,11 +102,9 @@ The five wires `Instr[19:15]` carry 01001 into `asel`. Inside, `asel` drives a r
                                       +---------------+
 ```
 
-`lw` doesn't use the second read port (A2, RD2). Whatever it reads goes nowhere, and reading never changes a register, so that does no harm.
+`lw` leaves the second read port (A2, RD2) unused. rs1 is wired to A1 once, for good. In the lecture's words: "rd is always in that position and Rs1 is always in that position. So it gives us some certainty that once we wire this up, that's always going to be the right location for those bits."
 
-rs1 is wired to A1 once, for good. In the lecture's words: "rd is always in that position and Rs1 is always in that position. So it gives us some certainty that once we wire this up, that's always going to be the right location for those bits."
-
-In the code below, the write port comes in from outside for now. The check uses it to put values into registers, the way earlier instructions would have. Step 5 connects it properly.
+In the code below, the write port comes in from outside for now, so the check can put values into registers. Step 5 connects it properly.
 
 ```code
 title: Read the base register
@@ -205,8 +203,6 @@ At the same time as the register read, the 12 wires `Instr[31:20]` = 1111 1111 1
 
 Why copy the sign bit? A student asked this in Lecture 19. The answer: the 12-bit field is a signed number, and copying its top bit makes a 32-bit number with the *same value*. Zeros on top would turn -4 into 0x00000FFC = 4092. The sign is always in bit 31 of the word, so the extend unit always knows where to take it from.
 
-`lw` needs only this one row, so the code below writes it as one line instead of using the whole four-row unit.
-
 ```quiz
 The instruction memory puts out 0xF9C42283 (`lw x5, -100(x8)`). What is ImmExt? Type it as 8 hex digits.
 
@@ -216,38 +212,6 @@ hint: The immediate is the top three hex digits, 0xF9C. Is its top bit 1 or 0?
 hint: The top bit of 0xF9C is 1, so the 20 bits above it are all 1s: five hex F's in front of F9C.
 
 > Bits 31:20 are 0xF9C = 1111 1001 1100. Bit 31 is 1, so extend puts twenty 1s on top: 0xFFFFF + F9C = 0xFFFFFF9C. That is -100, the same value the 12 bits held. Zeros on top would give 0x00000F9C = 3996.
-```
-
-```code
-title: The load immediate
-lang: sv
-hint: Press Check. The negative offsets fail: zeros on top turn -4 into 0x00000FFC.
-hint: The 20 upper bits must be copies of `Instr[31]`. Replication `{20{Instr[31]}}` makes them.
-hint: `assign ImmExt = {{20{Instr[31]}}, Instr[31:20]};`
-Fix `lwimm` so that `ImmExt` is a load's 12-bit offset sign-extended to 32 bits.
-
-~~~starter
-module lwimm(input logic [31:0] Instr, output logic [31:0] ImmExt);
-  assign ImmExt = {20'b0, Instr[31:20]};
-endmodule
-~~~
-~~~check
-logic [31:0] Instr, ImmExt;
-lwimm dut(.Instr(Instr), .ImmExt(ImmExt));
-initial begin
-  Instr = 32'hFFC4A303; #1 `CHECK("FFC4A303 lw x6,-4(x9): ImmExt = -4", ImmExt, 32'hFFFFFFFC)
-  Instr = 32'h0142A903; #1 `CHECK("0142A903 lw x18,20(x5): ImmExt = 20", ImmExt, 32'h00000014)
-  Instr = 32'hF9C42283; #1 `CHECK("F9C42283 lw x5,-100(x8): ImmExt = -100", ImmExt, 32'hFFFFFF9C)
-  Instr = 32'h8001A083; #1 `CHECK("8001A083 lw x1,-2048(x3): ImmExt = -2048", ImmExt, 32'hFFFFF800)
-  Instr = 32'h7FF1A083; #1 `CHECK("7FF1A083 lw x1,2047(x3): ImmExt = 2047", ImmExt, 32'h000007FF)
-  $finish;
-end
-~~~
-~~~solution
-module lwimm(input logic [31:0] Instr, output logic [31:0] ImmExt);
-  assign ImmExt = {{20{Instr[31]}}, Instr[31:20]};
-endmodule
-~~~
 ```
 
 ## Step 4: Add, then read the data memory
@@ -272,17 +236,6 @@ One step inside the memory is new. A RAM like `ram` in [RAM and ROM in SystemVer
 ```
 
 No gates are involved here either. Wires 31 to 2 go to the RAM's row address, and wires 1 and 0 go nowhere. For a `lw` those two bits should be 00. An address whose low two bits are 00 is **aligned**. With an unaligned address such as 0x2002, this memory would quietly read row 0x800 anyway, so a design that cares can raise a flag.
-
-```quiz
-x10 holds 0x10000FD8. The instruction is `lw x5, 0x30(x10)`. What byte address does the ALU send to the data memory? Type it in hex.
-
-= 0x10001008
-= 10001008
-hint: ALUResult = RD1 + ImmExt, and the offset 0x30 is positive.
-hint: 0xFD8 + 0x30 = 0x1008, which carries into the next digit.
-
-> 0x10000FD8 + 0x30 = 0x10001008. The memory then drops the low two bits and reads row 0x10001008 / 4 = 0x4000402. Those two bits are 00, so the address is aligned.
-```
 
 ```code
 title: From byte address to word row

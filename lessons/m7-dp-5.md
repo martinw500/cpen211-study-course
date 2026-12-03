@@ -295,6 +295,16 @@ Here is the cycle of the taken `beq x4, x4, L7`, in time order:
  rising edge 2       PC <- 0x00001000. RegWrite = 0 and MemWrite = 0, so nothing else changes.
 ```
 
+The PC's corner of the datapath, every wire at its value just before edge 2:
+
+```text
+               +--> [ + 4 ] --------------> PCPlus4  = 0x1010 --> mux input 0
+ PC = 0x100C --+                                                      mux --> PCNext = 0x1000 --> PC register
+               +--> [ + ImmExt ] ---------> PCTarget = 0x1000 --> mux input 1
+                       ^                                              ^
+         ImmExt = 0xFFFFFFF4 (-12)                  PCSrc = Branch (1) & Zero (1) = 1
+```
+
 The control signals of `beq`: **ImmSrc = 10**, **ALUSrc = 0**, **ALUControl = 001**, **Branch = 1**, **RegWrite = 0**, **MemWrite = 0**. ResultSrc is a don't care, because nothing is written back.
 
 ```quiz

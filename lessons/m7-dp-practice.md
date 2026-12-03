@@ -64,16 +64,17 @@ hint: PCTarget = PC + offset = 0x100C + (-12).
 
 ### Lecture 19: why is the opcode built like that?
 
-The auto-generated transcript of Lecture 19 is unclear here, but the answer is. A student asked whether the instruction formats (R, I, S, B) are deliberately separate types. The instructor replied that the two lowest bits of every 32-bit RISC-V instruction are `11`, and that the other five opcode bits give 32 possible values, which RISC-V calls major opcode blocks (one block for loads, one for stores, and so on).
+A student asked whether the instruction formats (R, I, S, B) are each deliberately a separate type. (The question itself is garbled in the auto-generated transcript; the answer is clear.) The instructor replied that the two lowest bits of every 32-bit RISC-V instruction are `11`, and that they are *not* `11` for the shorter 16-bit instructions some RISC-V chips also run. The other five opcode bits give 32 possible values, which RISC-V calls **major opcode blocks**: one whole block for loads, one for stores, others for integer arithmetic, floating point and so on, and four (custom-0 to custom-3) left free for your own instructions.
 
 ```quiz
-Based on that answer from Lecture 19 (Nov 17): the opcode is 7 bits, and the lowest two are always 11 for 32-bit instructions. How many different major opcode blocks do the other five bits give? Type a number.
+Based on the instructor's answer in Lecture 19 (Nov 17). A word arrives whose two lowest bits are `01`. What does that tell the decoder?
 
-= 32
-hint: Five bits can count how many different values?
-hint: 2 to the power 5.
+- [x] It is a 16-bit instruction, not one of the 32-bit ones this course's processor runs.
+- [ ] It is a load or a store, because those two blocks sit at the bottom of the matrix. :: Loads (op 3) and stores (op 35) both end in 11 like every 32-bit word. The block is chosen by the five bits above.
+- [ ] It is one of the four custom blocks, which use the low two bits to mark themselves. :: The custom blocks are four values of the upper five bits. Their low two bits are 11 too.
+- [ ] Nothing yet: the decoder must read funct3 before it can tell anything about the word. :: The low two bits alone already say the length. funct3 only picks among instructions inside a block.
 
-> Five free bits give 2^5 = 32 blocks. The lecture notes that one whole block is for loads and one for stores, and that four blocks (custom-0 to custom-3) are left free for your own instructions.
+> Every 32-bit RISC-V instruction ends in 11, so 00, 01 and 10 mark the 16-bit (compressed) instructions. Only once the low bits say "32-bit" do the next five bits pick one of the 32 major blocks, and only then do funct3 and funct7 pick the exact instruction.
 ```
 
 ### Lecture 19: the extend unit
@@ -92,7 +93,7 @@ hint: The top bit is 1, so the extend unit puts twenty 1s above the 12 bits.
 ### DDCA Exercise 7.1: a stuck signal
 
 ```quiz
-From DDCA Exercise 7.1 (d): "Suppose that one of the following control signals in the single-cycle RISC-V processor has a stuck-at-0 fault, meaning that the signal is always 0 regardless of its intended value. What instructions would malfunction? Why?" The signal is MemWrite. The textbook's processor also has `addi` and `jal`, which never touch the data memory, so only the four instructions of this unit matter here. Select the instructions that would malfunction.
+From DDCA Exercise 7.1 (d): "Suppose that one of the following control signals in the single-cycle RISC-V processor has a stuck-at-0 fault, meaning that the signal is always 0 regardless of its intended value. What instructions would malfunction? Why? ... (d) MemWrite". The textbook's processor also has `addi` and `jal`, which never touch the data memory, so only the four instructions of this unit matter here. Which of them would malfunction?
 
 - [ ] lw :: A `lw` has MemWrite = 0 already. Forcing it to 0 changes nothing.
 - [x] sw

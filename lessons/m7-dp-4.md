@@ -170,7 +170,7 @@ The same problem appears at the register file's write data input `din` (WD3). Fo
                  ^ ResultSrc
 ```
 
-`ResultSrc = 0` picks ALUResult (R-type). `ResultSrc = 1` picks ReadData (`lw`). This is the slides' one-bit version, before `jal` needs a third input. The wire is now called `Result`.
+`ResultSrc = 0` picks ALUResult (R-type). `ResultSrc = 1` picks ReadData (`lw`). This is the slides' one-bit version, before `jal` needs a third input. The wire is now called `Result`. (If you rewatch Lecture 19, the instructor once says "the result source should be one" for the `or` while summing up. That is a slip: the slide and his own "zero for the ALU" a minute earlier both give 0.)
 
 Trace `or x4, x5, x6`: ALUResult = 14, ResultSrc = 0, so Result = 14 and x4 gets 14 at the edge. Trace `lw x6, -4(x9)`: ALUResult = 0x2000 (an address), ReadData = 10, ResultSrc = 1, so Result = 10.
 
@@ -240,19 +240,18 @@ hint: `RegWrite = 1; MemWrite = 0; ALUSrc = 0; ResultSrc = 0; ALUControl = 3'b01
 Write `or_signals` with fixed outputs for the instruction `or`. Set `ImmSrc` to anything.
 
 ~~~starter
-module or_signals(output logic       RegWrite, MemWrite, ALUSrc, ResultSrc,
-                  output logic [1:0] ImmSrc,
+module or_signals(output logic       RegWrite, MemWrite, ALUSrc, ResultSrc, ImmSrc,
                   output logic [2:0] ALUControl);
   assign RegWrite = 1'b1;
   assign MemWrite = 1'b0;
   assign ALUSrc = 1'b1;
   assign ResultSrc = 1'b1;
-  assign ImmSrc = 2'b00;
+  assign ImmSrc = 1'b0;
   assign ALUControl = 3'b000;
 endmodule
 ~~~
 ~~~check
-logic RegWrite, MemWrite, ALUSrc, ResultSrc; logic [1:0] ImmSrc; logic [2:0] ALUControl;
+logic RegWrite, MemWrite, ALUSrc, ResultSrc, ImmSrc; logic [2:0] ALUControl;
 or_signals dut(.RegWrite(RegWrite), .MemWrite(MemWrite), .ALUSrc(ALUSrc),
                .ResultSrc(ResultSrc), .ImmSrc(ImmSrc), .ALUControl(ALUControl));
 initial begin
@@ -266,14 +265,13 @@ initial begin
 end
 ~~~
 ~~~solution
-module or_signals(output logic       RegWrite, MemWrite, ALUSrc, ResultSrc,
-                  output logic [1:0] ImmSrc,
+module or_signals(output logic       RegWrite, MemWrite, ALUSrc, ResultSrc, ImmSrc,
                   output logic [2:0] ALUControl);
   assign RegWrite = 1'b1;
   assign MemWrite = 1'b0;
   assign ALUSrc = 1'b0;
   assign ResultSrc = 1'b0;
-  assign ImmSrc = 2'b00;      // a don't care for an R-type: any value works
+  assign ImmSrc = 1'b0;       // a don't care for an R-type: any value works
   assign ALUControl = 3'b011;
 endmodule
 ~~~
