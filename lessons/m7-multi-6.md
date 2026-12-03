@@ -325,7 +325,7 @@ The 200 ps memory read sets Tc = 375 ps. Which change would make the multicycle 
 - [ ] Remove the decoder delay by computing the control signals one cycle early. :: That saves 25 ps, giving 350 ps × 4.12 = 1442 ps per instruction, still worse than 750.
 - [x] Fetch the next instruction while this one is still in a later step.
 
-> To beat 750 ps per instruction at Tc ≈ 375 ps, the processor needs a CPI near 1, not near 4. Tweaking the delays or merging states can't get there. Having several instructions in flight at once, each in a different step, can: that is pipelining, the next unit ([Overlapping instructions](#/m7-pipe-1), coming soon). It keeps the short cycle and still finishes about one instruction per cycle.
+> To beat 750 ps per instruction at Tc ≈ 375 ps, the processor needs a CPI near 1, not near 4. Tweaking the delays or merging states can't get there. Having several instructions in flight at once, each in a different step, can: that is pipelining, the next unit ([Overlapping instructions](#/m7-pipe-1)). It keeps the short cycle and still finishes about one instruction per cycle.
 ```
 
 ## Recap

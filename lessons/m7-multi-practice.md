@@ -135,7 +135,7 @@ From Lecture 21 (Nov 24), Ch7C slide 8. Suppose two instructions were each in a 
 - [x] The registers that catch values, such as Instr and ALUOut, would be overwritten by the other instruction.
 - [ ] The clock period would have to double, since two instructions now have to share every single cycle. :: Each instruction still does one step per cycle. Tc stays set by the slowest step.
 
-> The slide lists the concerns: "2 states must not use same resources", must the second instruction follow right behind or can it take a different path, and "if different paths, what if the path lengths aren't equal?" Add one more from this unit: Instr, A, WriteData and ALUOut hold one value each, so two instructions would trample each other's caught values. The fix for all of these is the next unit, pipelining ([Overlapping instructions](#/m7-pipe-1), coming soon): give every instruction the same five steps, separate hardware for each step (two memories again, and separate adders), and a register between steps that carries each instruction's values along with it.
+> The slide lists the concerns: "2 states must not use same resources", must the second instruction follow right behind or can it take a different path, and "if different paths, what if the path lengths aren't equal?" Add one more from this unit: Instr, A, WriteData and ALUOut hold one value each, so two instructions would trample each other's caught values. The fix for all of these is the next unit, pipelining ([Overlapping instructions](#/m7-pipe-1)): give every instruction the same five steps, separate hardware for each step (two memories again, and separate adders), and a register between steps that carries each instruction's values along with it.
 ```
 
 ## New questions

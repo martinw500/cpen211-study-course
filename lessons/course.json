@@ -1165,23 +1165,19 @@
           "lessons": [
             {
               "id": "m7-pipe-1",
-              "title": "Overlapping instructions",
-              "coming": true
+              "title": "Overlapping instructions"
             },
             {
               "id": "m7-pipe-2",
-              "title": "Pipeline registers",
-              "coming": true
+              "title": "Pipeline registers"
             },
             {
               "id": "m7-pipe-3",
-              "title": "Pipelined control: signals travel with the instruction",
-              "coming": true
+              "title": "Pipelined control: signals travel with the instruction"
             },
             {
               "id": "m7-pipe-practice",
-              "title": "Course practice: pipelining",
-              "coming": true
+              "title": "Course practice: pipelining"
             }
           ]
         },
