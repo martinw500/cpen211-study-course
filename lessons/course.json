@@ -1219,13 +1219,11 @@
           "lessons": [
             {
               "id": "m7-review-1",
-              "title": "Review: one instruction, two machines",
-              "coming": true
+              "title": "Review: one instruction, two machines"
             },
             {
               "id": "m7-review-2",
-              "title": "Review: the pipeline and beyond",
-              "coming": true
+              "title": "Review: the pipeline and beyond"
             }
           ]
         }

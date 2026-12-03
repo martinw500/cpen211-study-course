@@ -15,17 +15,17 @@ A CPEN 211 study course like `../../CPEN221/course`, built from Prof. Lemieux's 
 | 4. Digital building blocks | 30 | done |
 | 5. Stored-program computer, RISC-V assembly | 41 | done |
 | 6. C, memory, devices, interrupts | 35 | done (all 7 units reviewed) |
-| 7. Microarchitecture | 33 | prep done; Units 1 and 3 done; Unit 2 written (review running); Units 4-5 being written |
+| 7. Microarchitecture | 33 | written; Units 1-5 reviewed; Unit 6 (review lessons) not yet reviewed |
 
 Order of work from here:
 1. Done: M5 Units 1-2, **M6 Units 1-2 early** (Martin asked 2026-12-01; Lab 9 is C): `m6-c-*` (Sonnet) and `m6-ptr-*` (Opus). M5 isn't written yet, so tell those writers: wherever the outline recalls an `m5-*` lesson, teach the idea in two sentences on the page (keep the link).
 2. Rest of M6 (Units 3-7, Opus for Unit 6 irq), each reviewed. Units 3 (C to RISC-V) and 6 (interrupts) need M5 done.
-3. Done: M7 prep. Now: M7's 6 units (Opus writers for Units 3 multi and 5 haz; write the model lesson m7-dp-2 first).
+3. Done: M7 written (all 6 units; Units 1-5 reviewed). Now: the M7 Unit 6 review, then the Windows check.
 
 About 125 lessons remain, roughly 4-5 five-hour usage windows at the current pace.
 
 ## Running now (2026-12-01)
-- Second chat (Dec 2-3): M7 Units 1-5 written and reviewed (last: 9dfd6b1). Unit 2 review settled the R-type path at 580 ps; Unit 4 review settled `flopenrc` (clear only acts when en = 1). The Unit 6 writer (m7-review-1/2, Sonnet) started 3:48am Dec 3; the Mac sleeps by 4:30. If `lessons/m7-review-*.md` are uncommitted when you read this, it was cut off: finish/validate them (resume or rerun the writer), flip `coming`, commit, then run the Unit 6 reviewer. After that M7 is done: run `gh workflow run windows-check.yml`. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
+- Second chat (Dec 2-3): M7 fully written; Units 1-5 reviewed. Unit 2 review settled the R-type path at 580 ps; Unit 4 review settled `flopenrc` (clear only acts when en = 1). Unit 6 (m7-review-1/2) written at 3:52am Dec 3 and validated (also in Windows no-sanitizer mode) but NOT yet reviewed. Next: the Unit 6 Opus reviewer (the writer read only some M7 lessons and grepped the rest, so check consistency with all of M7), then `gh workflow run windows-check.yml`. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 
 ## How to do one unit
 1. **Writer** (Agent, background): Sonnet, or Opus where the outline says so. Prompt: "Follow `docs/pipeline/writer.md` exactly", fill LESSON_ID (the unit's ids), OUTLINE_ENTRY ("in `docs/outlines/mN.md` read Notes for every writer and Unit X"), MODEL_LESSON (`lessons/m3-reg-1.md`). Add what earlier written lessons already cover (grep them), so the writer recalls instead of re-teaching; and the lab-distance rule for any lab-based item. Two writers at a time.
