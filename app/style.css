@@ -166,3 +166,12 @@ button:disabled { opacity: .5; cursor: wait; }
 .ex a.vs.quiet-link { background: transparent; border: 1.5px solid #6c7f94; }
 
 /* step-by-step lessons */
+
+/* search */
+#search { width: 100%; margin: -10px 0 22px; padding: 8px 10px; font: 15px var(--sans); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; }
+.hits-n { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.hits { list-style: none; margin: 0; padding: 0; }
+.hits a { display: block; padding: 7px 8px; border-radius: 6px; text-decoration: none; color: var(--ink); }
+.hits a:hover, .hits li:first-child a { background: #d9e0d5; }
+.hits small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.hits mark { background: #f1d98a; color: inherit; border-radius: 2px; }

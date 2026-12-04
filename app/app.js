@@ -3,7 +3,7 @@
 const KEY = "cpen211-progress";
 const state = { quiz: {}, ex: {}, seen: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
-let course, practiceRoot, lessons = [], counts = {};
+let course, practiceRoot, lessons = [], counts = {}, texts = {};
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -24,6 +24,7 @@ function dotClass(id) {
 
 // ---- sidebar + home ----
 function renderToc(current) {
+  if ($("#search").value.trim()) return renderSearch($("#search").value);  // results stay up until you navigate
   const cur = lessons.find(l => l.id === current);
   const open = cur ? cur.module : (course.modules.find(m => lessons.some(l => l.module === m.n && dotClass(l.id) !== "done")) || course.modules[0]).n;
   const item = l => l.coming
@@ -309,6 +310,36 @@ $("#ask-form").onsubmit = async e => {
   send.disabled = false; $("#ask-input").focus();
 };
 
+// ---- search: boot already loaded every lesson, so it runs in the page ----
+const plain = md => md.replace(/^~~~(check|solution)\n[\s\S]*?^~~~$/gm, "").replace(/^```video\n[\s\S]*?^```$/gm, "")
+  .replace(/^# .*$/m, "").replace(/\]\([^)]*\)/g, "]").replace(/^- \[[ x]\]/gm, "").replace(/[#*`>~|\[\]]/g, " ").replace(/\s+/g, " ");
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function renderSearch(q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return renderToc(location.hash.slice(2));
+  const hits = lessons.filter(l => !l.coming).map(l => {
+    const title = l.title.toLowerCase(), text = plain(texts[l.id] || ""), low = text.toLowerCase();
+    if (!words.every(w => title.includes(w) || low.includes(w))) return null;
+    const score = 1000 * words.filter(w => title.includes(w)).length + words.reduce((a, w) => a + low.split(w).length - 1, 0);
+    const at = Math.min(...words.map(w => low.indexOf(w)).filter(i => i >= 0));
+    const snip = at < Infinity ? (at > 50 ? "…" : "") + text.slice(Math.max(0, at - 50), at + 90).trim() + "…" : "";
+    return { l, score, snip };
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 40);
+  const mark = new RegExp(words.map(w => reEsc(esc(w))).join("|"), "gi"), hl = s => esc(s).replace(mark, "<mark>$&</mark>");
+  $("#toc").innerHTML = `<p class="hits-n">${hits.length ? hits.length + (hits.length === 40 ? "+" : "") + " lessons. Enter opens the first." : "No lesson mentions that."}</p>
+    <ol class="hits">${hits.map(h => `<li><a href="#/${h.l.id}"><b>${hl(h.l.title)}</b><small>Module ${h.l.module}${h.snip ? " · " + hl(h.snip) : ""}</small></a></li>`).join("")}</ol>`;
+}
+$("#search").oninput = e => renderSearch(e.target.value);
+$("#search").onkeydown = e => {
+  if (e.key === "Enter") { const a = $(".hits a"); if (a) a.getAttribute("href") === location.hash ? route0() : (location.hash = a.getAttribute("href")); }
+  if (e.key === "Escape") { e.target.value = ""; renderSearch(""); }
+};
+const route0 = () => { $("#search").value = ""; renderToc(location.hash.slice(2)); };  // clicked the lesson already open
+$("#toc").onclick = e => { const a = e.target.closest(".hits a"); if (a && a.getAttribute("href") === location.hash) route0(); };
+document.addEventListener("keydown", e => {  // "/" jumps to search unless you're typing
+  if (e.key === "/" && !e.target.closest("input, textarea, select, .CodeMirror")) { e.preventDefault(); $("#search").focus(); }
+});
+
 // ---- boot ----
 async function boot() {
   [course, { practiceRoot }] = await Promise.all([
@@ -316,9 +347,9 @@ async function boot() {
     fetch("/api/config").then(r => r.json()),
   ]);
   lessons = flattenCourse(course);
-  await Promise.all(lessons.map(async l => counts[l.id] = countBlocks(await (await fetch(`/lessons/${l.id}.md`, { cache: "no-cache" })).text(), l.stepped)));
+  await Promise.all(lessons.map(async l => counts[l.id] = countBlocks(texts[l.id] = await (await fetch(`/lessons/${l.id}.md`, { cache: "no-cache" })).text(), l.stepped)));
   const route = () => { const id = location.hash.slice(2); id ? renderLesson(id) : renderHome(); };
-  window.onhashchange = route;
+  window.onhashchange = () => { $("#search").value = ""; route(); };
   route();
 }
 boot();
