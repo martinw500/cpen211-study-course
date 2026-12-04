@@ -133,4 +133,4 @@ Why does the handler add 4 to `mepc` after an `ecall` trap, but not after a time
 - Devices are addresses. Declare their pointers `volatile`. Poll slow devices.
 - Wait for deadlines, not fixed delays.
 - Exceptions save `mepc` and `mcause` and jump to `mtvec`; `mret` returns. Traps add 4; interrupts don't. Shared data needs `volatile` and care with read-modify-write.
-- Next: [Module 7 in brief](#/m8-rev-7).
+- Next: [Module 7 in brief](#/m9-rev-7).

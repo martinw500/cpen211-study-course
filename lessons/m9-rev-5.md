@@ -141,4 +141,4 @@ Why does an S-type (store) word split its 12-bit offset into two pieces, instead
 - `ecall` with `a7`; `write` changes `a0`.
 - `call` overwrites `ra`: save it in any function that calls another. `s` registers survive calls; `t` and `a` registers don't.
 - Every instruction is one 32-bit word; the opcode gives the format.
-- Next: [Module 6 in brief](#/m8-rev-6).
+- Next: [Module 6 in brief](#/m9-rev-6).

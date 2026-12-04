@@ -101,4 +101,4 @@ Which pair below is *not* an example of the third idea, a small code steering a 
 - The course is a ladder: transistors, gates, combinational logic, registers and FSMs, building blocks, a processor, machine code, assembly, C.
 - One C line becomes a few instructions; each instruction is a word; the control unit turns the word into mux selects and write enables; the edge stores the result.
 - Three ideas repeat: bits mean what the reader decides; logic settles and registers sample at the edge; control bits steer data with muxes and decoders.
-- Next: [Module 1 in brief](#/m8-rev-1).
+- Next: [Module 1 in brief](#/m9-rev-1).

@@ -128,4 +128,4 @@ A testbench checks `if (y != expected) errors++;`. The circuit's output `y` is n
 - A mux picks one input; a decoder turns on one output. tpd is the longest path, tcd the shortest.
 - Every output on every path in `always_comb`, or you get a latch.
 - Testbenches compare with `!==`, and must fail on a broken circuit.
-- Next: [Module 3 in brief](#/m8-rev-3).
+- Next: [Module 3 in brief](#/m9-rev-3).

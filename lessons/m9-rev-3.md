@@ -107,4 +107,4 @@ Registers have tpcq = 50 ps and tsetup = 30 ps, and the logic between them has a
 - An FSM is state register + next-state logic + output logic. Moore outputs come from the state; Mealy outputs also use the inputs.
 - In code: three blocks, a default next state, a `default` case item, and a wait state for buttons.
 - Setup: Tc ≥ tpcq + tpd + tsetup. Hold: no Tc, fix with buffers. Synchronize every outside input.
-- Next: [Module 4 in brief](#/m8-rev-4).
+- Next: [Module 4 in brief](#/m9-rev-4).

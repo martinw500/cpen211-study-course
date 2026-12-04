@@ -102,4 +102,4 @@ Why can forwarding fix `add s1, ...` followed by `sub s2, s1, ...`, but not `lw 
 - Multicycle: 3 to 5 short cycles per instruction, one memory, slower overall but cheaper.
 - Pipelined: five stages overlapped; signals travel with their instruction; Tc = slowest stage.
 - Forwarding fixes most data hazards; a used-next `lw` stalls 1; a taken branch flushes 2.
-- That's the whole course. Back to [The whole course on one page](#/m8-big-1).
+- That's the whole course. Back to [The whole course on one page](#/m9-big-1).

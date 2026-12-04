@@ -117,4 +117,4 @@ In one clock cycle, a register file both reads register 5 and writes a new value
 - Fixed point is an integer with an agreed point; a float is sign, exponent + 127, and 23 fraction bits with a hidden 1.
 - One clock everywhere: slow things down with a `tick` enable.
 - A register file has two read ports and one write port; a memory can be a lookup table.
-- Next: [Module 5 in brief](#/m8-rev-5).
+- Next: [Module 5 in brief](#/m9-rev-5).

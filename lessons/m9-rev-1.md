@@ -128,4 +128,4 @@ A ring oscillator has 5 NOT gates, each with a 2 ns delay. What is its frequency
 - Logic levels have a forbidden zone, and gates restore clean levels.
 - CMOS: pMOS pull-up over nMOS pull-down, series and parallel swapped. One stage always inverts.
 - Delays add along a path; power grows with VDD squared.
-- Next: [Module 2 in brief](#/m8-rev-2).
+- Next: [Module 2 in brief](#/m9-rev-2).

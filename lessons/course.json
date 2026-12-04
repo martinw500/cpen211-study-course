@@ -1231,6 +1231,52 @@
     },
     {
       "n": 8,
+      "title": "Crash course: the whole course fast",
+      "blurb": "Everything in CPEN 211 taught from zero in seven lessons of about 25 minutes, for a test on the whole course: each idea from the wire up, a worked example with real numbers, and a test-style question.",
+      "units": [
+        {
+          "title": "Crash course",
+          "lessons": [
+            {
+              "id": "m8-crash-1",
+              "title": "Crash 1: Numbers, gates and transistors from zero"
+            },
+            {
+              "id": "m8-crash-2",
+              "title": "Crash 2: Combinational logic and SystemVerilog from zero",
+              "coming": true
+            },
+            {
+              "id": "m8-crash-3",
+              "title": "Crash 3: Memory, clocks and FSMs from zero",
+              "coming": true
+            },
+            {
+              "id": "m8-crash-4",
+              "title": "Crash 4: The parts of a computer from zero",
+              "coming": true
+            },
+            {
+              "id": "m8-crash-5",
+              "title": "Crash 5: RISC-V assembly from zero",
+              "coming": true
+            },
+            {
+              "id": "m8-crash-6",
+              "title": "Crash 6: C, devices and interrupts from zero",
+              "coming": true
+            },
+            {
+              "id": "m8-crash-7",
+              "title": "Crash 7: How the processor is built, from zero",
+              "coming": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "n": 9,
       "title": "Course review",
       "blurb": "The whole course briefly: how the seven modules stack up, then each module's core ideas in a few minutes, with concept questions and links back to the full lessons.",
       "units": [
@@ -1238,35 +1284,35 @@
           "title": "Course review",
           "lessons": [
             {
-              "id": "m8-big-1",
+              "id": "m9-big-1",
               "title": "The whole course on one page"
             },
             {
-              "id": "m8-rev-1",
+              "id": "m9-rev-1",
               "title": "Module 1 in brief: numbers, gates and transistors"
             },
             {
-              "id": "m8-rev-2",
+              "id": "m9-rev-2",
               "title": "Module 2 in brief: combinational logic and SystemVerilog"
             },
             {
-              "id": "m8-rev-3",
+              "id": "m9-rev-3",
               "title": "Module 3 in brief: sequential logic and FSMs"
             },
             {
-              "id": "m8-rev-4",
+              "id": "m9-rev-4",
               "title": "Module 4 in brief: digital building blocks"
             },
             {
-              "id": "m8-rev-5",
+              "id": "m9-rev-5",
               "title": "Module 5 in brief: the stored-program computer and RISC-V assembly"
             },
             {
-              "id": "m8-rev-6",
+              "id": "m9-rev-6",
               "title": "Module 6 in brief: C, memory, devices and interrupts"
             },
             {
-              "id": "m8-rev-7",
+              "id": "m9-rev-7",
               "title": "Module 7 in brief: microarchitecture"
             }
           ]
