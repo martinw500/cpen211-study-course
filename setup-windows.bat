@@ -27,9 +27,15 @@ echo [4/7] C compiler: gcc from WinLibs, about 300 MB
 gcc --version >nul 2>nul && echo       already installed || %W% BrechtSanders.WinLibs.POSIX.UCRT
 
 rem Always our own copy in C:\iverilog, even if another is installed: start.bat puts it first on PATH,
-rem so every lesson runs on the tested v14 (older versions miss SystemVerilog the checks use).
-echo [5/7] Icarus Verilog
-if not exist "C:\iverilog\bin\iverilog.exe" (
+rem so every lesson runs on a tested version (13 or 14; older versions miss SystemVerilog the checks use).
+rem C:\iverilog is also the installer's default folder, so an old v11/v12 there gets replaced, not kept.
+echo [5/7] Icarus Verilog 13 or newer
+set "IVOK="
+if exist "C:\iverilog\bin\iverilog.exe" (
+  "C:\iverilog\bin\iverilog.exe" -V 2>nul | findstr /R /C:"version 1[3-9]" >nul && set "IVOK=1"
+)
+if defined IVOK echo       already installed
+if not defined IVOK (
   curl -fL -o "%TEMP%\iverilog-setup.exe" https://bleyer.org/icarus/iverilog-v14-20260804-x64_setup.exe
   rem An NSIS installer: /S is silent, /D= must come last and has no quotes.
   "%TEMP%\iverilog-setup.exe" /S /D=C:\iverilog

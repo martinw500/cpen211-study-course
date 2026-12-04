@@ -160,6 +160,9 @@ def run_riscv(code, check, mode):
                 result["error"] = "RARS ran for over 20 seconds and was stopped."
                 return result
             out = proc.stdout + proc.stderr
+            if "Unable to locate a Java Runtime" in out:  # macOS /usr/bin/java is a stub even with no Java installed
+                result["error"] = "Java not found (RARS, the RISC-V simulator, needs it). Install it with: brew install --cask temurin"
+                return result
             if proc.returncode == 2:
                 result["compileError"] = re.sub(r"Error in \S*your_code\.s line (\d+)", r"Error on line \1", out)[:CAP]
                 return result

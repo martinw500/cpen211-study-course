@@ -13,11 +13,12 @@ The site runs on your own computer: the code checks need a simulator (Icarus Ver
    - If Windows says **"Windows protected your PC"**, click **More info**, then **Run anyway**.
    - Click **Yes** on each "allow this app to make changes" prompt.
 3. Wait about 10 minutes. It installs Git, Python, Java, Icarus Verilog and gcc, then downloads the course into `C:\Users\<you>\cpen211-study-course`.
-   - A browser window asks you to **sign in to GitHub** (the repo is private). Sign in, then go back to the black window.
    - At the end it asks whether to install Claude Code for the Ask Claude panel. Press **Y** if you have a Claude Pro or Max plan, otherwise **N**.
 4. The course opens in your browser, and a **CPEN 211 course** shortcut appears on your desktop. You can delete the downloaded `setup-windows.bat` now.
 
 If something fails, just run `setup-windows.bat` again: it skips what's already installed.
+
+Already have Git, Python 3.9+, Java (any version, 8 or newer) or gcc? The script keeps them. An Icarus Verilog older than version 13 is replaced, because the checks use SystemVerilog it doesn't support.
 
 ## Windows: every day
 
@@ -30,7 +31,11 @@ Double-click **CPEN 211 course** on your desktop. A black window opens (that's t
 
 ## Mac
 
-1. Install the tools: `brew install icarus-verilog`, a Java runtime (for example `brew install --cask temurin`), and `xcode-select --install` for the C compiler.
+1. Install the tools in Terminal:
+   - `xcode-select --install` (Git, Python 3 and the C compiler; if it says they're already installed, carry on)
+   - Homebrew, if `brew --version` says command not found: `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"`, then run the two lines it prints under "Next steps"
+   - `brew install icarus-verilog` (if you already have it, `brew upgrade icarus-verilog`: the checks need version 13 or newer)
+   - `brew install --cask temurin` (skip this if `java -version` already shows a version)
 2. `git clone https://github.com/martinw500/cpen211-study-course.git`
 3. Double-click `start.command` in that folder (if macOS blocks it, right-click it, choose Open, then Open). Or run `python3 app/server.py` and open http://localhost:8211.
 4. To get new lessons: `git pull` in that folder.

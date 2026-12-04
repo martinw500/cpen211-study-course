@@ -8,6 +8,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: An old Icarus v12 in C:\iverilog, so setup must replace it
+        shell: pwsh
+        run: |
+          curl.exe -fL -o "$env:TEMP\iv12.exe" https://bleyer.org/icarus/iverilog-v12-20220611-x64_setup.exe
+          Start-Process "$env:TEMP\iv12.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/DIR=C:\iverilog' -Wait
+          C:\iverilog\bin\iverilog.exe -V | Select-Object -First 1
       - name: setup-windows.bat
         timeout-minutes: 25
         shell: cmd
@@ -18,7 +24,8 @@ jobs:
           $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';C:\iverilog\bin'
           Get-ChildItem C:\iverilog, C:\iverilog\bin | Select-Object -First 30 FullName
           Get-Command iverilog, vvp, gcc, java, git | Format-Table Name, Source
-          iverilog -V | Select-Object -First 1
+          $v = iverilog -V | Select-Object -First 1; $v
+          if ($v -notmatch 'version 1[3-9]') { throw "setup left an old iverilog: $v" }
           python app/runner.py
           python tools/validate.py --no-net
       - name: start.bat serves the site
