@@ -69,12 +69,8 @@ if not exist "%COURSE%\app\server.py" (
 echo [7/7] Desktop shortcut
 powershell -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\CPEN 211 course.lnk'); $s.TargetPath = '%COURSE%\start.bat'; $s.WorkingDirectory = '%COURSE%'; $s.Save()"
 
+rem No AI install here: without Claude Code the Ask panel copies questions for any AI chat (see README).
 if defined CI goto :eof
-where claude >nul 2>nul
-if errorlevel 1 (
-  choice /C YN /M "Also install Claude Code, for the Ask Claude panel? It needs a Claude Pro or Max plan"
-  if not errorlevel 2 powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex"
-)
 
 echo.
 echo   Done. The course is in %COURSE%

@@ -121,7 +121,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self.path = "/app/index.html"
         if self.path == "/api/config":
-            return self.send_json({"practiceRoot": "/" + PRACTICE.as_posix().lstrip("/")})  # vscode://file/C:/... on Windows
+            return self.send_json({"practiceRoot": "/" + PRACTICE.as_posix().lstrip("/"), "claude": Path(CLAUDE).is_file()})  # vscode://file/C:/... on Windows
         if not (self.path.startswith("/app/") or self.path.startswith("/lessons/")):
             return self.send_error(404)
         super().do_GET()

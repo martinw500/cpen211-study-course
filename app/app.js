@@ -3,7 +3,7 @@
 const KEY = "cpen211-progress";
 const state = { quiz: {}, ex: {}, seen: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
-let course, practiceRoot, lessons = [], counts = {}, texts = {};
+let course, practiceRoot, hasClaude = true, lessons = [], counts = {}, texts = {};
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -96,7 +96,7 @@ function mountQuiz(el, quiz, key) {
     ${typed ? `<input type="text" aria-label="Your answer" placeholder="Type your answer">`
       : `<div class="opts" role="group">${quiz.opts.map((o, j) => `<label><input type="${multi ? "checkbox" : "radio"}" name="${key}" value="${j}"> <span>${marked.parseInline(o.text)}</span></label>`).join("")}</div>`}
     ${multi ? "<p><small>Select every correct answer.</small></p>" : ""}
-    <button>Check</button> <button class="quiet" data-ask>Ask Claude about this</button> <div class="verdict" hidden></div>`;
+    <button>Check</button> <button class="quiet" data-ask>Ask ${hasClaude ? "Claude" : "AI"} about this</button> <div class="verdict" hidden></div>`;
   if (state.quiz[key]) el.classList.add("solved");
   el.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
   $("[data-ask]", el).onclick = () => {
@@ -194,7 +194,7 @@ function mountExercise(el, ex, key, lesson) {
       <button data-t="test">Run quick tests</button>
       ${ex.grade ? `<button data-t="grade">Run full grading tests</button>` : ""}
       <button class="quiet" data-reset>Reset to starter</button>
-      <button class="quiet" data-copy>Ask Claude for a hint</button>
+      <button class="quiet" data-copy>Ask ${hasClaude ? "Claude" : "AI"} for a hint</button>
       <a class="vs quiet-link" href="${vs(ex.file)}">Open in VS Code</a>
       ${ex.solution ? `<a class="vs sol" href="${vs(ex.solution)}" hidden style="background:transparent;border:1.5px solid #6c7f94">Compare with the solution</a>` : ""}</div>
     <div class="strip"></div><div class="status">${state.ex[key] === "done" ? "Passed before. Run again any time." : "Not run yet. The tests fail until you write the code."}</div>
@@ -265,6 +265,14 @@ function mountExercise(el, ex, key, lesson) {
 }
 
 // ---- Ask Claude panel: /api/ask runs Claude Code in the course folder ----
+// No Claude Code on this computer: the same panel copies the question for any AI chat instead.
+function noClaude() {
+  for (const el of document.querySelectorAll("#ask-toggle, #ask header b")) el.textContent = "Ask an AI";
+  $("#ask").classList.add("copy");
+  $("#ask-form button").textContent = "Copy";
+  const note = $(".tutor-note");
+  if (note) note.innerHTML = "Stuck? Press <b>Ask an AI</b> (bottom right). It copies your question, with the lesson it's about, for any AI chat.";
+}
 let askSession = sessionStorage.getItem("ask-session");
 $("#ask-log").innerHTML = sessionStorage.getItem("ask-log") || "";
 function openAsk(text) {
@@ -294,6 +302,20 @@ $("#ask-form").onsubmit = async e => {
   if (!text || send.disabled) return;
   $("#ask-input").value = ""; send.disabled = true;
   addMsg("me", `<p>${esc(text).replace(/\n/g, "<br>")}</p>`);
+  if (!hasClaude) {
+    const l = lessons.find(x => x.id === location.hash.slice(2));
+    const prompt = `I'm studying UBC CPEN 211 (digital logic, SystemVerilog, RISC-V assembly and C)${l ? `, lesson "${l.title}"` : ""}. Be my tutor: explain the one idea I'm missing ` +
+      `with a small example, and don't just give me the answer.\n\n${text}`;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      addMsg("claude", "<p>Copied, with the lesson it's about. Paste it into ChatGPT, Gemini, Claude.ai or any AI chat.</p>");
+    } catch {
+      addMsg("claude", `<p>Copy this into any AI chat:</p><pre>${esc(prompt)}</pre>`);
+    }
+    sessionStorage.setItem("ask-log", $("#ask-log").innerHTML);
+    send.disabled = false; $("#ask-input").focus();
+    return;
+  }
   const wait = addMsg("claude", "<p><i>Thinking…</i></p>");
   const id = location.hash.slice(2);
   const where = id ? `(I'm on the course site, lesson course/lessons/${id}.md.)\n\n` : "(I'm on the course site home page.)\n\n";
@@ -342,11 +364,12 @@ document.addEventListener("keydown", e => {  // "/" jumps to search unless you'r
 
 // ---- boot ----
 async function boot() {
-  [course, { practiceRoot }] = await Promise.all([
+  [course, { practiceRoot, claude: hasClaude = true }] = await Promise.all([
     fetch("/lessons/course.json", { cache: "no-cache" }).then(r => r.json()),
     fetch("/api/config").then(r => r.json()),
   ]);
   lessons = flattenCourse(course);
+  if (!hasClaude) noClaude();
   await Promise.all(lessons.map(async l => counts[l.id] = countBlocks(texts[l.id] = await (await fetch(`/lessons/${l.id}.md`, { cache: "no-cache" })).text(), l.stepped)));
   const route = () => { const id = location.hash.slice(2); id ? renderLesson(id) : renderHome(); };
   window.onhashchange = () => { $("#search").value = ""; route(); };
