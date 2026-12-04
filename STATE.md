@@ -24,6 +24,8 @@ Order of work from here:
 
 All 7 modules (235 lessons) are written and reviewed. The course is complete as of 2026-12-03.
 
+Module 8 "Course review" (Dec 4, Martin asked for one place to review everything briefly): `m8-big-1` (how the modules stack, one C line traced down to transistors) and `m8-rev-1`..`m8-rev-7` (each module's core ideas, one concept quiz per unit, links to every lesson). Unit title "Course review" is shape-exempt in `tools/validate.py` like "Module review". Quiz balance checked: correct answer strictly longest in 10/46, positions 8/12/16/10.
+
 ## Running now (2026-12-03)
 - Second chat (Dec 2-3): M7 finished Dec 3 (all 6 units written and reviewed; full offline validation 235 lessons ok). Unit 2 review settled the R-type path at 580 ps; Unit 4 review settled `flopenrc` (clear only acts when en = 1). Nothing running. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 

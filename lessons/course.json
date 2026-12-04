@@ -1228,6 +1228,50 @@
           ]
         }
       ]
+    },
+    {
+      "n": 8,
+      "title": "Course review",
+      "blurb": "The whole course briefly: how the seven modules stack up, then each module's core ideas in a few minutes, with concept questions and links back to the full lessons.",
+      "units": [
+        {
+          "title": "Course review",
+          "lessons": [
+            {
+              "id": "m8-big-1",
+              "title": "The whole course on one page"
+            },
+            {
+              "id": "m8-rev-1",
+              "title": "Module 1 in brief: numbers, gates and transistors"
+            },
+            {
+              "id": "m8-rev-2",
+              "title": "Module 2 in brief: combinational logic and SystemVerilog"
+            },
+            {
+              "id": "m8-rev-3",
+              "title": "Module 3 in brief: sequential logic and FSMs"
+            },
+            {
+              "id": "m8-rev-4",
+              "title": "Module 4 in brief: digital building blocks"
+            },
+            {
+              "id": "m8-rev-5",
+              "title": "Module 5 in brief: the stored-program computer and RISC-V assembly"
+            },
+            {
+              "id": "m8-rev-6",
+              "title": "Module 6 in brief: C, memory, devices and interrupts"
+            },
+            {
+              "id": "m8-rev-7",
+              "title": "Module 7 in brief: microarchitecture"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
