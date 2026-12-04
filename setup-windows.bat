@@ -15,15 +15,19 @@ if errorlevel 1 (
 )
 
 set "W=winget install -e --silent --accept-source-agreements --accept-package-agreements --id"
+rem Each tool is skipped when a working one is already installed (any Java 8+ runs RARS; any gcc works).
 echo [1/7] Git
-%W% Git.Git
-echo [2/7] Python
-%W% Python.Python.3.12
+git --version >nul 2>nul && echo       already installed || %W% Git.Git
+echo [2/7] Python 3.9 or newer
+set "PYOK=import sys; sys.exit(sys.version_info < (3, 9))"
+(py -3 -c "%PYOK%" || python -c "%PYOK%") >nul 2>nul && echo       already installed || %W% Python.Python.3.12
 echo [3/7] Java, for RARS, the RISC-V simulator
-%W% EclipseAdoptium.Temurin.21.JRE
+java -version >nul 2>nul && echo       already installed || %W% EclipseAdoptium.Temurin.21.JRE
 echo [4/7] C compiler: gcc from WinLibs, about 300 MB
-%W% BrechtSanders.WinLibs.POSIX.UCRT
+gcc --version >nul 2>nul && echo       already installed || %W% BrechtSanders.WinLibs.POSIX.UCRT
 
+rem Always our own copy in C:\iverilog, even if another is installed: start.bat puts it first on PATH,
+rem so every lesson runs on the tested v14 (older versions miss SystemVerilog the checks use).
 echo [5/7] Icarus Verilog
 if not exist "C:\iverilog\bin\iverilog.exe" (
   curl -fL -o "%TEMP%\iverilog-setup.exe" https://bleyer.org/icarus/iverilog-v14-20260804-x64_setup.exe
