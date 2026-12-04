@@ -94,7 +94,7 @@ An 8-bit adder adds `0110 0100` (100) and `0011 0010` (50). What happened?
 
 - [ ] Nothing went wrong: 150 fits in 8 bits, because 8 bits hold numbers up to 255. :: Up to 255 is true for *unsigned*. Read as signed, 8 bits only go to +127.
 - [ ] Unsigned overflow: the carry out is 1, because 100 + 50 is too big for 8 bits. :: 150 fits as unsigned (it's under 256), so there is no carry out.
-- [x] Signed overflow: two positives gave `1001 0110`, which has its top bit set and reads as −106.
+- [x] Signed overflow: two positives gave `1001 0110`, which reads as −106.
 - [ ] Both overflows: the sum is too big as unsigned and as signed, so every flag is set. :: As unsigned, 150 fits fine. Only the signed reading is wrong.
 
 > 100 + 50 = 150 = 1001 0110. Unsigned: 150, correct, no carry out. Signed: top bit 1, so −128 + 16 + 4 + 2 = −106, wrong. Two positives gave a negative, which is the signature of signed overflow.
@@ -172,7 +172,7 @@ Why does a CMOS gate put the pMOS transistors at the top (next to VDD) and the n
 
 - [ ] pMOS transistors are bigger, so they are put at the top of the chip where there is more room for them. :: The order is about the voltages each one passes well, not about size or room on the chip.
 - [ ] It doesn't matter: swapping them gives the same gate, just with the output inverted the other way. :: Swapped, each transistor would be passing the value it passes badly, so the output levels come out weak.
-- [x] pMOS passes a strong 1 and nMOS passes a strong 0, so each one is placed next to the supply it passes well.
+- [x] pMOS passes a strong 1 and nMOS a strong 0, so each sits by the supply it passes well.
 - [ ] nMOS transistors only work when connected to GND, and they burn out if they're ever connected to VDD. :: nMOS can connect to VDD, it just passes a weak 1 there. Nothing burns out; the level is just poor.
 
 > An nMOS can only pull a node up to about VDD minus a threshold, a weak 1. A pMOS can only pull down to a weak 0. Placing each next to the supply it passes well gives clean full-swing outputs.

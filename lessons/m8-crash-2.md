@@ -75,7 +75,7 @@ On a 4-input K-map, the four corner squares are all 1 and everything else is 0. 
 
 - [ ] Four separate terms, one per corner, because the corners are far apart and no two of them touch. :: The map wraps both left-right and top-bottom, so the four corners are all neighbours: one circle of four.
 - [ ] `A'B'C'D' + AB'CD'`, because only the top-left and bottom-right corners lie on the same diagonal. :: Diagonals never combine on a K-map. And all four corners can join, giving a much shorter answer.
-- [x] `B'D'`: the corners are A = 0 or 1 with B = 0, and C = 0 or 1 with D = 0. A and C change, so they drop out.
+- [x] `B'D'`: in all four corners B = 0 and D = 0, while A and C change and drop out.
 - [ ] `A'C'`, because the top-left corner is A = 0, C = 0, and the other corners are copies of it by wrapping. :: In the corners, A and C take both values. The inputs that stay fixed are B = 0 and D = 0.
 
 > The corner columns are AB = 00 and 10 (B = 0 in both) and the corner rows are CD = 00 and 10 (D = 0 in both). With wrapping, they form one group of four: `B'D'`.
@@ -181,7 +181,7 @@ if (y !== 1'b1) errors = errors + 1;
 A testbench sets the inputs and checks the output on the very same line, with no `#` delay in between. The circuit has a 3-unit delay. What happens?
 
 - [ ] The check passes, because simulation is instant and the output updates at the same moment as the inputs. :: The circuit's `#3` delay is simulated. Right after the inputs change, the output still has its old value.
-- [x] The check compares the *old* output, before the circuit has reacted, so correct circuits can fail and broken ones can pass.
+- [x] It compares the *old* output, so correct circuits can fail and broken ones can pass.
 - [ ] The simulator waits automatically until the output has settled before it runs the comparison line. :: Nothing waits unless you write a delay. That's why testbenches put `#10;` before each check.
 - [ ] The simulator stops with an error, because a value can't be read in the same time step it is written in. :: Reading in the same step is allowed. It just gives the old value, silently.
 

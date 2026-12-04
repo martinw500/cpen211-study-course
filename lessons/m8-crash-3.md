@@ -42,7 +42,7 @@ A **register** is several flip-flops sharing one clock: it stores a whole number
 D changes twice while the clock is high, ending at 0 before the clock falls. What does each element output just before the next rising edge?
 
 - [ ] Both output the value D had at the last rising edge, because both of them only look at D at rising edges. :: That's the flip-flop. A latch is transparent the whole time the clock is high, so it follows every change.
-- [x] The latch shows 0 (it followed D while open, then held the last value); the flip-flop shows what D was at the last rising edge.
+- [x] The latch shows 0 (it followed D, then held); the flip-flop shows D from the last edge.
 - [ ] Both output 0, because both of them follow D while the clock is high and then keep the last value. :: The flip-flop's master latch is shut while the clock is high, so it ignores those changes.
 - [ ] The flip-flop shows 0 and the latch shows the value at the last rising edge, because latches hold and flip-flops follow. :: Backwards. The latch is the transparent one; the flip-flop samples only at the edge.
 
@@ -193,7 +193,7 @@ Between two registers, a signal leaves register 1 at the edge, goes through logi
 - **Setup constraint:** Tc ≥ tpcq + tpd + tsetup. Tc is the clock period. Max frequency = 1 / Tc.
   Example: tpcq = 50 ps, tpd = 400 ps, tsetup = 50 ps → Tc ≥ 500 ps → f ≤ 2 GHz.
   Too slow? Slow the clock, or make the critical path faster.
-- **Hold constraint:** tccq + tcd ≥ thold. The new value mustn't race through and disturb register 2 before it has finished holding the old one. **No Tc in it: slowing the clock can't fix a hold problem.** Fix: add buffers (delay) on the short path.
+- **Hold constraint:** tccq + tcd > thold. The new value mustn't race through and disturb register 2 before it has finished holding the old one. **No Tc in it: slowing the clock can't fix a hold problem.** Fix: add buffers (delay) on the short path.
 - **Clock skew** (the clock arriving at different times at different flip-flops) makes both constraints harder.
 
 **Metastability.** An input from outside (a button, another board) can change at any moment, including inside the setup/hold window. Then the flip-flop can get stuck halfway between 0 and 1 for an unpredictable time: it is **metastable**. Fix: a **synchronizer**, two flip-flops in a row, so the first has a whole clock cycle to settle before the second samples it. It makes failure extremely unlikely, never impossible.
@@ -202,11 +202,11 @@ Between two registers, a signal leaves register 1 at the edge, goes through logi
 A circuit fails its hold-time check. The designer halves the clock frequency. What happens?
 
 - [ ] The hold problem is fixed, because a slower clock gives every signal more time to settle before the next edge. :: More time per cycle helps *setup*. Hold is about the same edge, and Tc isn't in the hold constraint.
-- [x] Nothing changes: hold depends only on tccq + tcd versus thold, all at the same clock edge. Adding delay to the short path fixes it.
+- [x] Nothing changes: hold has no Tc in it. Adding delay to the short path fixes it.
 - [ ] The hold problem becomes a setup problem instead, because slowing the clock moves the edges closer together. :: Slowing the clock moves edges further apart, which only makes setup easier.
 - [ ] The circuit now fails both checks, because a slower clock lowers the voltage and makes every gate slower. :: Clock speed doesn't change gate delays. And hold doesn't depend on the period at all.
 
-> The hold constraint is tccq + tcd ≥ thold. It compares delays measured from one single edge, so the period doesn't appear. Slowing the clock can always fix setup, never hold.
+> The hold constraint is tccq + tcd > thold. It compares delays measured from one single edge, so the period doesn't appear. Slowing the clock can always fix setup, never hold.
 ```
 
 ## Recap
@@ -215,5 +215,5 @@ A circuit fails its hold-time check. The designer halves the clock frequency. Wh
 - `always_ff @(posedge clk)` with `<=`: read all old values, then update all together. Reset first, then enable.
 - An FSM = state register + next-state logic + output logic. N states need k bits with 2^k ≥ N. Moore outputs come from the state; Mealy outputs also use the inputs.
 - In code: three blocks, `next = state;` first, a `default`, and a wait state for buttons.
-- Setup: Tc ≥ tpcq + tpd + tsetup (fix by slowing the clock). Hold: tccq + tcd ≥ thold (fix by adding delay). Synchronize outside inputs with two flip-flops.
+- Setup: Tc ≥ tpcq + tpd + tsetup (fix by slowing the clock). Hold: tccq + tcd > thold (fix by adding delay). Synchronize outside inputs with two flip-flops.
 - Next: [Crash 4: The parts of a computer](#/m8-crash-4).
