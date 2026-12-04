@@ -1,5 +1,12 @@
 # Crash 3: Memory, clocks and FSMs from zero
 
+```video
+bk9s_tmSF6c | DDCA Ch3 - Part 8: Introduction to Finite State Machines (FSMs) · Sarah Harris · 5 min
+0_OZKWdCixw | Mealy and Moore State Machines (Part 1) · Neso Academy · 10 min
+ENH-8zZLbK8 | How to Write an FSM in SystemVerilog (SystemVerilog Tutorial #1) · Charles Clayton · 6 min
+2V41i4xVTZ8 | Setup, Hold, Propagation Delay, Timing Errors, Metastability in FPGA · nandland · 11 min
+```
+
 This lesson covers Module 3, assuming you know none of it: how a circuit remembers, flip-flops and registers, writing clocked SystemVerilog, finite state machines, and the timing rules that decide how fast the clock can go.
 
 ## Step 1: How a circuit remembers

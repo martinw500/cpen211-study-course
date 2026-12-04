@@ -1,5 +1,11 @@
 # Crash 1: Numbers, gates and transistors from zero
 
+```video
+IcrBqCFLHIY | How Does a Transistor Work? · Veritasium · 6 min
+gI-qXk7XojA | Boolean Logic & Logic Gates: Crash Course Computer Science #3 · CrashCourse · 10 min
+4qH4unVtJkE | Twos complement: Negative numbers in binary · Ben Eater · 14 min
+```
+
 This crash course teaches the whole of CPEN 211 in seven lessons, assuming you know none of it. Each idea starts from what is physically on the wire, then gives one worked example with real numbers, then a test-style question. This lesson covers Module 1: what a bit is, binary and hex, negative numbers, gates, transistors, voltages and timing.
 
 ## Step 1: What a bit physically is

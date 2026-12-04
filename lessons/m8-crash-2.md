@@ -1,5 +1,12 @@
 # Crash 2: Combinational logic and SystemVerilog from zero
 
+```video
+W4KICOSIQGs | De Morgan's Laws / Theorems | Boolean Algebra & Logic Gates · Simple Snippets · 4 min
+UfZKvPQku8w | Karnaugh Maps – Simplify Boolean Expressions · Computer Science Lessons · 7 min
+bs-IApefvPM | 2x1 MUX - What's a Multiplexer? (Built and Explained from 3 NAND Gates) · CircuitLab · 6 min
+Hu9V0_ffp30 | How to Write a SystemVerilog TestBench (SystemVerilog Tutorial #3) · Charles Clayton · 5 min
+```
+
 This lesson covers Module 2, assuming you know none of it: how to turn a description into an equation, simplify it, draw it as gates, the standard building blocks (muxes and decoders), timing, and how to write and test it all in SystemVerilog.
 
 ## Step 1: Combinational logic and Boolean equations

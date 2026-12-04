@@ -1,5 +1,12 @@
 # Crash 4: The parts of a computer from zero
 
+```video
+1I5ZMmrOfnA | How Computers Calculate - the ALU: Crash Course Computer Science #5 · CrashCourse · 11 min
+nm_laES9rKk | Binary Arithmetic Shifts · MrBrownCS · 3 min
+bbkcEiUjehk | How Floating-Point Numbers Are Represented · Spanning Tree · 10 min
+H85sfjE2stU | DDCA Ch5 - Part 16: SystemVerilog Memories · Sarah Harris · 7 min
+```
+
 This lesson covers Module 4, assuming you know none of it: the circuits a processor is built from. That means adders, subtraction, the ALU and its flags, shifters and multipliers, fixed and floating point numbers, counters, and memories (RAM, ROM and register files).
 
 ## Step 1: Adders
