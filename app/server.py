@@ -66,6 +66,8 @@ def ask_claude(message, session, model="", effort=""):
     try:
         out = json.loads(proc.stdout)
     except json.JSONDecodeError:
+        if session and "No conversation found" in proc.stdout + proc.stderr:  # an old chat whose session Claude Code has cleaned up
+            return ask_claude(message, None, model, effort)
         return {"ok": False, "error": (proc.stderr or proc.stdout or "Claude gave no answer.")[-1500:]}
     return {"ok": not out.get("is_error"), "reply": out.get("result", ""), "error": out.get("result"), "session": out.get("session_id")}
 

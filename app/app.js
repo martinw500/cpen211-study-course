@@ -286,10 +286,53 @@ function noClaude() {
   $("#ask").classList.add("copy");
   $("#ask-form button").textContent = "Copy";
   const note = $(".tutor-note");
-  if (note) note.innerHTML = "Stuck? Press <b>Ask an AI</b> (right edge). It copies your question, with the lesson it's about, for any AI chat.";
+  if (note) note.innerHTML = "Stuck? Press <b>Ask an AI</b> (bottom right corner). It copies your question, with the lesson it's about, for any AI chat.";
 }
-let askSession = sessionStorage.getItem("ask-session");
-$("#ask-log").innerHTML = sessionStorage.getItem("ask-log") || "";
+// Chats are kept in localStorage: "ask-chats" (newest first, up to 50) and "ask-chat", the one open.
+let askSession = null, chatId = null;
+const chats = () => JSON.parse(localStorage.getItem("ask-chats") || "[]");
+const asking = () => $("#ask-form button").disabled;
+function openChat(c) {
+  chatId = c?.id || null; askSession = c?.session || null;
+  $("#ask-log").innerHTML = c?.html || "";
+  localStorage.setItem("ask-chat", chatId || "");
+  $("#ask-hist").hidden = true; $("#ask-log").hidden = false;
+  $("#ask-history").setAttribute("aria-expanded", false);
+}
+openChat(chats().find(c => c.id === localStorage.getItem("ask-chat")));
+function saveChat() {
+  chatId ||= String(Date.now());
+  localStorage.setItem("ask-chat", chatId);
+  const old = chats().find(c => c.id === chatId), l = lessons.find(x => x.id === location.hash.slice(2));
+  const c = { id: chatId, session: askSession, title: $("#ask-log .msg.me p")?.textContent.slice(0, 90) || "Chat",
+              lesson: old ? old.lesson : l?.title || "", when: Date.now(), html: $("#ask-log").innerHTML };
+  const list = [c, ...chats().filter(x => x.id !== chatId)].slice(0, 50);
+  for (;;) try { localStorage.setItem("ask-chats", JSON.stringify(list)); break; } catch { if (list.length < 2) break; list.pop(); }  // full: drop the oldest
+}
+function showHistory() {
+  const h = $("#ask-hist"), list = chats();
+  h.innerHTML = list.length ? "" : "<p class=\"none\">No past chats yet. Each chat is saved here as you go.</p>";
+  for (const c of list) {
+    const row = document.createElement("div");
+    row.className = "chat" + (c.id === chatId ? " on" : "");
+    const when = new Date(c.when).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    row.innerHTML = `<button class="open"><b>${esc(c.title)}</b><small>${esc([c.lesson, when].filter(Boolean).join(" · "))}</small></button>` +
+      `<button class="quiet del" aria-label="Delete this chat" title="Delete">×</button>`;
+    $(".open", row).onclick = () => { if (!asking()) { openChat(c); $("#ask-input").focus(); } };
+    $(".del", row).onclick = () => {
+      localStorage.setItem("ask-chats", JSON.stringify(chats().filter(x => x.id !== c.id)));
+      if (c.id === chatId && !asking()) chatId = askSession = null, $("#ask-log").innerHTML = "", localStorage.setItem("ask-chat", "");
+      showHistory();
+    };
+    h.append(row);
+  }
+  h.hidden = false; $("#ask-log").hidden = true;
+  $("#ask-history").setAttribute("aria-expanded", true);
+}
+$("#ask-history").onclick = () => {
+  if ($("#ask-hist").hidden) return showHistory();
+  $("#ask-hist").hidden = true; $("#ask-log").hidden = false; $("#ask-history").setAttribute("aria-expanded", false);
+};
 function openAsk(text) {
   showPanel("ask", true);
   if (text) $("#ask-input").value = text;
@@ -309,7 +352,7 @@ for (const id of ["ask-model", "ask-effort"]) {  // remembered across visits
 }
 $("#ask-toggle").onclick = () => $("#ask").hidden ? openAsk() : closeAsk();
 $("#ask-close").onclick = closeAsk;
-$("#ask-new").onclick = () => { askSession = null; $("#ask-log").innerHTML = ""; sessionStorage.removeItem("ask-session"); sessionStorage.removeItem("ask-log"); $("#ask-input").focus(); };
+$("#ask-new").onclick = () => { if (!asking()) openChat(null); $("#ask-input").focus(); };
 $("#ask").onkeydown = e => { if (e.key === "Escape") closeAsk(); };
 $("#ask-input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#ask-form").requestSubmit(); } };
 // What the student is looking at: the step heading above mid-screen, and the quiz/code/exercise nearest mid-screen.
@@ -343,6 +386,7 @@ $("#ask-form").onsubmit = async e => {
   const text = $("#ask-input").value.trim(), send = $("#ask-form button");
   if (!text || send.disabled) return;
   $("#ask-input").value = ""; grow($("#ask-input")); send.disabled = true;
+  $("#ask-hist").hidden = true; $("#ask-log").hidden = false; $("#ask-history").setAttribute("aria-expanded", false);
   const ctx = pageContext();
   addMsg("me", `<p>${esc(text).replace(/\n/g, "<br>")}</p>${ctx.label ? `<small>Sent with: ${esc(ctx.label)}</small>` : ""}`);
   if (!hasClaude) {
@@ -355,7 +399,7 @@ $("#ask-form").onsubmit = async e => {
     } catch {
       addMsg("claude", `<p>Copy this into any AI chat:</p><pre>${esc(prompt)}</pre>`);
     }
-    sessionStorage.setItem("ask-log", $("#ask-log").innerHTML);
+    saveChat();
     send.disabled = false; $("#ask-input").focus();
     return;
   }
@@ -365,7 +409,7 @@ $("#ask-form").onsubmit = async e => {
   const where = id ? `(I'm on the course site, lesson course/lessons/${id}.md. ${ctx.text})\n\n` : "(I'm on the course site home page.)\n\n";
   try {
     const r = await (await fetch("/api/ask", { method: "POST", body: JSON.stringify({ message: where + text, session: askSession, model: $("#ask-model").value, effort: $("#ask-effort").value }) })).json();
-    if (r.session) sessionStorage.setItem("ask-session", askSession = r.session);
+    if (r.session) askSession = r.session;
     wait.innerHTML = r.ok ? marked.parse(r.reply) : `<p class="err">${esc(r.error || "Claude did not answer.")}</p>`;
   } catch {
     wait.innerHTML = "<p>The course server is not running. Double-click start.command in the course folder.</p>";
@@ -373,7 +417,7 @@ $("#ask-form").onsubmit = async e => {
   wait.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
   clearInterval(tick); addCopyButtons(wait);
   wait.scrollIntoView({ block: "start" });
-  sessionStorage.setItem("ask-log", $("#ask-log").innerHTML);
+  saveChat();
   send.disabled = false; $("#ask-input").focus();
 };
 
@@ -452,32 +496,37 @@ document.addEventListener("keydown", e => {  // "/" jumps to search, "[" hides o
 });
 
 // ---- layout: side panels, the lesson list, where you were ----
-// Ask and Reference are side panels: one open at a time, resized by the grip on their left edge
+// Ask and Reference are side panels, open together or alone, each resized by the grip on its left edge
 // (drag, or arrow keys; double-click resets). On wide screens the lesson moves over to make room.
 const PANEL_W = { ask: 440, ref: 460 };
 const panelW = id => +localStorage.getItem(id + "-w") || PANEL_W[id];
-function showPanel(id, on) {
-  for (const p of document.querySelectorAll("aside.panel")) {
-    p.hidden = !(on && p.id === id);
+const panels = () => [...document.querySelectorAll("aside.panel")].reverse();  // Ask (last in the page) is at the right edge
+function layout(quiet) {  // open panels sit side by side; the lesson moves over by their total width
+  let x = 0;
+  for (const p of panels()) {
     $(`#${p.id}-toggle`).setAttribute("aria-expanded", !p.hidden);
+    p.style.right = x + "px";
+    if (!p.hidden) x += panelW(p.id);
   }
-  document.body.style.setProperty("--open-w", on ? panelW(id) + "px" : "0px");
-  dispatchEvent(new Event("resize"));
+  document.body.style.setProperty("--open-w", x + "px");
+  if (!quiet) dispatchEvent(new Event("resize"));
 }
+function showPanel(id, on) { $("#" + id).hidden = !on; layout(); }
 for (const p of document.querySelectorAll("aside.panel")) {
+  const others = () => panels().filter(q => q !== p && !q.hidden).reduce((s, q) => s + panelW(q.id), 0);
   const g = $(".grip", p), set = w => {
-    w = Math.round(Math.max(300, Math.min(w, innerWidth - 320)));
+    w = Math.round(Math.max(300, Math.min(w, innerWidth - 320 - others())));
     p.style.width = w + "px"; localStorage.setItem(p.id + "-w", w);
-    if (!p.hidden) document.body.style.setProperty("--open-w", w + "px");
+    layout(true);
   };
   p.style.width = panelW(p.id) + "px";
   g.onpointerdown = e => {
     e.preventDefault(); g.setPointerCapture(e.pointerId); document.body.classList.add("resizing");
-    g.onpointermove = m => set(innerWidth - m.clientX);
+    g.onpointermove = m => set(innerWidth - m.clientX - (parseFloat(p.style.right) || 0));
     g.onpointerup = () => { g.onpointermove = null; document.body.classList.remove("resizing"); dispatchEvent(new Event("resize")); };
   };
   g.onkeydown = e => { const d = { ArrowLeft: 40, ArrowRight: -40 }[e.key]; if (d) { e.preventDefault(); set(p.offsetWidth + d); } };
-  g.ondblclick = () => set(PANEL_W[p.id]);
+  g.ondblclick = () => { set(PANEL_W[p.id]); dispatchEvent(new Event("resize")); };
 }
 
 // The lesson list hides with its ‹ button or the [ key, and stays hidden until you bring it back.

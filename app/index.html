@@ -14,7 +14,7 @@
   <div class="brandrow"><a class="brand" href="#/">CPEN 211<small>Introduction to Microcomputers</small></a><button id="side-hide" class="quiet" aria-controls="side" aria-label="Hide the lesson list" title="Hide the lesson list ( [ )">‹</button></div>
   <input type="search" id="search" placeholder="Search lessons   /" aria-label="Search lessons" autocomplete="off">
   <div id="toc"></div>
-  <p class="tutor-note">Stuck? Press <b>Ask Claude</b> (right edge). It knows which lesson you are on.</p>
+  <p class="tutor-note">Stuck? Press <b>Ask Claude</b> (bottom right corner). It knows which lesson you are on.</p>
 </nav>
 <main id="main" tabindex="-1"></main>
 <div id="dock"><button id="ref-toggle" class="quiet" aria-expanded="false" aria-controls="ref">Reference</button><button id="ask-toggle" aria-expanded="false" aria-controls="ask">Ask Claude</button></div>
@@ -28,10 +28,11 @@
 </aside>
 <aside id="ask" class="panel" hidden aria-label="Ask Claude">
   <div class="grip" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0" title="Drag to resize. Double-click to reset."></div>
-  <header><b>Ask Claude</b><button class="quiet" id="ask-new">New chat</button><button class="quiet" id="ask-close" aria-label="Close">×</button></header>
+  <header><b>Ask Claude</b><button class="quiet" id="ask-history" aria-expanded="false" aria-controls="ask-hist">History</button><button class="quiet" id="ask-new">New chat</button><button class="quiet" id="ask-close" aria-label="Close">×</button></header>
   <div id="ask-opts"><label>Model <select id="ask-model"><option value="">Default</option><option>sonnet</option><option>opus</option><option>fable</option><option>haiku</option></select></label>
     <label>Effort <select id="ask-effort"><option value="">Default</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></label></div>
   <div id="ask-log" aria-live="polite"></div>
+  <div id="ask-hist" hidden aria-label="Past chats"></div>
   <form id="ask-form"><textarea id="ask-input" rows="3" aria-label="Your question" placeholder="Ask about this lesson. Enter sends, Shift+Enter adds a line."></textarea><button>Send</button></form>
 </aside>
 <script src="/app/vendor/marked.min.js"></script>
