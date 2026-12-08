@@ -16,7 +16,13 @@
   <p class="tutor-note">Stuck? Press <b>Ask Claude</b> (bottom right). It knows which lesson you are on.</p>
 </nav>
 <main id="main" tabindex="-1"></main>
-<button id="ask-toggle" aria-expanded="false" aria-controls="ask">Ask Claude</button>
+<div id="dock"><button id="ref-toggle" class="quiet" aria-expanded="false" aria-controls="ref">Reference</button><button id="ask-toggle" aria-expanded="false" aria-controls="ask">Ask Claude</button></div>
+<aside id="ref" hidden aria-label="Reference">
+  <header><b>Reference</b><button class="quiet" id="ref-close" aria-label="Close">×</button></header>
+  <input type="search" id="ref-q" placeholder="Filter, e.g. addi, always_ff, printf" aria-label="Filter the reference" autocomplete="off">
+  <nav id="ref-jump" aria-label="Sections"></nav>
+  <div id="ref-body"></div>
+</aside>
 <aside id="ask" hidden aria-label="Ask Claude">
   <header><b>Ask Claude</b><button class="quiet" id="ask-new">New chat</button><button class="quiet" id="ask-close" aria-label="Close">×</button></header>
   <div id="ask-opts"><label>Model <select id="ask-model"><option value="">Default</option><option>sonnet</option><option>opus</option><option>fable</option><option>haiku</option></select></label>

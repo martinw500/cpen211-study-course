@@ -276,6 +276,7 @@ function noClaude() {
 let askSession = sessionStorage.getItem("ask-session");
 $("#ask-log").innerHTML = sessionStorage.getItem("ask-log") || "";
 function openAsk(text) {
+  if (!$("#ref").hidden) closeRef();
   $("#ask").hidden = false; $("#ask-toggle").setAttribute("aria-expanded", "true");
   if (text) $("#ask-input").value = text;
   $("#ask-input").focus();
@@ -296,16 +297,43 @@ $("#ask-close").onclick = closeAsk;
 $("#ask-new").onclick = () => { askSession = null; $("#ask-log").innerHTML = ""; sessionStorage.removeItem("ask-session"); sessionStorage.removeItem("ask-log"); $("#ask-input").focus(); };
 $("#ask").onkeydown = e => { if (e.key === "Escape") closeAsk(); };
 $("#ask-input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#ask-form").requestSubmit(); } };
+// What the student is looking at: the step heading above mid-screen, and the quiz/code/exercise nearest mid-screen.
+// On-page code lives only in localStorage, so Claude can't read it unless we send it.
+function pageContext() {
+  const sheet = $("#main .sheet"), mid = innerHeight / 2;
+  if (!sheet || !location.hash.slice(2)) return { label: "", text: "" };
+  const step = [...sheet.querySelectorAll("h2")].filter(h => h.getBoundingClientRect().top < mid).pop();
+  const dist = el => { const r = el.getBoundingClientRect(); return r.bottom < 0 || r.top > innerHeight ? Infinity : Math.abs((r.top + r.bottom) / 2 - mid); };
+  const b = [...sheet.querySelectorAll(".quiz, .codeblock, .ex")].filter(el => dist(el) < Infinity).sort((x, y) => dist(x) - dist(y))[0];
+  const cut = (s, n = 4000) => s.length > n ? s.slice(0, n) + "\n…(cut)" : s;
+  const out = (el, sel) => [...el.querySelectorAll(sel)].map(x => x.innerText.trim()).filter(Boolean).join("\n");
+  let part = "", label = step ? step.textContent : "";
+  if (b?.classList.contains("quiz")) {
+    const picked = [...b.querySelectorAll("input:checked")].map(x => x.closest("label").innerText.trim());
+    const typed = $("input[type=text]", b)?.value;
+    const opts = out(b, ".opts label");
+    part = `The quiz question in view:\n${out(b, ".q")}\n${opts ? "Options:\n" + opts + "\n" : ""}My answer: ${typed || picked.join("; ") || "(none yet)"}\n${out(b, ".verdict")}`;
+    label += " · quiz";
+  } else if (b) {
+    const name = $("h3", b).textContent, code = $(".CodeMirror", b)?.CodeMirror.getValue() ?? "";
+    part = `The ${b.classList.contains("ex") ? `exercise "${name}" (practice/${$(".file", b).textContent})` : `code box "${name}"`} in view. My code right now:\n` +
+      "```\n" + cut(code) + "\n```\nResults:\n" + cut(out(b, ".status, .hints, .results"), 2000);
+    label += " · " + name;
+  }
+  return { label, text: (step ? `I'm on "${step.textContent}". ` : "") + part };
+}
+
 $("#ask-form").onsubmit = async e => {
   e.preventDefault();
   const text = $("#ask-input").value.trim(), send = $("#ask-form button");
   if (!text || send.disabled) return;
   $("#ask-input").value = ""; send.disabled = true;
-  addMsg("me", `<p>${esc(text).replace(/\n/g, "<br>")}</p>`);
+  const ctx = pageContext();
+  addMsg("me", `<p>${esc(text).replace(/\n/g, "<br>")}</p>${ctx.label ? `<small>Sent with: ${esc(ctx.label)}</small>` : ""}`);
   if (!hasClaude) {
     const l = lessons.find(x => x.id === location.hash.slice(2));
     const prompt = `I'm studying UBC CPEN 211 (digital logic, SystemVerilog, RISC-V assembly and C)${l ? `, lesson "${l.title}"` : ""}. Be my tutor: explain the one idea I'm missing ` +
-      `with a small example, and don't just give me the answer.\n\n${text}`;
+      `with a small example, and don't just give me the answer.\n\n${ctx.text ? ctx.text + "\n\n" : ""}${text}`;
     try {
       await navigator.clipboard.writeText(prompt);
       addMsg("claude", "<p>Copied, with the lesson it's about. Paste it into ChatGPT, Gemini, Claude.ai or any AI chat.</p>");
@@ -318,7 +346,7 @@ $("#ask-form").onsubmit = async e => {
   }
   const wait = addMsg("claude", "<p><i>Thinking…</i></p>");
   const id = location.hash.slice(2);
-  const where = id ? `(I'm on the course site, lesson course/lessons/${id}.md.)\n\n` : "(I'm on the course site home page.)\n\n";
+  const where = id ? `(I'm on the course site, lesson course/lessons/${id}.md. ${ctx.text})\n\n` : "(I'm on the course site home page.)\n\n";
   try {
     const r = await (await fetch("/api/ask", { method: "POST", body: JSON.stringify({ message: where + text, session: askSession, model: $("#ask-model").value, effort: $("#ask-effort").value }) })).json();
     if (r.session) sessionStorage.setItem("ask-session", askSession = r.session);
@@ -330,6 +358,41 @@ $("#ask-form").onsubmit = async e => {
   wait.scrollIntoView({ block: "end" });
   sessionStorage.setItem("ask-log", $("#ask-log").innerHTML);
   send.disabled = false; $("#ask-input").focus();
+};
+
+// ---- Reference panel: app/reference.md, one <section> per "## " heading ----
+async function openRef() {
+  if (!$("#ask").hidden) closeAsk();
+  $("#ref").hidden = false; document.body.classList.add("ref-open"); $("#ref-toggle").setAttribute("aria-expanded", "true");
+  if (!$("#ref-body").innerHTML) {
+    const md = await (await fetch("/app/reference.md", { cache: "no-cache" })).text();
+    const parts = md.split(/^## /m).filter(s => s.trim());
+    $("#ref-body").innerHTML = parts.map((p, i) => `<section id="ref-${i}">${marked.parse("## " + p)}</section>`).join("");
+    $("#ref-jump").innerHTML = parts.map((p, i) => `<a href="#ref-${i}">${marked.parseInline(p.split("\n")[0]).replace(/&lt;.*$/, "")}</a>`).join("");
+    $("#ref-body").querySelectorAll("a[href^=http]").forEach(a => { a.target = "_blank"; a.rel = "noopener"; });
+  }
+  $("#ref-q").focus();
+}
+function closeRef() { $("#ref").hidden = true; document.body.classList.remove("ref-open"); $("#ref-toggle").setAttribute("aria-expanded", "false"); }
+$("#ref-toggle").onclick = () => $("#ref").hidden ? openRef() : closeRef();
+$("#ref-close").onclick = () => { closeRef(); $("#ref-toggle").focus(); };
+$("#ref").onkeydown = e => { if (e.key === "Escape" && !$("#ref-q").value) { closeRef(); $("#ref-toggle").focus(); } };
+$("#ref-jump").onclick = e => {  // the page uses #/ hashes for routing, so scroll instead of following the link
+  const a = e.target.closest("a"); if (!a) return;
+  e.preventDefault(); $("#ref-q").value = ""; $("#ref-q").oninput();
+  $(a.getAttribute("href")).scrollIntoView({ block: "start" });
+};
+$("#ref-q").oninput = () => {  // a section whose title matches shows whole; otherwise only its matching lines
+  const words = $("#ref-q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const has = el => words.every(w => el.textContent.toLowerCase().includes(w));
+  for (const sec of document.querySelectorAll("#ref-body section")) {
+    const whole = !words.length || has($("h2", sec));
+    let any = whole;
+    for (const li of sec.querySelectorAll("li")) { const show = whole || has(li); li.hidden = !show; any ||= show; }
+    for (const p of sec.querySelectorAll("p")) p.hidden = !whole;
+    sec.hidden = !any;
+  }
+  $("#ref-jump").hidden = words.length > 0;
 };
 
 // ---- search: boot already loaded every lesson, so it runs in the page ----
