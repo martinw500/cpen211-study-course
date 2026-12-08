@@ -47,8 +47,8 @@ To use Claude Code (needs a Claude Pro or Max plan): install it with `winget ins
 2. Press **Continue** for the next step. Stuck? Press **Ask Claude about this** (or **Ask AI about this**).
 3. Lessons marked "coming" aren't written yet. They appear after the next update.
 
-- **Reference** (bottom right): a cheat sheet of number facts, SystemVerilog, RISC-V instructions, C, DE10-Lite device addresses and interrupts. Type in its box to filter it, e.g. `addi` or `mcause`.
-- **Layout:** **Ask Claude** and **Reference** open beside the lesson, one at a time, and the lesson moves over to make room. Drag a panel's left edge to make it wider or narrower (double-click the edge to reset). The **‹** button next to the course name, or the `[` key, hides the lesson list; **☰ Lessons** brings it back. Modules and units fold up on their own and stay the way you left them. `/` jumps to search, and a lesson reopens where you left it.
+- **Reference** (a tab on the right edge): a cheat sheet of number facts, SystemVerilog, RISC-V instructions, C, DE10-Lite device addresses and interrupts. Type in its box to filter it, e.g. `addi` or `mcause`.
+- **Layout:** **Ask Claude** and **Reference** open beside the lesson, one at a time, and the lesson moves over to make room. Drag a panel's left edge to make it wider or narrower (double-click the edge to reset). The **‹** button next to the course name, or the `[` key, hides the lesson list; **☰ Lessons** brings it back. Modules and units fold up on their own and stay the way you left them. `/` jumps to search, and a lesson reopens where you left it. The steps of the lesson you're on are listed under it in the sidebar; click one to jump to it. Text boxes grow as you type, and code blocks have a **Copy** button (hover over them). In a code editor, **Cmd+Enter** (Ctrl+Enter on Windows) runs Check or the quick tests, and Tab / Shift+Tab indent the lines you selected.
 
 ## Problems
 

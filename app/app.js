@@ -41,7 +41,10 @@ function renderToc(current) {
       }).join("")}
     </details>`).join("");
   localStorage.setItem("toc-open", JSON.stringify(tocOpen));
-  if (moved) $("#toc [aria-current]")?.scrollIntoView({ block: "nearest" });
+  const here = $("#toc [aria-current]"), hs = [...document.querySelectorAll("#main .sheet > h2")];
+  if (here && hs.length > 1) here.insertAdjacentHTML("afterend", `<ol class="steps">${hs.map((h, i) => `<li><a href="#" data-step="${i}">${esc(h.textContent)}</a></li>`).join("")}</ol>`);
+  markStep();
+  if (moved) here?.scrollIntoView({ block: "nearest" });
 }
 function renderHome() {
   renderToc(null);
@@ -92,7 +95,9 @@ async function renderLesson(id) {
   document.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
   state.seen[id] = true; save();
   renderToc(id);
-  window.scrollTo(0, +localStorage.getItem("pos:" + id) || 0); $("#main").focus({ preventScroll: true });
+  window.scrollTo(0, +localStorage.getItem("pos:" + id) || $("#main").offsetTop); $("#main").focus({ preventScroll: true });
+  document.querySelectorAll("#main textarea").forEach(grow);
+  addCopyButtons($("#main"));
 }
 
 function mountQuiz(el, quiz, key) {
@@ -143,7 +148,12 @@ function mountQuiz(el, quiz, key) {
 
 const CM_MODE = { sv: "text/x-systemverilog", riscv: "gas", c: "text/x-csrc" };
 const HL = { sv: "verilog", riscv: "x86asm", c: "c" };
-const cmOpts = { mode: "text/x-systemverilog", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity, extraKeys: { Tab: cm => cm.replaceSelection("    ") } };
+const cmOpts = { mode: "text/x-systemverilog", lineNumbers: true, indentUnit: 4, viewportMargin: Infinity, lineWrapping: true, extraKeys: {
+  Tab: cm => cm.somethingSelected() ? cm.indentSelection("add") : cm.replaceSelection("    "),
+  "Shift-Tab": cm => cm.indentSelection("subtract"),
+  "Cmd-Enter": runFromEditor, "Ctrl-Enter": runFromEditor,
+} };
+function runFromEditor(cm) { cm.getWrapperElement().closest(".codeblock, .ex")?.querySelector("[data-check], [data-t]")?.click(); }
 
 function mountCode(el, b, key) {
   el.innerHTML = `<h3>${esc(b.title)}</h3><div class="prompt">${marked.parse(b.prompt)}</div>
@@ -276,13 +286,14 @@ function noClaude() {
   $("#ask").classList.add("copy");
   $("#ask-form button").textContent = "Copy";
   const note = $(".tutor-note");
-  if (note) note.innerHTML = "Stuck? Press <b>Ask an AI</b> (bottom right). It copies your question, with the lesson it's about, for any AI chat.";
+  if (note) note.innerHTML = "Stuck? Press <b>Ask an AI</b> (right edge). It copies your question, with the lesson it's about, for any AI chat.";
 }
 let askSession = sessionStorage.getItem("ask-session");
 $("#ask-log").innerHTML = sessionStorage.getItem("ask-log") || "";
 function openAsk(text) {
   showPanel("ask", true);
   if (text) $("#ask-input").value = text;
+  grow($("#ask-input"));
   $("#ask-input").focus();
 }
 function closeAsk() { showPanel("ask", false); $("#ask-toggle").focus(); }
@@ -300,7 +311,7 @@ $("#ask-toggle").onclick = () => $("#ask").hidden ? openAsk() : closeAsk();
 $("#ask-close").onclick = closeAsk;
 $("#ask-new").onclick = () => { askSession = null; $("#ask-log").innerHTML = ""; sessionStorage.removeItem("ask-session"); sessionStorage.removeItem("ask-log"); $("#ask-input").focus(); };
 $("#ask").onkeydown = e => { if (e.key === "Escape") closeAsk(); };
-$("#ask-input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#ask-form").requestSubmit(); } };
+$("#ask-input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#ask-form").requestSubmit(); } };
 // What the student is looking at: the step heading above mid-screen, and the quiz/code/exercise nearest mid-screen.
 // On-page code lives only in localStorage, so Claude can't read it unless we send it.
 function pageContext() {
@@ -331,7 +342,7 @@ $("#ask-form").onsubmit = async e => {
   e.preventDefault();
   const text = $("#ask-input").value.trim(), send = $("#ask-form button");
   if (!text || send.disabled) return;
-  $("#ask-input").value = ""; send.disabled = true;
+  $("#ask-input").value = ""; grow($("#ask-input")); send.disabled = true;
   const ctx = pageContext();
   addMsg("me", `<p>${esc(text).replace(/\n/g, "<br>")}</p>${ctx.label ? `<small>Sent with: ${esc(ctx.label)}</small>` : ""}`);
   if (!hasClaude) {
@@ -348,7 +359,8 @@ $("#ask-form").onsubmit = async e => {
     send.disabled = false; $("#ask-input").focus();
     return;
   }
-  const wait = addMsg("claude", "<p><i>Thinking…</i></p>");
+  const wait = addMsg("claude", "<p><i>Thinking…</i></p>"), t0 = Date.now();
+  const tick = setInterval(() => { const i = $("i", wait); if (i) i.textContent = `Thinking… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
   const id = location.hash.slice(2);
   const where = id ? `(I'm on the course site, lesson course/lessons/${id}.md. ${ctx.text})\n\n` : "(I'm on the course site home page.)\n\n";
   try {
@@ -359,7 +371,8 @@ $("#ask-form").onsubmit = async e => {
     wait.innerHTML = "<p>The course server is not running. Double-click start.command in the course folder.</p>";
   }
   wait.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
-  wait.scrollIntoView({ block: "end" });
+  clearInterval(tick); addCopyButtons(wait);
+  wait.scrollIntoView({ block: "start" });
   sessionStorage.setItem("ask-log", $("#ask-log").innerHTML);
   send.disabled = false; $("#ask-input").focus();
 };
@@ -373,6 +386,7 @@ async function openRef() {
     $("#ref-body").innerHTML = parts.map((p, i) => `<section id="ref-${i}">${marked.parse("## " + p)}</section>`).join("");
     $("#ref-jump").innerHTML = parts.map((p, i) => `<a href="#ref-${i}">${marked.parseInline(p.split("\n")[0]).replace(/&lt;.*$/, "")}</a>`).join("");
     $("#ref-body").querySelectorAll("a[href^=http]").forEach(a => { a.target = "_blank"; a.rel = "noopener"; });
+    $("#ref-q").oninput();  // apply anything typed while it loaded
   }
   $("#ref-q").focus();
 }
@@ -396,6 +410,7 @@ $("#ref-q").oninput = () => {  // a section whose title matches shows whole; oth
     sec.hidden = !any;
   }
   $("#ref-jump").hidden = words.length > 0;
+  $("#ref-none").hidden = !words.length || !!document.querySelector("#ref-body section:not([hidden])");
 };
 
 // ---- search: boot already loaded every lesson, so it runs in the page ----
@@ -424,6 +439,8 @@ $("#search").onkeydown = e => {
 };
 const route0 = () => { $("#search").value = ""; renderToc(location.hash.slice(2)); };  // clicked the lesson already open
 $("#toc").onclick = e => {
+  const st = e.target.closest("[data-step]");
+  if (st) { e.preventDefault(); document.querySelectorAll("#main .sheet > h2")[st.dataset.step]?.scrollIntoView({ block: "start" }); return; }
   const s = e.target.closest("summary");  // remember each module and unit you open or close
   if (s) { tocOpen[s.parentElement.dataset.k] = !s.parentElement.open; localStorage.setItem("toc-open", JSON.stringify(tocOpen)); }
   const a = e.target.closest(".hits a"); if (a && a.getAttribute("href") === location.hash) route0();
@@ -445,6 +462,7 @@ function showPanel(id, on) {
     $(`#${p.id}-toggle`).setAttribute("aria-expanded", !p.hidden);
   }
   document.body.style.setProperty("--open-w", on ? panelW(id) + "px" : "0px");
+  dispatchEvent(new Event("resize"));
 }
 for (const p of document.querySelectorAll("aside.panel")) {
   const g = $(".grip", p), set = w => {
@@ -456,7 +474,7 @@ for (const p of document.querySelectorAll("aside.panel")) {
   g.onpointerdown = e => {
     e.preventDefault(); g.setPointerCapture(e.pointerId); document.body.classList.add("resizing");
     g.onpointermove = m => set(innerWidth - m.clientX);
-    g.onpointerup = () => { g.onpointermove = null; document.body.classList.remove("resizing"); };
+    g.onpointerup = () => { g.onpointermove = null; document.body.classList.remove("resizing"); dispatchEvent(new Event("resize")); };
   };
   g.onkeydown = e => { const d = { ArrowLeft: 40, ArrowRight: -40 }[e.key]; if (d) { e.preventDefault(); set(p.offsetWidth + d); } };
   g.ondblclick = () => set(PANEL_W[p.id]);
@@ -467,6 +485,7 @@ function setSide(show) {
   document.body.classList.toggle("side-hidden", !show);
   $("#side-show").hidden = show;
   localStorage.setItem("side-hidden", show ? "" : "1");
+  dispatchEvent(new Event("resize"));
 }
 setSide(!localStorage.getItem("side-hidden"));
 $("#side-hide").onclick = () => { setSide(false); $("#side-show").focus(); };
@@ -486,6 +505,35 @@ addEventListener("scroll", () => {
     localStorage.setItem("pos:" + id, end ? 0 : Math.round(scrollY));
   }, 300);
 });
+
+// Text boxes grow with what you type (the Ask box up to half the window).
+function grow(t) {
+  if (!t.offsetParent) return;
+  t.style.height = "auto";
+  t.style.height = Math.min(t.scrollHeight + 4, t.id === "ask-input" ? innerHeight / 2 : Infinity) + "px";
+}
+document.addEventListener("input", e => { if (e.target.matches("textarea") && !e.target.closest(".CodeMirror")) grow(e.target); });
+
+// Copy buttons on code blocks (lessons and Ask replies).
+function addCopyButtons(root) {
+  root.querySelectorAll("pre").forEach(p => { if (!p.closest(".CodeMirror, .results") && !$(":scope > .copy", p)) p.insertAdjacentHTML("afterbegin", '<button class="copy quiet" type="button">Copy</button>'); });
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button.copy"); if (!b) return;
+  const text = [...b.parentElement.childNodes].filter(n => n !== b).map(n => n.textContent).join("");
+  try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Select it and copy"; }
+  setTimeout(() => b.textContent = "Copy", 1500);
+});
+
+// The step you're reading, marked in the sidebar.
+function markStep() {
+  const hs = [...document.querySelectorAll("#main .sheet > h2")];
+  let at = -1;
+  hs.forEach((h, i) => { if (h.getBoundingClientRect().top < innerHeight / 3) at = i; });
+  document.querySelectorAll("#toc .steps a").forEach((a, i) => a.classList.toggle("here", i === at));
+}
+let stepFrame;
+addEventListener("scroll", () => { cancelAnimationFrame(stepFrame); stepFrame = requestAnimationFrame(markStep); });
 
 // ---- boot ----
 async function boot() {
