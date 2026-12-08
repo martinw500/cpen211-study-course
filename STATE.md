@@ -26,6 +26,9 @@ All 7 modules (235 lessons) are written and reviewed. The course is complete as 
 
 Module 8 "Crash course" (Dec 4): `m8-crash-1`..`7`, one per module, teaching from zero with traces, 3-4 videos each (reused from module lessons), shape-exempt unit "Crash course". Module 9 "Course review" (Dec 4, Martin asked for one place to review everything briefly): `m9-big-1` (how the modules stack, one C line traced down to transistors) and `m9-rev-1`..`m9-rev-7` (each module's core ideas, one concept quiz per unit, links to every lesson). Unit title "Course review" is shape-exempt in `tools/validate.py` like "Module review". Quiz balance checked: correct answer strictly longest in 10/46, positions 8/12/16/10.
 
+## Site (2026-12-08)
+Same shell as CPEN 221 and MATH 220 (keep them in step): Reference panel (`app/reference.md`, one section per `## `) and Ask panel open beside the lesson, one at a time, resizable by their left-edge grip (widths in localStorage); the lesson list hides with ‹ or `[`; modules and units fold and remember it (`toc-open`); lessons reopen at their scroll position; Ask sends the step and the quiz/code nearest mid-screen with the student's current code.
+
 ## Running now (2026-12-03)
 - Second chat (Dec 2-3): M7 finished Dec 3 (all 6 units written and reviewed; full offline validation 235 lessons ok). Unit 2 review settled the R-type path at 580 ps; Unit 4 review settled `flopenrc` (clear only acts when en = 1). Nothing running. If this chat is gone, rerun them from the recipe in a new chat. C checks must pass the same on Windows gcc without sanitizers. New runner check `expect exited = yes` (program mode).
 

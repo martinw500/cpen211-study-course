@@ -25,18 +25,23 @@ function dotClass(id) {
 // ---- sidebar + home ----
 function renderToc(current) {
   if ($("#search").value.trim()) return renderSearch($("#search").value);  // results stay up until you navigate
-  const cur = lessons.find(l => l.id === current);
+  const cur = lessons.find(l => l.id === current), moved = current !== tocAt;
+  tocAt = current;
   const open = cur ? cur.module : (course.modules.find(m => lessons.some(l => l.module === m.n && dotClass(l.id) !== "done")) || course.modules[0]).n;
+  // A module or unit you opened or closed stays that way; going to a lesson reopens the ones it is in.
+  const isOpen = (k, dflt, here) => { if (here && moved && tocOpen[k] === false) delete tocOpen[k]; return (tocOpen[k] ?? dflt) ? "open" : ""; };
   const item = l => l.coming
     ? `<li><span><i class="dot"></i>${esc(l.title)} (coming)</span></li>`
     : `<li><a href="#/${l.id}" ${l.id === current ? 'aria-current="page"' : ""}><i class="dot ${dotClass(l.id)}"></i>${esc(l.title)}</a></li>`;
   $("#toc").innerHTML = course.modules.map(m => `
-    <details class="mod" ${m.n === open ? "open" : ""}><summary><h2>Module ${m.n}<b>${esc(m.title)}</b></h2></summary>
+    <details class="mod" data-k="${m.n}" ${isOpen(m.n, m.n === open, cur?.module === m.n)}><summary><h2>Module ${m.n}<b>${esc(m.title)}</b></h2></summary>
       ${(m.units || [{ lessons: m.lessons }]).map(u => {
-        const ls = u.lessons.filter(l => !l.coming);
-        return `${u.title ? `<h3>${esc(u.title)} <small>${ls.filter(l => dotClass(l.id) === "done").length}/${ls.length}</small></h3>` : ""}<ol>${u.lessons.map(item).join("")}</ol>`;
+        const ls = u.lessons.filter(l => !l.coming), list = `<ol>${u.lessons.map(item).join("")}</ol>`, k = `${m.n}/${u.title}`;
+        return u.title ? `<details class="unit" data-k="${esc(k)}" ${isOpen(k, true, u.lessons.some(l => l.id === current))}><summary><h3>${esc(u.title)} <small>${ls.filter(l => dotClass(l.id) === "done").length}/${ls.length}</small></h3></summary>${list}</details>` : list;
       }).join("")}
     </details>`).join("");
+  localStorage.setItem("toc-open", JSON.stringify(tocOpen));
+  if (moved) $("#toc [aria-current]")?.scrollIntoView({ block: "nearest" });
 }
 function renderHome() {
   renderToc(null);
@@ -87,7 +92,7 @@ async function renderLesson(id) {
   document.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
   state.seen[id] = true; save();
   renderToc(id);
-  window.scrollTo(0, 0); $("#main").focus({ preventScroll: true });
+  window.scrollTo(0, +localStorage.getItem("pos:" + id) || 0); $("#main").focus({ preventScroll: true });
 }
 
 function mountQuiz(el, quiz, key) {
@@ -276,12 +281,11 @@ function noClaude() {
 let askSession = sessionStorage.getItem("ask-session");
 $("#ask-log").innerHTML = sessionStorage.getItem("ask-log") || "";
 function openAsk(text) {
-  if (!$("#ref").hidden) closeRef();
-  $("#ask").hidden = false; $("#ask-toggle").setAttribute("aria-expanded", "true");
+  showPanel("ask", true);
   if (text) $("#ask-input").value = text;
   $("#ask-input").focus();
 }
-function closeAsk() { $("#ask").hidden = true; $("#ask-toggle").setAttribute("aria-expanded", "false"); $("#ask-toggle").focus(); }
+function closeAsk() { showPanel("ask", false); $("#ask-toggle").focus(); }
 function addMsg(who, html) {
   const d = document.createElement("div");
   d.className = "msg " + who; d.innerHTML = html;
@@ -362,8 +366,7 @@ $("#ask-form").onsubmit = async e => {
 
 // ---- Reference panel: app/reference.md, one <section> per "## " heading ----
 async function openRef() {
-  if (!$("#ask").hidden) closeAsk();
-  $("#ref").hidden = false; document.body.classList.add("ref-open"); $("#ref-toggle").setAttribute("aria-expanded", "true");
+  showPanel("ref", true);
   if (!$("#ref-body").innerHTML) {
     const md = await (await fetch("/app/reference.md", { cache: "no-cache" })).text();
     const parts = md.split(/^## /m).filter(s => s.trim());
@@ -373,7 +376,7 @@ async function openRef() {
   }
   $("#ref-q").focus();
 }
-function closeRef() { $("#ref").hidden = true; document.body.classList.remove("ref-open"); $("#ref-toggle").setAttribute("aria-expanded", "false"); }
+function closeRef() { showPanel("ref", false); }
 $("#ref-toggle").onclick = () => $("#ref").hidden ? openRef() : closeRef();
 $("#ref-close").onclick = () => { closeRef(); $("#ref-toggle").focus(); };
 $("#ref").onkeydown = e => { if (e.key === "Escape" && !$("#ref-q").value) { closeRef(); $("#ref-toggle").focus(); } };
@@ -420,9 +423,68 @@ $("#search").onkeydown = e => {
   if (e.key === "Escape") { e.target.value = ""; renderSearch(""); }
 };
 const route0 = () => { $("#search").value = ""; renderToc(location.hash.slice(2)); };  // clicked the lesson already open
-$("#toc").onclick = e => { const a = e.target.closest(".hits a"); if (a && a.getAttribute("href") === location.hash) route0(); };
-document.addEventListener("keydown", e => {  // "/" jumps to search unless you're typing
-  if (e.key === "/" && !e.target.closest("input, textarea, select, .CodeMirror")) { e.preventDefault(); $("#search").focus(); }
+$("#toc").onclick = e => {
+  const s = e.target.closest("summary");  // remember each module and unit you open or close
+  if (s) { tocOpen[s.parentElement.dataset.k] = !s.parentElement.open; localStorage.setItem("toc-open", JSON.stringify(tocOpen)); }
+  const a = e.target.closest(".hits a"); if (a && a.getAttribute("href") === location.hash) route0();
+};
+document.addEventListener("keydown", e => {  // "/" jumps to search, "[" hides or shows the lesson list (not while typing)
+  if (e.target.closest("input, textarea, select, .CodeMirror") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "/") { e.preventDefault(); setSide(true); $("#search").focus(); }
+  if (e.key === "[") { e.preventDefault(); setSide(document.body.classList.contains("side-hidden")); }
+});
+
+// ---- layout: side panels, the lesson list, where you were ----
+// Ask and Reference are side panels: one open at a time, resized by the grip on their left edge
+// (drag, or arrow keys; double-click resets). On wide screens the lesson moves over to make room.
+const PANEL_W = { ask: 440, ref: 460 };
+const panelW = id => +localStorage.getItem(id + "-w") || PANEL_W[id];
+function showPanel(id, on) {
+  for (const p of document.querySelectorAll("aside.panel")) {
+    p.hidden = !(on && p.id === id);
+    $(`#${p.id}-toggle`).setAttribute("aria-expanded", !p.hidden);
+  }
+  document.body.style.setProperty("--open-w", on ? panelW(id) + "px" : "0px");
+}
+for (const p of document.querySelectorAll("aside.panel")) {
+  const g = $(".grip", p), set = w => {
+    w = Math.round(Math.max(300, Math.min(w, innerWidth - 320)));
+    p.style.width = w + "px"; localStorage.setItem(p.id + "-w", w);
+    if (!p.hidden) document.body.style.setProperty("--open-w", w + "px");
+  };
+  p.style.width = panelW(p.id) + "px";
+  g.onpointerdown = e => {
+    e.preventDefault(); g.setPointerCapture(e.pointerId); document.body.classList.add("resizing");
+    g.onpointermove = m => set(innerWidth - m.clientX);
+    g.onpointerup = () => { g.onpointermove = null; document.body.classList.remove("resizing"); };
+  };
+  g.onkeydown = e => { const d = { ArrowLeft: 40, ArrowRight: -40 }[e.key]; if (d) { e.preventDefault(); set(p.offsetWidth + d); } };
+  g.ondblclick = () => set(PANEL_W[p.id]);
+}
+
+// The lesson list hides with its ‹ button or the [ key, and stays hidden until you bring it back.
+function setSide(show) {
+  document.body.classList.toggle("side-hidden", !show);
+  $("#side-show").hidden = show;
+  localStorage.setItem("side-hidden", show ? "" : "1");
+}
+setSide(!localStorage.getItem("side-hidden"));
+$("#side-hide").onclick = () => { setSide(false); $("#side-show").focus(); };
+$("#side-show").onclick = () => { setSide(true); $("#side-hide").focus(); };
+
+const tocOpen = JSON.parse(localStorage.getItem("toc-open") || "{}");  // module/unit key -> open?
+let tocAt;  // the lesson the list was last drawn for
+
+// A lesson reopens where you left it, unless you had reached its end.
+let posTimer;
+addEventListener("scroll", () => {
+  clearTimeout(posTimer);
+  posTimer = setTimeout(() => {
+    const id = location.hash.slice(2);
+    if (!$("#main .pager") || !lessons.some(l => l.id === id)) return;
+    const end = scrollY + innerHeight * 1.5 >= document.documentElement.scrollHeight;
+    localStorage.setItem("pos:" + id, end ? 0 : Math.round(scrollY));
+  }, 300);
 });
 
 // ---- boot ----
