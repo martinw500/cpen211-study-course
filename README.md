@@ -50,6 +50,8 @@ To use Claude Code (needs a Claude Pro or Max plan): install it with `winget ins
 - **Reference** (a tab on the right edge): a cheat sheet of number facts, SystemVerilog, RISC-V instructions, C, DE10-Lite device addresses and interrupts. Type in its box to filter it, e.g. `addi` or `mcause`.
 - **Layout:** **Ask Claude** and **Reference** open beside the lesson, one at a time, and the lesson moves over to make room. Drag a panel's left edge to make it wider or narrower (double-click the edge to reset). The **‹** button next to the course name, or the `[` key, hides the lesson list; **☰ Lessons** brings it back. Modules and units fold up on their own and stay the way you left them. `/` jumps to search, and a lesson reopens where you left it. The steps of the lesson you're on are listed under it in the sidebar; click one to jump to it. Text boxes grow as you type, and code blocks have a **Copy** button (hover over them). In a code editor, **Cmd+Enter** (Ctrl+Enter on Windows) runs Check or the quick tests, and Tab / Shift+Tab indent the lines you selected.
 
+- `PROGRESS.md` and `../CLAUDE.md`: where the tutor writes down ideas you keep missing and how you learn. They stay on your computer (not in git). The Ask panel can change these two files and nothing else.
+
 ## Problems
 
 - **"iverilog not found", "Java not found" or "No C compiler found" on a check:** run `setup-windows.bat` again, then restart the course from the desktop shortcut.

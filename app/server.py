@@ -38,9 +38,24 @@ MODELS = {"sonnet", "opus", "fable", "haiku"}
 EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 
 
+# The Ask tutor may read anything in the course but change only its notes about the student:
+# PROGRESS.md (ideas missed twice) and ../CLAUDE.md (how they learn). No other file, no shell.
+def _rule(p):
+    """An absolute path as a permission rule: //Users/... (on Windows //c/Users/...)."""
+    s = Path(p).resolve().as_posix()
+    if len(s) > 1 and s[1] == ":":
+        s = "/" + s[0].lower() + s[2:]
+    return "/" + s
+
+
+NOTE_RULES = ["./PROGRESS.md", _rule(COURSE.parent / "CLAUDE.md")]
+ASK_TOOLS = ["--tools", "Read,Grep,Glob,Edit,Write", "--permission-mode", "dontAsk",
+             "--allowedTools", ",".join(["Read", "Grep", "Glob"] + [f"Edit({r})" for r in NOTE_RULES])]
+
+
 def ask_claude(message, session, model="", effort=""):
-    """Runs Claude Code in the course folder so it uses CLAUDE.md (tutor rules). Read-only tools."""
-    cmd = [CLAUDE, "-p", "--output-format", "json", "--allowedTools", "Read,Grep,Glob"]
+    """Runs Claude Code in the course folder so it uses CLAUDE.md (tutor rules), with ASK_TOOLS."""
+    cmd = [CLAUDE, "-p", "--output-format", "json"] + ASK_TOOLS
     if session:
         cmd += ["--resume", session]
     if model in MODELS:  # anything else falls back to the CLI default

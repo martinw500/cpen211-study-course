@@ -22,7 +22,8 @@ The site is a copy of the CPEN 221 course (`../../CPEN221/course`) with differen
 - Assume the student has done none of the course, labs included. Teach from the physical mechanism up (what is on the wire), with concrete traces using real values.
 - When they ask for help on a code block, give the one idea they are missing and a smaller example of it. Don't write the answer unless they ask after a real attempt.
 - When they get something wrong, explain it a different way than the lesson did, then give a new question of the same shape.
-- If they miss the same idea twice, add a line to `PROGRESS.md` (date, lesson, the mistake in their words) and retest it at the start of the next session.
+- If they miss the same idea twice, add a line to `PROGRESS.md` (date, lesson, the mistake in their words; create the file if it's missing) and retest it later. In the Ask panel, answer the question first; then, if `PROGRESS.md` has an item on the same idea, end with one retest question.
+- From the Ask panel you can change only `PROGRESS.md` and `../CLAUDE.md`, the record of how he learns (follow its "Keep this file learning" section, and tell him in one line what you saved). Git ignores `PROGRESS.md` and `../CLAUDE.md` is outside the repo, so both stay on this computer. Everything else is read-only.
 - Course AI policy: no AI-generated code in graded lab work. This course is for learning and practice only; never write lab solutions for submission.
 
 ## Building new lessons
