@@ -1,7 +1,7 @@
 // CPEN 211 course page. Lessons are markdown in /lessons; ```quiz and ```exercise
 // blocks become interactive. Progress lives in localStorage.
 const KEY = "cpen211-progress";
-const state = { quiz: {}, ex: {}, seen: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+const state = { quiz: {}, ex: {}, seen: {}, skip: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 let course, practiceRoot, hasClaude = true, lessons = [], counts = {}, texts = {};
 const $ = (s, el = document) => el.querySelector(s);
@@ -11,13 +11,15 @@ const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&
 const countBlocks = (md, stepped) => (md.match(stepped ? /^```(quiz|code)\s*$/gm : /^```(quiz|exercise|code)\s*$/gm) || []).length;
 
 // ---- progress ----
-function lessonDone(id) {
+function lessonDone(id, own) {  // own: ignore lessons marked done by hand
+  if (state.skip[id] && !own) return Math.max(counts[id], 1);
   const stepped = lessons.find(l => l.id === id).stepped;  // exercises don't block a stepped lesson
   const ids = Object.keys(state.quiz).concat(stepped ? [] : Object.keys(state.ex));
   return ids.filter(k => k.startsWith(id + ":") && (state.quiz[k] || state.ex[k] === "done")).length;
 }
-function dotClass(id) {
-  const n = counts[id], d = lessonDone(id);
+function dotClass(id, own) {
+  if (state.skip[id] && !own) return "done";
+  const n = counts[id], d = lessonDone(id, own);
   if (n === 0) return state.seen[id] ? "done" : "";
   return d >= n ? "done" : d > 0 || state.seen[id] ? "part" : "";
 }
@@ -32,12 +34,12 @@ function renderToc(current) {
   const isOpen = (k, dflt, here) => { if (here && moved && tocOpen[k] === false) delete tocOpen[k]; return (tocOpen[k] ?? dflt) ? "open" : ""; };
   const item = l => l.coming
     ? `<li><span><i class="dot"></i>${esc(l.title)} (coming)</span></li>`
-    : `<li><a href="#/${l.id}" ${l.id === current ? 'aria-current="page"' : ""}><i class="dot ${dotClass(l.id)}"></i>${esc(l.title)}</a></li>`;
+    : `<li><a href="#/${l.id}" ${l.id === current ? 'aria-current="page"' : ""}>${dotClass(l.id) === "done" && dotClass(l.id, true) !== "done" ? '<i class="dot done skip" title="Marked done by hand"></i>' : `<i class="dot ${dotClass(l.id)}"></i>`}${esc(l.title)}</a></li>`;
   $("#toc").innerHTML = course.modules.map(m => `
     <details class="mod" data-k="${m.n}" ${isOpen(m.n, m.n === open, cur?.module === m.n)}><summary><h2>Module ${m.n}<b>${esc(m.title)}</b></h2></summary>
       ${(m.units || [{ lessons: m.lessons }]).map(u => {
         const ls = u.lessons.filter(l => !l.coming), list = `<ol>${u.lessons.map(item).join("")}</ol>`, k = `${m.n}/${u.title}`;
-        return u.title ? `<details class="unit" data-k="${esc(k)}" ${isOpen(k, true, u.lessons.some(l => l.id === current))}><summary><h3>${esc(u.title)} <small>${ls.filter(l => dotClass(l.id) === "done").length}/${ls.length}</small></h3></summary>${list}</details>` : list;
+        return u.title ? `<details class="unit" data-k="${esc(k)}" ${isOpen(k, true, u.lessons.some(l => l.id === current))}><summary><h3>${esc(u.title)} <small>${ls.filter(l => dotClass(l.id) === "done").length}/${ls.length}</small></h3> ${!ls.every(l => dotClass(l.id) === "done") ? `<button class="mark" data-mark="${ls.map(l => l.id).join(" ")}">mark done</button>` : ls.some(l => state.skip[l.id]) ? `<button class="mark" data-mark="${ls.map(l => l.id).join(" ")}">undo</button>` : ""}</summary>${list}</details>` : list;
       }).join("")}
     </details>`).join("");
   localStorage.setItem("toc-open", JSON.stringify(tocOpen));
@@ -57,7 +59,7 @@ function renderHome() {
     <div class="mods">${course.modules.map(m => {
       const ls = (m.lessons || m.units.flatMap(u => u.lessons)).filter(l => !l.coming);
       const total = ls.reduce((a, l) => a + Math.max(counts[l.id], 1), 0);
-      const done = ls.reduce((a, l) => a + (counts[l.id] ? lessonDone(l.id) : state.seen[l.id] ? 1 : 0), 0);
+      const done = ls.reduce((a, l) => a + (counts[l.id] || state.skip[l.id] ? lessonDone(l.id) : state.seen[l.id] ? 1 : 0), 0);
       const first = ls[0];
       return `<a class="modcard" href="${first ? "#/" + first.id : "#/"}"><span class="n">${m.n}</span><div>
         <h3>${esc(m.title)}</h3><p>${esc(m.blurb)}</p>
@@ -87,8 +89,10 @@ async function renderLesson(id) {
   const html = new marked.Marked({ renderer }).parse(md);
   const prev = lessons[i - 1], next = lessons[i + 1];
   $("#main").innerHTML = `<article class="sheet"><p class="kicker">Module ${lesson.module}</p>${html}
+    <p class="markrow"><button class="quiet" data-mark="${id}">${state.skip[id] ? "Unmark done" : "Mark lesson done"}</button></p>
     <nav class="pager">${prev ? `<a href="#/${prev.id}">Back: ${esc(prev.title)}</a>` : "<span></span>"}
     ${next ? `<a href="#/${next.id}">Next: ${esc(next.title)}</a>` : `<a href="#/">All modules</a>`}</nav></article>`;
+  $(".markrow [data-mark]").onclick = e => { toggleDone([id]); e.target.textContent = state.skip[id] ? "Unmark done" : "Mark lesson done"; };
   document.querySelectorAll(".quiz").forEach(el => mountQuiz(el, quizzes[el.dataset.i], `${id}:q${el.dataset.i}`));
   document.querySelectorAll(".ex").forEach(el => mountExercise(el, exercises[el.dataset.i], `${id}:e${el.dataset.i}`, lesson));
   document.querySelectorAll(".codeblock").forEach(el => mountCode(el, codes[el.dataset.i], `${id}:c${el.dataset.i}`));
@@ -482,7 +486,15 @@ $("#search").onkeydown = e => {
   if (e.key === "Escape") { e.target.value = ""; renderSearch(""); }
 };
 const route0 = () => { $("#search").value = ""; renderToc(location.hash.slice(2)); };  // clicked the lesson already open
+// Mark lessons done by hand, to skip easy ones. If all are done and some were marked by hand, unmark them.
+function toggleDone(ids) {
+  const undo = ids.every(i => dotClass(i) === "done") && ids.some(i => state.skip[i]);
+  ids.forEach(i => undo ? delete state.skip[i] : state.skip[i] = true);
+  save(); renderToc(location.hash.slice(2));
+}
 $("#toc").onclick = e => {
+  const mk = e.target.closest("[data-mark]");
+  if (mk) { e.preventDefault(); return toggleDone(mk.dataset.mark.split(" ")); }  // preventDefault: don't fold the unit
   const st = e.target.closest("[data-step]");
   if (st) { e.preventDefault(); document.querySelectorAll("#main .sheet > h2")[st.dataset.step]?.scrollIntoView({ block: "start" }); return; }
   const s = e.target.closest("summary");  // remember each module and unit you open or close
