@@ -551,6 +551,7 @@ function setSide(show) {
 setSide(!localStorage.getItem("side-hidden"));
 $("#side-hide").onclick = () => { setSide(false); $("#side-show").focus(); };
 $("#side-show").onclick = () => { setSide(true); $("#side-hide").focus(); };
+$("#side-tab").onclick = () => setSide(document.body.classList.contains("side-hidden"));  // the slim tab halfway down the list's edge
 
 const tocOpen = JSON.parse(localStorage.getItem("toc-open") || "{}");  // module/unit key -> open?
 let tocAt;  // the lesson the list was last drawn for
