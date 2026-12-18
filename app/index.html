@@ -34,7 +34,7 @@
     <label>Effort <select id="ask-effort"><option value="">Default</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></label></div>
   <div id="ask-log" aria-live="polite"></div>
   <div id="ask-hist" hidden aria-label="Past chats"></div>
-  <form id="ask-form"><textarea id="ask-input" rows="3" aria-label="Your question" placeholder="Ask about this lesson. Enter sends, Shift+Enter adds a line."></textarea><button>Send</button></form>
+  <form id="ask-form"><div class="hgrip" role="separator" aria-orientation="horizontal" aria-label="Resize the question box" tabindex="0" title="Drag to resize. Double-click to reset."></div><textarea id="ask-input" rows="3" aria-label="Your question" placeholder="Ask about this lesson. Enter sends, Shift+Enter adds a line."></textarea><button>Send</button></form>
 </aside>
 <script src="/app/vendor/marked.min.js"></script>
 <script src="/app/vendor/highlight.min.js"></script>

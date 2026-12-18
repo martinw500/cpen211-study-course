@@ -568,11 +568,26 @@ addEventListener("scroll", () => {
   }, 300);
 });
 
+// The Ask box resizes from the bar along its top edge, like a panel's side grip (drag, or arrow keys; double-click resets).
+{
+  const g = $("#ask-form .hgrip"), t = $("#ask-input");
+  const set = h => { t.style.height = Math.round(Math.max(44, Math.min(h, innerHeight / 2))) + "px"; t.dataset.h = "hand"; };  // "hand": grow() keeps it
+  g.onpointerdown = e => {
+    e.preventDefault(); g.setPointerCapture(e.pointerId); document.body.classList.add("vresizing");
+    const y0 = e.clientY, h0 = t.offsetHeight;
+    g.onpointermove = m => set(h0 + y0 - m.clientY);
+    g.onpointerup = () => { g.onpointermove = null; document.body.classList.remove("vresizing"); };
+  };
+  g.onkeydown = e => { const d = { ArrowUp: 40, ArrowDown: -40 }[e.key]; if (d) { e.preventDefault(); set(t.offsetHeight + d); } };
+  g.ondblclick = () => { delete t.dataset.h; grow(t); };
+}
+
 // Text boxes grow with what you type (the Ask box up to half the window).
 function grow(t) {
-  if (!t.offsetParent) return;
+  if (!t.offsetParent || t.dataset.h && t.offsetHeight !== +t.dataset.h) return;  // resized by hand: keep that size
   t.style.height = "auto";
   t.style.height = Math.min(t.scrollHeight + 4, t.id === "ask-input" ? innerHeight / 2 : Infinity) + "px";
+  t.dataset.h = t.offsetHeight;
 }
 document.addEventListener("input", e => { if (e.target.matches("textarea") && !e.target.closest(".CodeMirror")) grow(e.target); });
 
