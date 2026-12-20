@@ -1,7 +1,7 @@
 # Minimizing with K-maps
 
 ```video
-j0tcU67SNQE | Karnaugh Map Rules: Cell Grouping and Boolean Function Formation · Engineering Funda · 14 min
+A_LFVBWYZME | Karnaugh Map (K-map) Rules for Simplification Explained · ALL ABOUT ELECTRONICS · 8 min
 ```
 
 By the end of this lesson you can minimize a 4-input function with a K-map, and tell which circles the answer really needs.

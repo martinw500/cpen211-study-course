@@ -10,16 +10,13 @@ By the end of this lesson you can read the equation of a gate circuit by pushing
 
 [De Morgan's theorem](#/m2-bool-6) says `(AB)' = A' + B'` and `(A + B)' = A'B'`. In a drawing, that means each gate has two equivalent pictures. A **bubble** is the small circle that means "invert here". Recall that a NAND is an AND with a bubble on its output ([NAND, NOR, XOR and XNOR](#/m1-gate-3)). De Morgan says the same gate is an OR with bubbles on its inputs:
 
-```text
-NAND, first face             NAND, second face
-
-     ┌─────┐                      ┌─────┐
-A ───┤     │                 A ──o┤     │
-     │ AND ├o── Y                 │ OR  ├─── Y
-B ───┤     │                 B ──o┤     │
-     └─────┘                      └─────┘
-
-Y = (AB)'                    Y = A' + B'
+```figure
+circuit
+The two faces of a NAND: (AB)' on top, A' + B' below. Flip A and B: the outputs always agree.
+in A=1 B
+y1 = NAND A B
+y2 = OR ~A ~B
+out y1@first_face y2@second_face
 ```
 
 Both drawings have the same truth table. The rule for switching faces is **bubble pushing**: when you push a bubble across a gate, the body changes (AND becomes OR, OR becomes AND), and every side of the gate flips its bubbles: a bubble on that side is removed, and a bubble where there was none is added.
@@ -74,38 +71,35 @@ Why would you want a second face? Because a **pair of bubbles on one wire cancel
 
 To read the equation of a circuit, start at the output and push bubbles until they cancel in pairs. Worked example. Two gates: `n = NOR(a, b)` and `y = NAND(n, c)`.
 
-```text
+```figure
+circuit
 Start: n = NOR(a, b), y = NAND(n, c)
+in a b c
+n = NOR a b
+y = NAND n c
+out y
+```
 
-     ┌─────┐
-a ───┤     │
-     │ OR  ├o── n ──┐   ┌─────┐
-b ───┤     │        └───┤     │
-     └─────┘            │ AND ├o── y
-c ──────────────────────┤     │
-                        └─────┘
+Push the NAND's output bubble back to its inputs. The AND body becomes an OR:
 
-Push the NAND's output bubble back to its inputs (AND becomes OR):
-
-     ┌─────┐
-a ───┤     │
-     │ OR  ├o── n ──┐   ┌─────┐
-b ───┤     │        └──o┤     │
-     └─────┘            │ OR  ├─── y
-c ─────────────────────o┤     │
-                        └─────┘
+```figure
+circuit
+The same circuit after the push
+in a b c
+n = NOR a b
+y = OR ~n ~c
+out y
 ```
 
 After the push, the wire `n` has a bubble at each end, and the pair cancels. What is left is a plain OR of `a` and `b`, feeding an OR with `c'`:
 
-```text
-     ┌─────┐
-a ───┤     │
-     │ OR  ├─── n ──┐   ┌─────┐
-b ───┤     │        └───┤     │
-     └─────┘            │ OR  ├─── Y        Y = a + b + c'
-c ─────────────────────o┤     │
-                        └─────┘
+```figure
+circuit
+Y = a + b + c'
+in a b c
+n = OR a b
+Y = OR n ~c
+out Y
 ```
 
 You can read the equation straight off: `Y = a + b + c'`. No algebra needed.
@@ -156,20 +150,30 @@ endmodule
 
 Take the two-level AND-OR circuit for `Y = AB + CD` ([From an equation to a schematic](#/m2-gates-1)). Add a pair of bubbles on each wire between the two layers. A pair cancels, so the circuit does not change:
 
-```text
-Add a bubble pair on each inner wire    Read each gate by its face
+```figure
+circuit
+AND-OR with a bubble pair added on each inner wire
+in A=1 B=1 C D
+p = NAND A B
+q = NAND C D
+Y = OR ~p ~q
+label p ""
+label q ""
+out Y
+```
 
-     ┌──────┐                                ┌──────┐
-A ───┤      │                           A ───┤      │
-     │ AND  ├o───┐                           │ NAND ├────┐
-B ───┤      │    │   ┌──────┐           B ───┤      │    │   ┌──────┐
-     └──────┘    └──o┤      │                └──────┘    └───┤      │
-                     │ OR   ├─── Y                           │ NAND ├─── Y
-     ┌──────┐    ┌──o┤      │                ┌──────┐    ┌───┤      │
-C ───┤      │    │   └──────┘           C ───┤      │    │   └──────┘
-     │ AND  ├o───┘                           │ NAND ├────┘
-D ───┤      │                           D ───┤      │
-     └──────┘                                └──────┘
+Now read each gate by its name:
+
+```figure
+circuit
+The same circuit: three NANDs
+in A=1 B=1 C D
+p = NAND A B
+q = NAND C D
+Y = NAND p q
+label p ""
+label q ""
+out Y
 ```
 
 The AND with an output bubble is a NAND. The OR with bubbles on its inputs is also a NAND. So the circuit is two layers of NANDs and `Y` is still `AB + CD`. Check with numbers: `A = B = 1`, `C = D = 0`. First layer: NAND(1,1) = 0 and NAND(0,0) = 1. Second layer: NAND(0,1) = 1. And `AB + CD = 1`. Correct.
@@ -315,24 +319,17 @@ endmodule
 
 From DDCA Exercise 2.27: "Repeat Exercise 2.26 for the circuit in Figure 2.84", that is, redraw it with bubble pushing so you can find the equation by looking. And from Exercise 4.17: "Write an HDL module that implements the circuit from Exercise 2.27." Here is Figure 2.84, redrawn (7 inputs, 6 gates). An `o` right after a box is an output bubble, so an AND box with `o` is a NAND and an OR box with `o` is a NOR. The last gate's two inputs both come from `n5` through a T junction.
 
-```text
-     ┌─────┐
-A ───┤     │
-B ───┤ AND ├o── n1 ──┐
-C ───┤     │         │   ┌─────┐
-     └─────┘         └───┤     │
-                         │ AND ├o── n2 ──┐
-D ───────────────────────┤     │         │
-                         └─────┘         │   ┌─────┐
-                                         └───┤     │             ┌─────┐
-                                             │ OR  ├o── n5 ──┬───┤     │
-                         ┌─────┐         ┌───┤     │         │   │ AND ├o── Y
-E ───────────────────────┤     │         │   └─────┘         └───┤     │
-     ┌─────┐             │ OR  ├o── n4 ──┘                       └─────┘
-F ───┤     │         ┌───┤     │
-     │ AND ├─── n3 ──┘   └─────┘
-G ───┤     │
-     └─────┘
+```figure
+circuit
+Figure 2.84
+in A B C D E F G
+n1 = NAND A B C
+n2 = NAND n1 D
+n3 = AND F G
+n4 = NOR E n3
+n5 = NOR n2 n4
+Y = NAND n5 n5
+out Y
 ```
 
 The same circuit as a gate list:

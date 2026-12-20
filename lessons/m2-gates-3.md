@@ -12,10 +12,16 @@ By the end of this lesson you can say why two gate outputs must never be joined,
 
 The new point: you can make the same short by joining the outputs of two *working* gates. Take two CMOS NOT gates and tie their output wires into one wire `y`:
 
-```text
-a ──[NOT]──┐
-           ├── y
-b ──[NOT]──┘
+```figure
+circuit
+Two NOT outputs on one wire
+in a b
+p = NOT a {gate 1}
+q = NOT b {gate 2}
+y = WIRE p q
+label p ""
+label q ""
+out y
 ```
 
 Each NOT output is pulled hard to VDD (when its input is 0) or to GND (when its input is 1). Trace every row:
@@ -246,10 +252,16 @@ A wire is floating (`z`). You touch a voltmeter to it. What does it read?
 
 Now two sources can share one wire. The rule: **at any moment, exactly one buffer is enabled**. The enabled one drives the wire, and the disabled one floats, so there is no fight:
 
-```text
-a ──[tristate, en  ]──┐
-                      ├── bus
-b ──[tristate, ~en ]──┘
+```figure
+circuit
+A bus with two tristate buffers. The circle on the lower en pin is a NOT.
+in a=1 en=1 b
+p = TRI a en
+q = TRI b ~en
+bus = WIRE p q
+label p ""
+label q ""
+out bus
 ```
 
 When `en = 1`, the top buffer drives `a` and the bottom floats. When `en = 0`, the bottom buffer drives `b` and the top floats. Together they act like the two-input chooser from [Transmission gates](#/m1-cmos-5).

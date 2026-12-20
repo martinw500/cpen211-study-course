@@ -18,18 +18,34 @@ Lecture 4 gives three rules. If a circuit follows all three, it is combinational
 2. Every wire is either an input, or it connects to **exactly one** output. Two outputs on one wire fight: if one pulls it to VDD and the other to GND, you get a [short](#/m1-cmos-1), and the wire reads `x`.
 3. There are **no cycles**: you can't follow wires from a gate's output back to its own input. A loop can store a bit or, like the [ring oscillator](#/m1-time-2), never settle.
 
-```text
-(a)  a --[NOT]--+
-                +-- y        two outputs on one wire
-     b --[NOT]--+
+```figure
+circuit
+(a) Two NOT outputs tied to one wire
+in a b=1
+p = NOT a
+q = NOT b
+y = WIRE p q
+label p ""
+label q ""
+out y
+```
 
-(b)  a --[AND]-- n1 --[NOT]--+-- y
-          ^                  |
-          +------------------+   y loops back into the AND
+```figure
+circuit
+(b) y loops back into the AND that makes it
+in a=1
+n1 = AND a y
+y = NOT n1
+out y
+```
 
-(c)  a --[AND]-- n1 --[OR]-- y
-     b ---'          |
-     c --------------'
+```figure
+circuit
+(c) An AND, then an OR
+in a=1 b=1 c
+n1 = AND a b
+y = OR n1 c
+out y
 ```
 
 - (a) breaks rule 2: two NOT outputs drive one wire `y`.

@@ -17,14 +17,9 @@ A schematic is only useful if everyone reads it the same way. The course uses a 
 - Where two wires **cross** in a plus shape, they are **never connected**. Do not draw a dot at a crossing. A smudged photocopy can fake a dot, and then the circuit reads wrong. The instructor's advice: do not trust dots.
 - Recall rule 2 from [From a sentence to an equation](#/m2-bool-1): every wire is either an input or is driven by exactly **one** gate output.
 
-```text
-Drawing 1                 Drawing 2
-
-      B                         B
-      │                         │
-A ────┼──── C             A ────┴──── C
-      │
-      D
+```figure
+crossing
+A crossing (Drawing 1) and a T junction (Drawing 2)
 ```
 
 In Drawing 1 the vertical wire passes over the horizontal one. A and C are one wire, and B and D are another. In Drawing 2 the wire from B ends on the A to C wire, so A, B and C are all one wire.
@@ -40,18 +35,13 @@ Which statement about the two drawings above is true?
 > A T junction (a wire ending on another wire) always connects. A plain crossing never does. That is why you should draw a T where you want a connection, and a clean crossing where you do not.
 ```
 
-From here on, a gate is drawn as a box with its name inside. Each wire that ends on the box's left edge goes into its own input pin. The wire leaving the right edge is the output. Wires that end on a box are not joined to each other.
+From here on, each gate is drawn with its own shape and its name under it. Each wire that ends on the gate's left side goes into its own input pin. The wire leaving the right side is the output. Wires that end on a gate are not joined to each other. Our pictures also put a dot on each T junction, to make it easy to see.
 
 The junction rules and the one-driver rule work together. Here the output of the top NOT gate runs down and **crosses** the output wire of the bottom NOT gate:
 
-```text
-     ┌─────┐
-A ───┤ NOT ├────┐
-     └─────┘    │
-     ┌─────┐    │
-B ───┤ NOT ├────┼──── Y
-     └─────┘    │
-                └──── Z
+```figure
+crossnot
+Two NOT gates
 ```
 
 ```quiz
@@ -71,21 +61,19 @@ Any equation written as a sum of products (the form you met in [Boolean equation
 
 Here is `Y = AB' + CDE`:
 
-```text
-               ┌─────┐
-A ─────────────┤     │
-               │ AND ├───┐
-B ──[NOT]──────┤     │   │   ┌─────┐
-               └─────┘   └───┤     │
-                             │ OR  ├─── Y
-               ┌─────┐   ┌───┤     │
-C ─────────────┤     │   │   └─────┘
-D ─────────────┤ AND ├───┘
-E ─────────────┤     │
-               └─────┘
+```figure
+circuit
+Y = AB' + CDE. The small circle on B's pin is a NOT.
+in A=1 B C D E
+p = AND A ~B
+q = AND C D E
+Y = OR p q
+label p ""
+label q ""
+out Y
 ```
 
-The first AND gets `A` and the inverted `B`. The second AND is a three-input gate for `C`, `D` and `E`. (`[NOT]` is a one-input NOT gate drawn small.) In SystemVerilog the whole drawing is one line, because `&` goes before `|` ([precedence](#/m2-bool-1)):
+The first AND gets `A` and the inverted `B`. The second AND is a three-input gate for `C`, `D` and `E`. (The small circle is a NOT gate drawn small.) In SystemVerilog the whole drawing is one line, because `&` goes before `|` ([precedence](#/m2-bool-1)):
 
 ```systemverilog
 assign y = a & ~b | c & d & e;
@@ -139,23 +127,18 @@ A schematic has three AND gates, and their outputs all go into one OR gate. Whic
 
 Take this circuit. It is the "carry" part of Lab 2's adder, but you only need to read the wiring:
 
-```text
-     ┌─────┐
-a ───┤     │
-     │ XOR ├── p ──┐   ┌─────┐
-b ───┤     │       └───┤     │
-     └─────┘           │ AND ├── q ──┐
-c ─────────────────────┤     │       │   ┌─────┐
-                       └─────┘       └───┤     │
-                                         │ OR  ├─── y
-     ┌─────┐                         ┌───┤     │
-a ───┤     │                         │   └─────┘
-     │ AND ├── g ────────────────────┘
-b ───┤     │
-     └─────┘
+```figure
+circuit
+The carry part of Lab 2's adder
+in a=1 b c=1
+p = XOR a b
+q = AND p c
+g = AND a b
+y = OR q g
+out y
 ```
 
-The inputs `a` and `b` are drawn twice to keep the picture tidy. Both copies are the same input wire. There are four gates and three internal wires, `p`, `q` and `g`. Write one `assign` per gate, with the gate's output wire on the left:
+The inputs `a` and `b` each split at a T junction and feed two gates. There are four gates and three internal wires, `p`, `q` and `g`. Write one `assign` per gate, with the gate's output wire on the left:
 
 ```systemverilog
 logic p, q, g;
@@ -167,14 +150,14 @@ assign y = q | g;
 
 Read the drawing from the right to find the output, or from the left to follow the signals. Either way, each gate becomes one `assign`.
 
-```text
-     ┌─────┐
-a ───┤     │
-     │ XOR ├── n1 ──┐   ┌─────┐
-b ───┤     │        └───┤     │
-     └─────┘            │ AND ├── n2 ──[NOT]── y
-c ──────────────────────┤     │
-                        └─────┘
+```figure
+circuit
+Three gates
+in a b c
+n1 = XOR a b
+n2 = AND n1 c
+y = NOT n2
+out y
 ```
 
 ```code
@@ -215,17 +198,14 @@ endmodule
 ~~~
 ```
 
-```text
-            ┌─────┐
-a ──────────┤     │
-            │ AND ├── p ──┐   ┌─────┐
-b ──[NOT]───┤     │       └───┤     │
-            └─────┘           │ NOR ├─── y
-            ┌─────┐       ┌───┤     │
-a ──[NOT]───┤     │       │   └─────┘
-            │ AND ├── q ──┘
-b ──────────┤     │
-            └─────┘
+```figure
+circuit
+The circuit for same_bit
+in a b
+p = AND a ~b
+q = AND ~a b
+y = NOR p q
+out y
 ```
 
 ```code
@@ -271,22 +251,26 @@ Two-level logic is not always the cheapest. To compare circuits, count two thing
 
 Compare two drawings of the same function, `Y = ABC + ABD`:
 
-```text
-Sum of products: ABC + ABD           Factored: AB(C + D)
+```figure
+circuit
+Sum of products: ABC + ABD. 3 gates, with 3 + 3 + 2 = 8 gate inputs.
+in A=1 B=1 C D
+p = AND A B C
+q = AND A B D
+Y = OR p q
+label p ""
+label q ""
+out Y
+```
 
-     ┌──────┐                             ┌──────┐
-A ───┤      │                        C ───┤      │
-B ───┤ AND3 ├───┐                         │ OR2  ├───┐
-C ───┤      │   │   ┌──────┐         D ───┤      │   │   ┌──────┐
-     └──────┘   └───┤      │              └──────┘   └───┤      │
-                    │ OR2  ├── Y     A ──────────────────┤ AND3 ├── Y
-     ┌──────┐   ┌───┤      │         B ──────────────────┤      │
-A ───┤      │   │   └──────┘                             └──────┘
-B ───┤ AND3 ├───┘
-D ───┤      │
-     └──────┘
-
-gates: 3   inputs: 3 + 3 + 2 = 8     gates: 2   inputs: 2 + 3 = 5
+```figure
+circuit
+Factored: AB(C + D). 2 gates, with 2 + 3 = 5 gate inputs.
+in A=1 B=1 C D
+p = OR C D
+Y = AND A B p
+label p ""
+out Y
 ```
 
 Factoring out the shared `AB` saved a gate and three inputs. The factored circuit is an OR feeding an AND, so it is no longer a sum of products.

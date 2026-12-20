@@ -188,11 +188,14 @@ hint: Try 4 bits.
 
 Now the delay questions. Here is a new circuit, with `tpd` / `tcd` in ps: NOT 15 / 10, 2-input NAND 20 / 15, 2-input NOR 30 / 25.
 
-```text
- A ── NOT ── n1 ──┐
-                  NAND ── n2 ──┐
- B ───────────────┘            NOR ── Y
- C ────────────────────────────┘
+```figure
+circuit
+Under each gate: its tpd and tcd in ps
+in A B=1 C
+n1 = NOT A {15, 10}
+n2 = NAND n1 B {20, 15}
+Y = NOR n2 C {30, 25}
+out Y
 ```
 
 ```code

@@ -257,19 +257,23 @@ endmodule
 
 Timing ([Contamination delay and the critical path](#/m2-block-4)). Every input-to-output path has a `tpd` (output certainly settled) and a `tcd` (output may already start to change). For the whole circuit, `tpd` is the **longest** path and `tcd` is the **shortest**.
 
-```text
-A ──┐
-    AND (G1) ──┐
-B ──┘          │
-               OR3 (G2) ── Y
-C ─────────────┤
-D ── NOT (G3) ─┘
-
-gate        tpd    tcd
-G1  AND      30     15
-G2  OR3      20     10
-G3  NOT      10      5
+```figure
+circuit
+Three gates with different delays
+in A B C D
+p = AND A B {G1}
+q = NOT D {G3}
+Y = OR p C q {G2}
+label p ""
+label q ""
+out Y
 ```
+
+| gate | tpd (ps) | tcd (ps) |
+|---|---|---|
+| G1, AND | 30 | 15 |
+| G2, OR with 3 inputs | 20 | 10 |
+| G3, NOT | 10 | 5 |
 
 ```quiz
 This question is new. After an input changes, `Y` may be wrong from the moment `Y` can first move until the moment it is certain to be final. For the circuit above, how many ps long is that window? Type the number.

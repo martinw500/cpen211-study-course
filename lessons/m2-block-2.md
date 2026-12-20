@@ -86,17 +86,12 @@ An 8:1 mux for a 3-input function is wasteful: half of its data inputs just copy
 
 Use `Y = AB + BC + A'B'C'` (the function of DDCA Examples 2.12 and 2.13). Its truth table has 1s on rows 000, 011, 110 and 111:
 
-```text
-A B C | Y
-0 0 0 | 1  ┐ A B = 00:  Y is 1 when C=0, 0 when C=1   →   Y = C'
-0 0 1 | 0  ┘
-0 1 0 | 0  ┐ A B = 01:  Y is 0 when C=0, 1 when C=1   →   Y = C
-0 1 1 | 1  ┘
-1 0 0 | 0  ┐ A B = 10:  Y is 0 and 0                  →   Y = 0
-1 0 1 | 0  ┘
-1 1 0 | 1  ┐ A B = 11:  Y is 1 and 1                  →   Y = 1
-1 1 1 | 1  ┘
-```
+| A B | Y when C = 0 | Y when C = 1 | So Y is |
+|---|---|---|---|
+| 00 | 1 | 0 | C' |
+| 01 | 0 | 1 | C |
+| 10 | 0 | 0 | 0 |
+| 11 | 1 | 1 | 1 |
 
 Put `A` and `B` on the select of a 4:1 mux. For each pair of rows, the data input is whatever `Y` does as `C` changes: `C'`, `C`, 0 or 1. Those are the only four possibilities for one variable. Then:
 
@@ -151,15 +146,14 @@ hint: Not `C'`, because `C'` would be 1 when `C` is 0.
 
 You can also go the other way: look at a mux circuit and say what function it computes. From DDCA Exercise 2.39: *Write a minimized Boolean equation for the function performed by the circuit in Figure 2.87.* The figure, redrawn:
 
-```text
-            C, D (select)                A (select)
-               |                            |
-          ┌────┴────┐                   ┌───┴───┐
-  1  ──── 00        │                   │       │
-  0  ──── 01   4:1  ├───────────── 0 ───┤  2:1  ├── Y
-  0  ──── 10   mux  │                   │  mux  │
-  1  ──── 11        │            1 ──── 1       │
-          └─────────┘            (1)    └───────┘
+```figure
+circuit
+Figure 2.87: C and D select on the 4:1 mux, A selects on the 2:1 mux
+in A C D
+m = MUX4 "1" "0" "0" "1" C D
+Y = MUX2 m "1" A
+label m ""
+out Y
 ```
 
 The 4:1 mux has `1` on the inputs for `CD = 00` and `11`, and `0` on `01` and `10`. The 2:1 mux has the 4:1 mux's output on its `0` input and the constant 1 on its `1` input.

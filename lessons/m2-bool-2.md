@@ -1,7 +1,7 @@
 # Sum of products: cover the ones
 
 ```video
-DgsvuhG7ShI | Lec-7: Canonical Sum of Product (SOP) with example · Gate Smashers · 7 min
+xnLBbOYYnHM | Sum of Products (Part 1) · Neso Academy · 13 min
 ```
 
 By the end of this lesson you can read any truth table as an equation, by ORing together one AND term for each row where the output is 1.

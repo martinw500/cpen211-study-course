@@ -228,12 +228,9 @@ hint: `{3{b[0]}}` is three copies of `b[0]`, which is 1, so `111`. Then `a[0]` i
 ```quiz
 In the drawing, which of the inputs `A`, `B` and `C` always carry the same bit as the output wire `P`? Select all that apply.
 
-~~~text
-A ──────┬────── P
-        │
-B ──────┼────── Q
-        │
-C ──────┘
+~~~figure
+crossquiz
+-
 ~~~
 
 - [x] `A` :: Yes. `A` runs straight through to `P`: they are one wire.

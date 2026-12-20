@@ -49,12 +49,18 @@ hint: That is `Y1`. Write a 1 in the second place from the right and 0 elsewhere
 
 Each output is one AND of the inputs, with a bar on the inputs that are 0 in that row. So a 2:4 decoder is two inverters and four AND gates:
 
-```text
-A1 A0 ─► [2:4 decoder] ─► Y0  (A1'A0')   AND with both inputs inverted
-                          Y1  (A1'A0)    AND, A1 inverted
-                          Y2  (A1A0')    AND, A0 inverted
-                          Y3  (A1A0)     AND, no inversion
+```figure
+circuit
+A 2:4 decoder: exactly one output is 1
+in A1=1 A0
+Y0 = AND ~A1 ~A0
+Y1 = AND ~A1 A0
+Y2 = AND A1 ~A0
+Y3 = AND A1 A0
+out Y0 Y1 Y2 Y3
 ```
+
+A small circle on a gate's input is a NOT. So `Y0 = A1'A0'`, `Y1 = A1'A0`, `Y2 = A1A0'` and `Y3 = A1A0`.
 
 Rather than draw all the wires, write the four equations. Put the outputs on one 4-bit bus `y`, so `y[0]` is `Y0`, and the two inputs on a 2-bit bus `a`:
 
@@ -145,13 +151,12 @@ endmodule
 
 Every output of a decoder is a minterm. Any function is an OR of minterms ([Sum of products](#/m2-bool-2)). So connect the decoder outputs for the rows where `Y = 1` to one OR gate:
 
-```text
-Y = A'B' + AB      (XNOR: 1 on rows 00 and 11)
-
-  A, B ──► 2:4 decoder ──► y[0] ──┐
-                          y[1]    ├─► OR ──► Y
-                          y[2]    │
-                          y[3] ──┘
+```figure
+circuit
+Y = A'B' + AB (XNOR): rows 00 and 11 go to the OR
+d = [2:4 / decoder] A B
+Y = OR d.y0 d.y3
+out Y d.y1@unused d.y2@unused
 ```
 
 Row 00 is `y[0]` and row 11 is `y[3]`, so `Y = y[0] | y[3]`. No other gates are needed. The decoder's row number is `{A, B}` as a binary number.

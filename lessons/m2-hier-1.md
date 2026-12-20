@@ -282,14 +282,14 @@ endmodule
 
 [Multiplexers](#/m2-block-1) built a 4:1 mux with nested `? :`. You can also build it from three copies of a 1-bit 2:1 mux, as a tree:
 
-```text
-d0 ──┐
-     ├─ mux2 (lowmux, s[0]) ── low ──┐
-d1 ──┘                               │
-                                     ├─ mux2 (outmux, s[1]) ── y
-d2 ──┐                               │
-     ├─ mux2 (himux, s[0]) ─── hi ───┘
-d3 ──┘
+```figure
+circuit
+Three 2:1 muxes make a 4:1 mux. Here s0 is s[0] and s1 is s[1].
+in d0 d1 d2=1 d3 s0 s1=1
+low = MUX2 d0 d1 s0 {lowmux}
+hi = MUX2 d2 d3 s0 {himux}
+y = MUX2 low hi s1 {outmux}
+out y
 ```
 
 The first layer uses `s[0]` to choose within each pair: `low` is `d0` or `d1`, `hi` is `d2` or `d3`. The last mux uses `s[1]` to choose between the pair results. Trace `s = 2'b10`: `s[0] = 0`, so `low = d0` and `hi = d2`. Then `s[1] = 1`, so `y = hi = d2`. Input number 2 (binary `10`) was picked, as it should be.

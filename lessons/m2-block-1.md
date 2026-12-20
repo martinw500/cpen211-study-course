@@ -175,16 +175,15 @@ endmodule
 
 The equation `Y = S'D0 + SD1` is two ANDs and one OR, with one NOT for the select. That is two-level logic. Using the NAND-NAND trick from [Bubble pushing and NAND-only circuits](#/m2-gates-2), the same mux is four gates:
 
-```text
-          ┌──────┐
- d0 ──────┤ NAND ├──n1──┐
- ns ──────┤      │      │   ┌──────┐
-          └──────┘      ├───┤ NAND ├── y
-          ┌──────┐      │   └──────┘
- d1 ──────┤ NAND ├──n2──┘
-  s ──────┤      │
-          └──────┘
- ns is NOT s
+```figure
+circuit
+A 2:1 mux from four gates
+in d0=1 d1 s
+ns = NOT s
+n1 = NAND d0 ns
+n2 = NAND s d1
+y = NAND n1 n2
+out y
 ```
 
 There is another way to build it. Use two tristate buffers from [Two drivers on one wire](#/m2-gates-3) on one wire: one enabled by `s`, the other by `s'`. Exactly one drives the wire, so the wire carries the chosen input:

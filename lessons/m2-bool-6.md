@@ -17,13 +17,16 @@ De Morgan's theorem, T12, has two halves:
 
 You proved the three-variable version by checking every row in [the rules lesson](#/m2-bool-4). Here is why it is true, gate by gate. A [NAND](#/m1-gate-3) outputs 0 only when both inputs are 1. Put the other way: it outputs 1 when **at least one input is 0**. "A is 0 or B is 0" is `A' + B'`. So a NAND is the same circuit as an OR gate with a bubble on each input:
 
-```text
-     ____                       ____
-A --|    \                 A -o\    \
-    |     )o-- Y    ==          )    >-- Y
-B --|____/                 B -o/____/
-
-NAND: (AB)'                OR of inverted inputs: A' + B'
+```figure
+circuit
+Two drawings of one gate. Click A or B: the outputs always match.
+in A B=1
+y1 = NAND A B
+y2 = OR ~A ~B {bubbles on the inputs}
+label y1 ""
+label y2 ""
+out y1@(AB)'
+out y2@A'_+_B'
 ```
 
 In the same way, a NOR outputs 1 only when both inputs are 0: "A is 0 and B is 0", `A'B'`. A NOR is an AND gate with a bubble on each input.

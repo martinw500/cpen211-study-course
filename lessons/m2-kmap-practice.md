@@ -188,6 +188,52 @@ hint: Odd months before August, even months from August on.
 > The 1s form two blocks of four: `A3'A0` (months 1, 3, 5, 7) and `A3A0'` (months 8, 10, 12, plus the X at 14, circled as a 1). The X's at 0, 13 and 15 stay out, so they become 0. So `Y = A3'A0 + A3A0'`. That is the XOR of A3 and A0: the minimum is a single XOR gate.
 ```
 
+## From the textbook: improve a circuit
+
+From DDCA Exercise 2.25 (solution in the book): "Minimize the Boolean equations from Exercise 2.24 and sketch an improved circuit with the same function."
+
+Exercise 2.24's circuit has five AND gates feeding two OR gates. Read off the drawing, it is:
+
+```text
+Y = A'D + AC'D + AB'C + ABCD
+Z = BD + AC'D
+```
+
+```code
+title: From DDCA Exercise 2.25
+lang: sv
+hint: Draw a 4-input map for Y. Look at the squares with D = 1: how many of the eight are 1s?
+hint: All eight squares with D = 1 are 1s, so `D` alone is one circle. One more 1 is left, with D = 0.
+hint: `Y = D + AB'C`. Z is already as small as it gets: neither product can grow or be dropped.
+Write `improved` with the minimal sum of products for both outputs. (The check can only test the function, so compare your equations with the last hint.)
+
+~~~starter
+module improved(input logic a, b, c, d, output logic y, z);
+  assign y = 0;
+  assign z = 0;
+endmodule
+~~~
+~~~check
+logic a, b, c, d, y, z, wy, wz;
+improved dut(.a(a), .b(b), .c(c), .d(d), .y(y), .z(z));
+initial begin
+  for (int i = 0; i < 16; i++) begin
+    {a, b, c, d} = i[3:0];
+    wy = (~a & d) | (a & ~c & d) | (a & ~b & c) | (a & b & c & d);
+    wz = (b & d) | (a & ~c & d);
+    #1 `CHECK($sformatf("a=%b b=%b c=%b d=%b: {y, z}", a, b, c, d), {y, z}, {wy, wz})
+  end
+  $finish;
+end
+~~~
+~~~solution
+module improved(input logic a, b, c, d, output logic y, z);
+  assign y = d | (a & ~b & c);
+  assign z = (b & d) | (a & ~c & d);
+endmodule
+~~~
+```
+
 ## From the lectures: redo them from the truth table
 
 The lessons worked these two maps for you. Now cover the page above them, draw each map yourself from the truth table, and type the answer.

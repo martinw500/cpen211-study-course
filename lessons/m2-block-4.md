@@ -57,19 +57,22 @@ Why the shortest for `tcd`? The output may start to move as soon as the *fastest
 
 Here is a small circuit (a new example, not a textbook exercise). The gate delays, in picoseconds (ps), are taken from the textbook's Table 2.8:
 
-```text
- gate     tpd  tcd
- NOT       15   10
- 2-AND     30   25
- 2-OR      40   30
-
- A ──┐
-     AND ── n1 ───────────────┐
- B ──┘                        OR ── Y
- C ── NOT ── n2 ──┐           │
-                  AND ── n3 ──┘
- D ───────────────┘
+```figure
+circuit
+Under each gate: its tpd and tcd in ps
+in A=1 B=1 C D
+n1 = AND A B {30, 25}
+n2 = NOT C {15, 10}
+n3 = AND n2 D {30, 25}
+Y = OR n1 n3 {40, 30}
+out Y
 ```
+
+| gate | tpd (ps) | tcd (ps) |
+|---|---|---|
+| NOT | 15 | 10 |
+| 2-input AND | 30 | 25 |
+| 2-input OR | 40 | 30 |
 
 `Y = AB + C'D`. Add up each path:
 
@@ -141,20 +144,21 @@ hint: Three gates in a row: NOT, then AND, then OR.
 
 Gates have different delays, so always add the numbers instead of just counting gates. Here is a new circuit (not from the textbook), with two more gates from Table 2.8:
 
-```text
- gate     tpd  tcd
- 2-NAND    20   15
- 2-NOR     30   25
-
- A ──┐
-     NOR ── n1 ──┐
- B ──┘           NAND ── n2 ──┐
- C ──────────────┘            │
-                              NOR ── Y
- D ──┐                        │
-     NAND ── n3 ──────────────┘
- E ──┘
+```figure
+circuit
+Under each gate: its tpd and tcd in ps
+in A B C D=1 E=1
+n1 = NOR A B {30, 25}
+n2 = NAND n1 C {20, 15}
+n3 = NAND D E {20, 15}
+Y = NOR n2 n3 {30, 25}
+out Y
 ```
+
+| gate | tpd (ps) | tcd (ps) |
+|---|---|---|
+| 2-input NAND | 20 | 15 |
+| 2-input NOR | 30 | 25 |
 
 There are three kinds of path. From `A` or `B`: NOR, NAND, NOR. From `C`: NAND, NOR. From `D` or `E`: NAND, NOR. Sum the `tpd` column along each to find the longest, and the `tcd` column along each to find the shortest.
 
@@ -273,10 +277,14 @@ Given `assign #4 y = a;`, `a` is 0, then it rises to 1 at time 20 and falls back
 
 Now use the two paths from different inputs. In the circuit below, `a` reaches the XOR through a short path (just the XOR), and `b` goes through a NOT first.
 
-```text
-a ───────────────┐
-                 XOR (3) ── y
-b ── NOT (4) ────┘
+```figure
+circuit
+Under each gate: its delay
+in a b
+nb = NOT b {#4}
+y = XOR a nb {#3}
+label nb ""
+out y
 ```
 
 ```code
