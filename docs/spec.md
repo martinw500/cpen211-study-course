@@ -44,3 +44,7 @@ Ids: `m1-*` ... `m7-*`, units as in 221 (`m2-sv-1`, `m3-fsm-2`, ...).
 ## Pipeline
 
 Per module, as in 221 (`docs/pipeline/`, and the memory note on the cut-down pipeline): an outline with verified videos (Coding with John has nothing here; prefer well-known channels such as Ben Eater, Branch Education, Neso Academy, ...), then one writer per unit (two at a time) and one Opus reviewer (effort high) per unit, then `python3 tools/validate.py`. Commit when a module validates.
+
+## Pictures (```figure blocks)
+
+Interactive drawings live in `app/figures.js`, one entry in `FIGS` per picture. A lesson shows one with a `figure` fence: the first line is its name, the rest is the caption. Names: `gates`, `cmos`, `kmap`, `mux`, `dff`, `fsm`, `setup`, `ripple`, `stack`, `memmap`, `mmio`, `datapath`, `pipeline`. Blue and thick means 1 (or the path in use), grey means 0. To add one, write `init`, `ctl` and `draw(state)`, then look at it in a browser in several states.

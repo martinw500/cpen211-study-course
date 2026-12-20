@@ -32,7 +32,7 @@ File: `lessons/<id>.md`. About 10 to 15 minutes, one idea.
 
 Targets: at least 2 checks per step, at least 2 code blocks, at least 1 quiz, code at least half of all checks. Never use a term or syntax before it is taught. Short sentences, each term defined when first used, no textbook phrasing. Put the content on the page; never send the student to the textbook, slides or transcripts. Rewrite source material in your own words.
 
-Diagrams go in ```text blocks: truth tables, gate drawings, timing diagrams (one row per signal, `_` low and `‾` high, a time ruler on top), FSM state tables, register and memory tables.
+Circuits, transistors, waveforms, state machines, the stack, the datapath and the pipeline get a real picture: a ```figure block (see `docs/spec.md`). Never draw them with text characters. Tables and small layouts go in ```text blocks: truth tables, FSM state tables, register and memory tables.
 
 ## Block syntax
 

@@ -20,14 +20,9 @@ This lesson covers Module 7, assuming you know none of it: how a RISC-V processo
 
 **Single-cycle:** every instruction runs completely in one clock period. Follow `lw x6, 8(x9)` (load the word at address x9 + 8 into x6):
 
-```text
- PC ──► instruction memory ──► instruction bits
-          rs1 = bits 19:15 ──► register file reads x9 ──────────► ALU input A
-          imm = bits 31:20 ──► extend unit (sign-extend 8) ───────► ALU input B
-                                                     ALU adds: address = x9 + 8
-                                         data memory reads that address
-          rd = bits 11:7 ──► register file writes the word into x6 (at the next edge)
- meanwhile: an adder computes PC + 4 → the PC (at the next edge)
+```figure
+datapath
+Pick an instruction, then press Next to follow it. The orange labels are the control signals.
 ```
 
 Other instructions reuse the same parts, with **muxes** choosing paths:
@@ -110,11 +105,9 @@ M  Memory     data memory read/write
 W  Writeback  write the register file
 ```
 
-```text
-cycle:      1   2   3   4   5   6   7
-instr 1     F   D   E   M   W
-instr 2         F   D   E   M   W
-instr 3             F   D   E   M   W
+```figure
+pipeline
+Press Next to move one clock cycle. Try each kind of hazard (Step 7 explains them).
 ```
 
 - Each stage holds a different instruction every cycle. **Pipeline registers** between stages carry each instruction's values and control signals along with it (names get the stage letter: `RdE`, `ALUResultM`, `RegWriteW`).
@@ -162,6 +155,332 @@ or   s4, s3, s1
 - [ ] 20 cycles: each of the 4 instructions takes all 5 stages before the next one can start. :: That's no pipelining at all. Overlapping is the whole point: a new instruction starts every cycle.
 
 > n + 4 = 8, plus 1 stall for the lw-use pair = 9. The `sub` uses `s2` (forwarded from the add) and the `or` uses `s3` and `s1` (forwarded or already written), all free.
+```
+
+## Step 8: Test yourself with textbook questions
+
+These come from your textbook (DDCA) unless the label says otherwise. Try each one before you open a hint. If you get most of them, go on to the practice final in Module 10.
+
+From DDCA Exercise 7.1: "Suppose that one of the following control signals in the single-cycle RISC-V processor has a stuck-at-0 fault, meaning that the signal is always 0 regardless of its intended value. What instructions would malfunction? Why? Use the extended version of the single-cycle processor shown in Figures 7.15 and 7.16."
+
+Use the control table in Step 3. A signal stuck at 0 only hurts the instructions that need a 1 there.
+
+```quiz
+From DDCA Exercise 7.1 (a): **RegWrite** stuck at 0. What instructions would malfunction? Tick every one.
+
+- [x] `lw` (load word, I-type)
+- [ ] `sw` (store word, S-type) :: `sw` has RegWrite = 0 already, so forcing 0 changes nothing.
+- [x] `add` (the plain R-type add)
+- [x] `sub`, `and`, `or` or `slt` (R-type)
+- [ ] `beq` (branch if equal, B-type) :: `beq` has RegWrite = 0 already.
+- [x] `addi` (add immediate, I-type)
+- [x] `jal` (jump and link, J-type)
+
+> Every instruction that writes a register (`lw`, R-type, `addi`, `jal`) loses its write. `sw` and `beq` have RegWrite = 0 anyway. The book: "lw, addi, jal, and R-type instructions: WE3 will be 0, so no data will be written to the Register File."
+```
+
+```quiz
+From DDCA Exercise 7.1 (j): **ALUSrc** stuck at 0. What instructions would malfunction? Tick every one.
+
+- [x] `lw` (load word, I-type)
+- [x] `sw` (store word, S-type)
+- [ ] `add` (the plain R-type add) :: R-type has ALUSrc = 0 already.
+- [ ] `sub`, `and`, `or` or `slt` (R-type) :: R-type has ALUSrc = 0 already.
+- [ ] `beq` (branch if equal, B-type) :: `beq` has ALUSrc = 0 already.
+- [x] `addi` (add immediate, I-type)
+- [ ] `jal` (jump and link, J-type) :: `jal` doesn't use the ALU result.
+
+> The ALU's second input would always be RD2. `lw` and `sw` need the offset for their address and `addi` needs its constant. The book: "lw, sw, and addi (and other I-type ALU instructions)".
+```
+
+```quiz
+From DDCA Exercise 7.1 (i): **PCSrc** stuck at 0. What instructions would malfunction? Tick every one.
+
+- [ ] `lw` (load word, I-type) :: `lw` has PCSrc = 0 already.
+- [ ] `sw` (store word, S-type) :: `sw` has PCSrc = 0 already.
+- [ ] `add` (the plain R-type add) :: R-type has PCSrc = 0 already.
+- [ ] `sub`, `and`, `or` or `slt` (R-type) :: R-type has PCSrc = 0 already.
+- [x] `beq` (branch if equal, B-type)
+- [ ] `addi` (add immediate, I-type) :: `addi` has PCSrc = 0 already.
+- [x] `jal` (jump and link, J-type)
+
+> The PC would always take PC + 4. A taken `beq` and every `jal` need PCTarget, so they fail. A `beq` that isn't taken works either way. The book: "beq and jal: PCPlus4 will always be selected as PCNext instead of the new PCTarget."
+```
+
+Now change the processor. DDCA Exercise 7.3 asks you to add new instructions to the single-cycle processor. Part (d) is `bne rs1, rs2, offset`, which branches when the registers are *different*. It is a B-type instruction like `beq`, with funct3 = 001 instead of 000. The main decoder reads only `op`, so `bne` already gets the `beq` row (ImmSrc = 10, Branch = 1, ALUOp = 01) and the ALU subtracts. What has to change is how Zero is used. For `beq` a branch is taken when Zero = 1. For `bne` it is taken when Zero = 0. funct3's lowest bit, `instr[12]`, tells them apart (0 for `beq`, 1 for `bne`). Work out the new PCSrc equation.
+
+```code
+title: Based on DDCA Exercises 7.3(d) and 7.9: add bne
+lang: sv
+hint: Press Check. With the starter `bne` never branches when the registers differ.
+hint: A `beq` is taken when Zero is 1, a `bne` when Zero is 0. XOR Zero with `instr[12]` to flip the meaning for `bne`.
+hint: `assign PCSrc = (Branch & (Zero ^ instr[12])) | Jump;`
+Based on DDCA Exercise 7.9 (HDL for one Exercise 7.3 instruction). Change one line of `control_unit` so that it also runs `bne`. `main_dec` and `alu_dec` are given and don't change.
+
+~~~starter
+module main_dec(input  logic [6:0] op,
+                output logic       RegWrite, ALUSrc, MemWrite, Branch, Jump,
+                output logic [1:0] ImmSrc, ResultSrc, ALUOp);
+  always_comb begin
+    RegWrite = 0; MemWrite = 0; Branch = 0; Jump = 0;
+    ImmSrc = 2'b00; ALUSrc = 0; ResultSrc = 2'b00; ALUOp = 2'b00;
+    case (op)
+      7'd3:  begin RegWrite = 1; ALUSrc = 1; ResultSrc = 2'b01; end            // lw
+      7'd35: begin ImmSrc = 2'b01; ALUSrc = 1; MemWrite = 1; end               // sw
+      7'd51: begin RegWrite = 1; ALUOp = 2'b10; end                            // R-type
+      7'd99: begin ImmSrc = 2'b10; Branch = 1; ALUOp = 2'b01; end              // beq
+      7'd19: begin RegWrite = 1; ALUSrc = 1; ALUOp = 2'b10; end                // I-type ALU
+      7'd111: begin RegWrite = 1; ImmSrc = 2'b11; ResultSrc = 2'b10; Jump = 1; end   // jal
+      default: ;
+    endcase
+  end
+endmodule
+
+module alu_dec(input  logic [31:0] instr,
+               input  logic [1:0]  ALUOp,
+               output logic [2:0]  ALUControl);
+  logic sub;
+  assign sub = instr[30] & instr[5];
+  always_comb
+    case (ALUOp)
+      2'b00: ALUControl = 3'b000;
+      2'b01: ALUControl = 3'b001;
+      default:
+        case (instr[14:12])
+          3'b000:  ALUControl = sub ? 3'b001 : 3'b000;
+          3'b010:  ALUControl = 3'b101;
+          3'b110:  ALUControl = 3'b011;
+          3'b111:  ALUControl = 3'b010;
+          default: ALUControl = 3'b000;
+        endcase
+    endcase
+endmodule
+
+module control_unit(input  logic [31:0] instr,
+                    input  logic        Zero,
+                    output logic        RegWrite, ALUSrc, MemWrite, PCSrc,
+                    output logic [1:0]  ImmSrc, ResultSrc,
+                    output logic [2:0]  ALUControl);
+  logic Branch, Jump;
+  logic [1:0] ALUOp;
+  main_dec md(.op(instr[6:0]), .RegWrite(RegWrite), .ALUSrc(ALUSrc), .MemWrite(MemWrite),
+              .Branch(Branch), .Jump(Jump), .ImmSrc(ImmSrc), .ResultSrc(ResultSrc), .ALUOp(ALUOp));
+  alu_dec ad(.instr(instr), .ALUOp(ALUOp), .ALUControl(ALUControl));
+  assign PCSrc = (Branch & Zero) | Jump;
+endmodule
+
+~~~
+~~~check
+logic [31:0] instr; logic Zero, RegWrite, ALUSrc, MemWrite, PCSrc; logic [1:0] ImmSrc, ResultSrc; logic [2:0] ALUControl;
+control_unit dut(.instr(instr), .Zero(Zero), .RegWrite(RegWrite), .ALUSrc(ALUSrc), .MemWrite(MemWrite),
+                 .PCSrc(PCSrc), .ImmSrc(ImmSrc), .ResultSrc(ResultSrc), .ALUControl(ALUControl));
+initial begin
+  instr = 32'h00729463; Zero = 0; #1 `CHECK("00729463 bne x5,x7,+8, registers differ (Zero = 0): PCSrc", PCSrc, 1'b1)
+  `CHECK("00729463 bne: ALUControl = subtract", ALUControl, 3'b001)
+  instr = 32'h00729463; Zero = 1; #1 `CHECK("00729463 bne x5,x7,+8, registers equal (Zero = 1): PCSrc", PCSrc, 1'b0)
+  instr = 32'h00728463; Zero = 1; #1 `CHECK("00728463 beq x5,x7,+8, registers equal (Zero = 1): PCSrc", PCSrc, 1'b1)
+  instr = 32'h00728463; Zero = 0; #1 `CHECK("00728463 beq x5,x7,+8, registers differ (Zero = 0): PCSrc", PCSrc, 1'b0)
+  instr = 32'h00210063; Zero = 1; #1 `CHECK("00210063 beq x2,x2,0 (the test program's loop): PCSrc", PCSrc, 1'b1)
+  instr = 32'h008001EF; Zero = 0; #1 `CHECK("008001EF jal: PCSrc", PCSrc, 1'b1)
+  instr = 32'h008001EF; Zero = 1; #1 `CHECK("008001EF jal, Zero = 1: PCSrc", PCSrc, 1'b1)
+  instr = 32'hFFC4A303; Zero = 0; #1 `CHECK("FFC4A303 lw (no branch), Zero = 0: PCSrc", PCSrc, 1'b0)
+  instr = 32'hFFC4A303; Zero = 1; #1 `CHECK("FFC4A303 lw (no branch), Zero = 1: PCSrc", PCSrc, 1'b0)
+  instr = 32'h00B51863; Zero = 0; #1 `CHECK("00B51863 bne x10,x11,16, registers differ: PCSrc", PCSrc, 1'b1)
+  `CHECK("00B51863 bne: ImmSrc = 10", ImmSrc, 2'b10)  `CHECK("00B51863 bne: RegWrite", RegWrite, 1'b0)
+  instr = 32'h00B50863; Zero = 1; #1 `CHECK("00B50863 beq x10,x11,16, registers equal: PCSrc", PCSrc, 1'b1)
+  $finish;
+end
+~~~
+~~~solution
+module main_dec(input  logic [6:0] op,
+                output logic       RegWrite, ALUSrc, MemWrite, Branch, Jump,
+                output logic [1:0] ImmSrc, ResultSrc, ALUOp);
+  always_comb begin
+    RegWrite = 0; MemWrite = 0; Branch = 0; Jump = 0;
+    ImmSrc = 2'b00; ALUSrc = 0; ResultSrc = 2'b00; ALUOp = 2'b00;
+    case (op)
+      7'd3:  begin RegWrite = 1; ALUSrc = 1; ResultSrc = 2'b01; end            // lw
+      7'd35: begin ImmSrc = 2'b01; ALUSrc = 1; MemWrite = 1; end               // sw
+      7'd51: begin RegWrite = 1; ALUOp = 2'b10; end                            // R-type
+      7'd99: begin ImmSrc = 2'b10; Branch = 1; ALUOp = 2'b01; end              // beq
+      7'd19: begin RegWrite = 1; ALUSrc = 1; ALUOp = 2'b10; end                // I-type ALU
+      7'd111: begin RegWrite = 1; ImmSrc = 2'b11; ResultSrc = 2'b10; Jump = 1; end   // jal
+      default: ;
+    endcase
+  end
+endmodule
+
+module alu_dec(input  logic [31:0] instr,
+               input  logic [1:0]  ALUOp,
+               output logic [2:0]  ALUControl);
+  logic sub;
+  assign sub = instr[30] & instr[5];
+  always_comb
+    case (ALUOp)
+      2'b00: ALUControl = 3'b000;
+      2'b01: ALUControl = 3'b001;
+      default:
+        case (instr[14:12])
+          3'b000:  ALUControl = sub ? 3'b001 : 3'b000;
+          3'b010:  ALUControl = 3'b101;
+          3'b110:  ALUControl = 3'b011;
+          3'b111:  ALUControl = 3'b010;
+          default: ALUControl = 3'b000;
+        endcase
+    endcase
+endmodule
+
+module control_unit(input  logic [31:0] instr,
+                    input  logic        Zero,
+                    output logic        RegWrite, ALUSrc, MemWrite, PCSrc,
+                    output logic [1:0]  ImmSrc, ResultSrc,
+                    output logic [2:0]  ALUControl);
+  logic Branch, Jump;
+  logic [1:0] ALUOp;
+  main_dec md(.op(instr[6:0]), .RegWrite(RegWrite), .ALUSrc(ALUSrc), .MemWrite(MemWrite),
+              .Branch(Branch), .Jump(Jump), .ImmSrc(ImmSrc), .ResultSrc(ResultSrc), .ALUOp(ALUOp));
+  alu_dec ad(.instr(instr), .ALUOp(ALUOp), .ALUControl(ALUControl));
+  assign PCSrc = (Branch & (Zero ^ instr[12])) | Jump;   // bne: funct3[0] = 1
+endmodule
+
+~~~
+```
+
+From DDCA Exercise 7.23: "How many cycles are required to run the following program on the multicycle RISC-V processor? What is the CPI of this program?" Exercise 7.24 says: "Repeat Exercise 7.23 for the following program."
+
+```asm
+      addi s0, zero, 0       # i = 0
+      addi s1, zero, 0       # sum = 0
+      addi t3, zero, 10      # t3 = 10
+Loop:
+      beq  s0, t3, L2        # if i == 10, goto L2
+      add  s1, s1, s0        # sum = sum + i
+      addi s0, s0, 1         # i = i + 1
+      j    Loop
+L2:
+```
+
+The textbook has no official solution for this one; the answers below were checked with a script. `j Loop` is `jal x0, Loop`.
+
+```quiz
+From DDCA Exercise 7.24. How many clock cycles does the program take on the multicycle processor? Type a number.
+
+= 165
+hint: Count how many times each instruction runs. The `beq` is tested for i = 0, 1, ..., 10.
+hint: 3 `addi` before the loop (4 each), 11 `beq` (3 each), and 10 each of `add`, `addi` and `j` (4 each).
+
+> 3 × 4 = 12 cycles before the loop. The `beq` runs 11 times (10 not taken, then taken when i = 10): 33 cycles. The body `add`, `addi`, `j` runs 10 times at 12 cycles a pass: 120. Total 12 + 33 + 120 = 165. The usual slip is 10 `beq`s instead of 11.
+```
+
+```quiz
+From DDCA Exercise 7.24. What is the program's CPI? Type a decimal number.
+
+= 3.75
+hint: Instructions run: 3 + 11 + 3 × 10.
+hint: 165 ÷ 44.
+
+> 44 instructions in 165 cycles: CPI = 3.75. Like Exercise 7.23 (3.65), it is under 4 because the loop has a 3-cycle branch and no loads.
+```
+
+```quiz
+Extra practice: a made-up processor has five parts whose delays add up to 750 ps, so its single-cycle version needs 750 ps per instruction. A designer pipelines it and balances the stages so that all five take 150 ps each. Compared with the single-cycle processor, what happens to the latency of one instruction and to the throughput?
+
+- [ ] The latency is five times better, and the throughput stays the same as the single-cycle one. :: Latency is the time for one instruction. It is 5 × 150 = 750 ps, the same as before.
+- [x] The latency stays 750 ps, and the throughput is five times better, one finishing per 150 ps.
+- [ ] The latency is 150 ps, because each of the stages only takes 150 ps to do its part of the work. :: One instruction passes through all five stages one after the other, so its latency is 5 × 150 = 750 ps.
+- [ ] Both get five times better, because the instruction is now five times shorter than it was. :: The instruction is not shorter. It is the same work cut into pieces that overlap, so only the rate improves.
+
+> Latency = 5 stages × 150 ps = 750 ps, the same as the single-cycle time, since balanced stages add up to the same total. Throughput is one instruction per period: 1 / 150 ps against 1 / 750 ps, five times as many. This is the ideal 5× from Question 7.1, reached only when the stages are perfectly equal.
+```
+
+```quiz
+Extra practice: for each pair, which fix does the pipeline with a hazard unit use? Type one letter per pair, in order: F (forward, no lost cycle), S (stall one cycle, then forward), X (flush two instructions), N (nothing needed).
+
+~~~asm
+# pair 1:  add  t0, t1, t2     then   sub  t3, t0, t4
+# pair 2:  lw   t0, 0(a0)      then   add  t3, t0, t4
+# pair 3:  beq  t1, t1, done   (always taken)
+# pair 4:  lw   t0, 0(a0)      then   addi t5, t6, 1    then   add t3, t0, t4
+# pair 5:  add  t0, t1, t2     then   three unrelated instructions   then   sub t3, t0, t4
+~~~
+
+= FSXFN
+= F S X F N
+hint: An ALU result forwards from Memory or Writeback. A load's result is late by one cycle for the very next instruction only.
+hint: In pair 4 the reader is two after the `lw`, so it forwards from Writeback. In pair 5 the reader is four after the `add`: the register file already has the value.
+
+> 1: F, forward from Memory (ForwardAE = 10). 2: S, one stall, then forward from Writeback. 3: X, a taken branch flushes the two instructions fetched after it. 4: F, the reader is at distance 2 from the `lw`, so the value is forwarded from Writeback with no stall. 5: N, at distance 4 the `add` has already written t0 into the register file.
+```
+
+From DDCA Exercise 7.28: "The pipelined RISC-V processor is running the following code snippet. Which registers are being written and which are being read on the fifth cycle? Recall that the pipelined RISC-V processor has a Hazard Unit. You may assume a memory system that returns the result within one cycle."
+
+```asm
+addi s1, zero, 11     # s1 = 11
+lw   s2, 25(s0)       # s2 = memory[s0+25]
+add  s3, s3, s4       # s3 = s3 + s4
+or   s4, s1, s2       # s4 = s1 | s2
+lw   s5, 16(s2)       # s5 = memory[s2+16]
+```
+
+Count only registers an instruction really uses (a `lw` reads only rs1). The book has no solution for this one, so the answer was checked with a script.
+
+```quiz
+From DDCA Exercise 7.28. Type the register written in cycle 5, then the registers read in cycle 5 (rs1 first), with spaces between them.
+
+= s1 s1 s2
+= s1, s1, s2
+hint: First check for stalls: does any instruction read the result of a `lw` right before it? The `add` comes right after `lw s2` but reads s3 and s4.
+hint: No stalls, so in cycle 5: `addi` in W, `lw s2` in M, `add` in E, `or` in D, `lw s5` in F.
+
+> No instruction reads a loaded register right after its `lw`, so there are no stalls. In cycle 5, `addi s1` is in Writeback: s1 is written (first half). `or s4, s1, s2` is in Decode: it reads s1 and s2 (second half). s1 arrives through the half-cycle trick. s2 is read stale, but the `lw s2` is in Memory, so in cycle 6 the `or` gets s2 forwarded from Writeback (ForwardBE = 01).
+```
+
+From DDCA Exercise 7.30: "Repeat Exercise 7.28 for the following RISC-V code snippet."
+
+```asm
+addi s1, zero, 11     # s1 = 11
+lw   s2, 25(s1)       # s2 = memory[36]
+lw   s5, 16(s2)       # s5 = memory[s2+16]
+add  s3, s2, s5       # s3 = s2 + s5
+or   s4, s3, t4       # s4 = s3 | t4
+and  s2, s3, s4       # s2 = s3 & s4
+```
+
+```quiz
+From DDCA Exercise 7.30. Type the register written in cycle 5, then the register read in cycle 5, with a space between them.
+
+= s1 s2
+= s1, s2
+hint: In cycle 4, `lw s5, 16(s2)` is in Decode and `lw s2` is in Execute. Is that a lw-use pair?
+hint: Yes, so cycle 5 holds: bubble in E, `lw s2` in M, `addi` in W, and `lw s5` still in D.
+
+> In cycle 4, `lw s5, 16(s2)` in Decode reads s2, which the `lw s2` in Execute loads: lwStall = 1. So in cycle 5 `lw s5` is still in Decode and reads s2 again (now with the right value coming, forwarded from Writeback in cycle 6), Execute holds a bubble, and `addi s1` in Writeback writes s1. Written: s1. Read: s2.
+```
+
+From DDCA Exercise 7.34: "How many cycles are required for the pipelined RISC-V processor to issue all of the instructions for the program in Exercise 7.30? What is the CPI of the processor on this program?" (No official solution: the answer below is this course's own, checked with a script.)
+
+"Issue" counts one cycle per instruction plus the stalls. It leaves out the 4 extra cycles the last instruction needs to leave the pipeline.
+
+```quiz
+From DDCA Exercise 7.34. How many cycles does it take to issue all six instructions, and what is the CPI? Type the cycles, then the CPI to two decimals, with a space between them.
+
+= 8 1.33
+= 8, 1.33
+hint: One cycle per instruction, plus one per lw-use pair. There are two pairs.
+hint: 6 + 2 = 8 cycles. CPI = 8 / 6.
+
+> Two lw-use pairs (`lw s2` then `lw s5` reading s2; `lw s5` then `add` reading s5), so 6 + 2 = 8 cycles and CPI = 8 / 6 = 1.33. The `add` also reads s2 two instructions after `lw s2`: no stall there, because a load at distance 2 forwards from Writeback.
+```
+
+```quiz
+From DDCA Question 7.3. Which pairing of a fix and its trade-off is right? Then compare your own full answer with the model answer.
+
+- [ ] nops or reordering by the compiler: no extra hardware and no lost cycles at all. :: nops are lost cycles, and a useful instruction to move isn't always there.
+- [ ] Stall in hardware on every hazard: the fastest choice, since a stall never wastes a cycle. :: A stall wastes a cycle each time, even where forwarding could have avoided it.
+- [x] Forward, and stall or flush only when needed: fastest, but the most extra hardware.
+- [ ] Forwarding alone: it removes every data hazard, a `lw` read by the next instruction included. :: The value from a `lw` exists only at the end of Memory, so that case still needs one stall.
+
+> Model answer (from the textbook's solution): a hazard is when an instruction depends on the result of one that hasn't finished. A data hazard is a read of a register not yet written back; a control hazard is a fetch before the next instruction is decided. (1) The programmer or compiler inserts nops or reorders: no extra hardware, cost or power, but harder programming and lower performance. (2) The hardware stalls (or flushes for branches and jumps): little extra hardware, but cycles are lost where forwarding would do. (3) The hardware forwards from Memory or Writeback and stalls or flushes only when it can't: the best performance, but the most hardware (the hazard unit and the forwarding muxes).
 ```
 
 ## Recap
