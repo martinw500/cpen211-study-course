@@ -6,12 +6,11 @@ By the end of this lesson you can add a 128-byte data memory and an output regis
 
 Four registers fill up fast. SimpleCPU adds a **data memory**: 128 bytes, a RAM like the one in [RAM and ROM in SystemVerilog](#/m4-mem-2). A memory needs an address, and the address comes from **dataB**, the value read from register rB. 128 words need 7 address bits, so the memory uses `dataB[6:0]`.
 
-```text
-                     +-----------------+
-  dataB[6:0] ------->| addr            |
-                     |   Mem (128 x 8) |
-                     |           rdata |----> result mux input 00
-                     +-----------------+
+```figure
+circuit
+The data memory: dataB is the address
+m = [Mem / 128 x 8] "dataB[6:0]"@addr
+out m.rdata@result_mux_input_00
 ```
 
 The memory's read data is the result mux's input `00`, which [the last lesson](#/m5-cpu-2) tied to 0. With selR = `00` and wA = 1, the value from memory is written into rA at the edge. That is the instruction **LOAD**:
@@ -278,14 +277,18 @@ From Lab 7 (step 12): "Another useful instruction is called NOP, for no operatio
 
 Join everything: register file, ALU, result mux, data memory and output register. The new wiring is the memory's: its address is `dataB`, its write data is `dataA`, its write enable is `~wA`, and its read data feeds mux input `00`.
 
-```text
-            +--> dataA ---> alu8 ---> aluY ---------+
- regfile4 --+                                        v
-            +--> dataB ---------------------> resultmux --> result --> regfile4 din
-                   |                                 ^ mdata
-                   +--> addr  datamem  rdata --------+
-          dataA -------> wdata          outReg ---> display
-          ~wA ---------> we
+```figure
+circuit
+The whole SimpleCPU
+rf = [regfile4] m@din
+alu = [alu8] rf.qa@a rf.qb@b
+mem = [datamem] rf.qb@addr rf.qa@wdata "~wA"@we
+m = [resultmux] mem.rdata@mdata alu@aluY rf.qb@dataB
+label rf.qa "dataA"
+label rf.qb "dataB"
+label alu "aluY"
+label m "result"
+out mem.outReg@display
 ```
 
 `datamem` already contains the address decoding from Step 2 (its `addr[7]` test), and `regfile4` writes only when wA = 1.

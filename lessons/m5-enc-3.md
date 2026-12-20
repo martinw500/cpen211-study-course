@@ -10,12 +10,11 @@ By the end of this lesson you can encode I-type instructions (`addi`, loads, shi
 
 An R-type word has no room for a constant ([R-type](#/m5-enc-2)). An **I-type** word (immediate) spends the top 12 bits on one: it takes the space that `funct7` and `rs2` had.
 
-```text
- bit   31          20 19   15 14   12 11    7 6      0
-      +--------------+-------+-------+-------+--------+
-      |   imm[11:0]  |  rs1  | funct3|  rd   |   op   |
-      +--------------+-------+-------+-------+--------+
- width     12 bits     5 bits  3 bits  5 bits  7 bits
+```figure
+fields
+The I-type word
+31:20 imm[11:0], 19:15 rs1, 14:12 funct3, 11:7 rd, 6:0 op
+width: 12 bits, 5 bits, 3 bits, 5 bits, 7 bits
 ```
 
 `rs1`, `funct3`, `rd` and `op` sit exactly where they sat in the R-type. I-type covers `addi` and the other `...i` instructions (`op = 0010011`), the loads (`lw`, `lh`, `lb`; `op = 0000011`) and `jalr` (`op = 1100111`). In a load, the immediate is the offset in `lw rd, imm(rs1)`.
@@ -90,12 +89,12 @@ hint: Regroup into 4-bit digits from the left: 0000 0001 1111 1010 0000 1010 000
 
 `slli`, `srli` and `srai` are I-type too, but a shift amount is 0 to 31, which needs only 5 bits. So the upper 7 bits of the immediate field are free, and they act as a `funct7` that picks the shift kind. The 5-bit amount sits in the low part of the field, exactly where `rs2` would be.
 
-```text
- bit   31      25 24      20 19   15 14   12 11    7 6      0
-      +----------+----------+-------+-------+-------+--------+
- srli |0000000   | shamt    |  rs1  | 101   |  rd   |0010011 |
- srai |0100000   | shamt    |  rs1  | 101   |  rd   |0010011 |
-      +----------+----------+-------+-------+-------+--------+
+```figure
+fields
+Shifts by a constant
+31:25 funct7, 24:20 shamt, 19:15 rs1, 14:12 funct3, 11:7 rd, 6:0 op
+srli: 0000000, shamt, rs1, 101, rd, 0010011
+srai: 0100000, shamt, rs1, 101, rd, 0010011
 ```
 
 `srli` and `srai` differ only in bit 30 (the same bit that separates `add` from `sub`). Worked example, `srai t0, t1, 0xC` (rd = 5, rs1 = 6, shamt = 12) is `0100000 01100 00110 101 00101 0010011` = 0x40C35293. With bit 30 zero it is `srli t0, t1, 12` = 0x00C35293.
@@ -154,12 +153,11 @@ Why can the shift instructions hide their `srai` marker inside the immediate fie
 
 A store has no `rd`. It writes memory instead of a register, and it needs three things: a base register `rs1`, a value register `rs2`, and an offset. In `sw t2, -6(s3)`, `rs2` is `t2` (the value), `rs1` is `s3` (the base) and the immediate is -6. The **S-type** layout:
 
-```text
- bit   31      25 24   20 19   15 14   12 11      7 6      0
-      +----------+-------+-------+-------+---------+--------+
-      | imm[11:5]|  rs2  |  rs1  | funct3| imm[4:0]|   op   |
-      +----------+-------+-------+-------+---------+--------+
- width    7 bits   5 bits  5 bits  3 bits   5 bits   7 bits      op = 0100011
+```figure
+fields
+The S-type word. op = 0100011.
+31:25 imm[11:5], 24:20 rs2, 19:15 rs1, 14:12 funct3, 11:7 imm[4:0], 6:0 op
+width: 7 bits, 5 bits, 5 bits, 3 bits, 5 bits, 7 bits
 ```
 
 The 12-bit offset is cut in two. Its top seven bits go where `funct7` sat, and its low five go where `rd` sat. Why not keep it in one piece? Because `rs2` and `rs1` must stay at bits 24:20 and 19:15 in every format that has them, so the register file can read them before the CPU decodes anything. A store has no `rd`, so the five bits at 11:7 are free for the low part of the offset.

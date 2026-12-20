@@ -404,9 +404,7 @@ A count-down loop tests `beqz t3, done` with `t3` starting at n. Which one is th
 
 Pick a positive number n. If it is **even**, halve it. If it is **odd**, replace it with 3n + 1. Repeat until you reach 1. The count of steps is the answer. Starting at 6:
 
-```text
- 6 -> 3 -> 10 -> 5 -> 16 -> 8 -> 4 -> 2 -> 1      8 steps
-```
+6, 3, 10, 5, 16, 8, 4, 2, 1. That took **8 steps**.
 
 You have what you need. `andi t, n, 1` is 1 when n is odd ([Bits: logic and shift instructions](#/m5-rv-3)). `srai` halves. 3n is n + 2n, so `slli`, then `add`, then `addi` for the + 1.
 

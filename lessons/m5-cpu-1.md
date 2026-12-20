@@ -12,14 +12,15 @@ The CPU in the video also fetches its own instructions from memory. SimpleCPU st
 
 [Review: numbers, counters and memories](#/m4-review-2) ended with a loop: a register file's two read ports feed an ALU, and the ALU's result goes back into the register file at the clock edge. That loop is the heart of every processor. **SimpleCPU**, the CPU from Lecture 12 (Oct 20) that Lab 7 builds on the board, is that loop at its smallest: four registers of 8 bits and an ALU with four operations.
 
-```text
-             +----------------+   dataA (8)      +-------+
- selA (2) -->| register file  |----------------->| A     |
- selB (2) -->|  R0 R1 R2 R3   |   dataB (8)      |  ALU  |--+
- WE  ------->|  8 bits each   |----------------->| B     |  |
-             |                |                  +-------+  |
-             |   dataW <------+-----------------------------+
-             +----------------+   (stored only at the rising edge)
+```figure
+circuit
+The loop: registers, ALU, and back
+rf = [register file / R0 R1 R2 R3] selA@2_bits selB@2_bits WE y@dataW
+y = [ALU] rf.dataA@A rf.dataB@B
+label y "dataW"
+step rf rf.dataA rf.dataB | Two registers put their values on dataA and dataB. No clock needed.
+step y | The ALU is gates, so its answer is on dataW a moment later.
+step y rf | At the rising edge, if WE = 1, the register file stores dataW. That closes the loop.
 ```
 
 What is physically on the wires: between clock edges, the flip-flops in R0-R3 hold still. `dataA` and `dataB` are wires from two of them. The ALU is gates, so its answer sits on `dataW` a moment after `dataA` and `dataB` settle. Nothing is stored until the rising edge. At the edge, one register's flip-flops copy `dataW`.
@@ -288,11 +289,14 @@ hint: rA = 01, rB = 00, and subtract is aluOp 01.
 
 Now join the parts. The instruction's fields steer the register file and the ALU, and the ALU's result goes back into the register file. Each clock edge runs one instruction.
 
-```text
- instr[8:7] (rA) ---> asel  regfile4  qa ---> dataA ---> a  alu8
- instr[6:5] (rB) ---> bsel            qb ---> dataB ---> b
- instr[9]   (wA) ---> wen                                op <--- instr[4:3]
-                      din  <---------------- result <--- y
+```figure
+circuit
+The instruction's fields steer the register file and the ALU
+rf = [regfile4] "rA: instr[8:7]"@asel "rB: instr[6:5]"@bsel "wA: instr[9]"@wen y@din
+y = [alu8] rf.qa@a rf.qb@b "instr[4:3]"@op
+label rf.qa "dataA"
+label rf.qb "dataB"
+label y "result"
 ```
 
 The register file is the one from Step 2 (with its test-value reset), and the ALU is the one from Step 1. Both are given. Your job is the wiring.

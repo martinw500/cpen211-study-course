@@ -10,12 +10,11 @@ By the end of this lesson you can split an R-type instruction word (like `add s2
 
 In [SimpleCPU](#/m5-cpu-5) the 10-bit word was `{wA, rA, rB, aluOp, imm, selR}`: the assembler joined fixed-size pieces side by side, and the hardware cut them apart again with bit slices. RISC-V does the same with 32 bits. An **R-type** instruction is one whose operands are all registers (`add`, `sub`, `and`, `or`, ...). Its 32 bits are always cut the same way:
 
-```text
- bit   31      25 24   20 19   15 14   12 11    7 6      0
-      +----------+-------+-------+-------+-------+--------+
-      |  funct7  |  rs2  |  rs1  | funct3|  rd   |   op   |
-      +----------+-------+-------+-------+-------+--------+
- width    7 bits   5 bits  5 bits  3 bits  5 bits  7 bits
+```figure
+fields
+The R-type word
+31:25 funct7, 24:20 rs2, 19:15 rs1, 14:12 funct3, 11:7 rd, 6:0 op
+width: 7 bits, 5 bits, 5 bits, 3 bits, 5 bits, 7 bits
 ```
 
 `rd`, `rs1` and `rs2` are register **numbers**, 5 bits each because there are 32 registers ([RISC-V registers](#/m5-rv-1)). `op` (opcode) says what family the word belongs to; every R-type has `op = 0110011` (51). `funct3` and `funct7` ("function" bits) pick the exact operation inside the family. Each field is a bit slice, like the hex digit slices in [Hexadecimal](#/m1-num-3): `instr[11:7]` is `rd`.

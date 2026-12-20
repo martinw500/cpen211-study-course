@@ -6,14 +6,12 @@ By the end of this lesson you can add SimpleCPU's result mux, explain how one mu
 
 In [An instruction is a set of control bits](#/m5-cpu-1), the ALU's output always went back into the register file. SimpleCPU puts a 4-input mux ([Multiplexers](#/m2-block-1)) in that path, the **result mux**. The instruction's last two bits, **selR**, pick what gets written:
 
-```text
-                      +--------+
- memory data   ---> 00|        |
- ALU output    ---> 01| result |---> result ---> dataW (back to register rA)
- dataB         ---> 10|  mux   |
- constant +1/-1 --> 11|        |
-                      +--------+
-                          ^ selR
+```figure
+circuit
+selR picks what goes back into register rA
+r = [result / mux] "memory data"@00 "ALU output"@01 "dataB"@10 "constant +1 or -1"@11 selR@sel
+label r "result"
+out r@dataW
 ```
 
 Input `01` is the ALU, as before. Input `00` is memory, which arrives in [LOAD, STORE and the output register](#/m5-cpu-3). Look at input `10`: it is `dataB`, the value read from register rB, **straight from the register file**, skipping the ALU. Pick it, and rA gets a copy of rB. That *is* a new instruction:
@@ -242,13 +240,16 @@ endmodule
 
 Insert the mux between the ALU and the register file's write port. Its inputs: memory data (no memory yet, so tie `mdata` to 0), the ALU output, `dataB`, and the constant. Its select comes from the instruction: `selR` = `instr[1:0]`, `imm` = `instr[2]`.
 
-```text
- regfile4 qb ---> dataB ---------------------------+
- regfile4 qa ---> dataA ---> alu8 ---> aluY ----+  |
-                                                v  v
-                         8'h00 (mdata) --> resultmux --> result --> regfile4 din
-                         instr[2] (imm) --->  ^   ^
-                                      instr[1:0] (selR)
+```figure
+circuit
+The datapath with the result mux
+rf = [regfile4] m@din
+alu = [alu8] rf.qa@a rf.qb@b
+m = [resultmux] "8'h00"@mdata alu@aluY rf.qb@dataB "instr[2]"@imm "instr[1:0]"@selR
+label rf.qa "dataA"
+label rf.qb "dataB"
+label alu "aluY"
+label m "result"
 ```
 
 From here on `regfile4` resets every register to 0, as the real SimpleCPU does. The starter's `datapath` is the one from the last lesson, which sends the ALU straight back.

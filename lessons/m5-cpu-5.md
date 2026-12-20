@@ -12,12 +12,14 @@ Ben Eater's computer in the video is a different design from SimpleCPU, but its 
 
 In [the last lesson](#/m5-cpu-4) you were the instruction memory: you held the list of words and fed one in per clock edge. The instructor's next question in Lecture 12 (Oct 20) was "how does the machine do it?" The answer is two parts you already know:
 
-```text
-          +---------+      +----------------+      +-----------+
- clk ---->| counter |-PC-->| instruction    |-10-->| SimpleCPU |
- reset -->|  (+1)   |      | memory (ROM)   | bits | (the same |
-          +---------+      +----------------+      |  wires)   |
-                                                   +-----------+
+```figure
+circuit
+The counter replaces your clock key, and the ROM replaces your switches
+pc = [counter / + 1] clk reset
+im = [instruction / memory (ROM)] pc
+cpu = [SimpleCPU / the same wires] im
+label pc "PC"
+label im "10 bits"
 ```
 
 - The **instruction memory** holds the program: word 0, word 1, word 2, ... Its 10-bit output drives exactly the wires the switches drove.

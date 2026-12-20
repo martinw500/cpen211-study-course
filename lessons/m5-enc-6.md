@@ -12,14 +12,14 @@ In [SimpleCPU](#/m5-cpu-5) a ROM held the program, and a PC counted through it. 
 
 Since RISC-V memory is addressed in bytes and each instruction is 4 bytes, the PC goes up by 4 per instruction. Here is a small function loaded at address 0x830:
 
-```text
- address   word         means
- 0x830     0xFF010113   addi sp, sp, -16
- 0x834     0x00112623   sw   ra, 12(sp)
- 0x838     0x00A58533   add  a0, a1, a0
- 0x83C     0x00C12083   lw   ra, 12(sp)
- 0x840     0x00008067   jr   ra
-       PC ---> (0x830 at the start; +4 at each clock edge)
+```figure
+map
+Five words in memory. The PC starts at 0x830 and goes up by 4 at each clock edge.
+*0x830 | 0xFF010113 | addi sp, sp, -16 (PC starts here)
+0x834 | 0x00112623 | sw ra, 12(sp)
+0x838 | 0x00A58533 | add a0, a1, a0
+0x83C | 0x00C12083 | lw ra, 12(sp)
+0x840 | 0x00008067 | jr ra
 ```
 
 The words in memory carry no label that says "instruction". A word is an instruction only because the PC points at it. If the PC pointed at 0xFF010113 in the middle of a table of numbers, the CPU would try to run those numbers as an `addi`.
@@ -102,21 +102,15 @@ Memory holds the word 0x00A58533 at address 0x838. What makes it an `add` instru
 
 A program has more than instructions. A running program uses four regions of memory, kept apart so they do not overwrite each other:
 
-```text
- 0xFFFFFFFC  +--------------------------------+
-             | operating system and I/O       |
- 0x80000000  +--------------------------------+
- 0x7FFFFFF0  | stack: grows toward lower      |  <- sp starts here
-             |   addresses                    |
-             |            ...                 |
-             | heap: grows toward higher      |
-             |   addresses                    |
-             +--------------------------------+
-             | global data                    |  gp = 0x00013188 points into it
- 0x00010000  +--------------------------------+
-             | text: the instructions         |
- 0x00008534  |   (first instruction)          |  <- PC starts here
-             +--------------------------------+
+```figure
+map
+One memory map. High addresses are at the top.
+!up to 0xFFFFFFFC | operating system and I/O | starts at 0x80000000
+0x7FFFFFF0 | stack | sp starts here, grows down
+~ | free space |
+ | heap | grows up
+ | global data | gp = 0x00013188 points into it
+*0x00008534 | text: the instructions | PC starts here, ends by 0x00010000
 ```
 
 The **text** region holds instructions. **Global data** holds variables that live for the whole program; the register `gp` points into it. The **stack** holds a function's saved registers and local values, and grows down. The **heap** holds memory a program asks for while running, and grows up. Because the stack and heap start far apart and grow toward each other, both have room.
@@ -173,11 +167,21 @@ RARS loads a program's text at 0x00400000. The textbook example loads its text a
 
 You write a program in C or assembly with names: labels, functions and variables. The CPU only knows numbers. Three programs turn one into the other:
 
-```text
- C source --compiler--> assembly --assembler--> object file --linker--> executable --loader--> memory
-                                                 (words + a        (final addresses)    (PC set)
-                                                  symbol table)
+```figure
+circuit
+From C to a running program
+a = [C / source]
+b = [assembly] a
+c = [object / file] b
+d = [executable] c
+e = [memory] d
+label a "compiler"
+label b "assembler"
+label c "linker"
+label d "loader"
 ```
+
+The object file holds the words and a symbol table. The executable has the final addresses. The loader also sets the PC.
 
 - The **compiler** turns C into assembly. (Module 6 covers C.)
 - The **assembler** turns each assembly line into its word. It also keeps a **symbol table**: a list of names and the addresses they have been given, like `main` at 0x8534. A jump to a label it can already place becomes a number right away.

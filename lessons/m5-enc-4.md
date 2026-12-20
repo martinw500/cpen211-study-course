@@ -73,11 +73,10 @@ A B-type word stores 12 bits of offset, but a branch can reach -4096 to +4094 by
 
 `beq`, `bne`, `blt`, `bge`, `bltu`, `bgeu` are **B-type** (`op = 1100011`). Like a store, a branch has two source registers and no `rd`, so the layout is the S-type with the offset pieces moved:
 
-```text
- bit   31   30    25 24   20 19   15 14   12 11     8  7   6      0
-      +----+--------+-------+-------+-------+--------+----+--------+
-      |i12 | i10:5  |  rs2  |  rs1  | funct3| i4:1   |i11 |   op   |
-      +----+--------+-------+-------+-------+--------+----+--------+
+```figure
+fields
+The B-type word
+31 i12, 30:25 i10:5, 24:20 rs2, 19:15 rs1, 14:12 funct3, 11:8 i4:1, 7 i11, 6:0 op
 ```
 
 `i12` means "bit 12 of the offset", and so on. The pieces are `imm[12]`, `imm[10:5]`, then `imm[4:1]` and `imm[11]`. Bit 0 is dropped. Why this order? Bit 12 is the sign, so it stays at bit 31 for every format (the extension is then free). Most other bits stay where the S-type had them, and bit 11 moved to the lowest position to make room. The result looks scrambled, but each piece is wired by position.
@@ -158,11 +157,10 @@ hint: Instructions are 4 bytes long, and the target is one instruction earlier.
 
 `lui rd, imm20` loads a 20-bit number into the **upper** 20 bits of `rd` and zeros the low 12 ([Constants](#/m5-rv-2)). **U-type** has the simplest layout: the 20-bit number goes in the top and nothing is scrambled.
 
-```text
- bit   31                    12 11    7 6      0
-      +------------------------+-------+--------+
-      |        imm[31:12]      |  rd   |   op   |      op = 0110111 for lui
-      +------------------------+-------+--------+
+```figure
+fields
+The U-type word. op = 0110111 for lui.
+31:12 imm[31:12], 11:7 rd, 6:0 op
 ```
 
 `lui s5, 0x8CDEF` (rd = 21) is `1000_1100_1101_1110_1111  10101  0110111` = 0x8CDEFAB7. The first five hex digits are the number you typed, the next digits come from `rd` and `op`.
@@ -221,11 +219,10 @@ endmodule
 
 `jal rd, label` has a destination register (the link) and a 21-bit offset (20 stored bits plus the dropped bit 0). **J-type** puts the offset in the top 20 bits (where `funct7`, `rs2`, `rs1` and `funct3` sit in an R-type), scrambled too, in its own order:
 
-```text
- bit   31   30      21  20   19      12 11    7 6      0
-      +----+----------+----+----------+-------+--------+
-      |i20 | i10:1    |i11 | i19:12   |  rd   |   op   |      op = 1101111
-      +----+----------+----+----------+-------+--------+
+```figure
+fields
+The J-type word. op = 1101111.
+31 i20, 30:21 i10:1, 20 i11, 19:12 i19:12, 11:7 rd, 6:0 op
 ```
 
 `imm[20]` is the sign bit at 31. Worked example, `jal ra, -48` (rd = 1): the offset is `1_1111_1111_1101_0000` in 21 bits, 0x1FFFD0. The pieces: i20 = 1, i10:1 = 1111101000, i11 = 1, i19:12 = 11111111. The word is 0xFD1FF0EF.

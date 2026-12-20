@@ -378,13 +378,13 @@ Why does hardware care whether a word starts at a multiple of 4?
 
 Pick one byte out of a word by storing the word and reading one byte back. Because the machine is little-endian, byte `k` of the word is at address `buf + k`.
 
-```text
- w = 0x12345678 stored at buf (little-endian):
-
- address:  buf+0  buf+1  buf+2  buf+3
- byte:     0x78   0x56   0x34   0x12
-
- k = 1  ->  address buf + 1  ->  lbu gives 0x56
+```figure
+map
+w = 0x12345678 stored at buf, little-endian
+buf + 0 | 0x78 | k = 0
+*buf + 1 | 0x56 | k = 1: lbu gives 0x56
+buf + 2 | 0x34 | k = 2
+buf + 3 | 0x12 | k = 3
 ```
 
 The address changes with `k`, so you add `k` to the address in a register first, then load with offset 0. This is the same as `srli` and `andi` on the word, which is how you would check your answer by hand.

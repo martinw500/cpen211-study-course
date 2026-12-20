@@ -226,19 +226,16 @@ _start:                 # the first instruction is here
 
 The assembler and linker also sort your lines into **sections** of memory. From Lecture 14:
 
-```text
- high addresses
-  +--------------------+
-  |   stack            |  grows downward while the program runs
-  |        ...         |
-  |   heap             |  malloc() memory, grows upward
-  +--------------------+
-  |   .bss             |  data that starts as 0, takes no room in the file
-  |   .data            |  data with starting values, read-write
-  |   .rodata          |  read-only data
-  |   .text            |  the instructions, read-only
-  +--------------------+
- low addresses
+```figure
+map
+The sections in memory
+high addresses | stack | grows down while the program runs
+~ | free space |
+ | heap | malloc() memory, grows up
+*  | .bss | starts as 0, takes no room in the file
+*  | .data | has starting values, read-write
+*  | .rodata | read-only data
+*low addresses | .text | the instructions, read-only
 ```
 
 `.text` is read-only, so a program cannot change its own code by accident. `.data` holds values that the program may change. `.bss` is "all zeros", so the file doesn't need to store zeros, only how many.

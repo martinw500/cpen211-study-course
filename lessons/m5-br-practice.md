@@ -473,6 +473,159 @@ Based on Lecture 15 (Oct 29): the same test with `t1` = `0x80000000` and `t2` = 
 > -2^31 + (-1) needs one bit more than 32, so it wraps to +2^31 - 1. A negative `t2` should make the sum smaller, but it came out bigger (t4 = 0 while t3 = 1), so the two differ and the test reports overflow.
 ```
 
+```code
+title: Question 6.2: the subset with the largest sum
+lang: riscv
+hint: When does adding one more number make a sum bigger? Only when the number is positive.
+hint: So walk along the array once, and copy each element that is greater than 0 to the output.
+hint: Keep the output pointer and the count separate from the input pointer: `lw t0, 0(a0)`, `ble t0, zero, next`, `sw t0, 0(a2)`, `addi a2, a2, 4`, `addi t1, t1, 1`.
+From DDCA Question 6.2: "Suppose you are given an array of both positive and negative integers. Write RISC-V assembly code that finds the subset of the array with the largest sum. Assume that the array’s base address and the number of array elements are in a0 and a1, respectively. Your code should place the resulting subset of the array starting at the base address in a2. Write code that runs as fast as possible."
+
+A *subset* may skip elements, so it doesn't have to be one unbroken piece. Write it as a function `maxsubset`, keep the elements in their original order, leave out zeros, and return the number of elements in the subset in `a0`.
+
+(If an interviewer says "sub*array*", meaning one unbroken piece, that is a different and harder problem: you keep a running sum and start again whenever it drops below 0.)
+
+~~~starter
+maxsubset:
+  li a0, 0
+  ret
+~~~
+~~~check
+case: {3, -1, 4, -5, 2} gives {3, 4, 2}
+  addi sp, sp, -64
+  li t0, 3
+  sw t0, 0(sp)
+  li t0, -1
+  sw t0, 4(sp)
+  li t0, 4
+  sw t0, 8(sp)
+  li t0, -5
+  sw t0, 12(sp)
+  li t0, 2
+  sw t0, 16(sp)
+  li t0, 99
+  sw t0, 32(sp)
+  li t0, 99
+  sw t0, 36(sp)
+  li t0, 99
+  sw t0, 40(sp)
+  li t0, 99
+  sw t0, 44(sp)
+  li t0, 99
+  sw t0, 48(sp)
+  mv a0, sp
+  li a1, 5
+  addi a2, sp, 32
+  call maxsubset
+  lw a1, 32(sp)
+  lw a2, 36(sp)
+  lw a3, 40(sp)
+  lw a4, 44(sp)
+  addi sp, sp, 64
+expect a0 = 3
+expect a1 = 3
+expect a2 = 4
+expect a3 = 2
+expect a4 = 99
+case: all negative: the empty subset
+  addi sp, sp, -64
+  li t0, -7
+  sw t0, 0(sp)
+  li t0, -2
+  sw t0, 4(sp)
+  li t0, 99
+  sw t0, 32(sp)
+  li t0, 99
+  sw t0, 36(sp)
+  li t0, 99
+  sw t0, 40(sp)
+  li t0, 99
+  sw t0, 44(sp)
+  li t0, 99
+  sw t0, 48(sp)
+  mv a0, sp
+  li a1, 2
+  addi a2, sp, 32
+  call maxsubset
+  lw a1, 32(sp)
+  addi sp, sp, 64
+expect a0 = 0
+expect a1 = 99
+case: one positive element
+  addi sp, sp, -64
+  li t0, 10
+  sw t0, 0(sp)
+  li t0, 99
+  sw t0, 32(sp)
+  li t0, 99
+  sw t0, 36(sp)
+  li t0, 99
+  sw t0, 40(sp)
+  li t0, 99
+  sw t0, 44(sp)
+  li t0, 99
+  sw t0, 48(sp)
+  mv a0, sp
+  li a1, 1
+  addi a2, sp, 32
+  call maxsubset
+  lw a1, 32(sp)
+  lw a2, 36(sp)
+  addi sp, sp, 64
+expect a0 = 1
+expect a1 = 10
+expect a2 = 99
+case: zeros are left out
+  addi sp, sp, -64
+  li t0, 0
+  sw t0, 0(sp)
+  li t0, 6
+  sw t0, 4(sp)
+  li t0, 0
+  sw t0, 8(sp)
+  li t0, -6
+  sw t0, 12(sp)
+  li t0, 99
+  sw t0, 32(sp)
+  li t0, 99
+  sw t0, 36(sp)
+  li t0, 99
+  sw t0, 40(sp)
+  li t0, 99
+  sw t0, 44(sp)
+  li t0, 99
+  sw t0, 48(sp)
+  mv a0, sp
+  li a1, 4
+  addi a2, sp, 32
+  call maxsubset
+  lw a1, 32(sp)
+  lw a2, 36(sp)
+  addi sp, sp, 64
+expect a0 = 1
+expect a1 = 6
+expect a2 = 99
+~~~
+~~~solution
+maxsubset:
+  li   t1, 0            # how many copied
+  slli t2, a1, 2
+  add  t2, t2, a0       # address just past the array
+msloop:
+  bgeu a0, t2, msdone
+  lw   t0, 0(a0)
+  addi a0, a0, 4
+  ble  t0, zero, msloop
+  sw   t0, 0(a2)
+  addi a2, a2, 4
+  addi t1, t1, 1
+  j    msloop
+msdone:
+  mv   a0, t1
+  ret
+~~~
+```
+
 ## New questions
 
 ```quiz
