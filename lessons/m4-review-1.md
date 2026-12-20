@@ -6,14 +6,22 @@ By the end of this lesson you can time an adder, read the flags after a subtract
 
 A **ripple-carry adder** is full adders in a row, and a carry can only leave column `k` after column `k` has finished ([Full adders and the ripple-carry adder](#/m4-add-1)). So a change at the carry-in travels the whole chain, one full-adder delay per column ([How long does an addition take?](#/m4-add-2)).
 
-```text
-column      0       1       2       3
-cin ->    [FA0] -> [FA1] -> [FA2] -> [FA3] -> cout
-            |        |        |        |
-          sum[0]   sum[1]   sum[2]   sum[3]
-carry c1 is ready after 1 delay, c2 after 2, c3 after 3, cout after 4.
-sum[k] is made by FA k, so it is ready one delay after c_k arrived.
+```figure
+circuit
+Four full adders in a row: each waits for the carry from the one before
+f0 = [FA0] cin
+f1 = [FA1] f0.c1
+f2 = [FA2] f1.c2
+f3 = [FA3] f2.c3
+out f0.s0@sum[0] f1.s1@sum[1] f2.s2@sum[2] f3.s3@sum[3] f3.c4@cout
+step cin | cin changes at time 0.
+step f0 f0.c1 f0.s0 | After 1 delay, sum[0] and the carry c1 are ready.
+step f1 f1.c2 f1.s1 | After 2 delays, sum[1] and c2 are ready.
+step f2 f2.c3 f2.s2 | After 3 delays, sum[2] and c3 are ready.
+step f3 f3.c4 f3.s3 | After 4 delays, sum[3] and cout are ready.
 ```
+
+`sum[k]` is made by FA k, so it is ready one delay after the carry into column k arrives.
 
 Example: a 4-bit chain with a 100 ps full adder. `cin` changes. `sum[2]` comes out of FA2, which waits for `c2` (200 ps) and then takes 100 ps: 300 ps. `cout` is 400 ps.
 

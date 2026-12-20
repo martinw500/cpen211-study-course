@@ -247,10 +247,12 @@ One more way to use a divided signal looks natural, and is the thing to avoid. S
 
 The course's answer is the **clock enable**. Keep every register on the one real clock. Let a counter produce a one-cycle pulse, `tick`, that is 1 once every M cycles. Use `tick` as the enable of the registers that should move slowly, exactly as [Enable and reset](#/m3-reg-3) taught: `else if (tick) ...`. The clock never changes. The register is just told to ignore most edges.
 
-```text
-clk:   _|‾|_|‾|_|‾|_|‾|_|‾|_|‾|_|‾|_|‾|_|‾|_
-cnt:    0   1   2   3   0   1   2   3   0     (M = 4)
-tick:   _   _   _   ‾   _   _   _   ‾   _
+```figure
+wave
+M = 4: tick is 1 for one cycle in every four
+clk: 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0
+cnt: [3]1 [0]2 [1]2 [2]2 [3]2 [0]2 [1]2 [2]2 [3]2 [0]2
+tick: 1*1 0*6 1*2 0*6 1*2 0*2
 ```
 
 The blinker in step 2 is fine for one LED that nothing else reads. A divided top bit is never wired to another register's clock. Anything that must change slowly gets an enable.

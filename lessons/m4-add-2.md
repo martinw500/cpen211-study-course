@@ -213,12 +213,14 @@ Can we do better with the same gates? Lecture 7 gave a hint. In an 8-bit adder, 
 
 So build the upper half **twice**: one copy that assumes carry-in 0 and one that assumes carry-in 1. Both start at once, in parallel with the low half. When the low half's carry finally arrives, it drives a multiplexer ([Multiplexers](#/m2-block-1)) that picks the correct copy. This is a **carry-select** adder.
 
-```text
- a[7:4] b[7:4] --> [ ripple4, cin = 0 ] -- sum0, cout0 --\
-                                                         [MUX]--> sum[7:4], cout
- a[7:4] b[7:4] --> [ ripple4, cin = 1 ] -- sum1, cout1 --/    ^
-                                                              | select = carry out of the low half
- a[3:0] b[3:0] --> [ ripple4, cin ] ---- sum[3:0] ----------> |
+```figure
+circuit
+The upper half is built twice, and the low half's carry picks one
+h0 = [ripple4 / cin = 0] "a[7:4]" "b[7:4]"
+h1 = [ripple4 / cin = 1] "a[7:4]" "b[7:4]"
+lo = [ripple4 / low half] "a[3:0]" "b[3:0]" cin
+m = MUX2 h0 h1 lo.cout
+out m@sum[7:4],_cout lo.sum@sum[3:0]
 ```
 
 The price is area: three 4-bit adders and a multiplexer instead of two 4-bit adders. We pay hardware to save time.

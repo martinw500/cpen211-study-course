@@ -79,18 +79,21 @@ An ALU is set to ALUControl = 10 (AND). At that moment, which of its circuits ar
 
 Here is the inside of the ALU (DDCA Figure 5.15):
 
-```text
-                         ALUControl[0]
-                           │        │
- B ──► [ mux: B or ~B ] ◄──┘        │  (Cin)
-              │                     ▼
- A ─────────► [         adder          ] ──► Sum ──┬──► mux input 00
-                                                   └──► mux input 01
- A, B ──► [ AND gates ] ──► A & B ──────────────────► mux input 10
- A, B ──► [ OR gates  ] ──► A | B ──────────────────► mux input 11
-                                     4:1 mux ◄── ALUControl[1:0]
-                                        │
-                                      Result
+```figure
+circuit
+Every operation is computed all the time. The last mux picks one.
+bm = MUX2 B ~B c0
+sum = [adder] A bm c0@Cin
+an = [AND gates] A B
+or = [OR gates] A B
+r = MUX4 sum sum an or c1 c0
+label c0 "ALUControl[0]"
+label c1 "ALUControl[1]"
+label bm ""
+label sum "Sum"
+label an "A & B"
+label or "A | B"
+out r@Result
 ```
 
 Notice that Sum goes into **two** mux inputs, 00 and 01. Adding and subtracting both come out of the same adder.

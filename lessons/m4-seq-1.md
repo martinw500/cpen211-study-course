@@ -12,12 +12,12 @@ By the end of this lesson you can make a counter step by more than 1 and load a 
 
 Look at the counter that way. The register holds the count. An adder takes the count and a constant, and its sum goes back into D:
 
-```text
-          +-----------------+
-          v                 |
-   q --> [ + 1 ] --> D [register] --> q
-                         ^
-                        clk
+```figure
+circuit
+The register holds the count. The adder makes the next one.
+add = [+ 1] q
+q = REG add
+out q
 ```
 
 Nothing says the constant has to be 1. Replace it with 3 and the counter goes 0, 3, 6, 9, ... and wraps around at the top, as every adder in [Adding binary numbers](#/m1-num-5) does.
@@ -297,15 +297,21 @@ endmodule
 
 In [Shift registers and counters](#/m3-reg-5), bits only entered one at a time at `din`. Put a mux in front of each flip-flop and you can also put in **all the bits at once**. Each mux picks one of two things: the neighbour's old value (shift) or the bit from a parallel input `d` (load).
 
-```text
- d3        d2        d1        d0
-  |         |         |         |
-[mux]     [mux]     [mux]     [mux]  <- load picks d or the neighbour
-  |         |         |         |
-[FF q3]<--[FF q2]<--[FF q1]<--[FF q0]<-- sin
-  |
- sout
+```figure
+circuit
+Bits 0 and 1 of the register. Press the clock to load d, then set load to 0 and press again to shift.
+in sin d0=1 load=1 d1
+m0 = MUX2 sin d0 load
+q0 = REG m0
+m1 = MUX2 q0 d1 load
+q1 = REG m1
+label m0 ""
+label m1 ""
+label q1 ""
+out q1
 ```
+
+Bits 2 and 3 repeat the pattern: the mux of bit 2 gets `q1` and `d2`. The last bit, `q3`, is also the serial output `sout`.
 
 The Lecture 10 slide writes the whole thing as a parameterized module. The slide's code says `always_ff @(posedge clk, posedge reset)`, an asynchronous reset, but in the lecture the instructor said "let's get rid of the asynchronous reset". So the version here uses a synchronous reset, as everywhere in this course ([Enable and reset](#/m3-reg-3)).
 

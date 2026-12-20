@@ -1,7 +1,7 @@
 # The flags N, Z, C and V
 
 ```video
-raYujfWEUXQ | Ripple Adder/Subtractor with Flags (Carry/Borrow, Overflow, Negative, Zero) · Osama El-Ghonimy · 12 min
+2zsdJPrbPRI | Flags · Dr Craig A. Evans · 17 min
 ```
 
 By the end of this lesson you can add the four status flags N, Z, C and V to the ALU, and predict all four for an add, subtract, AND or OR.

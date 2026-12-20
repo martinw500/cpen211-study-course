@@ -177,11 +177,11 @@ hint: 6 · 350 = ?
 
 Module 1 detected signed overflow from the sign bits ([Signed overflow](#/m1-sign-4)). With the carry wires of a ripple adder in view, there is another way to see it. Overflow happens when the carry *into* the top column differs from the carry *out of* it. Look at three 4-bit additions:
 
-```text
- 0111 + 0001 = 1000   carry into col 3 = 1, carry out = 0   -> differ -> overflow (7 + 1 = 8 does not fit)
- 1000 + 1000 = 0000   carry into col 3 = 0, carry out = 1   -> differ -> overflow (-8 + -8 = -16 does not fit)
- 0011 + 0011 = 0110   carry into col 3 = 0, carry out = 0   -> same   -> no overflow
-```
+| Addition | Carry into column 3 | Carry out | Overflow? |
+|---|---|---|---|
+| 0111 + 0001 = 1000 | 1 | 0 | They differ: overflow (7 + 1 = 8 does not fit) |
+| 1000 + 1000 = 0000 | 0 | 1 | They differ: overflow (-8 + -8 = -16 does not fit) |
+| 0011 + 0011 = 0110 | 0 | 0 | Same: no overflow |
 
 In the 5-bit carry vector of [Full adders and the ripple-carry adder](#/m4-add-1), the carry into column 3 is `c[3]` and the carry out of it is `c[4]`.
 

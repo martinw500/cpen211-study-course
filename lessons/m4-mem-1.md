@@ -89,9 +89,9 @@ Each column has a wire too, the **bitline**. It goes to the data output. A **bit
 
 Trace address `01` in the 4 × 3 array above:
 
-```text
-a = 01  ->  decoder  ->  wordline 1 HIGH, wordlines 0, 2, 3 LOW
-row 1 holds 110  ->  bitline 2 = 1, bitline 1 = 1, bitline 0 = 0  ->  rd = 110
+```figure
+memarr
+The 4 × 3 array. Click the address bits.
 ```
 
 Written as logic: a bitline is 1 when the HIGH wordline belongs to a row that holds a 1 in that column. Because exactly one wordline is HIGH, each output bit is an OR of wordlines, one for each row with a 1 in that column. Take the middle column of the array above. Rows 3, 1 and 0 hold a 1 there, so the middle bit is `wl[3] | wl[1] | wl[0]`.

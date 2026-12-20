@@ -156,13 +156,20 @@ A counter is a register that adds to itself at each edge. Extra inputs decide wh
 ```quiz
 A 4-bit counter has the chain `if (reset) q <= 0; else if (load) q <= d; else if (en) q <= q + 1;`. Its inputs are below; each one is read at the rising edge numbered on top.
 
-~~~text
-edge     1     2     3     4     5     6
-clk    __/‾‾\__/‾‾\__/‾‾\__/‾‾\__/‾‾\__/‾‾\__
-reset  ‾‾‾‾‾\_______________________/‾‾‾‾‾‾‾‾
-load   ___________/‾‾‾‾‾\___________/‾‾‾‾‾‾‾‾
-en     ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾\_____/‾‾‾‾‾‾‾‾‾‾‾‾‾‾
-d        5     5     9     9     9     3
+~~~figure
+wave
+-
+clk: 0*2 1*3 0*3 1*3 0*3 1*3 0*3 1*3 0*3 1*3 0*3 1*3
+reset: 1*5 0*24 1*6
+load: 0*11 1*6 0*12 1*6
+en: 1*17 0*6 1*12
+d: [5]11 [9]18 [3]6
+mark 2 1
+mark 8 2
+mark 14 3
+mark 20 4
+mark 26 5
+mark 32 6
 ~~~
 
 Type `q` just after each of the six edges, as six hex digits.
@@ -315,14 +322,17 @@ endmodule
 
 A register file with two read ports feeding an ALU, and the ALU's result going back into the register file at the clock edge, is the loop at the heart of every processor. Module 5 builds a CPU around exactly this loop. Here there is no instruction memory and no decoding: the check sets the register numbers and the ALU code directly, one "instruction" per clock cycle.
 
-```text
-         +-------------------------+
- rs1 --> asel   regbank     qa ----+--> a ->+-----+
- rs2 --> bsel               qb ----+--> b ->| alu |-- y --+
- rd  --> wsel                      |        +-----+       |
-            din <------------ [mux: ld ? imm : y] <--------+
-            wen = we         (written at the rising edge)
+```figure
+circuit
+The loop: two registers out, through the ALU, and back in
+rb = [regbank] rs1@asel rs2@bsel rd@wsel we@wen m@din
+y = [alu] rb.qa@a rb.qb@b
+m = MUX2 y imm ld
+label y "y"
+label m ""
 ```
+
+The write happens at the rising edge, when `we` = 1.
 
 The `regbank` is the one from [Register files](#/m4-mem-3), with register 0 always reading as 0. The `alu` below is the ALU from [Comparing with flags, and SLT](#/m4-alu-4) at 8 bits: add, subtract, AND, OR, and SLT at `101`. A small mux (`ld`) lets a constant `imm` be written into a register, so the check can put values in first. Your job is the wiring: both modules are given.
 

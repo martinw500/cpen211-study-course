@@ -12,11 +12,16 @@ A **comparator** takes two numbers and outputs one bit that answers a question a
 
 Two 4-bit numbers are equal when every column matches: `a[0]` matches `b[0]`, `a[1]` matches `b[1]`, and so on. Checking one column is one gate: XNOR is 1 when its two inputs are equal ([NAND, NOR, XOR and XNOR](#/m1-gate-3)). So put one XNOR on each column, then AND the four results. A single mismatch makes its XNOR output 0, and that 0 pulls the AND down.
 
-```text
-a[3] b[3] ──XNOR── m[3] ─┐
-a[2] b[2] ──XNOR── m[2] ─┤
-a[1] b[1] ──XNOR── m[1] ─┼── AND ── eq
-a[0] b[0] ──XNOR── m[0] ─┘
+```figure
+circuit
+One XNOR per column, then one AND. Here a3 is a[3], m3 is m[3], and so on.
+in a3 b3 a2=1 b2=1 a1 b1 a0=1 b0
+m3 = XNOR a3 b3
+m2 = XNOR a2 b2
+m1 = XNOR a1 b1
+m0 = XNOR a0 b0
+eq = AND m3 m2 m1 m0
+out eq
 ```
 
 In Lecture 10 (Oct 13) the instructor built exactly this: "all the bits have to match ... and if they all match the AND gate says they're equal."

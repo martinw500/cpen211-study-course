@@ -271,13 +271,12 @@ endmodule
 
 With four columns, name the carries. A 5-bit vector `c` does it: `c[0]` is the carry into column 0 (the `cin` of the whole adder), `c[1]` is the wire from column 0 to column 1, and so on, with `c[4]` as the final carry out.
 
-```text
- a[3] b[3]   a[2] b[2]   a[1] b[1]   a[0] b[0]
-   |    |      |    |      |    |      |    |
- [  FA3  ]<c3-[  FA2  ]<c2-[  FA1  ]<c1-[  FA0  ]<-- c0 (= cin)
-  c4 |  | s3     |  s2        |  s1        |  s0
-  (cout)
+```figure
+ripple
+Four full adders. Each carry out is the next carry in. Click the bits.
 ```
+
+The carry wires between the boxes, from right to left, are `c[1]`, `c[2]` and `c[3]`. `cin` is `c[0]`, and `cout` is `c[4]`.
 
 ```code
 title: A 4-bit ripple-carry adder

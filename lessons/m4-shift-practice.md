@@ -10,14 +10,14 @@ Questions from the course's own material, plus new ones, on everything in this u
 
 The figure, redrawn. The input is B and C side by side (2N bits). The whole 2N-bit number moves right by k, and Y is the lowest N bits left:
 
-```text
-     2N-1          N      N-1          0
-      |      B      |        C        |        the 2N-bit input {B, C}
-      +-------------+-----------------+
-                  shift right by k
-              k+N-1       k
-                |    Y    |                    Y is the N bits at positions k+N-1 ... k
+```figure
+fields
+Figure 5.66 with N = 8 and k = 3: the 16-bit input {B, C}, and the 8 bits that become Y
+15:11 B[7:3], 10:8 B[2:0], 7:3 C[7:3], 2:0 C[2:0]
+result: not used, Y[7:5], Y[4:0], shifted out
 ```
+
+In general, Y is bits k + N − 1 down to k.
 
 Example with N = 8, `B = 0000_0000`, `C = A`, `k = 3`: the 16-bit number is `0000_0000 AAAA_AAAA`. Shifted right by 3, its low 8 bits are three 0s followed by the top five bits of A. That is a logical right shift, so (a) is `B = 0`, `C = A`, `k = shamt`.
 

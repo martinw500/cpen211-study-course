@@ -162,11 +162,15 @@ An LE puts three things together (Lecture 11, slides 62 to 64). The Cyclone IV L
 - a **flip-flop** ([The D flip-flop](#/m3-mem-3)) that captures the LUT's answer at each rising clock edge;
 - a **mux**, set when the FPGA is configured, that sends either the LUT's answer directly (combinational output) or the flip-flop's output (registered output) to the output.
 
-```text
-in[3:0] --> [ 4-input LUT, cfg[15:0] ] --> lut_out --+--> [ D flip-flop ] --> q --+
-                                                     |                            |
-                                                     +--------------------------> mux --> y
-                                                          use_ff chooses lut_out or q
+```figure
+circuit
+One logic element
+lut = [4-input LUT / 16 config bits] "in[3:0]"
+q = REG lut {D flip-flop}
+y = MUX2 lut q use_ff
+label lut "lut_out"
+label y ""
+out y
 ```
 
 With `use_ff = 0` the LE is a plain gate: `y` follows the inputs right away. With `use_ff = 1`, `y` changes only at a clock edge, so the LE holds a bit of state. A flip-flop in an FPGA starts at a value fixed when it is programmed, which we take to be 0.

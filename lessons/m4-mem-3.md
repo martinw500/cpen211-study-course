@@ -10,15 +10,11 @@ A **port** is one way into a memory: an address plus the data that goes with it.
 
 A register file has **three ports**: two read ports and one write port.
 
-```text
-                +-----------------+
- asel (3) ----->|                 |-----> qa   (read port A)
- bsel (3) ----->|   8 registers   |-----> qb   (read port B)
- wsel (3) ----->|   of 8 bits     |
- din  (8) ----->|                 |
- wen      ----->|                 |
- clk      ----->|                 |
-                +-----------------+
+```figure
+circuit
+A register file with 8 registers: two read ports and one write port
+r = [8 registers / of 8 bits] asel@3_bits bsel@3_bits wsel@3_bits din@8_bits wen clk
+out r.qa@read_port_A r.qb@read_port_B
 ```
 
 Why two reads? A CPU instruction such as "add register 3 = register 1 + register 2" needs both operands at the same time: register 1 on port A and register 2 on port B. It also needs one write, to put the sum in register 3. Module 5 uses this in earnest. One read port would take two cycles, and a CPU that is meant to be fast cannot spend them.

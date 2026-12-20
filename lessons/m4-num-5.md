@@ -245,10 +245,14 @@ endmodule
 
 Now join the pieces into a float adder. It has the limits that DDCA Exercise 5.47 allows: positive normal inputs only, no special cases (zero, ∞, NaN), and truncation instead of rounding.
 
-```text
-a, b --> fp_align --> e, ma, mb
-                       ma + mb (25 bits) --> sum
-                                  sum, e --> fp_norm --> y
+```figure
+circuit
+The float adder
+al = [fp_align] a b
+s = [add / 25 bits] al.ma al.mb
+n = [fp_norm] al.e@e s@sum
+label s "sum"
+out n@y
 ```
 
 `fp_align` and `fp_norm` from Steps 2 and 3 are already in the editor. The top module needs the 25-bit add in the middle and the two instances around it ([Building a module from modules](#/m2-hier-1)).

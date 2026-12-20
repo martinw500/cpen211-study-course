@@ -259,11 +259,9 @@ A signed Q4.4 adder can overflow two ways. Two big positive numbers should give 
 
 Worked trace, −6 + −5 (true sum −11):
 
-```text
-a = 1010.0000 (-6)   b = 1011.0000 (-5)   s = 0101.0000 (+5, wrapped)
-same signs in (1, 1), different sign out (0)  -> overflow
-a[7] = 1  -> too low  -> y = 1000.0000 (-8)
-```
+- a = `1010.0000` (-6), b = `1011.0000` (-5), and s = `0101.0000` (+5, wrapped).
+- The inputs have the same sign (1 and 1), but the output's sign is different (0). That is overflow.
+- `a[7]` = 1, so the true sum is too low: y = `1000.0000` (-8).
 
 Careful with `s[7]`: after an overflow, `s` has the wrong sign (that is what overflow means). Choosing with `s[7] ? 8'h80 : 8'h7F` would saturate the wrong way every time.
 
