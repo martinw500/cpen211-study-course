@@ -200,6 +200,11 @@ f:   addi sp, sp, -8      # make room for 2 words
      ret
 ```
 
+```figure
+stack
+Run `f` one line at a time. Watch `sp`, `ra` and what is in memory.
+```
+
 - **Any function that calls another must save `ra` first.** Otherwise `call g` overwrites `ra`, and f's own `ret` jumps back into f instead of to f's caller: an infinite loop.
 - **Recursion** is the same rule: each call gets its own stack frame, and there must be a base case.
 
@@ -249,6 +254,445 @@ An instruction word has opcode bits 6–0 = `0010011`, which is the I-type arith
 - [ ] −4095, because the top bit is the sign and the other 11 bits are the size, like sign/magnitude. :: RISC-V doesn't use sign/magnitude. In two's complement, 1111 1111 1111 = −2048 + 2047 = −1.
 
 > 12-bit two's complement: the top bit is worth −2048, the rest add to 2047, so all 1s = −1. Every RISC-V immediate is sign-extended from its top bit, bit 31 of the word.
+```
+
+## Step 8: Test yourself with textbook questions
+
+These come from your textbook (DDCA) unless the label says otherwise. Try each one before you open a hint. If you get most of them, move on to the next Crash lesson.
+
+```quiz
+Based on DDCA Exercise 6.5: the string `hello there` is stored one byte per character, starting at address 0x004F05BC. (In ASCII, 'h' is 68, 'e' is 65, 'l' is 6C, 'o' is 6F, 't' is 74, 'r' is 72 and a space is 20, all in hex.) A little-endian machine runs `lw` on the word at address 0x004F05C0. What does the register hold? Type 8 hex digits.
+
+= 6874206F
+= 0x6874206F
+hint: The word covers addresses C0, C1, C2 and C3. They hold 'o', space, 't', 'h'.
+hint: Little-endian: the byte at the lowest address, C0, is the least significant, so it goes last.
+
+> The bytes at C0 to C3 are 6F, 20, 74, 68. The lowest address is the least significant byte, so the register holds 0x6874206F. The textbook's solution table shows this same word with "68 74 20 6F" from the most significant byte down.
+```
+
+```code
+title: From DDCA Exercise 6.17: find42
+lang: riscv
+hint: Walk the array with an index. Leave with -1 when the index reaches `size` and nothing matched.
+hint: Test the bound first, then load and compare with 42. On a match, return the index straight away.
+hint: `bge t0, a1, none`, `slli t1, t0, 2`, `add t1, t1, a0`, `lw t3, 0(t1)`, `beq t3, t2, found`, `addi t0, t0, 1`, `j loop`.
+From DDCA Exercise 6.15: "Write a function in a high-level language for int find42(int array[], int size). size specifies the number of elements in array, and array[] specifies the base address of the array. The function should return the index number of the first array entry that holds the value 42. If no array entry is 42, it should return the value –1. Clearly comment your code."
+
+From DDCA Exercise 6.17: "Convert the high-level function from Exercise 6.15 into RISC-V assembly code. Clearly comment your code."
+
+Here `array` is in `a0` and `size` in `a1`, and the answer goes in `a0`.
+
+~~~starter
+.data
+F: .word 7, 42, 9
+G: .word 1, 2, 3
+H: .word 42, 5, 42
+K: .word 8, 8, 42
+.text
+find42:
+  li a0, -1
+  ret
+~~~
+~~~check
+case: find42(F, 3) = 1
+  la a0, F
+  li a1, 3
+  call find42
+expect a0 = 1
+case: find42(G, 3) = -1
+  la a0, G
+  li a1, 3
+  call find42
+expect a0 = -1
+case: find42(F, 0) = -1
+  la a0, F
+  li a1, 0
+  call find42
+expect a0 = -1
+case: find42(F, 1) = -1, the 42 is past the size
+  la a0, F
+  li a1, 1
+  call find42
+expect a0 = -1
+case: find42(H, 3) = 0, the first one wins
+  la a0, H
+  li a1, 3
+  call find42
+expect a0 = 0
+case: find42(K, 3) = 2
+  la a0, K
+  li a1, 3
+  call find42
+expect a0 = 2
+~~~
+~~~solution
+.data
+F: .word 7, 42, 9
+G: .word 1, 2, 3
+H: .word 42, 5, 42
+K: .word 8, 8, 42
+.text
+find42:
+  li t0, 0            # i
+  li t2, 42
+loop:
+  bge t0, a1, none    # i >= size: not found
+  slli t1, t0, 2
+  add t1, t1, a0
+  lw t3, 0(t1)        # array[i]
+  beq t3, t2, found
+  addi t0, t0, 1
+  j loop
+found:
+  mv a0, t0           # return i
+  ret
+none:
+  li a0, -1
+  ret
+~~~
+```
+
+```code
+title: From DDCA Question 6.4: count the ones
+lang: riscv
+hint: Look at one bit at a time: `andi` with 1 gives the lowest bit, and `srli` by 1 moves the next bit down.
+hint: Do this 32 times, adding the low bit to a count. A logical shift, `srli`, brings in zeros behind the bits.
+hint: `li t0, 0`, `li t1, 32`, `loop:`, `beqz t1, done`, `andi t2, a0, 1`, `add t0, t0, t2`, `srli a0, a0, 1`, `addi t1, t1, -1`, `j loop`, `done:`, `mv a0, t0`, `ret`.
+From DDCA Question 6.4: "Write a RISC-V assembly language program to count the number of ones in a 32-bit number." Write it as a function: the number is in `a0`, and the count comes back in `a0`.
+
+~~~starter
+ones:
+  li a0, 0
+  ret
+~~~
+~~~check
+case: ones(0xFF00FF00) = 16
+  li a0, 0xFF00FF00
+  call ones
+expect a0 = 16
+case: ones(0xFFFFFFFF) = 32
+  li a0, 0xFFFFFFFF
+  call ones
+expect a0 = 32
+case: ones(0) = 0
+  li a0, 0
+  call ones
+expect a0 = 0
+case: ones(1) = 1
+  li a0, 1
+  call ones
+expect a0 = 1
+case: ones(0x80000000) = 1
+  li a0, 0x80000000
+  call ones
+expect a0 = 1
+case: ones(0x7FFFFFFF) = 31
+  li a0, 0x7FFFFFFF
+  call ones
+expect a0 = 31
+~~~
+~~~solution
+ones:
+  li t0, 0            # count
+  li t1, 32           # bits left
+loop:
+  beqz t1, done
+  andi t2, a0, 1      # the lowest bit
+  add t0, t0, t2
+  srli a0, a0, 1      # next bit down
+  addi t1, t1, -1
+  j loop
+done:
+  mv a0, t0
+  ret
+~~~
+```
+
+```code
+title: From DDCA Question 6.7: palindrome
+lang: riscv
+hint: Use two pointers: one at the first character and one at the last. Compare, move them towards each other, and stop when they meet or cross.
+hint: Find the end first. The last character is one byte before the 0. The empty string and one-letter strings are palindromes, and the same stop test covers them. Compare addresses as unsigned numbers.
+hint: After the find loop: `addi t1, t1, -1`. Then `loop:`, `bgeu t0, t1, yes`, load both, `bne t2, t3, no`, `addi t0, t0, 1`, `addi t1, t1, -1`, `j loop`.
+From DDCA Question 6.7: "Write a RISC-V assembly language program for testing whether a given string is a palindrome. (Recall that a palindrome is a word that is the same forward and backward. For example, the words “wow” and “racecar” are palindromes.)" Write it as a function: the string address is in `a0`. Return 1 for a palindrome and 0 otherwise.
+
+~~~starter
+.data
+wow: .asciz "wow"
+race: .asciz "racecar"
+abca: .asciz "abca"
+ab: .asciz "ab"
+abba: .asciz "abba"
+one: .asciz "a"
+nada: .asciz ""
+.text
+ispal:
+  li a0, 0
+  ret
+~~~
+~~~check
+case: ispal("wow") = 1
+  la a0, wow
+  call ispal
+expect a0 = 1
+case: ispal("racecar") = 1
+  la a0, race
+  call ispal
+expect a0 = 1
+case: ispal("abba") = 1
+  la a0, abba
+  call ispal
+expect a0 = 1
+case: ispal("a") = 1
+  la a0, one
+  call ispal
+expect a0 = 1
+case: ispal("") = 1
+  la a0, nada
+  call ispal
+expect a0 = 1
+case: ispal("abca") = 0
+  la a0, abca
+  call ispal
+expect a0 = 0
+case: ispal("ab") = 0
+  la a0, ab
+  call ispal
+expect a0 = 0
+~~~
+~~~solution
+.data
+wow: .asciz "wow"
+race: .asciz "racecar"
+abca: .asciz "abca"
+ab: .asciz "ab"
+abba: .asciz "abba"
+one: .asciz "a"
+nada: .asciz ""
+.text
+ispal:
+  mv t0, a0           # front pointer
+  mv t1, a0           # will become the back pointer
+find:
+  lbu t2, 0(t1)
+  beqz t2, found
+  addi t1, t1, 1
+  j find
+found:
+  addi t1, t1, -1     # the last character
+loop:
+  bgeu t0, t1, yes    # met or crossed: every pair matched
+  lbu t2, 0(t0)
+  lbu t3, 0(t1)
+  bne t2, t3, no
+  addi t0, t0, 1
+  addi t1, t1, -1
+  j loop
+yes:
+  li a0, 1
+  ret
+no:
+  li a0, 0
+  ret
+~~~
+```
+
+```code
+title: From DDCA Exercise 6.19: fib
+lang: riscv
+hint: Keep two neighbours of the series and slide them along: start with current = fib(0) = 0 and prev = fib(−1) = 1, then repeat n times: current = current + prev, prev = current − prev.
+hint: The textbook's solution keeps current, prev and i in `s0`, `s1`, `s2`, so it saves and restores all three. A leaf function can use `t` registers instead and save nothing.
+hint: With `t` registers: `li t0, 0`, `li t1, 1`, `li t2, 1`, `fibloop:`, `blt a0, t2, fibdone`, `add t0, t0, t1`, `sub t1, t0, t1`, `addi t2, t2, 1`, `j fibloop`, `fibdone:`, `mv a0, t0`, `ret`.
+From DDCA Exercise 6.19: "Each number in the Fibonacci series is the sum of the previous two numbers. Table 6.16 lists the first few numbers in the series, fib(n). (a) What is fib(n) for n = 0 and n = –1? (b) Write a function called fib in a high-level language that returns the Fibonacci number for any nonnegative value of n. Hint: You probably will want to use a loop. Clearly comment your code. (c) Convert the high-level function of part (b) into RISC-V assembly code. Add comments after every line of code that explain clearly what it does. Use a simulator to test your code on fib(9)."
+
+Table 6.16 gives fib(1) to fib(11) as 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89. Part (a): fib(0) = 0 (since fib(2) = fib(1) + fib(0)) and fib(−1) = 1 (since fib(1) = fib(0) + fib(−1)). Write part (c) as a function: `n` arrives in `a0` and fib(n) goes back in `a0`.
+
+~~~starter
+fib:
+  ret
+~~~
+~~~check
+case: fib(9) = 34
+  li a0, 9
+  call fib
+expect a0 = 34
+case: fib(0) = 0
+  li a0, 0
+  call fib
+expect a0 = 0
+case: fib(1) = 1
+  li a0, 1
+  call fib
+expect a0 = 1
+case: fib(11) = 89
+  li a0, 11
+  call fib
+expect a0 = 89
+case: s0, s1, s2 survive
+  li s0, 10
+  li s1, 11
+  li s2, 12
+  li a0, 9
+  call fib
+expect s0 = 10
+expect s1 = 11
+expect s2 = 12
+case: sp is restored
+  mv s11, sp
+  li a0, 9
+  call fib
+  sub a1, sp, s11
+expect a1 = 0
+~~~
+~~~solution
+fib:
+  addi sp, sp, -12     # room for 3 registers
+  sw   s0, 8(sp)       # save s0, s1, s2 (we write them)
+  sw   s1, 4(sp)
+  sw   s2, 0(sp)
+  li   s0, 0           # current = fib(0)
+  li   s1, 1           # prev = fib(-1)
+  li   s2, 1           # i = 1
+fibloop:
+  blt  a0, s2, fibdone # if i > n, done
+  add  s0, s0, s1      # fib(i) = fib(i-1) + fib(i-2)
+  sub  s1, s0, s1      # prev = fib(i) - fib(i-2) = old current
+  addi s2, s2, 1       # i++
+  j    fibloop
+fibdone:
+  mv   a0, s0          # return fib(n)
+  lw   s0, 8(sp)       # restore
+  lw   s1, 4(sp)
+  lw   s2, 0(sp)
+  addi sp, sp, 12
+  ret
+~~~
+```
+
+The next two questions use DDCA Exercise 6.21. Ben Bitdiddle wants f(a, b) = 2a + 3b for nonnegative b, and writes (in C) `f(a, b)` as `j = a; return j + a + g(b);` and `g(x)` as `k = 3; if (x == 0) return 0; else return k + g(x − 1);`. His assembly, with a `test` that calls f(5, 3):
+
+~~~asm
+# f: a0 = a, a1 = b, s4 = j;   g: a0 = x, s4 = k
+0x8000 test:  addi a0, zero, 5      # a = 5
+0x8004        addi a1, zero, 3      # b = 3
+0x8008        jal  f                # call f(5, 3)
+0x800C loop:  j    loop             # and loop forever
+0x8010 f:     addi sp, sp, -16      # make room on stack
+0x8014        sw   a0, 0xC(sp)      # save a0
+0x8018        sw   a1, 0x8(sp)      # save a1
+0x801C        sw   ra, 0x4(sp)      # save ra
+0x8020        sw   s4, 0x0(sp)      # save s4
+0x8024        addi s4, a0, 0        # j = a
+0x8028        addi a0, a1, 0        # place b as argument for g()
+0x802C        jal  g                # call g
+0x8030        lw   t0, 0xC(sp)      # restore a into t0
+0x8034        add  a0, a0, t0       # a0 = g(b) + a
+0x8038        add  a0, a0, s4       # a0 = (g(b) + a) + j
+0x803C        lw   s4, 0x0(sp)      # restore registers
+0x8040        lw   ra, 0x4(sp)
+0x8044        addi sp, sp, 16
+0x8048        jr   ra               # return
+0x804C g:     addi sp, sp, -8       # make room on stack
+0x8050        sw   ra, 4(sp)        # save registers
+0x8054        sw   s4, 0(sp)
+0x8058        addi s4, zero, 3      # k = 3
+0x805C        bne  a0, zero, else   # if (x != 0), goto else
+0x8060        addi a0, zero, 0      # return 0
+0x8064        j    done             # clean up and return
+0x8068 else:  addi a0, a0, -1       # decrement x
+0x806C        jal  g                # call g(x - 1)
+0x8070        add  a0, s4, a0       # return k + g(x - 1)
+0x8074 done:  lw   s4, 0(sp)        # restore registers
+0x8078        lw   ra, 4(sp)
+0x807C        addi sp, sp, 8
+0x8080        jr   ra               # return
+~~~
+
+```quiz
+From DDCA Exercise 6.21 (a): "If the code runs starting at test, what value is in a0 when the program gets to loop?" Type a decimal number.
+
+= 19
+hint: g(x) adds 3 once per level until x = 0, so g(3) = 9.
+hint: f returns g(b) + a + j, with j = a = 5.
+
+> g(3) = 3 + g(2) = 3 + 3 + g(1) = 3 + 3 + 3 + g(0) = 9. Then f adds a (5, reloaded from the stack into `t0`) and j (5, in `s4`): 9 + 5 + 5 = 19 = 2·5 + 3·3. Each g call saves and restores `s4`, so f's j = 5 survives all the recursive calls that set k = 3. (Checked in RARS.)
+```
+
+```quiz
+From DDCA Exercise 6.21 (b): "Suppose Ben replaces the instruction at address 0x8014 with a nop." Which outcome?
+
+- [x] (3) A wrong value: 0x8030 loads a word nobody stored, so a0 = 14 + that word.
+- [ ] (4) It runs correctly, because `a` is also kept safely in `s4` as j. :: f does keep j in `s4`, but the line at 0x8030 still loads `a` from 0xC(sp), which now holds whatever was there before.
+- [ ] (2) It crashes, because the frame is now one word smaller than its `addi` reserved. :: The `addi sp, sp, -16` still runs, so the frame is the same size. One slot is simply left unwritten.
+- [ ] (1) An infinite loop, because `ra` is now stored at the wrong offset. :: Only the `sw a0` was removed. `ra` is still saved and restored at 0x4(sp).
+
+> Without the store, 0xC(sp) holds old memory. `t0` gets that unknown word, and a0 = g(3) + t0 + j = 9 + t0 + 5. (In RARS the old word happens to be 0, giving 14, but on a real machine it could be anything.)
+```
+
+```code
+title: Extra practice: find the bug: restored too late
+lang: riscv
+hint: Press Check. Look at the order of the last three lines before `ret`.
+hint: After `addi sp, sp, 4`, `0(sp)` is no longer this function's word: it belongs to the caller.
+hint: Swap the two lines: `lw ra, 0(sp)` first, then `addi sp, sp, 4`.
+`add1sq(x)` returns `sq(x) + 1`. It saves `ra` properly, but its result never reaches the check. Fix it by moving one line.
+
+~~~starter
+add1sq:
+  addi sp, sp, -4
+  sw   ra, 0(sp)
+  call sq
+  addi a0, a0, 1
+  addi sp, sp, 4
+  lw   ra, 0(sp)
+  ret
+
+sq:
+  mul  a0, a0, a0
+  ret
+~~~
+~~~check
+case: add1sq(3) = 10
+  li a0, 3
+  call add1sq
+expect a0 = 10
+case: add1sq(-6) = 37
+  li a0, -6
+  call add1sq
+expect a0 = 37
+case: sp is restored
+  mv s11, sp
+  li a0, 2
+  call add1sq
+  sub a1, sp, s11
+expect a1 = 0
+~~~
+~~~solution
+add1sq:
+  addi sp, sp, -4
+  sw   ra, 0(sp)
+  call sq
+  addi a0, a0, 1
+  lw   ra, 0(sp)
+  addi sp, sp, 4
+  ret
+
+sq:
+  mul  a0, a0, a0
+  ret
+~~~
+```
+
+```quiz
+From DDCA Exercise 6.22 (not on your problem sets, extra drill): "Convert the following RISC-V assembly code into machine language. Write the instructions in hexadecimal." The line here is `sw s9, 16(t4)`. Registers: s9 = x25, t4 = x29. Type the eight hex digits, no `0x`.
+
+= 019EA823
+= 0x019EA823
+hint: A store is S-type: imm[11:5] | rs2 | rs1 | funct3 | imm[4:0] | op. Here rs2 = 25, rs1 = 29, funct3 = 010, op = 0100011.
+hint: The offset 16 is 0000000_10000, so imm[11:5] = 0000000 and imm[4:0] = 10000.
+
+> The bits are 0000000 11001 11101 010 10000 0100011, which regroup as 0000 0001 1001 1110 1010 1000 0010 0011 = 0x019EA823. The value register (s9) is rs2 and the base (t4) is rs1.
 ```
 
 ## Recap

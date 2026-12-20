@@ -75,7 +75,7 @@ const PIPE = {
   "Branch taken": { rows: [["beq t0, t1, L", "FDEMW"], ["(next one)", " FDx"], ["(one after)", "  Fx"], ["L: add s1, ...", "   FDEMW"]], fwd: [],
     note: "The beq is decided in its E stage, cycle 3. By then two wrong instructions are already in the pipeline. They're thrown away (flushed), and the right one is fetched in cycle 4. Cost: 2 cycles." },
 };
-const STAGE = { F: "fetch", D: "read registers", E: "ALU", M: "data memory", W: "write register", d: "waits (stall)", f: "waits (stall)", x: "thrown away" };
+const STAGE = { F: "is fetched", D: "reads registers", E: "uses the ALU", M: "is in the memory stage", W: "writes back", d: "waits (stall)", f: "waits (stall)", x: "is thrown away" };
 
 const STK_CODE = ["addi sp, sp, -8", "sw   ra, 4(sp)", "sw   s0, 0(sp)", "li   s0, 99", "call g", "lw   s0, 0(sp)", "lw   ra, 4(sp)", "addi sp, sp, 8", "ret"];
 // after running the first n lines: [sp, ra, s0, word at 0xFFC, word at 0xFF8, note]
@@ -274,7 +274,7 @@ const FIGS = {
         + muxp(390, 175, 60) + txt(396, 195, "0", "xs") + txt(396, 223, "1", "xs") + `<path class="bx" d="M440,125 L490,148 V202 L440,225 V185 L450,175 L440,165 z"/>` + txt(470, 180, "ALU", "sm")
         + box(540, 145, 70, 105) + txt(577, 200, "data", "sm") + txt(577, 215, "memory", "sm") + txt(545, 236, "WD", "xs", "start") + txt(545, 180, "A", "xs", "start") + muxp(660, 145, 92)
         + box(120, 325, 40, 40, "+") + txt(111, 360, "4", "sm", "end") + box(430, 305, 40, 42, "+") + txt(505, 98, "Zero", "xs")
-        + tag(38, 140, `PCSrc=${+taken}`) + tag(285, 122, `RegWrite=${rw}`) + tag(275, 320, "") + tag(315, 280, `ImmSrc=${is}`, "start") + tag(398, 168, `ALUSrc=${as}`) + tag(464, 117, alu === "x" ? "" : `ALU: ${alu}`) + tag(575, 145 - 24, `MemWrite=${mw}`) + tag(668, 112, `ResultSrc=${rs}`),
+        + tag(38, 140, `PCSrc=${+taken}`) + tag(285, 122, `RegWrite=${rw}`) + tag(285, 268, `ImmSrc=${is}`) + tag(398, 168, `ALUSrc=${as}`) + tag(464, 117, alu === "x" ? "" : `ALU: ${alu}`) + tag(575, 145 - 24, `MemWrite=${mw}`) + tag(668, 112, `ResultSrc=${rs}`),
         note: n ? steps[n - 1][1] : "Pick an instruction and press Next to follow it through the processor." };
     } },
 
