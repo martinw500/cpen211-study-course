@@ -72,13 +72,13 @@ async function renderLesson(id) {
   const i = lessons.findIndex(l => l.id === id);
   if (i < 0) return renderHome();
   const lesson = lessons[i], md = await (await fetch(`/lessons/${id}.md`, { cache: "no-cache" })).text();
-  const quizzes = [], exercises = [], codes = [], figures = [];
+  const quizzes = [], exercises = [], codes = [];
   const renderer = {
     code({ text, lang }) {
       if (lang === "quiz") { quizzes.push(parseQuiz(text)); return `<div class="quiz" data-i="${quizzes.length - 1}"></div>`; }
       if (lang === "exercise") { exercises.push(parseKV(text)); return `<div class="ex" data-i="${exercises.length - 1}"></div>`; }
       if (lang === "code") { codes.push(parseCode(text)); return `<div class="codeblock" data-i="${codes.length - 1}"></div>`; }
-      if (lang === "figure") { figures.push(text); return `<div class="figure" data-i="${figures.length - 1}"></div>`; }
+      if (lang === "figure") return figureTag(text);
       if (lang === "video") return `<div class="videos"><p class="kicker">Watch first</p>${text.trim().split("\n").map(l => {
         const [vid, title] = l.split("|").map(s => s.trim());
         return `<figure><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}" title="${esc(title)}" loading="lazy" allowfullscreen
@@ -94,10 +94,10 @@ async function renderLesson(id) {
     <nav class="pager">${prev ? `<a href="#/${prev.id}">Back: ${esc(prev.title)}</a>` : "<span></span>"}
     ${next ? `<a href="#/${next.id}">Next: ${esc(next.title)}</a>` : `<a href="#/">All modules</a>`}</nav></article>`;
   $(".markrow [data-mark]").onclick = e => { toggleDone([id]); e.target.textContent = state.skip[id] ? "Unmark done" : "Mark lesson done"; };
-  document.querySelectorAll(".figure").forEach(el => mountFigure(el, figures[el.dataset.i]));
   document.querySelectorAll(".quiz").forEach(el => mountQuiz(el, quizzes[el.dataset.i], `${id}:q${el.dataset.i}`));
   document.querySelectorAll(".ex").forEach(el => mountExercise(el, exercises[el.dataset.i], `${id}:e${el.dataset.i}`, lesson));
   document.querySelectorAll(".codeblock").forEach(el => mountCode(el, codes[el.dataset.i], `${id}:c${el.dataset.i}`));
+  mountFigures($("#main"));
   document.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
   state.seen[id] = true; save();
   renderToc(id);

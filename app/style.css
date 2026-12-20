@@ -256,7 +256,7 @@ pre:hover > .copy, pre > .copy:focus-visible { opacity: 1; }
 #ask-hist .del { padding: 2px 9px; }
 #ask-history[aria-expanded=true] { background: var(--pencil); border-color: var(--pencil); color: #fff; }
 
-/* interactive pictures (app/figures.js) */
+/* interactive pictures (app/draw.js, app/figures.js) */
 .figure { margin: 24px calc(var(--pad, 56px) * -0.36); padding: 18px 20px; border: 1.5px solid var(--rule); border-radius: 10px; background: #fff; font: 15px/1.5 var(--sans); }
 .figure .cap { margin: 0 0 12px; font-weight: 600; }
 .figure .note { margin: 12px 0 0; min-height: 3em; max-width: none; }
@@ -282,7 +282,7 @@ pre:hover > .copy, pre > .copy:focus-visible { opacity: 1; }
 .figure .w.thin { stroke: var(--rule); stroke-width: 1.5; } .figure .w.used { stroke: #93abd4; stroke-width: 2.5; } .figure .w.open { stroke: var(--ink); stroke-width: 2.5; } .figure .w.r2s { stroke: var(--part); stroke-width: 3; }
 .figure .ah { fill: var(--ink); } .figure .ah.on { fill: var(--pencil); } .figure .ah.off { fill: #8b96a0; } .figure .ah.thin { fill: #a3b09f; }
 .figure .bx, .figure .gt { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; } .figure .gt { stroke-width: 2; } .figure .bub { fill: #fff; stroke: var(--ink); stroke-width: 2; }
-.figure .plate { stroke: var(--ink); stroke-width: 3; } .figure .rail { stroke-width: 4; } .figure .rail.on { stroke: var(--pencil); } .figure .rail.off { stroke: #8b96a0; }
+.figure .plate { stroke: var(--ink); stroke-width: 3; } .figure .rail { stroke-width: 4; } .figure .rail.ink { stroke: var(--ink); } .figure .rail.on { stroke: var(--pencil); } .figure .rail.off { stroke: #8b96a0; }
 .figure .dt.on { fill: var(--pencil); } .figure .dt.off { fill: #8b96a0; }
 .figure .bit, .figure .sw, .figure .hit { cursor: pointer; } .figure .hit { fill: transparent; } .figure .hit:hover { fill: #2756a81f; }
 .figure .bit rect { fill: #fff; stroke: var(--ink); stroke-width: 1.5; } .figure .bit.on rect { fill: var(--pencil); stroke: var(--pencil); } .figure .bit text { font-weight: 700; } .figure .bit.on text { fill: #fff; }
@@ -291,7 +291,14 @@ pre:hover > .copy, pre > .copy:focus-visible { opacity: 1; }
 .figure .hi { fill: #eef1ea; } .figure .edge { stroke: var(--muted); stroke-dasharray: 3 4; } .figure .edge.strong { stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; }
 .figure .st { fill: #fff; stroke: var(--ink); stroke-width: 2; } .figure .st.cur { fill: #dde6f4; stroke: var(--pencil); stroke-width: 3.5; }
 .figure .seg { stroke: #fff; } .figure .s1 { fill: #f3dfb8; } .figure .s2 { fill: #c9d8f0; } .figure .s3 { fill: #cfe6d7; } .figure .seg.bad { fill: #efc1bb; }
-.figure .led { fill: #ecdeda; stroke: var(--muted); } .figure .led.lit { fill: var(--fail); } .figure .sw rect { fill: #e9ede4; stroke: var(--ink); } .figure .sw .kn { fill: var(--muted); stroke: none; } .figure .sw .kn.up { fill: var(--pencil); }
+.figure .bit rect.led { fill: #ecdeda; stroke: var(--muted); } .figure .bit rect.led.lit { fill: var(--fail); } .figure .bit rect.led.lit + text { fill: #fff; } .figure .led { fill: #ecdeda; stroke: var(--muted); } .figure .led.lit { fill: var(--fail); } .figure .sw rect { fill: #e9ede4; stroke: var(--ink); } .figure .sw .kn { fill: var(--muted); stroke: none; } .figure .sw .kn.up { fill: var(--pencil); }
 .figure .stg { fill: var(--sheet); stroke: var(--rule); stroke-width: 1.5; } .figure .stg.now { fill: #fff; stroke: var(--pencil); stroke-width: 2.5; } .figure .stg.wait { fill: #f3dfb8; stroke: var(--part); } .figure .stg.bad { fill: #f8e9e6; stroke: var(--fail); }
+.quiz .figure, .codeblock .figure { margin: 14px 0; }
+.figure.broken { color: var(--fail); }
+.figure text.np { pointer-events: none; } .figure text.badT { fill: var(--fail); font-weight: 700; }
+.figure .w.short { stroke: var(--fail); stroke-width: 3.5; } .figure .w.on2 { stroke: var(--pencil); stroke-width: 2.5; } .figure .dt.ink { fill: var(--ink); } .figure .dt.used { fill: #93abd4; } .figure .dt.thin { fill: var(--rule); } .figure .dt.short { fill: var(--fail); } .figure .dt.z { fill: var(--rule); }
+.figure .bx.cur { fill: #dde6f4; stroke: var(--pencil); stroke-width: 2.5; } .figure .st[data-bit], .figure .cell[data-bit] { cursor: pointer; }
+.figure .bus:not(.unk) + text { paint-order: stroke; stroke: #fff; stroke-width: 6px; } .figure .bus { fill: #fff; stroke: var(--pencil); stroke-width: 1.8; } .figure .bus.unk { fill: #e9ede4; stroke: var(--muted); }
+.figure .cursor { stroke: var(--fail); stroke-width: 1.5; } .figure .grid { stroke: var(--rule); stroke-width: 1; opacity: .6; }
 @media (prefers-reduced-motion: no-preference) { .figure .flow { stroke-dasharray: 9 5; animation: flow .7s linear infinite; } @keyframes flow { to { stroke-dashoffset: -14; } } }
 @media (max-width: 800px) { .figure { margin-left: 0; margin-right: 0; } }

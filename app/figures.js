@@ -1,34 +1,6 @@
-// Interactive pictures for lessons. A ```figure block names one of FIGS on its first line; the rest is the caption.
-// Each figure: init (its state), ctl (buttons and sliders), draw(state) -> { h, svg, note }, optional act(state, key).
-// Blue and thick = 1 (or the path in use), grey = 0, dashed = not connected.
-const FW = 680;
-const line = (cls, ...p) => `<polyline class="w ${cls}" points="${p.join(" ")}"/>`;
-const bitCls = v => v === 1 ? "on" : v === 0 ? "off" : "z";
-const wire = (v, ...p) => line(bitCls(v), ...p);
-const txt = (x, y, t, cls = "", a = "middle") => `<text x="${x}" y="${y}" text-anchor="${a}" class="${cls}">${t}</text>`;
-const box = (x, y, w, h, t = "", cls = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" class="bx ${cls}"/>${t && txt(x + w / 2, y + h / 2 + 5, t)}`;
-const dot = (x, y, v) => `<circle cx="${x}" cy="${y}" r="4" class="dt ${bitCls(v)}"/>`;
-// A clickable bit: click it (or Tab to it and press Enter) to flip state[k].
-const bit = (x, y, k, v, name = k) => `<g class="bit ${bitCls(v)}" data-bit="${k}" role="button" tabindex="0" aria-label="${name} is ${v}, press to flip"><rect x="${x - 15}" y="${y - 15}" width="30" height="30" rx="6"/>${txt(x, y + 5, v)}</g>`;
-const arrow = (cls, ...p) => `<polyline class="w ${cls}" marker-end="url(#ah-${cls.split(" ")[0]})" points="${p.join(" ")}"/>`;
-const hex = n => "0x" + n.toString(16).toUpperCase();
-
-// One transistor as a switch, centred on (x, y) and 70 tall. g = its gate input.
-function transistor(x, y, type, name, g, top, bottom) {
-  const on = type === "p" ? !g : !!g;
-  return wire(top, `${x},${y - 35}`, `${x},${y - 14}`) + wire(bottom, `${x},${y + 14}`, `${x},${y + 35}`)
-    + (on ? wire(top ?? bottom, `${x},${y - 14}`, `${x},${y + 14}`) : line("open", `${x},${y + 14}`, `${x + 15},${y - 11}`))
-    + `<line class="plate" x1="${x - 12}" x2="${x - 12}" y1="${y - 15}" y2="${y + 15}"/>`
-    + (type === "p" ? `<circle class="bub" cx="${x - 18}" cy="${y}" r="5"/>` : "")
-    + wire(g, `${x - (type === "p" ? 24 : 13)},${y}`, `${x - 42},${y}`)
-    + txt(x - 47, y + 5, `${name}=${g}`, "sm", "end") + txt(x + 22, y - 1, type + "MOS", "sm", "start") + txt(x + 22, y + 15, on ? "closed" : "open", on ? "sm onT" : "sm mut", "start");
-}
-
-const GATE = {
-  and: (x, y) => `<path class="gt" d="M${x},${y} h20 a20,20 0 0 1 0,40 h-20 z"/>`,
-  or: (x, y) => `<path class="gt" d="M${x},${y} q12,20 0,40 q28,0 42,-20 q-14,-20 -42,-20 z"/>`,
-};
-
+// Pictures made for this course, shown by name in a ```figure block. The drawing tools, and the pictures a
+// lesson can describe itself (circuit, mos, states, wave, fields, map, plot, bars), are in draw.js.
+// Each entry: init (its state), ctl (buttons and sliders), draw(state) -> { h, svg, note }, optional act(state, key).
 // Single-cycle datapath wires: [name, points...]
 const DP = {
   pcnext: ["46,180", "62,180"], pc: ["82,180", "110,180"], pcdown: ["95,180", "95,315"], pc4in: ["95,315", "95,335", "120,335"],
@@ -105,7 +77,7 @@ function wave(y, vals, cls) {  // 24 slots of 24 px from x = 80
   return line(cls, ...p);
 }
 
-const FIGS = {
+Object.assign(FIGS, {
   gates: {
     init: { A: 1, B: 0 }, label: "Six logic gates sharing inputs A and B",
     draw: ({ A, B }) => {
@@ -291,38 +263,70 @@ const FIGS = {
       const doing = rows.map(([t, st]) => [t.replace(/\s+/g, " "), st[n - 1]]).filter(([, k]) => k && k !== " ").map(([t, k]) => `<code>${t}</code> ${STAGE[k]}`).join(" · ");
       return { h: 50 + rows.length * 52, svg: s, note: `<b>Cycle ${n}:</b> ${doing}.${n === 8 ? `<br>${note}` : ""}` };
     } },
-};
+});
 
-function mountFigure(el, body) {
-  const [id, ...cap] = body.trim().split("\n"), f = FIGS[id.trim()];
-  if (!f) { el.textContent = `Missing picture: ${id}`; return; }
-  const s = structuredClone(f.init), W = f.w || FW, ctl = f.ctl || [];
-  el.innerHTML = `${cap.length ? `<p class="cap">${marked.parseInline(cap.join(" "))}</p>` : ""}<div class="ctl"></div><div class="pic"></div><p class="note" aria-live="polite"></p>`;
-  const bar = $(".ctl", el), pic = $(".pic", el), sync = [];
-  const max = c => typeof c.step === "function" ? c.step(s) : c.step;
-  const change = k => { f.act?.(s, k); show(); };
-  const button = (text, on) => { const b = document.createElement("button"); b.className = "quiet"; b.textContent = text; b.onclick = on; return b; };
-  ctl.forEach(c => {
-    const g = document.createElement("div"); bar.append(g);
-    if (c.opts) c.opts.forEach(o => { const b = button(o, () => { s[c.k] = o; change(c.k); }); g.append(b); sync.push(() => b.setAttribute("aria-pressed", s[c.k] === o)); });
-    else if (c.act) g.append(button(c.text, () => change(c.act)));
-    else if (c.range) {
-      const l = document.createElement("label"), out = document.createElement("span"), r = document.createElement("input");
-      r.type = "range"; [r.min, r.max, r.step] = c.range; r.oninput = () => { s[c.k] = +r.value; show(); }; l.append(out, r); g.append(l);
-      sync.push(() => { r.value = s[c.k]; out.textContent = `${c.text} = ${s[c.k]}${c.unit}`; });
-    } else if (c.step) {
-      const min = c.min || 0, back = button("Back", () => { s[c.k]--; show(); }), next = button("Next", () => { s[c.k] = s[c.k] >= max(c) ? min : s[c.k] + 1; show(); }), at = document.createElement("span");
-      g.append(back, next, at);
-      sync.push(() => { back.disabled = s[c.k] <= min; next.textContent = s[c.k] >= max(c) ? "Start over" : "Next"; at.textContent = `${c.text || "Step"} ${s[c.k]} of ${max(c)}`; });
-    }
-  });
-  const flip = t => { const k = t.closest?.("[data-bit]")?.dataset.bit; if (!k) return; if (k in s) s[k] ^= 1; change(k); $(`[data-bit="${k}"][tabindex]`, pic)?.focus({ preventScroll: true }); };
-  pic.onclick = e => flip(e.target);
-  pic.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-bit]")) { e.preventDefault(); flip(e.target); } };
-  function show() {
-    const d = f.draw(s);
-    pic.innerHTML = `<svg viewBox="0 0 ${W} ${d.h}" role="group" aria-label="${f.label}"><defs>${["ink", "on", "off", "thin"].map(c => `<marker id="ah-${c}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="ah ${c}" d="M0,0 L8,4 L0,8 z"/></marker>`).join("")}</defs>${d.svg}</svg>`;
-    $(".note", el).innerHTML = d.note; sync.forEach(fn => fn());
-  }
-  show();
+// A transmission gate between (x, y) and (x + 110, y): nMOS on top, pMOS below, each [name, gate value].
+function passGate(x, y, n, p, left, right, on) {
+  const half = (dy, [name, g], pm) => {
+    const closed = pm ? !g : !!g, cy = y + dy, s = Math.sign(dy), v = closed ? left : null, r = on ? left : right;
+    return wire(left, `${x},${y}`, `${x},${cy}`, `${x + 40},${cy}`) + wire(r, `${x + 70},${cy}`, `${x + 110},${cy}`, `${x + 110},${y}`) + (closed ? wire(v, `${x + 40},${cy}`, `${x + 70},${cy}`) : line("open", `${x + 40},${cy}`, `${x + 66},${cy - s * 14}`))
+      + `<line class="plate" x1="${x + 40}" x2="${x + 70}" y1="${cy + s * 12}" y2="${cy + s * 12}"/>` + (pm ? `<circle class="bub" cx="${x + 55}" cy="${cy + s * 18}" r="5"/>` : "") + wire(g, `${x + 55},${cy + s * (pm ? 24 : 13)}`, `${x + 55},${cy + s * 36}`)
+      + txt(x + 63, cy + s * 34 + 4, `${name} = ${g}`, "sm", "start") + txt(x + 34, cy + s * 18 + 4, pm ? "pMOS" : "nMOS", "xs", "end");
+  };
+  return half(-24, n) + half(24, p, true) + dot(x, y, left) + dot(x + 110, y, on ? left : right);
 }
+Object.assign(FIGS, {
+  mosfet: { label: "An nMOS transistor from the side", init: { gate: 0 }, draw: s => {
+    const g = s.gate, plus = [0, 1, 2, 3, 4, 5, 6].map(i => 265 + i * 25);
+    return { h: 262, svg: `<rect class="stg" x="120" y="132" width="440" height="100" rx="4"/>` + txt(340, 218, "p-type silicon", "mut")
+      + [[150, "n"], [440, "n"]].map(([x]) => `<rect class="seg s2" x="${x}" y="132" width="90" height="44" rx="6"/>` + txt(x + 45, 159, "n-type", "sm")).join("")
+      + (g ? `<rect x="240" y="132" width="200" height="11" style="fill:var(--pencil)"/>` + txt(340, 160, "channel: electrons join the two sides", "sm onT") : txt(340, 160, "gap: no free electrons", "sm mut"))
+      + `<rect x="238" y="122" width="204" height="10" style="fill:#f3dfb8;stroke:var(--part)"/><rect class="bx" x="238" y="92" width="204" height="30" rx="2"/>` + (g ? plus.map(x => txt(x, 112, "+", "onT")).join("") : txt(340, 112, "gate (conductor)", "sm"))
+      + txt(496, 118, "oxide (insulator)", "sm mut", "start") + wire(g, "340,92", "340,58") + bit(340, 42, "gate", g, "the gate") + txt(318, 47, "gate", "", "end")
+      + wire(g ? 1 : 0, "195,132", "195,80") + txt(195, 72, "source", "sm") + wire(g ? 1 : null, "485,132", "485,80") + txt(485, 72, "drain", "sm"),
+      note: g ? "Gate at 3.3 V: its positive charge pulls electrons up under the oxide. They form a <b>channel</b> from source to drain, so the switch is <b>closed</b>." : "Gate at 0 V: no charge, no channel. The gap blocks current, so the switch is <b>open</b>. Click the gate." };
+  } },
+  lab1: { label: "Lab 1 switch, NOT gate and LED", init: { closed: 0 }, ctl: [{ live: s => [{ act: "flip", text: s.closed ? "Open the switch" : "Close the switch" }] }], act: s => { s.closed ^= 1; }, draw: s => {
+    const c = s.closed, n2 = c ? 1 : 0, n1 = 1 - n2;
+    return { h: 250, svg: `<line class="rail on" x1="70" x2="150" y1="26" y2="26"/>` + txt(62, 31, "3.3 V", "sm", "end") + wire(1, "110,26", "110,52") + (c ? wire(1, "110,52", "110,88") : line("open", "110,88", "130,56")) + wire(n2, "110,88", "110,150") + txt(140, 76, c ? "closed" : "open", c ? "sm onT" : "sm mut", "start")
+      + dot(110, 120, n2) + wire(n2, "110,120", "250,120") + txt(180, 110, `n2 = ${n2}`, n2 ? "onT" : "") + box(98, 150, 24, 44) + txt(132, 177, "resistor", "sm mut", "start") + wire(0, "110,194", "110,222") + `<line class="rail off" x1="70" x2="150" y1="222" y2="222"/>` + txt(62, 227, "0 V", "sm", "end")
+      + `<path class="gt" d="M250,98 v44 l40,-22 z"/><circle class="bub" cx="296" cy="120" r="6"/>` + txt(272, 162, "NOT", "xs") + wire(n1, "302,120", "430,120") + txt(366, 110, `n1 = ${n1}`, n1 ? "onT" : "")
+      + `<circle class="led ${n1 ? "lit" : ""}" cx="448" cy="120" r="18"/>` + txt(448, 162, `LED ${n1 ? "on" : "off"}`, "sm") + wire(n1, "466,120", "505,120") + box(505, 108, 54, 24) + txt(532, 152, "1 kΩ", "sm mut") + wire(0, "559,120", "600,120", "600,222") + `<line class="rail off" x1="570" x2="630" y1="222" y2="222"/>` + txt(600, 244, "0 V", "sm"),
+      note: c ? "Closed: n2 joins 3.3 V, so n2 = 1. The NOT gate gives 0, so the LED is off." : "Open: only the resistor touches n2, and it holds n2 at 0 V. The NOT gate gives 1, so the LED is on." };
+  } },
+  tgate: { label: "Transmission gate", init: { A: 1, EN: 1 }, draw: s => ({ h: 200, svg: txt(60, 105, "A") + bit(90, 100, "A", s.A) + wire(s.A, "105,100", "240,100") + passGate(240, 100, ["EN", s.EN], ["EN_b", 1 - s.EN], s.A, null, s.EN) + wire(s.EN ? s.A : null, "350,100", "470,100") + txt(480, 105, `B = ${s.EN ? s.A : "z"}`, s.EN && s.A ? "onT" : "", "start") + txt(60, 45, "EN") + bit(90, 40, "EN", s.EN),
+    note: s.EN ? `Both transistors are closed, so B = A = ${s.A}. ${s.A ? "The pMOS carries the 1 all the way up to 3.3 V." : "The nMOS carries the 0 all the way down to 0 V."}` : "Both transistors are open. Nothing drives B, so it floats (z)." }) },
+  tmux: { label: "Two transmission gates make a chooser", init: { A: 1, B: 0, s: 0 }, draw: s => { const y = s.s ? s.B : s.A; return { h: 390, svg: [["A", 100, ["s_b", 1 - s.s], ["s", s.s], !s.s], ["B", 280, ["s", s.s], ["s_b", 1 - s.s], s.s]].map(([k, cy, n, p, on]) => txt(60, cy + 5, k) + bit(90, cy, k, s[k]) + wire(s[k], `105,${cy}`, `230,${cy}`) + passGate(230, cy, n, p, s[k], y, on) + wire(y, `340,${cy}`, `440,${cy}`, "440,190")).join("") + dot(440, 190, y) + wire(y, "440,190", "520,190") + txt(530, 195, `y = ${y}`, y ? "onT" : "", "start") + txt(60, 195, "s") + bit(90, 190, "s", s.s),
+    note: `s = ${s.s}, so gate ${s.s ? "B" : "A"} is ON and gate ${s.s ? "A" : "B"} is OFF: y = ${s.s ? "B" : "A"} = ${y}.` }; } },
+  memarr: { label: "A 4 by 3 memory array", init: { a1: 0, a0: 1 }, draw: s => {
+    const rows = ["011", "110", "100", "010"], r = s.a1 * 2 + s.a0, X = c => 330 + c * 100, Y = i => 60 + (3 - i) * 50;
+    return { h: 290, svg: txt(48, 115, "a[1]", "", "end") + bit(75, 110, "a1", s.a1, "a[1]") + txt(48, 165, "a[0]", "", "end") + bit(75, 160, "a0", s.a0, "a[0]") + wire(s.a1, "90,110", "130,110") + wire(s.a0, "90,160", "130,160") + box(130, 40, 90, 190, "decoder")
+      + rows.map((w, i) => wire(+(i === r), `220,${Y(i)}`, `${X(2) + 40},${Y(i)}`) + txt(230, Y(i) - 8, `wordline ${i}`, i === r ? "xs onT" : "xs", "start")).join("")
+      + [0, 1, 2].map(c => wire(+rows[r][c], `${X(c)},35`, `${X(c)},245`) + txt(X(c), 264, `bitline ${2 - c}`, "xs") + txt(X(c), 284, `rd[${2 - c}] = ${rows[r][c]}`, rows[r][c] === "1" ? "onT" : "")).join("")
+      + rows.map((w, i) => [...w].map((v, c) => `<rect class="cell ${i === r ? "cur" : ""}" x="${X(c) - 16}" y="${Y(i) - 14}" width="32" height="28" rx="4"/>` + txt(X(c), Y(i) + 5, v, i === r ? "onT" : "mut")).join("")).join(""),
+      note: `a = ${s.a1}${s.a0}: the decoder raises wordline ${r} only. Row ${r} puts its bits on the bitlines, so rd = <b>${rows[r]}</b>.` };
+  } },
+  crossing: { label: "Two wires crossing, and a T junction", init: {}, draw: () => ({ h: 190, svg: txt(175, 20, "Drawing 1", "sm mut") + txt(505, 20, "Drawing 2", "sm mut")
+    + line("ink", "80,105", "270,105") + line("ink", "175,55", "175,155") + txt(68, 110, "A") + txt(282, 110, "C") + txt(175, 47, "B") + txt(175, 174, "D") + line("ink", "410,105", "600,105") + line("ink", "505,55", "505,105") + txt(398, 110, "A") + txt(612, 110, "C") + txt(505, 47, "B"), note: "" }) },
+  crossnot: { label: "Two NOT gates whose output wires cross", init: {}, draw: () => ({ h: 190, svg: [["A", 50], ["B", 110]].map(([n, y]) => txt(168, y + 5, n) + line("ink", `180,${y}`, `240,${y}`) + `<path class="gt" d="M240,${y - 17} v34 l32,-17 z"/><circle class="bub" cx="278" cy="${y}" r="5"/>` + txt(254, y + 30, "NOT", "xs")).join("") + line("ink", "284,50", "370,50", "370,165", "470,165") + line("ink", "284,110", "470,110") + txt(484, 115, "Y") + txt(484, 170, "Z"), note: "" }) },
+  crossquiz: { label: "Three wires from A, B and C to P and Q", init: {}, draw: () => ({ h: 170, svg: ["A", "B", "C"].map((n, i) => txt(168, 35 + i * 50, n)).join("") + line("ink", "180,30", "490,30") + line("ink", "180,80", "490,80") + line("ink", "180,130", "335,130", "335,30") + txt(504, 35, "P") + txt(504, 85, "Q"), note: "" }) },
+  margin: { label: "Noise margin", init: { send: "a 1", noise: 0.5 }, ctl: [{ k: "send", opts: ["a 1", "a 0"], text: "The driver sends" }, { k: "noise", range: [0, 1.5, 0.1], text: "Noise on the wire", unit: " V" }], draw: s => {
+    const Y = v => 250 - v * 66, one = s.send === "a 1", v0 = one ? 3.2 : 0.1, v1 = +(one ? v0 - s.noise : v0 + s.noise).toFixed(1), got = v1 >= 2.3 ? "1" : v1 <= 1 ? "0" : "forbidden", good = got === (one ? "1" : "0");
+    const zone = (x, a, b, c, t) => `<rect class="seg ${c}" x="${x}" y="${Y(b)}" width="150" height="${Y(a) - Y(b)}"/>` + (t ? txt(x + 75, (Y(a) + Y(b)) / 2 + 5, t, "sm") : "");
+    return { h: 275, svg: txt(165, 18, "Driver's output") + txt(515, 18, "Receiver's input") + zone(90, 3.2, 3.3, "s2", "") + zone(90, 0, 0.1, "s1", "") + zone(440, 2.3, 3.3, "s2", "reads as 1") + zone(440, 1, 2.3, "bad", "forbidden zone") + zone(440, 0, 1, "s1", "reads as 0") + `<rect x="90" y="${Y(3.3)}" width="150" height="${Y(0) - Y(3.3)}" style="fill:none;stroke:var(--ink)"/><rect x="440" y="${Y(3.3)}" width="150" height="${Y(0) - Y(3.3)}" style="fill:none;stroke:var(--ink)"/>`
+      + txt(82, Y(3.2) + 5, "VOH 3.2 V", "xs", "end") + txt(82, Y(0.1) + 1, "VOL 0.1 V", "xs", "end") + txt(598, Y(2.3) + 4, "VIH 2.3 V", "xs", "start") + txt(598, Y(1) + 4, "VIL 1.0 V", "xs", "start")
+      + arrow(good ? "on" : "ink", `240,${Y(v0)}`, `438,${Y(v1)}`) + halo(340, (Y(v0) + Y(v1)) / 2 - 6, `${v0} V → ${v1} V`, "sm"), note: `The driver sends its worst ${one ? 1 : 0}, ${v0} V. The noise moves it ${s.noise} V, so the receiver sees <b>${v1} V</b>: ${good ? `still a ${got}.` : got === "forbidden" ? "forbidden, so it may be read either way." : `read as a ${got}, the wrong bit.`} The noise margin is 0.9 V.` };
+  } },
+  hill: { label: "A ball on a hill between two valleys", init: { D: "is clearly 1" }, ctl: [{ k: "D", opts: ["is clearly 0", "is clearly 1", "changes at the edge"], text: "At the clock edge, D" }], draw: s => {
+    const i = ["is clearly 0", "is clearly 1", "changes at the edge"].indexOf(s.D), [x, y] = [[160, 168], [520, 168], [340, 42]][i];
+    return { h: 240, svg: `<path class="gt" d="M40,70 C80,180 100,190 160,190 C250,190 270,64 340,64 C410,64 430,190 520,190 C580,190 600,180 640,70 V205 H40 z"/><circle class="led ${i === 2 ? "lit" : ""}" cx="${x}" cy="${y}" r="20"/>` + txt(160, 228, "Q = 0, stable") + txt(520, 228, "Q = 1, stable") + txt(340, 228, "in between") + (i === 2 ? arrow("thin", "312,50", "270,82") + arrow("thin", "368,50", "410,82") + txt(340, 14, "metastable", "badT") : ""),
+      note: i === 2 ? "The ball is balanced on the top. Any tiny disturbance tips it, but nobody can say which way, or how long that takes." : `The ball is pushed into the ${i ? "right" : "left"} valley and stays there: Q = ${i}.` };
+  } },
+  sevenseg: { label: "A 7-segment display", init: { s0: 0, s1: 1, s2: 1, s3: 0, s4: 0, s5: 0, s6: 0 }, draw: s => {
+    const on = [0, 1, 2, 3, 4, 5, 6].map(i => s["s" + i]), v = on.reduce((t, b, i) => t + (b << i), 0);
+    const P = [[190, 20, 100, 22], [294, 44, 22, 86], [294, 158, 22, 86], [190, 246, 100, 22], [164, 158, 22, 86], [164, 44, 22, 86], [190, 133, 100, 22]];
+    return { h: 280, svg: P.map(([x, y, w, h], i) => `<g class="bit" data-bit="s${i}" role="button" tabindex="0" aria-label="segment ${i} is ${on[i] ? "on" : "off"}, press to flip"><rect class="led ${on[i] ? "lit" : ""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>${txt(x + w / 2, y + h / 2 + 5, i)}</g>`).join("")
+      + txt(510, 110, "bits 6 to 0", "sm mut") + txt(510, 142, [...on].reverse().join(""), "big") + txt(510, 172, "0x" + v.toString(16).toUpperCase().padStart(2, "0"), "onT"),
+      note: `Segments on: ${on.map((b, i) => b ? i : "").filter(x => x !== "").join(", ") || "none"}. Each one is the bit with the same number.` };
+  } },
+});

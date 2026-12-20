@@ -62,3 +62,7 @@ If the 5-hour limit stops agents: SendMessage each one "Resume ..." with its age
 - M7: check the `extend` ImmSrc encoding matches m5-enc-4 (00 I, 01 S, 10 B, 11 J).
 - m3-review-1 has no SR-latch waveform quiz (the outline wanted one); "The accidental latch" block is close to m3-reg-1. Optional later pass.
 - Open question for Martin: a failed check prints the expected value, so a "write this constant" block can be passed by copying it. Same as 221.
+
+## Pictures and textbook sections (Dec 19, 2026)
+
+All seven Crash lessons have interactive pictures and a "Test yourself with textbook questions" step. Every text drawing in Modules 1-7 is now a `figure` block, drawn by `app/draw.js`. `tools/figcheck.js` draws every picture in many states and runs inside `tools/validate.py`.

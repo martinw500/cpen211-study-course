@@ -31,7 +31,7 @@ def split_blocks(text):
             kind = None
         else:
             buf.append(line)
-    return [b for b in blocks if b[0] in ("quiz", "code", "exercise", "video")]
+    return [b for b in blocks if b[0] in ("quiz", "code", "exercise", "video", "figure")]
 
 
 def parse_code(text):
@@ -184,6 +184,15 @@ def check_submissions(text, pl_file):
             for n, l in enumerate(text.split("\n"), 1) if len(l.strip()) >= 25 and l.strip() in bad]
 
 
+def check_figures(paths):
+    """Draws every picture in the lessons (tools/figcheck.js). Needs node; says so and carries on without it."""
+    if not shutil.which("node"):
+        print("note: node is not installed, so the pictures were not checked")
+        return []
+    r = subprocess.run(["node", str(ROOT / "tools" / "figcheck.js"), *map(str, paths)], capture_output=True, text=True, encoding="utf-8")
+    return [] if r.returncode == 0 else [l for l in r.stdout.splitlines() if ": picture: " in l] or [f"figcheck.js: {r.stderr.strip()[-400:]}"]
+
+
 def validate_file(path, stepped=False, pl_file=PL_DEFAULT, net=True, gradle=True, shape=True):
     text = Path(path).read_text(encoding="utf-8")
     blocks = split_blocks(text)
@@ -231,10 +240,13 @@ def main(argv=None):
             print(f"{i}: -: lesson file not found")
             bad += 1
             continue
-        shape = not (i.endswith("-practice") or unit in ("Module review", "Course review", "Crash course"))
+        shape = not (i.endswith("-practice") or unit in ("Module review", "Course review", "Crash course", "Final exam practice"))
         for p in validate_file(path, stepped, a.pl_file, not a.no_net, not a.no_gradle, shape):
             print(f"{i}: {p}")
             bad += 1
+    for p in check_figures([q for q in (ROOT / "lessons" / f"{i}.md" for i in ids) if q.exists()]):
+        print(p)
+        bad += 1
     if not bad:
         print(f"ok: {len(ids)} lessons")
     return 1 if bad else 0
