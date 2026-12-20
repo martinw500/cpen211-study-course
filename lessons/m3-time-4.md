@@ -61,13 +61,9 @@ What does a flip-flop do when D changes inside its aperture? It cannot decide wh
 
 A **bistable** device (recall [A loop that remembers: the SR latch](#/m3-mem-1)) has two stable states and one balanced state between them. Picture a ball on a hill between two valleys:
 
-```text
-          o     <- metastable: balanced on top
-         / \
-        /   \
-   ____/     \____
-   valley 0     valley 1
-   (stable)     (stable)
+```figure
+hill
+A ball on a hill. Choose what D does.
 ```
 
 If D is clearly 0 or clearly 1 at the edge, the ball is pushed into the matching valley. If D changes right at the edge, the ball is released on the top. Any tiny disturbance tips it, but nobody can say which way, or how long it will take. The waveform at Q after an aperture hit is one of:
@@ -137,12 +133,14 @@ A clean 0 or 1 is far from both switching points, so every gate agrees. Only a v
 
 A **synchronizer** takes an asynchronous input and gives you a version of it that follows your clock. It is two flip-flops in a row, both on your clock, with *nothing* between them:
 
-```text
-           +-----+   n1   +-----+
- d  ------>| F1  |------->| F2  |------> q   (safe to use)
- (async)   |     |        |     |
- clk ----->|>    |  clk ->|>    |
-           +-----+        +-----+
+```figure
+circuit
+Two flip-flops in a row, with nothing between them. Click d, then press the clock twice.
+in d
+n1 = REG d {F1}
+q = REG n1 {F2}
+label q ""
+out q
 ```
 
 If D hits F1's aperture, F1 may go metastable. But F2 does not look at `n1` until the *next* edge, a whole period later (minus F2's setup time). That is enough time for `n1` to settle almost always. Two rules follow:

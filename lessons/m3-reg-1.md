@@ -189,14 +189,15 @@ d = 4'h9;
 
 `@(posedge clk);` used as a line on its own means "wait here until the next rising edge". Then `#1` waits one more time unit, and the check looks.
 
-```text
-time     0    5    10   15   20   25
-clk      _____‾‾‾‾‾_____‾‾‾‾‾_____‾‾‾‾‾
-              ^edge 1   ^edge 2   ^edge 3
-d        =3====|=9===================
-               ^ t=6: check edge 1, then set d=9
-q        x====|=3=======|=9==========
-                         ^ t=16: check edge 2
+```figure
+wave
+Check 1 unit after the edge, then change d
+axis 0 5
+clk: 0*5 1*5 0*5 1*5 0*5 1*5
+d: [3]6 [9]24
+q: [x]5 [3]10 [9]15
+mark 6 check, then d = 9
+mark 16 check
 ```
 
 Why one unit *after* the edge, and not at it? At t = 15 two things happen in the same instant: the flip-flop loads, and the check would look. The simulator may do them in either order, so the check could read the old Q or the new one. One unit later, Q has surely settled. For the same reason, the check changes inputs one unit after an edge, far from the next one. A real circuit has the same rule: D must be steady around the edge, which [Setup, hold and clock-to-Q](#/m3-time-1) turns into numbers.

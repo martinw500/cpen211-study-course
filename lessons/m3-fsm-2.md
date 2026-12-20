@@ -18,24 +18,22 @@ A **state table** holds the same facts as the diagram, in rows and columns:
 
 Here is the T flip-flop from [What an FSM is](#/m3-fsm-1) (A outputs 0, B outputs 1, `T=1` toggles):
 
-```text
-current |  next state   | output
-state   |  T=0    T=1   |   Q
---------+---------------+-------
-  A*    |   A      B    |   0
-  B     |   B      A    |   1
-```
+| Current state | Next state, T=0 | Next state, T=1 | Output Q |
+|---|---|---|---|
+| A* | A | B | 0 |
+| B | B | A | 1 |
 
 Every cell must be filled. A blank cell is a missing arrow, so the table checks the rule from the last lesson for you.
 
 Lecture 8's Example 3 is a 2-bit saturating up/down counter. Input `u`: 1 counts up, 0 counts down. Outputs `z1 z0`, the count. It stops at 3 going up and at 0 going down.
 
-```text
-                u=1         u=1         u=1
- reset ─> (A*/00) ───> (B/01) ───> (C/10) ───> (D/11)
-            │  ^  <───        <───        <───   │  ^
-            └──┘   u=0        u=0         u=0    └──┘
-            u=0                                  u=1
+```figure
+states
+The saturating up/down counter
+A*/00 : u=0 -> A, u=1 -> B
+B/01 : u=0 -> A, u=1 -> C
+C/10 : u=0 -> B, u=1 -> D
+D/11 : u=0 -> C, u=1 -> D
 ```
 
 ```quiz

@@ -152,13 +152,14 @@ CLK = 0 and Q = 1. D goes from 1 to 0, and back to 1, and to 0 again. What is Q 
 
 While CLK is 1 the latch is a window: every change on D shows up on Q. That includes a short glitch. The lecture calls this a "flow-through" latch.
 
-From DDCA Exercise 3.3 (the textbook has a solution): "Given the input waveforms shown in Figure 3.63, sketch the output, Q, of a D latch." Here is the figure redrawn on a grid, one character per time unit. The edges are moved a little so they land on whole units and D never changes at the same moment as CLK, but the pattern is the book's. CLK is high at units 2-7, 14-17, 20-23 and 28-31.
+From DDCA Exercise 3.3 (the textbook has a solution): "Given the input waveforms shown in Figure 3.63, sketch the output, Q, of a D latch." Here is the figure redrawn on a grid. Unit 5 runs from 5 to 6 on the axis. The edges are moved a little so they land on whole units and D never changes at the same moment as CLK, but the pattern is the book's. CLK is high at units 2-7, 14-17, 20-23 and 28-31.
 
-```text
-unit  0         1         2         3
-      01234567890123456789012345678901
-CLK   __‾‾‾‾‾‾______‾‾‾‾__‾‾‾‾____‾‾‾‾
-D     ____‾‾____‾‾____‾‾‾‾‾‾___‾‾‾‾‾‾‾
+```figure
+wave
+Figure 3.63
+axis 0 2
+CLK: 0*2 1*6 0*6 1*4 0*2 1*4 0*4 1*4
+D: 0*4 1*2 0*4 1*2 0*4 1*6 0*3 1*7
 ```
 
 While CLK is high, Q equals D. While CLK is low, Q holds the value it had at the moment CLK fell. For example, in the first high period (units 2 to 7) D is 0, then 1 at units 4-5, then 0, and Q does exactly the same. CLK falls at unit 8, when Q is 0, so Q stays 0 through units 8-13, even though D pulses to 1 at units 10-11.

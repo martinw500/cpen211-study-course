@@ -12,12 +12,13 @@ By the end of this lesson you can find the shortest clock period a circuit allow
 
 Take two registers with logic between them, as in [Setup, hold and clock-to-Q](#/m3-time-1). Data leaves R1 at one rising edge. It must reach R2 early enough to be captured at the *next* edge, one period `Tc` later. "Early enough" means `tsetup` before that edge. So the period is a budget with three costs:
 
-```text
-|<------------------------ Tc ------------------------>|
-edge                                                  next edge
- |-- tpcq --|------------ tpd ------------|-- tsetup --|
-   R1 clock-    slowest path through the     R2 needs D
-   to-Q         logic (critical path)        steady
+```figure
+bars
+One clock period, with the numbers of the worked example below
+unit ps
+tpcq 0-50; tpd, the critical path 50-155; tsetup 155-215; slack 215-250
+at 0 edge
+at 250 next edge
 ```
 
 That gives the **setup constraint**: `Tc >= tpcq + tpd + tsetup`. The `tpd` here is the critical path from [Contamination delay and the critical path](#/m2-block-4), the slowest way through the logic, because the slowest path decides when D2 is surely settled. The part `tpcq + tsetup` is paid on every period whatever the logic is. It is called the **sequencing overhead**.

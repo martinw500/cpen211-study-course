@@ -1,12 +1,12 @@
 # Buttons: waiting for the release
 
 ```video
-DhdFOJ4l4E8 | Positive edge detector circuit and rising edge detector · VLSI-LEARNINGS · 6 min
+j4iZAOGyr8U | M3 - 5 - Rising Edge Detector · Anas Salah Eddin · 12 min
 ```
 
 By the end of this lesson you can make one button press cause exactly one action, however long the button is held: with "wait for release" states, and with an edge detector that turns a press into a one-cycle pulse.
 
-The video builds the 2-flip-flop edge detector that Step 3 recalls. Watch it for the timing diagrams. The FSM ideas in this lesson are not in it.
+The video builds the edge detector from Step 3 as a Moore machine and then as a Mealy machine, and compares them in a simulator. The "wait for release" states in Step 2 are not in it.
 
 ## Step 1: A press lasts millions of cycles
 
@@ -107,14 +107,13 @@ The fix is to make the press and the release two separate events. After a press 
 
 The toggle light gets one wait state per primary state. Each bubble shows its name and the light:
 
-```text
-              btn=1                  btn=0
- reset ─> (OFF*/0) ─────> (GO_ON/1) ─────> (ON/1)
-             ^              stays while       │
-             │              btn=1             │ btn=1
-             │     btn=0                      v
-             └─────────────── (GO_OFF/0) <────┘
-                              stays while btn=1
+```figure
+states
+A toggle light with a wait state after each press
+OFF*@0,0/0 : btn=0 -> OFF, btn=1 -> GO_ON
+GO_ON@1,0/1 : btn=1 -> GO_ON, btn=0 -> ON
+ON@1,1/1 : btn=0 -> ON, btn=1 -> GO_OFF
+GO_OFF@0,1/0 : btn=1 -> GO_OFF, btn=0 -> OFF
 ```
 
 - OFF: a press goes to GO_ON, and the light turns on right away.
@@ -224,13 +223,12 @@ From DDCA Question 3.5 (the textbook has a solution): "Design an edge detector c
 
 The textbook's answer is a Moore machine with three states:
 
-```text
-               a=1             a=1
- reset ─> (S0*/0) ────> (S1/1) ────> (S2/0) ──┐ a=1
-           │ ^ ^           │ a=0       │ ^    │
-           └─┘ └───────────┘           │ └────┘
-           a=0 ^                       │ a=0
-               └───────────────────────┘
+```figure
+states
+One pulse per press
+S0*/0 : a=0 -> S0, a=1 -> S1
+S1/1 : a=0 -> S0, a=1 -> S2
+S2/0 : a=0 -> S0, a=1 -> S2
 ```
 
 S0 is "input low". S1 is "just rose": the output is 1, for one cycle only, since from S1 the next edge always leaves. S2 is "still high": the wait-for-release state, with the output back to 0. (The textbook's solution prints the equations S'1 = A·S1 and Q = S1, which don't match its own table. The row 01 with A = 1 goes to 10, so S'1 = A·(S1 + S0), and Q is 1 only in S1 = 01, so Q = S0 with code 11 unused. With names in the code you don't need equations at all.)
@@ -326,12 +324,12 @@ The DE10-Lite's KEY buttons are **active-low**: a pull-up resistor holds the pin
 
 Lab 6 states the goal for a keypad: "Holding a key down should result in a single keypress, not several keypresses." A key machine often gives two outputs: a one-cycle `press` that something counts or stores, and a level `down` that is 1 for the whole time the key is held.
 
-```text
-                 key pressed         key pressed
- reset ─> (UP*/press=0,down=0) ───> (HIT/1,1) ───> (HELD/0,1) ──┐ still pressed
-                ^   ^                  │ released      │ ^      │
-                │   └──────────────────┘               │ └──────┘
-                └──────────────────────────────────────┘ released
+```figure
+states
+Outputs are press,down
+UP*/0,0 : released -> UP, pressed -> HIT
+HIT/1,1 : released -> UP, pressed -> HELD
+HELD/0,1 : released -> UP, pressed -> HELD
 ```
 
 This has the same shape as Question 3.5's machine. `resetn` is active-low too, so the register tests `if (~resetn)`.
@@ -428,12 +426,13 @@ hint: The second press lasts only one edge (edge 6). It still counts.
 
 Some devices act when you **let go** of a button, not when you press it. A phone's power button, for example, waits for the release so that a long hold can mean something else. Build a light that toggles on the release of an active-low key:
 
-```text
-           key pressed                key released
- reset ─> (OFF*/0) ───> (OFF_DOWN/0) ───────────> (ON/1)
-             ^                                      │ key pressed
-             │          key released                v
-             └──────────────────────── (ON_DOWN/1) <┘
+```figure
+states
+A light that toggles when the key is let go
+OFF*@0,0/0 : released -> OFF, pressed -> OFF_DOWN
+OFF_DOWN@1,0/0 : pressed -> OFF_DOWN, released -> ON
+ON@1,1/1 : released -> ON, pressed -> ON_DOWN
+ON_DOWN@0,1/1 : pressed -> ON_DOWN, released -> OFF
 ```
 
 While the key is held, the light keeps its old value. It changes at the first edge after the release. Each "_DOWN" state is a wait state, as in Step 2, but now the change happens on the way out of it instead of on the way in.

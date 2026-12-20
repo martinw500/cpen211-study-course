@@ -221,6 +221,69 @@ endmodule
 ~~~
 ```
 
+## From the textbook: an interview question
+
+From DDCA Question 3.8: "Given signal A, shown in Figure 3.77, design a circuit that produces signal B."
+
+The figure shows A as a clock. B repeats every **three** periods of A, and it is high for exactly half of that time, one and a half periods:
+
+```figure
+wave
+Figure 3.77, with the B we want
+A: 0*1 1*1 0*1 1*1 0*1 1*1 0*1 1*1 0*1 1*1 0*1 1*1 0*1
+B: 0*1 1*3 0*3 1*3 0*3
+```
+
+B goes up on a *rising* edge of A and comes down on a *falling* edge. A flip-flop that only looks at rising edges can make a pulse of one or two periods, but never one and a half. The missing tool is a flip-flop that samples on the falling edge: `always_ff @(negedge a)`.
+
+```code
+title: From DDCA Question 3.8: divide by three
+lang: sv
+hint: Count 0, 1, 2, 0, ... on the rising edges of `a`. Which count makes a pulse one period long, once every three?
+hint: Copy that pulse into a second flip-flop on the falling edge. The copy is the same pulse, half a period later.
+hint: The pulse covers periods 0 to 1 and its copy covers 0.5 to 1.5. OR them: 0 to 1.5. `assign b = (count == 0) | late;`
+Write `div3`. While `reset` is 1 at a rising edge of `a`, the pattern starts again from its beginning: `b` is high from that edge for one and a half periods once reset is released, then low for one and a half.
+
+~~~starter
+module div3(input logic a, reset, output logic b);
+  assign b = a;
+endmodule
+~~~
+~~~check
+logic a = 0, reset, b;
+logic [0:5] pat = 6'b111000;        // one value per half period of a
+always #5 a = ~a;
+div3 dut(.a(a), .reset(reset), .b(b));
+initial begin
+  reset = 1;
+  repeat (3) @(posedge a);
+  #2 reset = 0;
+  `CHECK("just after the last reset edge: b", b, 1'b1)
+  @(negedge a); #2;
+  for (int i = 0; i < 18; i++) begin
+    `CHECK($sformatf("half period %0d after reset (a=%b): b", i + 1, a), b, pat[(i + 1) % 6])
+    @(a); #2;
+  end
+  $finish;
+end
+~~~
+~~~solution
+module div3(input logic a, reset, output logic b);
+  logic [1:0] count;
+  logic       late;
+
+  always_ff @(posedge a)
+    if (reset || count == 2) count <= 0;
+    else                     count <= count + 1;
+
+  always_ff @(negedge a)
+    late <= (count == 0);
+
+  assign b = (count == 0) | late;
+endmodule
+~~~
+```
+
 ## From the lectures
 
 ```quiz

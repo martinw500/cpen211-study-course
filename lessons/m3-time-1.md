@@ -19,13 +19,14 @@ Together they are the **aperture**, `ta = tsetup + thold`. Everything is measure
 
 Lecture 6 (Sep 29) used `tsetup` = 60 ps and `thold` = 70 ps. With the edge at 100 ps:
 
-```text
-time (ps)  0        40                 100                  170       200
-           |--------|-------------------|--------------------|---------|-->
-                    |<-- setup 60 ps -->|<--- hold 70 ps --->|
-                    |<---------- aperture 130 ps ----------->|
-                                      edge
-   D may change     |       D must not change in here        | D may change
+```figure
+wave
+D must hold still from 40 ps to 170 ps: an aperture of 130 ps
+axis 0 20 ps
+CLK: 0*100 1*100
+D: [may change]40 [must not change]130 [may change]30
+shade 40 100 setup 60 ps
+shade 100 170 hold 70 ps
 ```
 
 D may change at 20 ps (before the window opens) or at 190 ps (after it closes). A change at 120 ps lands inside the aperture, and the flip-flop might store the old value, the new one, or something in between ([Metastability and synchronizers](#/m3-time-4) says what).
@@ -82,13 +83,15 @@ After the edge, Q does not change at once either. The flip-flop needs time to pu
 
 Lecture 6's numbers: `tccq` = 30 ps and `tpcq` = 50 ps.
 
-```text
-time after edge (ps)  0          30                   50
-                      |          |                    |
-CLK               ____‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
-Q                  old  old  old |????? changing ?????| new  new
-                               tccq                 tpcq
-                            (may start)         (surely done)
+```figure
+wave
+Time is measured from the clock edge
+axis -10 10 ps
+CLK: 0*10 1*90
+Q: [old]40 [may be changing]20 [new]40
+mark 10 edge
+mark 40 tccq = 30
+mark 60 tpcq = 50
 ```
 
 Between 30 ps and 50 ps, Q may be old, new, or in between, so nothing downstream may rely on it. After 50 ps it is the new value for sure.
@@ -152,12 +155,15 @@ A flip-flop has `tccq` = 30 ps and `tpcq` = 50 ps. A gate downstream looks at Q 
 
 In a clocked circuit, registers are joined by logic. Data leaves register R1 at an edge, goes through gates, and arrives at the D input of register R2.
 
-```text
-        +----+         +------------+         +----+
- d ---->| R1 |--Q1---->|   logic    |---D2--->| R2 |---> q
-        +----+         +------------+         +----+
-          ^                                      ^
-         clk ------------------------------------+
+```figure
+circuit
+R1 and R2 share one clock
+Q1 = REG d {R1}
+D2 = [logic] Q1
+q = REG D2 {R2}
+label D2 "D2"
+label q ""
+out q
 ```
 
 After the edge, D2 can start changing at `tccq + tcd` (the fastest clock-to-Q plus the fastest path through the logic). It is surely settled at `tpcq + tpd` (the slowest of both). With the Lecture 6 numbers, `tccq` = 30, `tpcq` = 50, a short path `tcd` = 25 ps, and a long path of three gates `tpd` = 3 × 35 = 105 ps:

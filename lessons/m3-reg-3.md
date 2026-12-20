@@ -16,14 +16,13 @@ Why not just stop the clock while you want to hold? In Lecture 6 (Sep 29) the in
 
 The safe way: let the clock tick as always, and choose what the register loads. A 2:1 mux ([Multiplexers](#/m2-block-1)) in front of D picks either the new `d` or the register's own output `q`. Loading `q` back into itself changes nothing.
 
-```text
-           en
-           |
- d ------[1  ]
-         [MUX]------ D [REG] Q ----+----> q
-    +----[0  ]           ^ CLK     |
-    |                              |
-    +------------------------------+
+```figure
+circuit
+A register with an enable: the mux picks the new d or the old q
+in d=1 en
+dnext = MUX2 q d en
+q = REG dnext
+out q
 ```
 
 - en = 1: the mux picks `d`, and the edge loads it.
@@ -138,11 +137,13 @@ At each edge the block asks: is `reset` 1? Then load 0. Otherwise load `d`. Betw
 
 Trace (edges at t = 5, 15, 25), d = 7 throughout:
 
-```text
-time    0    5    10   15   20   25
-clk     _____‾‾‾‾‾_____‾‾‾‾‾_____‾‾‾‾‾
-reset   ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾__________     1 until t=18
-q       x====|0========|0========|7====
+```figure
+wave
+reset is 1 until t = 18
+axis 0 5
+clk: 0*5 1*5 0*5 1*5 0*5 1*5
+reset: 1*18 0*12
+q: [x]5 [0]20 [7]5
 ```
 
 Edges 1 and 2 see `reset = 1` and load 0. Edge 3 sees `reset = 0` and loads `d = 7`.
@@ -216,12 +217,14 @@ always_ff @(posedge clk, posedge reset)    // AVOID USING!!!  (Lecture 7 slides)
 
 Why avoid it? A student asked exactly that in Lecture 7. The answer: "you can't control when the asynchronous reset happens. It may cause the flip-flop to change outside of the normal rising clock edge, which may cause other logic to change its value by the next real clock edge and violate the setup time." In short, a register that changes mid-cycle gives the logic after it less time to settle before the next edge, and a register can then capture a half-settled value. With a synchronous reset, every register changes only at an edge, so the logic always gets a full cycle. The instructor was blunt: "we are never going to do this in this course."
 
-```text
-time     0    5    10   15   20   25
-clk      _____‾‾‾‾‾_____‾‾‾‾‾_____‾‾‾‾‾
-reset    ________‾‾‾‾‾‾‾‾‾_____________  1 from t=8 to t=17
-q (A)    x====|9=|0===============|9==
-q (B)    x====|9========|0========|9==
+```figure
+wave
+reset is 1 from t = 8 to t = 17
+axis 0 5
+clk: 0*5 1*5 0*5 1*5 0*5 1*5
+reset: 0*8 1*9 0*13
+q (A): [x]5 [9]3 [0]17 [9]5
+q (B): [x]5 [9]10 [0]10 [9]5
 ```
 
 ```quiz

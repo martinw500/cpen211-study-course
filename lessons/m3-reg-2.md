@@ -23,11 +23,15 @@ The barrier has a useful side effect. A **glitch** is a short wrong pulse on a l
 
 Worked trace. The logic below is a 2:1 mux built from gates with 1 unit of delay each. With a = b = 1, switching `s` from 1 to 0 at t = 6 gives a glitch on `raw`:
 
-```text
-time   5    6    7    8    9    10       15
-s      ‾‾‾‾‾|____________________________
-raw    ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|____|‾‾‾‾‾‾‾‾‾‾‾‾‾   glitch: 0 from t=8 to t=9
-y      ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾   register: looks at t=5 and t=15 only
+```figure
+wave
+raw glitches from t = 8 to t = 9. The register looks only at t = 5 and t = 15.
+axis 5 1
+s: 1*1 0*10
+raw: 1*3 0*1 1*7
+y: 1*11
+mark 0 edge
+mark 10 edge
 ```
 
 ```code
@@ -96,23 +100,48 @@ In the circuit above, the clock period is 10. Suppose the gates were much slower
 
 ## Step 2: Checking a drawing against the rules
 
-In the drawing below, `[CL]` is any block of combinational logic and `[REG]` is a register (the book draws a register as a box with a small triangle where the clock goes in). For each circuit, follow every loop: does it pass through a register?
+In the drawing below, "CL" is any block of combinational logic and "reg" is a register (the small triangle is where the clock goes in). For each circuit, follow every loop: does it pass through a register?
 
 From DDCA Exercise 3.18 (no solution in the book): "Which of the circuits in Figure 3.68 are synchronous sequential circuits? Explain." (Figure redrawn.)
 
-```text
-(a)                                   (b)
-in --+--[CL]----[CL]--> out           +----------+
-     |                                v          |
-     +----------[CL]--> out      in -[CL]--------+--[CL]--[REG]--> out
-                                                            ^ CLK
+```figure
+circuit
+(a)
+p = [CL] in
+q = [CL] p
+r = [CL] in
+out q@out r@out
+```
 
-(c)                                   (d)
-in ----+-->[CL]--[REG]--[CL]--> out          +------------------+
-       |  s->[  ]   ^ CLK                    v                  |
-       |                                in -[CL]--[REG]---------+--> out
-       +-->[CL]--[REG]--+--> s                     ^ CLK
-          s->[  ]   ^ CLK
+```figure
+circuit
+(b)
+p = [CL] in p
+q = [CL] p
+r = REG q
+label r ""
+out r@out
+```
+
+```figure
+circuit
+(c)
+p = [CL] in s
+q = REG p
+r = [CL] q
+t = [CL] in s
+s = REG t
+label q ""
+out r@out
+```
+
+```figure
+circuit
+(d)
+p = [CL] in q
+q = REG p
+label q ""
+out q@out
 ```
 
 In (c), `s` is the lower register's output. It is wired back into both left CL boxes, next to the input. Both registers share CLK.
@@ -323,14 +352,23 @@ endmodule
 
 From DDCA Exercise 4.31 (solution in the book): "Write an HDL module describing the circuit in Figure 3.42." (Figure redrawn.)
 
-```text
- a --[REG]-- areg --+
-                    [AND]-- n1 --+
- b --[REG]-- breg --+            [OR]-- n2 --+--[REG]--> x
-                                 |           |
- c --[REG]-- creg ---------------+           +--[NOR]--[REG]--> y
-                                                |
- d --[REG]-- dreg ------------------------------+
+```figure
+circuit
+Figure 3.42. Click inputs, then press the clock.
+in a=1 b=1 c d
+areg = REG a
+breg = REG b
+creg = REG c
+dreg = REG d
+n1 = AND areg breg
+n2 = OR n1 creg
+nr = NOR n2 dreg
+x = REG n2
+y = REG nr
+label nr ""
+label x ""
+label y ""
+out x y
 ```
 
 All six registers share CLK. The four inputs are registered first. Between the registers sit three gates: `n1 = areg & breg`, `n2 = n1 | creg`, and the NOR of `n2` and `dreg`. Then `x` and `y` are registered. This exact circuit comes back in [How fast can the clock go?](#/m3-time-2), where you find its fastest clock.

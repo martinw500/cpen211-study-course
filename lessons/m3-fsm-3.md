@@ -144,13 +144,12 @@ endmodule
 
 Lecture 8's Example 4: output `z = 1` when the input `w` was 1 at the last two edges. It is machine R from [What an FSM is](#/m3-fsm-1):
 
-```text
-                    w=1              w=1
- reset ─> (A*/0) ────────> (B/0) ────────> (C/1) ──┐
-           │ ^ ^             │               │ ^   │ w=1
-           └─┘ │             │ w=0           │ └───┘
-           w=0 ├─────────────┘               │ w=0
-               └─────────────────────────────┘
+```figure
+states
+z = 1 after two 1s in a row
+A*/0 : w=0 -> A, w=1 -> B
+B/0 : w=0 -> A, w=1 -> C
+C/1 : w=0 -> A, w=1 -> C
 ```
 
 Three states need 2 bits. The class chose A = 00, B = 01, C = 11. Code 10 is never used: no arrow leads to it, and reset starts at 00. A code that never happens is a **don't care** (`x`), as in [Don't cares](#/m2-kmap-3): you may treat it as 0 or 1, whichever makes bigger circles.
@@ -285,17 +284,14 @@ Same behaviour, more gates: the choice of codes in step 5 decides how big step 7
 
 Step 8 draws the circuit. For the C = 11 version (`Y1 = w·y0`, `Y0 = w`, `z = y1`): two flip-flops, one AND gate, and the wires. The clock and reset go to both flip-flops (not drawn).
 
-```text
-                 +-----+   Y1     +--------+   y1
- w ───+─────────>|     |─────────>| D    Q |──────────> z
-      |       +─>| AND |          |  FF1   |
-      |       |  +-----+          +--------+
-      |       |
-      |       |              Y0   +--------+   y0
-      +───────|──────────────────>| D    Q |───+
-              |                   |  FF0   |   |
-              |                   +--------+   |
-              +────────────────────────────────+
+```figure
+circuit
+The schematic for the C = 11 version. Set w = 1 and press the clock twice.
+in w
+y0 = REG w@Y0 {FF0}
+Y1 = AND w y0
+y1 = REG Y1 {FF1}
+out y1@z
 ```
 
 Read it as a story: FF0 stores last cycle's `w`. FF1 becomes 1 when `w` is 1 now *and* was 1 last cycle. Lecture 9 compares this with a version that needs one flip-flop: that is [Moore and Mealy machines](#/m3-fsm-4).
@@ -378,13 +374,12 @@ From DDCA Exercise 3.22 (the textbook has no solution for it): "Describe in word
 
 Figure 3.69, redrawn. Inputs `A` and `B`, output `Q`. `A'` means `A = 0`. The arrow from S2 has no label: it is taken whatever the inputs are.
 
-```text
-                      A                B
- reset ─> (S0*/0) ───────> (S1/0) ───────> (S2/1)
-           │ ^ ^             │               │
-           └─┘ │             │ B'            │ (no label)
-           A'  ├─────────────┘               │
-               └─────────────────────────────┘
+```figure
+states
+Figure 3.69
+S0*/0 : A' -> S0, A -> S1
+S1/0 : B' -> S0, B -> S2
+S2/1 : -> S0
 ```
 
 ```quiz

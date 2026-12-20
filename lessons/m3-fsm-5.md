@@ -97,12 +97,11 @@ State A (carry 0), worked:
 - `ab = 01` or `10`: sum 1, no carry: stay in A. Arrows `01/1`, `10/1`.
 - `ab = 11`: 1 + 1 = 10 in binary. Output 0, carry 1: go to B. Arrow `11/0`.
 
-```text
-                      11/0
- reset ─> ( A* ) ────────────> ( B )
-           │ ^   <────────────   │ ^
-           └─┘        ??         └─┘
-   00/0, 01/1, 10/1              ??
+```figure
+states
+The Mealy serial adder so far. Labels are ab/s.
+A* : 00/0, 01/1, 10/1 -> A; 11/0 -> B
+B : ?? -> A; ?? -> B
 ```
 
 ```quiz

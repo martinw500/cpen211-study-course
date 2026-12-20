@@ -12,10 +12,13 @@ A stopwatch shows a count of clock ticks. You could try to make every count valu
 
 Instead, split the design in two:
 
-```text
-            start, stop                run
- inputs ─────────────────> [ FSM ] ──────────> [ counter t ] ──> t
-                         IDLE / RUN    enable
+```figure
+circuit
+Controller on the left, datapath on the right
+f = [FSM / IDLE or RUN] start stop
+t = [counter t] f@enable
+label f "run"
+out t
 ```
 
 - The **controller** is a small FSM. It decides *when* things happen. Here it has two states, IDLE and RUN, and one output, `run`.
@@ -389,12 +392,12 @@ Two rules, the same ones Lab 6 gives for data between two boards:
 
 So the controller has three states, and one Moore output, `load`, which is the enable of the `weight` register:
 
-```text
-             done=1                     done=0
- reset ─> (IDLE*/0) ───> (SEEN/load=1) ───> (WAIT/0) ──┐ done=1
-             ^              │ (always leaves)   │ ^    │
-             │              └──────> WAIT       │ └────┘
-             └──────────────────────────────────┘ done=0
+```figure
+states
+The capture controller
+IDLE*/load=0 : done=0 -> IDLE, done=1 -> SEEN
+SEEN/load=1 : -> WAIT
+WAIT/load=0 : done=1 -> WAIT, done=0 -> IDLE
 ```
 
 SEEN always leaves at the next edge, so `load` is 1 for exactly one cycle, the cycle after `done` was first seen. The register loads at the edge that ends that cycle.
@@ -520,14 +523,12 @@ The datapath:
 
 The controller has three states and two **Mealy** outputs, `inc` and `store`, written on the arrows:
 
-```text
-               pulse=1 / inc=1
- reset ─> (IDLE*) ──────────────> (HIGH) ──┐ pulse=1
-             ^                     │ ^ ^   │ (no inc)
-             │                     │ │ └───┘
-             │         pulse=0     v │ pulse=1 / inc=1
-             └─────────────────── (LOW)
-           quiet == GAP-1, pulse=0 / store=1
+```figure
+states
+The dial controller. "quiet done" means pulse=0 and quiet == GAP-1.
+IDLE* : pulse=0 -> IDLE; pulse=1 / inc=1 -> HIGH
+HIGH : pulse=1 -> HIGH; pulse=0 -> LOW
+LOW : pulse=1 / inc=1 -> HIGH; quiet done / store=1 -> IDLE; otherwise -> LOW
 ```
 
 `inc` is on the arrow *into* HIGH, so a pulse counts once, however long it stays high. HIGH is a wait-for-release state. In LOW, a new pulse wins; otherwise, when `quiet` reaches GAP − 1 the digit is finished, so store it and go back to IDLE. (The first low cycle is spent in HIGH, and `quiet` starts at 0 in LOW, so this is low cycle number GAP + 1: longer than any gap inside a digit.)

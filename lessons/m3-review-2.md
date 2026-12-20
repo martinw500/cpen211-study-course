@@ -18,11 +18,14 @@ The controller drives `lift` (1 raises the arm) and `alarm`. The rules:
 
 To keep it small, there is no timeout. The five states are `IDLE`, `WAIT`, `RAISED`, `PASSING` and `ALARM`. The main route is a loop, and `ALARM` is a side trip:
 
-```text
-        car              paid             under              ~under
- IDLE -------> WAIT -----------> RAISED ----------> PASSING ----------> IDLE
-   ^             |
-   +---- ~car ---+      (IDLE or WAIT with `under` -> ALARM,  ALARM with ~under -> IDLE)
+```figure
+states
+The parking gate. Waiting arrows (self-loops) are left out here.
+IDLE*@0,0 : car -> WAIT; under -> ALARM
+WAIT@1,0 : paid -> RAISED; ~car -> IDLE; under -> ALARM
+RAISED@2,0 : under -> PASSING
+PASSING@2,1 : ~under -> IDLE
+ALARM@0,1 : ~under -> IDLE
 ```
 
 Every state needs an arrow for every combination of the three inputs, 8 in all, and each combination must have exactly one arrow. A state that waits uses a self-loop for "nothing happens". Here is the whole table. `lift` is 1 in `RAISED` and `PASSING`, and `alarm` is 1 in `ALARM`.

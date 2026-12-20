@@ -63,11 +63,14 @@ endmodule
 
 A register that must sometimes hold its value gets an **enable**, a signal tested inside the block: `if (en) q <= d;`. The tempting alternative is to AND the clock with `en`, so that the register sees no edge when `en` is 0. [Enable and reset](#/m3-reg-3) said why that is dangerous: `en` is just another signal, and it can change while `clk` is high. Then `clk & en` rises in the middle of a cycle, and the register captures at the wrong moment.
 
-```text
-t       5    10   15   20
-clk     ‾‾‾‾‾_____‾‾‾‾‾_____
-en      ___________‾‾‾‾‾‾‾‾‾    (en rises at t = 16, clk is high)
-clk&en  ___________‾‾‾‾_____    (a new rising edge at t = 16)
+```figure
+wave
+en rises at t = 16, while clk is high
+axis 5 5
+clk: 1*5 0*5 1*5 0*5
+en: 0*11 1*9
+clk & en: 0*11 1*4 0*5
+mark 11 a new rising edge
 ```
 
 Now the reset. A **synchronous** reset is tested inside `always_ff @(posedge clk)`, so it acts only at an edge. An **asynchronous** reset is in the sensitivity list (`@(posedge clk, posedge reset)`), so it acts the moment it goes high. The course writes only the synchronous one.

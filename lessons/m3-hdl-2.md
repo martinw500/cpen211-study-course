@@ -12,14 +12,12 @@ The video's code uses `posedge reset` in the state register. This course writes 
 
 Lecture 9 (Oct 8) wrote a sequence detector as a Moore machine (Ch4C slides 6-7). Input `a`, output `smile`: smile when the machine has seen a 0 followed by a 1. After a smile it waits for a new 0, so a run of 1s smiles only once.
 
-```text
-         a=1                         a=1
-        ┌───┐                       ┌───┐
-        v   │   a=0          a=1    │   v   a=1
- reset ─> (S0*/0) ───> (S1/0) ───> (S2/1) ───> back to S0
-                        ^ │ a=0        │ a=0
-                        │ └──┘         │
-                        └──────────────┘
+```figure
+states
+Smile after a 0 then a 1, as a Moore machine
+S0*/0 : a=1 -> S0, a=0 -> S1
+S1/0 : a=0 -> S1, a=1 -> S2
+S2/1 : a=1 -> S0, a=0 -> S1
 ```
 
 In words: S0 is "waiting for a 0", S1 is "got a 0", S2 is "got 0 then 1: smile". From S2, a 1 goes back to S0 and a 0 goes to S1.
@@ -127,13 +125,11 @@ hint: Edges 1 to 3 take S0 → S1 → S2 → S0: the second 1 in a row leaves S2
 
 The same detector as a Mealy machine needs only two states (Ch4C slides 8-9). A Mealy output sits on the arrows, as in [Moore and Mealy machines](#/m3-fsm-4): in S1 ("got a 0"), the arrow `a=1/smile=1` smiles in the very cycle the 1 arrives.
 
-```text
-          a=1/0                 a=0/0
-          ┌───┐   a=0/0         ┌───┐
-          v   │  ───────>       │   v
- reset ─> ( S0* )            ( S1 )
-                 <───────
-                  a=1/1
+```figure
+states
+The same detector as a Mealy machine. Labels are a/smile.
+S0* : a=1/0 -> S0, a=0/0 -> S1
+S1 : a=0/0 -> S1, a=1/1 -> S0
 ```
 
 The slide writes the output inside the next-state block, so each output sits next to its arrow:
@@ -251,13 +247,12 @@ From DDCA Exercise 4.33 (the textbook has a solution): "Write an HDL module for 
 
 You read this diagram in [Moore and Mealy machines](#/m3-fsm-4). Inputs `a`, `b`, Mealy output `q`, which is 1 only on the arrow from S2 with `a` and `b` both 1:
 
-```text
-                     a/0              b/0
- reset ─> ( S0* ) ───────> ( S1 ) ───────> ( S2 ) ──┐
-           │ ^ ^             │               │ ^    │ ab/1
-           └─┘ │             │ b'/0          │ └────┘
-          a'/0 ├─────────────┘               │ a'+b'/0
-               └─────────────────────────────┘
+```figure
+states
+Figure 3.70, a Mealy machine
+S0* : a'/0 -> S0, a/0 -> S1
+S1 : b'/0 -> S0, b/0 -> S2
+S2 : a'+b'/0 -> S0, ab/1 -> S2
 ```
 
 An arrow can depend on two inputs at once: `if (a & b)`. The textbook's solution puts `q` in its own `always_comb` with a `case`, which works too. Either way, `q` reads `a` and `b`, so the check reads it before each edge.

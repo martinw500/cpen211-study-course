@@ -4,13 +4,14 @@ Questions from the course's own material, plus a few new ones, on everything in 
 
 ## From the textbook
 
-From DDCA Exercise 3.1: "Given the input waveforms shown in Figure 3.61, sketch the output, Q, of an SR latch." The textbook has a solution. Here is the figure redrawn on a grid, one character per time unit. The edges are moved a little so they land on whole units, but the order of every rise and fall is the book's. Treat it as a NOR latch, with Q unknown before the first set:
+From DDCA Exercise 3.1: "Given the input waveforms shown in Figure 3.61, sketch the output, Q, of an SR latch." The textbook has a solution. Here is the figure redrawn on a grid. Unit 5 runs from 5 to 6 on the axis. The edges are moved a little so they land on whole units, but the order of every rise and fall is the book's. Treat it as a NOR latch, with Q unknown before the first set:
 
-```text
-unit  0         1         2         3
-      012345678901234567890123456789012345
-S     __‾‾‾‾‾___________‾‾_____‾‾‾‾‾‾_____
-R     _________‾‾‾__‾‾___‾‾‾‾‾‾‾‾_________
+```figure
+wave
+Figure 3.61
+axis 0 2
+S: 0*2 1*5 0*11 1*2 0*5 1*6 0*5
+R: 0*9 1*3 0*2 1*2 0*3 1*8 0*9
 ```
 
 Read the waveform in the middle of each unit. S is high in units 2-6, 18-19 and 25-30. R is high in units 9-11, 14-15 and 19-26. The latch is a NOR latch ([A loop that remembers](#/m3-mem-1)), so S=R=1 gives Q=0.
@@ -28,26 +29,15 @@ hint: Unit 27: R fell, S is still 1, so Q is set. Unit 31: both 0, so Q holds 1.
 
 From DDCA Exercise 3.7: "Is the circuit in Figure 3.65 combinational logic or sequential logic? Explain in a simple fashion what the relationship is between the inputs and outputs. What would you call this circuit?" The textbook has a solution. Here is the figure redrawn. Each NAND's output feeds the other NAND's second input; the two feedback wires cross in the middle.
 
-```text
-               +------+
- S̄ ------------|      |
-               | NAND |o--+-------> Q
-          +----|      |   |
-          |    +------+   |
-          |               |
-          +------.  .-----+
-                  \/
-                  /\
-          +------'  '-----+
-          |               |
-          |    +------+   |
-          +----|      |   |
-               | NAND |o--+-------> Q̄
- R̄ ------------|      |
-               +------+
+```figure
+circuit
+Figure 3.65
+Q = NAND Sn Qn
+Qn = NAND Rn Q
+out Q Qn
 ```
 
-Follow the crossed wires: the top NAND's inputs are S̄ and Q̄, and the bottom NAND's inputs are R̄ and Q. S̄ and R̄ are the only free inputs.
+`Sn` is S̄, `Rn` is R̄ and `Qn` is Q̄. Follow the crossed wires: the top NAND's inputs are S̄ and Q̄, and the bottom NAND's inputs are R̄ and Q. S̄ and R̄ are the only free inputs.
 
 ```quiz
 What is the circuit in Figure 3.65, and what does it do?
@@ -295,11 +285,12 @@ endmodule
 
 A new waveform for a latch and a flip-flop (units 0 to 23, CLK high at units 2-5, 10-13 and 18-21; the flip-flop's rising edges are at units 2, 10 and 18):
 
-```text
-unit  000000000011111111112222
-      012345678901234567890123
-CLK   __‾‾‾‾____‾‾‾‾____‾‾‾‾__
-D     ___‾‾__‾‾‾‾____‾‾__‾‾‾‾‾
+```figure
+wave
+Unit 5 runs from 5 to 6 on the axis
+axis 0 2
+CLK: 0*2 1*4 0*4 1*4 0*4 1*4 0*2
+D: 0*3 1*2 0*2 1*4 0*4 1*2 0*2 1*5
 ```
 
 D is high at units 3-4, 7-10, 15-16 and 19-23, and low at the rest. D never changes at a rising edge. Both devices are unknown before the first edge.

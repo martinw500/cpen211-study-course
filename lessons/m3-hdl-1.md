@@ -14,10 +14,12 @@ Recall from [What an FSM is](#/m3-fsm-1) that every FSM is a state register, nex
 
 Lecture 9 (Oct 8) used a machine with no inputs that goes S0 → S1 → S2 → S0 and outputs 1 in S0. Every third cycle `q` is 1, so it divides the clock frequency by 3:
 
-```text
- reset ─> (S0*/1) ───> (S1/0) ───> (S2/0)
-             ^                       │
-             └───────────────────────┘
+```figure
+states
+Divide by 3: no inputs, so every arrow is always taken
+S0*/1 : -> S1
+S1/0 : -> S2
+S2/0 : -> S0
 ```
 
 Here is the slide's code (Ch4C slide 5), with the reset made synchronous. The slide has `@(posedge clk, posedge reset)`. In the lecture the instructor said "remember, no asynchronous resets" and took it out.

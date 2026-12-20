@@ -12,11 +12,11 @@ Every circuit so far was **combinational**: its output depends only on the input
 
 You already met the seed of memory. Two NOT gates in a loop hold one of two values ([The ring oscillator](#/m1-time-2)). A circuit with two stable states is called **bistable**.
 
-```text
-   a ---[NOT]---> b
-   ^               |
-   |               v
-   +----[NOT]------+
+```figure
+circuit
+Two NOT gates in a loop, here holding a = 0 and b = 1
+b = NOT a
+a = NOT b
 ```
 
 | a | b = NOT a | a = NOT b | agrees? |

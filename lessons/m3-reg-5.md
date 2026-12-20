@@ -10,10 +10,15 @@ By the end of this lesson you can build the classic register circuits: a shift r
 
 In Lab 3 you wire four D flip-flops (one 74HC173 chip) so that each Q drives the next D: Q0 into D1, Q1 into D2, Q2 into D3. All four share one clock. A new bit enters at D0. At each rising edge, every bit moves one place along, and the bit in Q3 falls off the end. This is a **shift register**.
 
-```text
- din ->[D0 Q0]-->[D1 Q1]-->[D2 Q2]-->[D3 Q3]
-          ^         ^         ^         ^
-         clk       clk       clk       clk
+```figure
+circuit
+Four flip-flops in a chain, all on the same clock. Press the clock and follow the 1.
+in din=1
+Q0 = REG din
+Q1 = REG Q0
+Q2 = REG Q1
+Q3 = REG Q2
+out Q3
 ```
 
 In SystemVerilog the whole chain is one line. Concatenation ([Bytes, words and big powers of two](#/m1-num-4)) glues the lower three bits to the new bit:

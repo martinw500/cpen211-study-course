@@ -12,16 +12,15 @@ A vending machine that wants 50 cents must remember the quarter you already put 
 
 Every FSM has the same three parts:
 
-```text
-inputs ─────────┐
-                v
-          +------------+    Y    +--------------+    y    +--------------+
-     +--->| next-state |-------->| state        |----+--->| output logic |---> outputs
-     |    | logic      |         | register     |    |    +--------------+
-     |    +------------+         +--------------+    |
-     |                                  ^ clk        |
-     +-----------------------------------------------+
-                              y  (fed back)
+```figure
+circuit
+The three parts of every FSM. Y is the next state, y is the current state.
+Y = [next-state / logic] inputs y
+y = REG Y {state register}
+o = [output / logic] y
+label Y "Y"
+label o ""
+out o@outputs
 ```
 
 - The **state register** is flip-flops ([Flip-flops in SystemVerilog](#/m3-reg-1)). Its Q outputs are the **current state**, written lowercase `y`. Physically, the state is the voltages on those Q wires.
@@ -179,12 +178,11 @@ In the lecture, the first version drawn on the board had a slip: at count 1 with
 
 A **state diagram** draws an FSM as bubbles and arrows. Here is Lecture 8's Example 0, the **T flip-flop**: input `T`, output `Q`. When `T = 1` it toggles (flips) at the edge. When `T = 0` it holds. You wrote it as a register in [Shift registers and counters](#/m3-reg-5); here it is read as an FSM.
 
-```text
-                        T=1
-   reset ───> ( A* / 0 ) ─────────> ( B / 1 )
-                │    ^  <─────────    │    ^
-                └────┘      T=1       └────┘
-                 T=0                   T=0
+```figure
+states
+The T flip-flop. Press a button to take an arrow.
+A*/0 : T=0 -> A, T=1 -> B
+B/1 : T=0 -> B, T=1 -> A
 ```
 
 How to read it:
@@ -270,12 +268,11 @@ The instructor checks every diagram with one rule (Lecture 8): **for every state
 
 With two inputs, each state must cover four input combinations. One arrow may cover several. Here is a 1-bit register with an enable, drawn as an FSM (the enable is from [Enable and reset](#/m3-reg-3)). Inputs `en` and `d`; the state is the stored bit.
 
-```text
-                          en=1, d=1
-   reset ───> ( A* / 0 ) ───────────> ( B / 1 )
-                │    ^   <───────────   │    ^
-                └────┘    en=1, d=0     └────┘
-            en=0, or d=0            en=0, or d=1
+```figure
+states
+A 1-bit register with an enable, drawn as an FSM
+A*/0 : en=0 or d=0 -> A; en=1, d=1 -> B
+B/1 : en=0 or d=1 -> B; en=1, d=0 -> A
 ```
 
 Check state A: `en=0, d=0` and `en=0, d=1` and `en=1, d=0` all match the loop "en=0, or d=0". `en=1, d=1` matches the arrow to B. Each of the four matches exactly one arrow. State B checks the same way.
@@ -283,12 +280,11 @@ Check state A: `en=0, d=0` and `en=0, d=1` and `en=1, d=0` all match the loop "e
 ```quiz
 Three students drew the Moore machine "z = 1 when the input `w` was 1 at the last two edges". Each line lists one state's arrows.
 
-~~~text
-Machine P                 Machine Q                 Machine R
-A*/0: w=0->A  w=1->B      A*/0: w=0->A  w=1->B      A*/0: w=0->A  w=1->B
-B /0: w=1->C              B /0: w=0->A  w=1->C      B /0: w=0->A  w=1->C
-C /1: w=0->A  w=1->C      C /1: w=0->A  any w->C    C /1: w=0->A  w=1->C
-~~~
+| State / output | Machine P | Machine Q | Machine R |
+|---|---|---|---|
+| A* / 0 | w=0 to A, w=1 to B | w=0 to A, w=1 to B | w=0 to A, w=1 to B |
+| B / 0 | w=1 to C | w=0 to A, w=1 to C | w=0 to A, w=1 to C |
+| C / 1 | w=0 to A, w=1 to C | w=0 to A, any w to C | w=0 to A, w=1 to C |
 
 Which machine follows the rule?
 
@@ -361,12 +357,11 @@ So far you did steps 1, 2, 5 and 7 with the equation handed to you. [State table
 - Step 1: input `w`, output `z`.
 - Step 2: two states. A (nothing seen yet) outputs 0; B (seen a 1) outputs 1. A: `w=0` stays, `w=1` goes to B. B: one arrow back to itself, labelled "any w", because nothing gets it out.
 
-```text
-                        w=1
-   reset ───> ( A* / 0 ) ─────> ( B / 1 )
-                │    ^            │    ^
-                └────┘            └────┘
-                 w=0               any w
+```figure
+states
+The sticky detector: no arrow leaves B
+A*/0 : w=0 -> A, w=1 -> B
+B/1 : any w -> B
 ```
 
 - Step 5: A = 0, B = 1, so `z = y`.

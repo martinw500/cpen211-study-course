@@ -22,19 +22,17 @@ Exercise 3.31 runs step 8 backwards: from a schematic to the table and diagram. 
 
 Figure 3.72, redrawn. The `s1` and `s0` wires on the left are the flip-flops' Q outputs, fed back. Both flip-flops share the clock.
 
-```text
-                 +------+  S0'  +-------+
-   s0 ──[NOT]───>|  OR  |──────>| D   Q |──── s0
-   s1 ──────────>|      |       +-------+
-                 +------+
-                 +------+  S1'  +-------+
-   s1 ──[NOT]───>|  AND |──────>| D   Q |──── s1
-   X  ──────────>|      |       +-------+
-                 +------+
-                 +------+
-   s1 ──────────>|  OR  |──────────────────────> Q
-   s0 ──────────>|      |
-                 +------+
+```figure
+circuit
+Figure 3.72. A small circle on a gate's input is a NOT.
+n0 = OR ~s0 s1
+s0 = REG n0
+n1 = AND ~s1 X
+s1 = REG n1
+Q = OR s1 s0
+label n0 "S0'"
+label n1 "S1'"
+out Q
 ```
 
 Reading the gates: `S0' = s1 + s0'`, `S1' = X·s1'`, `Q = s1 + s0`. (The textbook writes the next state as `S'`; this course writes `Y`.)
@@ -54,12 +52,19 @@ From DDCA Exercise 3.32 (no solution in the textbook): "Repeat Exercise 3.31 for
 
 Figure 3.73, redrawn. Three flip-flops on one clock. `reset` goes to the **s** (set) pin of the first, so reset loads it with 1, and to the **r** (reset) pins of the other two, which load 0. This page treats them as synchronous, as the course does.
 
-```text
-              +------+ s0  +-----+     +------+ s1  +-----+     +-----+     +------+ s2
- A ──[NOT]───>| D  Q |────>| AND |────>| D  Q |────>| OR  |────>| AND |────>| D  Q |──+──> Q
-              |  s   |  A─>|     |     |  r   |  +─>|     |  A─>|     |     |  r   |  |
-              +------+     +-----+     +------+  |  +-----+     +-----+     +------+  |
-                                                 +──────────────── s2 ─────────────────+
+```figure
+circuit
+Figure 3.73. A small circle on a pin is a NOT.
+s0 = REG ~A {reset sets it}
+p = AND s0 A
+s1 = REG p {reset clears it}
+o = OR s1 s2
+n = AND o A
+s2 = REG n {reset clears it}
+label p ""
+label o ""
+label n ""
+out s2@Q
 ```
 
 So `s0' = A'`, `s1' = s0·A`, `s2' = A·(s1 + s2)`, `Q = s2`, and reset gives 001.
@@ -329,9 +334,11 @@ hint: 00: sum 1, no carry. 11: 1 + 1 + 1 = 11 in binary, sum 1 and carry.
 ```quiz
 A designer draws a turnstile. Inputs: `c` (a coin is in) and `p` (someone pushes). Outputs: LOCKED gives 0, OPEN gives 1.
 
-~~~text
-LOCKED*/0:  c=1 -> OPEN      c=0 -> LOCKED
-OPEN   /1:  c=1 -> OPEN      c=0, p=1 -> LOCKED
+~~~figure
+states
+-
+LOCKED*/0 : c=1 -> OPEN; c=0 -> LOCKED
+OPEN/1 : c=1 -> OPEN; c=0, p=1 -> LOCKED
 ~~~
 
 Which input combination has no arrow?

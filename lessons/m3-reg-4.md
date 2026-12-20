@@ -22,10 +22,14 @@ always_ff @(posedge clk) begin
 end
 ```
 
-```text
- d ---[FF]--- n1 ---[FF]--- q
-       ^              ^
-      clk            clk
+```figure
+circuit
+Two flip-flops on the same clock. Press Clock edge twice and watch the 1 move.
+in d=1
+n1 = REG d
+q = REG n1
+label q ""
+out q
 ```
 
 In the second line, `n1` means the *old* `n1`, the value stored at the last edge, not the one the first line just computed. As the instructor said: "Q is getting the old n1." So the code describes two flip-flops: `n1` copies `d`, and `q` copies the old `n1`.

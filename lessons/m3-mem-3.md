@@ -16,12 +16,16 @@ Another way to see it: the rising edge is the moment a photo is taken of D. Q sh
 
 Here Q starts at 0. The rising edges are at units 2, 10 and 18.
 
-```text
-unit 000000000011111111112222
-     012345678901234567890123
-CLK  __‾‾‾‾____‾‾‾‾____‾‾‾‾__
-D    _‾‾‾___‾‾___‾‾‾‾‾‾‾‾‾___
-Q    __‾‾‾‾‾‾‾‾________‾‾‾‾‾‾    changes only at a rising edge
+```figure
+wave
+Q changes only at a rising edge
+axis 0 2
+CLK: 0*2 1*4 0*4 1*4 0*4 1*4 0*2
+D: 0*1 1*3 0*3 1*2 0*3 1*9 0*3
+Q: 0*2 1*8 0*8 1*6
+mark 2 edge
+mark 10 edge
+mark 18 edge
 ```
 
 At unit 2, D is 1, so Q becomes 1. D falls at unit 4 and pulses at units 7-8, but Q ignores both. At unit 10, D is 0, so Q becomes 0. D rises at unit 12, but Q waits for the edge at unit 18 to pick it up.
@@ -167,11 +171,12 @@ endmodule
 
 From DDCA Exercise 3.5 (the textbook has a solution): "Given the input waveforms shown in Figure 3.63, sketch the output, Q, of a D flip-flop." These are the same waveforms as for the latch in Exercise 3.3, redrawn on the same grid as last lesson (edges moved onto whole units, D never changing at a clock edge). CLK is high at units 2-7, 14-17, 20-23 and 28-31, so the rising edges are at units 2, 14, 20 and 28.
 
-```text
-unit  0         1         2         3
-      01234567890123456789012345678901
-CLK   __‾‾‾‾‾‾______‾‾‾‾__‾‾‾‾____‾‾‾‾
-D     ____‾‾____‾‾____‾‾‾‾‾‾___‾‾‾‾‾‾‾
+```figure
+wave
+Figure 3.63
+axis 0 2
+CLK: 0*2 1*6 0*6 1*4 0*2 1*4 0*4 1*4
+D: 0*4 1*2 0*4 1*2 0*4 1*6 0*3 1*7
 ```
 
 The flip-flop only looks at D at each rising edge, and holds that value until the next one.

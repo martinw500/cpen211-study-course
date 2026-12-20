@@ -10,12 +10,26 @@ By the end of this lesson you can tell a Moore machine from a Mealy machine, dra
 
 Every FSM so far was a **Moore machine**: its outputs depend only on the current state. A **Mealy machine** lets the outputs depend on the state **and the inputs right now**. In the block diagram that is one extra wire, from the inputs into the output logic:
 
-```text
-Moore:  inputs ─> next-state logic ─> state register ─y─> output logic ─> outputs
+```figure
+circuit
+Moore: the output logic sees only the state y
+Y = [next-state / logic] inputs y
+y = REG Y {state register}
+o = [output / logic] y
+label Y "Y"
+label o ""
+out o@outputs
+```
 
-Mealy:  inputs ─> next-state logic ─> state register ─y─> output logic ─> outputs
-          │                                                   ^
-          └───────────────────────────────────────────────────┘
+```figure
+circuit
+Mealy: one extra wire, from the inputs to the output logic
+Y = [next-state / logic] inputs y
+y = REG Y {state register}
+o = [output / logic] y inputs
+label Y "Y"
+label o ""
+out o@outputs
 ```
 
 What that means on the wires: a Moore output can change only just after a clock edge, because only then does the state change. A Mealy output can also change **in the middle of a cycle**, the moment an input changes, with no edge needed.
@@ -102,12 +116,11 @@ Build it state by state, as the instructor did:
 
 B and C have the same arrows and the same outputs, so they are one state. He merged them: "If b and C were actually the same state ... I can merge B and C." Two states are enough:
 
-```text
-                 w=1/z=0
- reset ─> ( A* ) ────────> ( B ) ──┐
-           │ ^ ^             │ ^   │ w=1/z=1
-           └─┘ └─────────────┘ └───┘
-      w=0/z=0      w=0/z=0
+```figure
+states
+Two 1s in a row, as a Mealy machine: the output is on the arrow
+A* : w=0/z=0 -> A, w=1/z=0 -> B
+B : w=0/z=0 -> A, w=1/z=1 -> B
 ```
 
 The table now has an output column for each input value, because `z` depends on `w`:
@@ -183,12 +196,14 @@ endmodule
 
 Put the Moore detector from [Next-state equations with K-maps](#/m3-fsm-3) and this Mealy one side by side. Both see `w` go to 1 at t = 6 and back to 0 at t = 26. Rising edges are at t = 5, 15, 25, 35.
 
-```text
-time     0    5    10   15   20   25   30   35   40
-clk      _____‾‾‾‾‾_____‾‾‾‾‾_____‾‾‾‾‾_____‾‾‾‾‾_____
-w        ______‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾___________________
-Mealy z  _______________‾‾‾‾‾‾‾‾‾‾‾___________________
-Moore z  _________________________‾‾‾‾‾‾‾‾‾‾__________
+```figure
+wave
+The same input, two machines
+axis 0 5
+clk: 0*5 1*5 0*5 1*5 0*5 1*5 0*5 1*5 0*5
+w: 0*6 1*20 0*19
+Mealy z: 0*15 1*11 0*19
+Moore z: 0*25 1*10 0*10
 ```
 
 - t = 15: the first 1 is stored. The Mealy machine is now in B, and `w` is still 1, so `z = w·y = 1` at once. That's the cycle in which the second 1 is on the wire.
@@ -343,13 +358,12 @@ From DDCA Exercise 3.23 (the textbook has a solution): "Describe in words what t
 
 Figure 3.70, redrawn. Inputs `A`, `B`; output `Q`. `A'` means `A = 0`, and `A'+B'` means "A is 0 or B is 0".
 
-```text
-                     A/0              B/0
- reset ─> ( S0* ) ───────> ( S1 ) ───────> ( S2 ) ──┐
-           │ ^ ^             │               │ ^    │ AB/1
-           └─┘ │             │ B'/0          │ └────┘
-          A'/0 ├─────────────┘               │ A'+B'/0
-               └─────────────────────────────┘
+```figure
+states
+Figure 3.70, a Mealy machine
+S0* : A'/0 -> S0, A/0 -> S1
+S1 : B'/0 -> S0, B/0 -> S2
+S2 : A'+B'/0 -> S0, AB/1 -> S2
 ```
 
 From DDCA Exercise 3.29: "Your company, Detect-o-rama, would like to design an FSM that takes two inputs, A and B, and generates one output, Z. The output in cycle n, Zn, is either the Boolean AND or OR of the corresponding input An and the previous input An−1, depending on the other input, Bn:
