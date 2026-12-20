@@ -111,30 +111,32 @@ hint: 1000 / 30.
 ## From Lab 3
 
 ```quiz
-From Lab 3 (Part 3: "How many times does it glitch when you push the button?"; trace made up). A scope shows the button wire when it is pressed, one character per 20 ns:
+From Lab 3 (Part 3: "How many times does it glitch when you push the button?"; trace made up). A scope shows the button wire when it is pressed. The narrowest pulses are 20 ns wide:
 
-~~~text
-time (ns)  0         200       400
-btn        ‾‾‾‾‾_‾‾_‾___________
+~~~figure
+wave
+-
+axis 0 100 ns x20
+btn: 1*5 0 1*2 0 1 0*11
 ~~~
 
 After the first fall, how many times does the wire come back **up** (rising edges)? Type the number.
 
 = 2
-hint: Look for each `_` followed by `‾` after the first fall.
-hint: There is one at the 6th character and one at the 9th.
+hint: After the first fall, look for each place where the line steps back up.
+hint: There is one at 120 ns and one at 180 ns.
 
-> The wire falls at the 6th character, bounces up at the 7th (a glitch two characters wide), falls, and bounces up again at the 10th (one character wide) before staying low. Two rising edges, so a flip-flop clocked on rising edges could update twice from this one press.
+> The wire falls at 100 ns, bounces up at 120 ns (a glitch 40 ns wide), falls at 160 ns, and bounces up again at 180 ns (20 ns wide) before staying low. Two rising edges, so a flip-flop clocked on rising edges could update twice from this one press.
 ```
 
 ```quiz
 From Lab 3 (Part 3: "What is the time scale of the glitch (how wide is it, in ns)?"; same made-up trace). How wide is the **first** glitch, the first time the wire bounces back up? Type the number of ns.
 
 = 40
-hint: Count the `‾` characters in the first bounce, after the first `_`.
-hint: It is 2 characters wide, and each character is 20 ns.
+hint: The first bounce starts where the line first steps back up and ends where it next falls.
+hint: It rises at 120 ns and falls at 160 ns.
 
-> The first bounce is high for 2 characters: 2 × 20 = 40 ns. The second is 1 character, 20 ns. Glitches this short are far too fast to see with your eyes, but a flip-flop sees every one.
+> The first bounce is high from 120 ns to 160 ns: 40 ns. The second is high from 180 ns to 200 ns: 20 ns. Glitches this short are far too fast to see with your eyes, but a flip-flop sees every one.
 ```
 
 ## From the textbook

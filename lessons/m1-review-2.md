@@ -74,19 +74,10 @@ Worked example, Figure 1.52 from that lesson: `Y = ~((A & B) | C)`. Pull-down: A
 
 Now the same recipe one size up: `Y = ~((A & B) | (C & D))`, an AND-OR-INVERT gate with two pairs.
 
-```text
-pull-down (Y = 0 when A&B or C&D):     pull-up (swapped):
-
-    Y ---+--------+                          VDD
-         |        |                       +---+---+
-    A ---[   C ---[                   A -o[   B -o[      A, B in parallel
-         | m1     | m2                    +---+---+
-    B ---[   D ---[                           | u
-         |        |                       +---+---+
-   GND --+--------+                   C -o[   D -o[      C, D in parallel
-                                          +---+---+
-                                              |
-                                              Y
+```figure
+mos
+An AND-OR-INVERT gate: Y = 0 when A&B or C&D
+Y = up (A|B)&(C|D)^u ; down (A&B^m1)|(C&D^m2)
 ```
 
 ```code
@@ -171,11 +162,17 @@ This question is new. An HCMOS gate drives a 1 at its worst-case output, VOH = 3
 
 A gate also **repairs** a signal ([Why gates clean up signals](#/m1-volt-3)): any valid input gives a fresh output, at least as good as VOL for a 0 or VOH for a 1. So noise does not add up across a gate. Each wire between two gates gets its own budget of 0.9 V. Worked example, a 1 sent through a buffer in the middle:
 
-```text
-driver --wire 1--> buffer --wire 2--> receiver
-3.2 V   -0.6 V     2.6 V in (valid 1)
-                   3.2 V out  -0.7 V   2.5 V in (valid 1)
+```figure
+circuit
+The buffer in the middle sends a fresh 3.2 V
+d = [driver]
+b = [buffer] d
+r = [receiver] b
+label d "3.2 V, loses 0.6 V"
+label b "3.2 V, loses 0.7 V"
 ```
+
+The buffer receives 2.6 V, a valid 1, and the receiver gets 2.5 V, also a valid 1.
 
 The total noise is 1.3 V, more than the 0.9 V margin, but each wire alone is under 0.9 V, so the 1 arrives safely. Without the buffer, 3.2 − 1.3 = 1.9 V would be forbidden.
 
@@ -310,10 +307,17 @@ endmodule
 
 Last, the whole Lab 1 NOR circuit, then a ring. In Lab 1, each switch (with its pull-down resistor) feeds a NOT gate from the 7404 chip, the two NOT outputs feed a NAND from the 7400 chip (that much is an OR, node n1), and the CD4007 transistor NOT turns n1 into the LED wire ([The CMOS NOT gate](#/m1-cmos-2)). Delays add along a path: a change has to pass each gate in turn, and each gate waits for its input to change before it starts.
 
-```text
-switch A --> NOT (7404) --\
-                           NAND (7400) --> n1 --> NOT (CD4007) --> LED
-switch B --> NOT (7404) --/
+```figure
+circuit
+Lab 1's NOR circuit. A switch input of 1 means closed.
+in A B
+na = NOT A {7404}
+nb = NOT B {7404}
+n1 = NAND na nb {7400}
+LED = NOT n1 {CD4007}
+label na ""
+label nb ""
+out LED
 ```
 
 ```quiz

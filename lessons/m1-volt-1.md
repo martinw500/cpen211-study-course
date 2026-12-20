@@ -21,14 +21,12 @@ Between them is the **forbidden zone**: voltages the receiver is not promised to
 
 This course uses a family of chips called **HCMOS** at 3.3 V. Its limits are VIL = 1.0 V and VIH = 2.3 V.
 
-```text
- 3.3 V  +------------------------+
-        |  reads as 1            |
- 2.3 V  +---------- VIH ---------+
-        |  forbidden zone        |
- 1.0 V  +---------- VIL ---------+
-        |  reads as 0            |
- 0.0 V  +------------------------+
+```figure
+map
+How a 3.3 V HCMOS receiver reads a voltage
+*2.3 V to 3.3 V | reads as 1 | VIH = 2.3 V is the bottom edge
+~1.0 V to 2.3 V | forbidden zone |
+!0 V to 1.0 V | reads as 0 | VIL = 1.0 V is the top edge
 ```
 
 Worked example: 2.6 V is at least 2.3 V, so the receiver reads 1. 0.7 V is at most 1.0 V, so it reads 0. And 1.6 V is above VIL and below VIH, so it is forbidden. Notice that 1.6 V is below the halfway point of 1.65 V. "Closer to 0" does not make it a 0.

@@ -15,10 +15,9 @@ By the end of this lesson you can calculate a logic family's noise margins, expl
 
 For HCMOS at 3.3 V: VOL = 0.1 V and VOH = 3.2 V. So a driver sending a 1 puts out at least 3.2 V, and a receiver reads at least 2.3 V as a 1.
 
-```text
-Driver output            wire             Receiver input
- 1: 3.2 V to 3.3 V   ------------->    1 if at least 2.3 V
- 0: 0 V to 0.1 V     ------------->    0 if at most 1.0 V
+```figure
+margin
+What the driver promises, and what the receiver needs. Drag the noise.
 ```
 
 Why are the two numbers not the same? Because a signal gets worse on its way. **Noise** is anything that degrades it: the resistance of a long wire, a bumpy power supply, a nearby wire's signal. From Lecture 2 (Sep 15), slide 61: a driver puts out 5 V but a long wire drops it to 4.5 V at the receiver.
@@ -86,17 +85,14 @@ NML = VIL - VOL        (room for a 0 to rise)
 
 HCMOS: NMH = 3.2 − 2.3 = 0.9 V and NML = 1.0 − 0.1 = 0.9 V. A 0 from the driver is at most 0.1 V. It can rise by 0.9 V to 1.0 V and still be a 0.
 
-```text
-3.3 V  VDD
-       ^
-3.2 V  VOH  ---------------  driver's 1 starts here
-       |  NMH = 0.9 V
-2.3 V  VIH  ---------------  receiver reads 1 from here
-       |  forbidden zone
-1.0 V  VIL  ---------------  receiver reads 0 up to here
-       |  NML = 0.9 V
-0.1 V  VOL  ---------------  driver's 0 ends here
-0 V    GND
+```figure
+map
+The HCMOS levels, from 3.3 V at the top down to 0 V
+3.2 to 3.3 V | the driver's 1s | VOH = 3.2 V is the lowest
+* 2.3 to 3.2 V | NMH = 0.9 V | still reads as 1, down to VIH = 2.3 V
+1.0 to 2.3 V | forbidden zone | may be read either way
+* 0.1 to 1.0 V | NML = 0.9 V | still reads as 0, up to VIL = 1.0 V
+0 to 0.1 V | the driver's 0s | VOL = 0.1 V is the highest
 ```
 
 ```quiz
@@ -291,23 +287,16 @@ The logic levels are only half the story. A 5 V family such as CMOS may output c
 
 Now the textbook exercise, **From DDCA Exercise 1.81** (figure redrawn). "Ben Bitdiddle has invented a circuit with the transfer characteristics shown in Figure 1.48 that he would like to use as a buffer. Will it work? ... He would like to advertise that it is compatible with LVCMOS and LVTTL logic. Can Ben's buffer correctly receive inputs from those logic families? Can its output properly drive those logic families?" The figure plots output voltage against input voltage. Read from the figure (the official solution gives the same numbers), Ben's buffer has VIL = 1.5 V, VIH = 1.8 V, VOL = 1.2 V and VOH = 3.0 V:
 
-```text
-Vout (V)
-3.3 |                      ____________
-3.0 |                  /___
-    |                 |
-2.4 |                 |
-    |                |
-1.8 |                /
-    |               /
-1.2 |_______________
-    |
-0.6 |
-    |
-  0 +------+-----+-----+-----+-----+--+ Vin (V)
-    0     0.6   1.2   1.8   2.4   3.0
-  flat near 1.2 V up to about 1.5 V in, steep jump to 3.0 V at 1.8 V in,
-  then a slow rise to 3.3 V
+```figure
+plot
+Figure 1.48, Ben's buffer
+x 0 3.3 Vin V
+y 0 3.3 Vout V
+line 0,1.2 1.5,1.2 1.8,3 3.3,3.3
+guide x 1.5 VIL
+guide x 1.8 VIH
+guide y 1.2 VOL 1.2 V
+guide y 3 VOH 3.0 V
 ```
 
 ```quiz

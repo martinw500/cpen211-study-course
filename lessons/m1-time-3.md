@@ -15,12 +15,17 @@ A **clock** is a signal that flips between 0 and 1 again and again, at a steady 
 - **Frequency** f = 1 / T: cycles per second. Units are hertz (Hz), and MHz = million Hz, GHz = billion Hz.
 - **Duty cycle**: the share of each period the clock is high. A clock high for half of each cycle has a 50% duty cycle.
 
-```text
-time (ns)  0    10   20   30   40
-clk        _____‾‾‾‾‾_____‾‾‾‾‾_____
-                ^rising   ^rising
-           period T = 20 ns (rising edge to rising edge), high for 10 ns, duty 50%
+```figure
+wave
+A 50 MHz clock: period T = 20 ns, from one rising edge to the next
+axis 0 10 ns
+clk: 0*10 1*10 0*10 1*10 0*10
+mark 10 rising edge
+mark 30 rising edge
+shade 10 30
 ```
+
+It is high for 10 ns of every 20 ns, so the duty cycle is 50%.
 
 Worked example: the DE10-Lite board you will use in Module 3 has a 50 MHz clock. T = 1 / 50 MHz = 20 ns, which is the diagram above.
 
@@ -192,11 +197,13 @@ A clock is written `always begin clk = 1; #3; clk = 0; #9; end`. What are its pe
 
 In Lab 3 you try to use a pushbutton as a clock: one press, one rising edge. It does not work. A button is a metal contact that touches and bounces. For a moment the contact makes and breaks, so the wire goes up and down several times before it settles. Each glitch can be very short (Lab 3 asks you to measure its width in ns), and the whole bounce is usually over within a few milliseconds. This is **switch bounce**, and on the scope it looks like this (the wire is pulled high, a press pulls it low, and a release lets it rise again):
 
-```text
-btn  ‾‾‾‾‾_‾_‾____________‾_‾_‾‾‾‾
-     idle ^^^^  held low  ^^^^ released
-          press           release
-          (bounces)       (bounces)
+```figure
+wave
+One press and one release of a real button
+btn: 1*5 0 1 0 1 0*12 1 0 1 0 1*4
+shade 5 9 press: bounces
+shade 9 21 held low
+shade 21 25 release: bounces
 ```
 
 The flip-flops of Module 3 update on **every** rising edge. Lab 3's shift register is clocked on the button's release, because letting go makes the wire rise. A bouncing release has several rising edges, so one press can move the data several steps. The lab then asks how many times the button glitches, and how wide the glitch is. A later lesson shows the SR-latch fix.
@@ -205,11 +212,11 @@ The flip-flops of Module 3 update on **every** rising edge. Lab 3's shift regist
 Count the rising edges (0 to 1) in the waveform above, in the whole line. How many are there? Type the number.
 
 = 5
-hint: A rising edge is a `_` followed by a `‾`.
-hint: Count each place where a `_` is followed by a `‾`.
+hint: A rising edge is a place where the line steps from low up to high.
+hint: Go left to right and count only the steps up, not the steps down.
 hint: The press part has 2 of them, the release part has 3.
 
-> The press falls, bounces up twice on its way down (2 rising edges) and settles low. The release bounces up and down too, ending with 3 rising edges. In all there are 5 `_‾` steps. A flip-flop clocked on rising edges would update 5 times for this one press.
+> The press falls, bounces up twice on its way down (2 rising edges) and settles low. The release bounces up and down too, ending with 3 rising edges. In all there are 5 steps up. A flip-flop clocked on rising edges would update 5 times for this one press.
 ```
 
 You can generate a bouncy button yourself. An `initial begin ... end` block runs its lines once, in order. A `#` can sit in front of a line: `#10 btn = 1;` means "wait 10, then set `btn` to 1".

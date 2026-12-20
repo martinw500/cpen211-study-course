@@ -13,18 +13,11 @@ Two switches can be joined in two ways.
 - **Series:** one after the other, with a wire `mid` between them. Current gets through only if **both** are closed. That behaves like AND.
 - **Parallel:** side by side, both joining the same two wires. Current gets through if **either** is closed. That behaves like OR.
 
-```text
-     series                  parallel
-
-        y                       y
-        |                  +----+----+
-   a ---[  n1              |         |
-        |             a ---[ n1 b ---[ n2
-       mid                 |         |
-        |                  +----+----+
-   b ---[  n2                   |
-        |                      GND
-       GND
+```figure
+mos
+Series on the left, parallel on the right. Both pull their wire down to GND.
+ys = down a#n1&b#n2^mid
+yp = down a#n1|b#n2
 ```
 
 In SystemVerilog, a series chain goes one transistor at a time. Each transistor passes the wire on its GND side onto the wire on its output side:
@@ -88,23 +81,10 @@ Two nMOS transistors are in **parallel** between `y` and GND, with gates `a` and
 
 A NAND gives 0 only when **both** inputs are 1. So the pull-down must join `Y` to GND only for A = B = 1: two nMOS in **series**. The pull-up must join `Y` to VDD in the other three rows, when A = 0 **or** B = 0: two pMOS in **parallel**.
 
-```text
-          VDD
-     +-----+-----+
-     |           |
-A --o[ P1   B --o[ P2
-     |           |
-     +-----+-----+
-           |
-           +------ Y
-           |
-      A ---[ N1
-           |
-          mid
-           |
-      B ---[ N2
-           |
-          GND
+```figure
+mos
+The CMOS NAND gate
+Y = up A#P1|B#P2 ; down A#N1&B#N2^mid
 ```
 
 From Lecture 2 (Sep 15), slide 83, the trace:
@@ -175,16 +155,15 @@ endmodule
 
 Every CMOS gate in this unit has the same shape:
 
-```text
-        VDD
-         |
-   [ pull-up network: pMOS ]      joins Y to VDD to make a 1
-         |
-         +------ Y
-         |
-   [ pull-down network: nMOS ]    joins Y to GND to make a 0
-         |
-        GND
+```figure
+circuit
+The shape of every CMOS gate: exactly one of the two networks conducts
+up = [pull-up network / pMOS] "VDD"
+dn = [pull-down network / nMOS] "GND"
+Y = WIRE up dn
+label up "joins Y to VDD: 1"
+label dn "joins Y to GND: 0"
+out Y
 ```
 
 For every input, exactly one network must conduct. As the lecture puts it: "If one makes a conduction path, the other has to break the conduction path." If both conduct, VDD shorts to GND (`x`). If neither does, `Y` floats (`z`).
@@ -251,24 +230,10 @@ Now a different mistake: both networks in **series** (pMOS in series on top, nMO
 
 A NOR gives 0 when A = 1 **or** B = 1. So the pull-down is two nMOS in **parallel**. By the rule of conduction complements, the pull-up is two pMOS in **series**: `Y` joins VDD only when A = 0 **and** B = 0.
 
-```text
-          VDD
-           |
-      A --o[ P1
-           |
-          mid
-           |
-      B --o[ P2
-           |
-           +------ Y
-           |
-     +-----+-----+
-     |           |
-A ---[ N1   B ---[ N2
-     |           |
-     +-----+-----+
-           |
-          GND
+```figure
+mos
+The CMOS NOR gate
+Y = up A#P1&B#P2^mid ; down A#N1|B#N2
 ```
 
 The series chain now starts at VDD: `pmos p1(mid, vdd, a);` then `pmos p2(y, mid, b);`.
@@ -334,24 +299,10 @@ The same pattern works for any number of inputs.
 ```quiz
 Which gate is this?
 
-~~~text
-          VDD
-           |
-      A --o[
-           |
-      B --o[
-           |
-      C --o[
-           |
-           +------------- Y
-           |
-     +-----+-----+
-     |     |     |
-A ---[ B ---[ C ---[
-     |     |     |
-     +-----+-----+
-           |
-          GND
+~~~figure
+mos static
+-
+Y = up A&B&C ; down A|B|C
 ~~~
 
 - [ ] A three-input NAND, since there are three transistors on each side. :: A NAND has its nMOS in series. Here the nMOS are in parallel, so any single 1 pulls `Y` down.

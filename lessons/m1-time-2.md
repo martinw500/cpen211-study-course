@@ -12,8 +12,31 @@ In Lab 1 you connect 9 NOT gates in a loop: each output feeds the next input, an
 
 Why does it flip? Cut the ring open and follow one change. Say the first wire rises from 0 to 1. Each NOT gate flips it, a delay later, so it travels along the chain and comes out the end as a 0, the **opposite** of where it started. In a ring, that end is wired back to the start. The start was told to become 0 just after it became 1, so it flips again. The change goes round and round, and the loop never settles.
 
-```text
-in --NOT--NOT--NOT--> out         odd number of NOTs: out is the opposite of in
+```figure
+circuit
+Three NOTs in a row: an odd number, so out is the opposite of in
+in in
+p = NOT in
+q = NOT p
+o = NOT q
+out o@out
+label p ""
+label q ""
+```
+
+Now wire the end back to the start:
+
+```figure
+circuit
+The same three NOTs in a ring
+a = NOT c
+b = NOT a
+c = NOT b
+step a | Say wire a becomes 1.
+step b | One delay later, b becomes 0.
+step c | One delay later, c becomes 1. It's wired back to the first NOT.
+step a | So one delay later, a must become 0: the opposite of where it started. Round it goes again, for ever.
+label c "c"
 ```
 
 With an **even** number of NOT gates, the end of the chain is the same as the start, so the loop agrees with itself and sits still.

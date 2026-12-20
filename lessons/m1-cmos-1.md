@@ -14,15 +14,9 @@ It is made of **silicon**. Pure silicon is a poor conductor: it has almost no fr
 
 An **nMOS** transistor, seen from the side:
 
-```text
-              gate (input)
-                 |
-           +===========+      <- conductor
-           |  oxide    |      <- insulator, about ten atoms thick
- source ---+--+     +--+--- drain
-           |n |     | n|
-           +--+     +--+
-        p-type silicon (no free electrons in the gap)
+```figure
+mosfet
+An nMOS transistor, seen from the side. Click the gate.
 ```
 
 The source and drain are n-type islands in p-type silicon. Between them is a gap of p-type silicon that blocks current. The gate sits above the gap on a very thin layer of **silicon dioxide** (glass), which is an insulator.
@@ -58,15 +52,13 @@ The lecture says the oxide in a modern chip is about ten atoms thick, and that t
 
 Here is the nMOS symbol, and how this course draws it in text:
 
-```text
-      drain               y
-        |                 |
- gate --[    nMOS      a ---[  n1
-        |                 |
-      source             GND
+```figure
+mos
+The nMOS symbol. This one, n1, joins y to GND when a is 1.
+y = down a#n1
 ```
 
-`a ---[` means the wire `a` goes to the gate. The switch closes when `a` is 1. A common job is to pull a wire down: the source goes to GND, the drain goes to the output `y`.
+In the symbol, the wire `a` goes to the gate, the short bar. The switch closes when `a` is 1. A common job is to pull a wire down: the source goes to GND, the drain goes to the output `y`.
 
 SystemVerilog can describe transistors directly, with a **switch-level primitive**. Like the `nand g4(y4, b, c);` primitive in [Building gates from other gates](#/m1-gate-5), the output comes first:
 
@@ -159,12 +151,10 @@ endmodule
 
 A **pMOS** transistor is built the other way round: p-type islands in n-type silicon. Its channel forms when the gate is at 0 V, below the source. So a pMOS switch is **closed when its gate is 0** and open when its gate is 1. The symbol has a small circle, a "bubble", on the gate, like the bubble on a NOT gate:
 
-```text
-       VDD
-        |
-   a --o[  p1      (closed when a = 0)
-        |
-        y
+```figure
+mos
+The pMOS symbol, with its bubble on the gate. This one, p1, joins y to VDD when a is 0.
+y = up a#p1
 ```
 
 The usual job of a pMOS is to pull a wire **up** to VDD:
@@ -299,16 +289,10 @@ In a **short**, the two transistors fight. The wire ends up somewhere in between
 
 Here is a circuit with one transistor of each kind and two separate inputs:
 
-```text
-       VDD
-        |
-   a --o[  p1
-        |
-        +------ y
-        |
-   b ---[  n1
-        |
-       GND
+```figure
+mos
+One pMOS and one nMOS with separate inputs. Try all four.
+y = up a#p1 ; down b#n1
 ```
 
 Trace it: `a = 1, b = 0` gives p1 open and n1 open, so nothing touches `y` and it is `z`.

@@ -12,14 +12,13 @@ The video also draws the transistor circuit behind the curve. Unit 5 teaches tha
 
 A **buffer** is a gate whose output equals its input: a 1 in gives a 1 out. Its **DC transfer characteristic** (DC means "voltage held steady") is a plot of output voltage against input voltage. The ideal buffer is a perfect step:
 
-```text
-Vout
-3.3 V |            ___________
-      |           |
-      |           |
-  0 V |___________|
-      +-----------+----------- Vin
-      0 V       1.65 V       3.3 V
+```figure
+plot
+The ideal buffer
+x 0 3.3 Vin V
+y 0 3.3 Vout V
+line 0,0 1.65,0 1.65,3.3 3.3,3.3
+guide x 1.65 1.65 V
 ```
 
 Any input below the halfway point of 1.65 V gives 0 V out. At 1.65 V or more it gives 3.3 V. Here VIL and VIH are both VDD/2 = 1.65 V, and the driver's outputs are 0 V and 3.3 V. So the noise margins are huge: 3.3 − 1.65 = 1.65 V each.
@@ -145,11 +144,18 @@ This works because the flat ends squash noise (gain below 1), and the steep midd
 
 Here is a model: an ideal buffer (from Step 1), then a noisy wire that damages the signal, then a second buffer.
 
-```text
-vin --> [buffer] --> mid --> [noisy wire] --> noisy --> [buffer] --> vout
-                      3300 -> 2500           (1: loses 800 mV)
-                         0 ->  800           (0: gains 800 mV)
+```figure
+circuit
+A 1 loses 800 mV on the noisy wire, and a 0 gains 800 mV
+b = [buffer] "vin"
+w = [noisy wire] b
+c = [buffer] w
+label b "mid"
+label w "noisy"
+out c@vout
 ```
+
+A 1 goes from 3300 mV down to 2500 mV, and a 0 from 0 up to 800 mV.
 
 ```code
 title: A buffer repairs a noisy wire
@@ -203,20 +209,12 @@ Why does a real gate need a gain of **more than 1** in the middle of its curve, 
 
 **From DDCA Exercise 1.79** (figure redrawn). "Repeat Exercise 1.78 for the transfer characteristics shown in Figure 1.46." Exercise 1.78 asks: "Is it possible to assign logic levels so that a device with the transfer characteristics shown in Figure 1.45 would serve as an inverter? If so, what are the input and output low and high levels (VIL, VOL, VIH, and VOH) and noise margins (NML and NH)? If not, explain why not." (The book prints NH; it means NMH.) Here is Figure 1.46, in volts. The output is 3.5 V from 0 V to 1 V of input, then falls in a straight line, and is flat at 1 V from 3.5 V of input.
 
-```text
-Vout (V)
-  5 |
-    |
-  4 |
-3.5 |_____
-  3 |     \\
-    |       \\
-  2 |         \\
-    |           \\
-  1 |             \_______
-    |
-  0 +----+---+---+---+---+ Vin (V)
-    0    1   2   3   4   5
+```figure
+plot
+Figure 1.46
+x 0 5 Vin V
+y 0 5 Vout V
+line 0,3.5 1,3.5 3.5,1 5,1
 ```
 
 Write the curve as a circuit. When a `?:` is the "otherwise" part of another `?:`, you get three outcomes. Worked example: `assign y = (a < 5) ? 1 : (a < 10) ? 2 : 3;` gives 1 below 5, 2 from 5 to 9, and 3 from 10 up. Look at the key part: the second `?:` is the "otherwise" of the first. The curve is 3500 mV up to 1000 mV of input, then `4500 - vin`, and 1000 mV from 3500 mV of input.

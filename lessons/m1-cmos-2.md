@@ -10,16 +10,10 @@ By the end of this lesson you can build a NOT gate from two transistors, trace w
 
 [The transistor is a switch](#/m1-cmos-1) ended with a pMOS pulling up and an nMOS pulling down, each with its own input. Some inputs made a short (`x`), and some left the wire floating (`z`). Now tie both gates to the **same** input `A`:
 
-```text
-        VDD
-         |
-   A --o[  P1   (pMOS: closed when A = 0)
-         |
-         +------ Y
-         |
-   A ---[  N1   (nMOS: closed when A = 1)
-         |
-        GND
+```figure
+mos
+The CMOS NOT gate: both gates share the input A
+Y = up A#P1 ; down A#N1
 ```
 
 This is the **CMOS NOT gate**, also called an **inverter**. CMOS stands for complementary MOS: it uses both kinds of transistor, and they always do opposite things. Trace it, as in Lecture 2 (Sep 15), slide 82:
@@ -142,21 +136,16 @@ endmodule
 
 Suppose you swap the two transistors: nMOS up to VDD, pMOS down to GND. Trace it:
 
-```text
-        VDD
-         |
-   A ---[  N1   (nMOS on top)
-         |
-         +------ Y
-         |
-   A --o[  P1   (pMOS on the bottom)
-         |
-        GND
-
-A | N1     | P1     | Y
-0 | open   | closed | GND reaches Y -> 0
-1 | closed | open   | VDD reaches Y -> 1
+```figure
+mos
+The two transistors swapped: nMOS on top, pMOS on the bottom
+Y = up n: A#N1 ; down p: A#P1
 ```
+
+| A | N1 | P1 | Y |
+|---|---|---|---|
+| 0 | open | closed | GND reaches Y: 0 |
+| 1 | closed | open | VDD reaches Y: 1 |
 
 `Y` now **follows** `A`. It is not a NOT gate at all. And each transistor is in its bad mode: N1 passes a weak 1 and P1 passes a weak 0.
 
@@ -212,14 +201,20 @@ Lab 1 builds an OR gate from two NOT gates (7404 chip) and a NAND gate (7400 chi
 
 Trace it with switch A closed and switch B open:
 
-```text
-switch A closed -> 3.3 V -> NOT -> 0 V   \
-                                          NAND -> n1 = 3.3 V (OR = 1)
-switch B open   -> 0 V   -> NOT -> 3.3 V /
-
-n1 = 3.3 V on both transistor gates -> nMOS closed, pMOS open
--> LED wire joins GND -> 0 V -> LED off (NOR = 0)
+```figure
+circuit
+Lab 1's NOR. A switch input of 1 means closed. The last NOT is the CD4007 inverter, and its output is the LED wire.
+in A=1 B=0
+na = NOT A
+nb = NOT B
+n1 = NAND na nb
+LED = NOT n1 {CD4007}
+label na ""
+label nb ""
+out LED
 ```
+
+With A closed and B open, `n1` is 3.3 V. It drives both CD4007 gates, so the nMOS closes and the pMOS opens. The LED wire joins GND: 0 V, LED off (NOR = 0).
 
 ```quiz
 In Lab 1's NOR circuit, **both** switches are open. What is on node n1, which transistor of the CD4007 inverter is closed, and is the LED on?
@@ -282,16 +277,11 @@ endmodule
 
 A good buffer is two NOT gates in a row, as in [Building gates from other gates](#/m1-gate-5). At transistor level that is four transistors, with an internal wire `m` between the stages:
 
-```text
-        VDD              VDD
-         |                |
-   A --o[  P1       m --o[  P2
-         |                |
-         +---- m ---      +------ Y
-         |                |
-   A ---[  N1       m ---[  N2
-         |                |
-        GND              GND
+```figure
+mos
+A CMOS buffer: two NOT gates, with the wire m between them
+m = up A#P1 ; down A#N1
+Y = up m#P2 ; down m#N2
 ```
 
 An internal transistor wire is declared with `wire m;` (not `logic`), for the same reason as the output: transistors drive it. The second stage's gates are both `m`.

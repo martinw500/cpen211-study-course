@@ -15,13 +15,22 @@ By the end of this lesson you can recognise NAND, NOR, XOR and XNOR by their tru
 
 In gate drawings, a small circle (a **bubble**) on a wire means "invert this bit". So NAND is the AND shape with a bubble on its output, and NOR is the OR shape with a bubble.
 
-```text
-      ____                 ____
-a ---|    \          a ---|    \
-     |     )--- y         |     )o--- y
-b ---|____/          b ---|____/
-
-      AND                  NAND (the o is the bubble)
+```figure
+circuit
+NAND and NOR are AND and OR with a bubble. Click a or b.
+in a b=1
+y1 = AND a b
+y2 = NAND a b
+y3 = OR a b
+y4 = NOR a b
+label y1 ""
+label y2 ""
+label y3 ""
+label y4 ""
+out y1@y
+out y2@y
+out y3@y
+out y4@y
 ```
 
 Here are all four, with each output column read top to bottom in row order:

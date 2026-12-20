@@ -82,8 +82,13 @@ An AND gate needs the opposite: when its last input goes to 1, the output must r
 
 The fix, from the lecture: "I start with a Nand. And then I add an inverter." An AND is a NAND followed by a NOT, and an OR is a NOR followed by a NOT. The lecture adds that this is why a NAND is cheaper than an AND: it doesn't need "these extra transistors".
 
-```text
-two-input AND = NAND (4 transistors) -> n -> NOT (2 transistors) -> Y
+```figure
+circuit
+A two-input AND: a NAND (4 transistors), then a NOT (2 transistors)
+in A=1 B=1
+n = NAND A B
+Y = NOT n
+out Y
 ```
 
 At transistor level you write both stages in one module, with a `wire n;` between them. The NOT is the [CMOS NOT gate](#/m1-cmos-2) with its gates on `n`: `pmos p4(y, vdd, n);` and `nmos n4(y, gnd, n);`.
@@ -183,28 +188,13 @@ The recipe runs backwards too. To read a schematic, look at the pull-down and wr
 
 From DDCA Exercise 1.88: "Write a truth table for the function performed by the gate in Figure 1.52. The truth table should have three inputs, A, B, and C." (Figure redrawn.)
 
-```text
-             VDD
-        +-----+-----+
-        |           |
-   A --o[      B --o[         pull-up:   (A parallel B), then C in series
-        |           |
-        +-----+-----+
-              |
-         C --o[
-              |
-              +------------ Y
-              |
-        +-----+-----+
-        |           |
-   A ---[      C ---[         pull-down: (A series B), in parallel with C
-        |           |
-   B ---[           |
-        |           |
-        +-----+-----+
-              |
-             GND
+```figure
+mos static
+Figure 1.52: six transistors, three inputs
+Y = up (A|B)&C^mu ; down (A&B^md)|C
 ```
+
+Pull-up: A in parallel with B, then C in series. Pull-down: A in series with B, and that pair in parallel with C.
 
 ```quiz
 From DDCA Exercise 1.88: fill in the `Y` column for the rows ABC = 000, 001, 010, 011, 100, 101, 110, 111, in that order. Type the eight bits, such as `11110000`.

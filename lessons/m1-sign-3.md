@@ -210,12 +210,12 @@ The starter's (b), 1011 1111, is −63 in sign/magnitude. In two's complement th
 To subtract, add the negative: a − b = a + (−b). And −b is just b with its sign reversed. So a subtractor is a sign-reverser feeding an adder, with no separate subtracting circuit. From Lecture 1 (Sep 10), slide 44, 3 − 5:
 
 ```text
-  5 = 0101  ->  invert 1010  ->  add 1  ->  1011 = -5
+5 = 0101, invert: 1010, add 1: 1011 = -5
 
-     0011    (3)
-   + 1011    (-5)
-   ------
-     1110    = -8 + 4 + 2 = -2
+  0011    (3)
++ 1011    (-5)
+------
+  1110    = -8 + 4 + 2 = -2
 ```
 
 You already know a small case of this. Subtracting 1 is adding −1, and −1 is 1111:

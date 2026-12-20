@@ -10,16 +10,9 @@ By the end of this lesson you can build a transmission gate, a switch that passe
 
 [The transistor is a switch](#/m1-cmos-1) showed that one transistor is a poor general switch: an nMOS passes a good 0 but a weak 1 (about 2.6 V), and a pMOS passes a good 1 but a weak 0 (about 0.7 V). So put one of each **in parallel** between the same two wires:
 
-```text
-            EN
-            |
-        +---[---+        nMOS: closed when EN = 1
-        |       |
-  A ----+       +---- B
-        |       |
-        +--o[---+        pMOS: closed when EN_b = 0
-            |
-           EN_b
+```figure
+tgate
+A transmission gate: an nMOS and a pMOS side by side
 ```
 
 This is a **transmission gate** (or pass gate). Its control is two wires: **EN** (enable) on the nMOS gate and **EN_b** (EN with a bar, its NOT) on the pMOS gate.
@@ -143,22 +136,9 @@ endmodule
 
 Put two transmission gates side by side, both feeding the same output `y`, and control them with a select wire `s` and its NOT `s_b`:
 
-```text
-                 s_b
-                  |
-              +---[---+
-   A ---------+       +-------+
-              +--o[---+       |
-                  |           |
-                  s           |
-                              +------ y
-                  s           |
-                  |           |
-              +---[---+       |
-   B ---------+       +-------+
-              +--o[---+
-                  |
-                 s_b
+```figure
+tmux
+Two transmission gates, one output
 ```
 
 - Gate A: nMOS gate `s_b`, pMOS gate `s`. It is ON when `s` = 0.
@@ -217,11 +197,18 @@ In `tg_mux`, a wiring mistake makes `s` = 0 **and** `s_b` = 0. With A = 1 and B 
 
 A chooser that needs both `s` and `s_b` from outside is a nuisance. Build `s_b` inside, from `s`, with a [CMOS NOT gate](#/m1-cmos-2). Now everything is transistors: two for the NOT and four for the two switches.
 
-```text
-s -> [ CMOS NOT: P1, N1 ] -> s_b
-a -> [ switch A: ON when s = 0 ] --+
-                                   +-- y
-b -> [ switch B: ON when s = 1 ] --+
+```figure
+circuit
+The whole chooser: a CMOS NOT and two transmission gates
+in a=1 s b
+sb = NOT s {P1, N1}
+A = SW a sb
+B = SW b s
+y = WIRE A B
+label sb "s_b"
+label A ""
+label B ""
+out y
 ```
 
 The NOT needs the supplies, and `s_b` is driven by transistors, so it is a `wire`.

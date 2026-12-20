@@ -10,18 +10,19 @@ By the end of this lesson you can explain why a gate's output changes a little a
 
 So far a gate has answered at once. A real gate does not. When its input flips, its transistors have to charge or drain the tiny wire and gate inputs they drive, and that takes a moment. The wait between an input change and the output change is the **propagation delay**. For the chips in Lab 1 it is a few nanoseconds (ns). One ns is a billionth of a second.
 
-In Lab 1 you measure it on an oscilloscope, a screen that draws voltage against time. Lecture 2 shows a **buffer** (a gate whose output equals its input) made of two NOT gates. The scope is set to 10 ns per grid square, and the slide marks the output's rising edge 7.5 ns after the input's. A timing diagram of that, one character per 2.5 ns:
+In Lab 1 you measure it on an oscilloscope, a screen that draws voltage against time. Lecture 2 shows a **buffer** (a gate whose output equals its input) made of two NOT gates. The scope is set to 10 ns per grid square, and the slide marks the output's rising edge 7.5 ns after the input's. A timing diagram of that:
 
-```text
-time (ns)  0   10  20  30  40
-a          ____‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
-y (buffer) _______‾‾‾‾‾‾‾‾‾‾‾‾‾
-               ^  ^
-               |  y rises at 17.5 ns
-               a rises at 10 ns
+```figure
+wave
+The buffer's output follows its input 7.5 ns later
+axis 0 10 ns
+a: 0*10 1*40
+y (buffer): 0*17.5 1*32.5
+mark 10 a rises
+mark 17.5 y rises
 ```
 
-`y` rises 3 characters after `a`: 3 × 2.5 = 7.5 ns.
+`a` rises at 10 ns and `y` at 17.5 ns: 17.5 − 10 = 7.5 ns.
 
 Two NOT gates sit between `a` and `y`, so the 7.5 ns is the delay of **both**. Each one takes about half.
 
@@ -242,11 +243,14 @@ endmodule
 
 A signal takes the path from the input you change to the output you watch, and its delay is the sum of the gates **on that path**. Here are three gates:
 
-```text
-        +-----+  x    +-----+  z    +-----+
- a ---->| NOT |------>| AND |------>| NOT |----> y
-        | #2  |   b ->|  #3 |       |  #2 |
-        +-----+       +-----+       +-----+
+```figure
+circuit
+Three gates with different delays
+in a b=1
+x = NOT a {#2}
+z = AND x b {#3}
+y = NOT z {#2}
+out y
 ```
 
 ```code

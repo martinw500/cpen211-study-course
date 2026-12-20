@@ -1,12 +1,12 @@
 # A bit on a wire: your first SystemVerilog module
 
 ```video
-bG1LcjbmMbI | Writing Very First Program in Verilog · Beginners Point Shruti Jain · 3 min
+sVy31HJj4lA | DDCA Ch4 - Part 1: SystemVerilog Introduction · Sarah Harris · 14 min
 ```
 
 By the end of this lesson you can describe a one-gate circuit in SystemVerilog and read the check results that say whether it works.
 
-The video uses Verilog, the older language SystemVerilog grew from. Its `module`, port and `assign` lines work the same way here. Where its ports say `wire` or have no type, this course writes `logic`.
+The video is by Sarah Harris, who co-wrote the course textbook. The part that matches this lesson is the `module` and `assign` example, from about minute 4. Her example also uses `&` (AND) and `|` (OR), which the next lesson teaches, so don't worry about those yet.
 
 ## Step 1: A bit is a voltage on a wire
 
@@ -19,16 +19,9 @@ A **bit** is one binary digit, 0 or 1. A wire near 0 V carries a **0**, and a wi
 
 Here is the first circuit you would build in Lab 1. It has a switch, a **NOT gate** and an LED (a small light). A NOT gate outputs the opposite bit from its input.
 
-```text
-3.3 V (VDD)
-   |
- switch                    NOT gate
-   |                     +---------+
-   +------- wire n2 -----| in  out |------- wire n1 -----> LED -> 1 kΩ -> GND
-   |                     +---------+
- resistor
-   |
- 0 V (GND)
+```figure
+lab1
+The first circuit of Lab 1. Open and close the switch.
 ```
 
 - **Switch closed:** n2 connects straight to 3.3 V, so n2 = 1. The NOT gate outputs 0, n1 is at 0 V, and the LED is off.

@@ -20,9 +20,13 @@ endmodule
 
 Two NOT gates in a row put the bit back the way it was. Trace it with `a = 1`:
 
-```text
-a = 1  ->  NOT  ->  n1 = 0  ->  NOT  ->  y = 1
-a = 0  ->  NOT  ->  n1 = 1  ->  NOT  ->  y = 0
+```figure
+circuit
+Two NOT gates in a row
+in a=1
+n1 = NOT a
+y = NOT n1
+out y
 ```
 
 So `y` always equals `a`. This is a **buffer**. It does no logic, but a real gate takes a moment to react, so a buffer is a delay. Lab 1 measures that delay with an oscilloscope, and a later unit comes back to it.

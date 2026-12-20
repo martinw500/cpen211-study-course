@@ -250,10 +250,12 @@ Part (a) has the same answer in both exercises, 0000 0101. Part (b) does not. Wh
 Now use extension for what it is for: adding numbers of different widths. A 4-bit two's complement `a` and an 8-bit two's complement `b` go into an 8-bit adder. Sign-extend `a` first, then add. Worked example, −3 + 10:
 
 ```text
-  a = 1101 (-3)  ->  sign-extend  ->  1111 1101
-                                    + 0000 1010   (10)
-                                    -----------
-                                    1 0000 0111   keep 0000 0111 = 7
+a = 1101 (-3), sign-extended to 8 bits: 1111 1101
+
+    1111 1101   (-3)
+  + 0000 1010   (10)
+  -----------
+  1 0000 0111   keep 0000 0111 = 7
 ```
 
 You can put the sign-extension expression straight into the sum, without a separate wire.

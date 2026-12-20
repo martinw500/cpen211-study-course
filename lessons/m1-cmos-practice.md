@@ -19,31 +19,10 @@ From DDCA Exercise 1.85: "Sketch a transistor-level circuit for the following CM
 
 From DDCA Exercise 1.87: "Write a truth table for the function performed by the gate in Figure 1.51. The truth table should have two inputs, A and B. What is the name of this function?" (Figure redrawn. `A_b` means NOT A, and `B_b` means NOT B.)
 
-```text
-               VDD
-          +-----+-----+
-          |           |
-     A --o[      B --o[
-          |           |
-          +-----+-----+
-                |  mu
-          +-----+-----+
-          |           |
-   A_b --o[    B_b --o[
-          |           |
-          +-----+-----+
-                |
-                +------------ Y
-                |
-          +-----+-----+
-          |           |
-   A_b ---[      A ---[
-          |           |
-   B_b ---[      B ---[
-          |           |
-          +-----+-----+
-                |
-               GND
+```figure
+mos static
+Figure 1.51: eight transistors, with A_b = NOT A and B_b = NOT B
+Y = up (A|B)&(A_b|B_b)^mu ; down (A_b&B_b)|(A&B)
 ```
 
 ```quiz
@@ -235,21 +214,10 @@ endmodule
 ```quiz
 Someone tried to build a NAND but put the transistor types the wrong way round: two **nMOS in parallel** from VDD to `Y`, and two **pMOS in series** from `Y` to GND. What does this circuit compute?
 
-~~~text
-          VDD
-     +-----+-----+
-     |           |
-A ---[      B ---[
-     |           |
-     +-----+-----+
-           |
-           +------ Y
-           |
-      A --o[
-           |
-      B --o[
-           |
-          GND
+~~~figure
+mos static
+-
+Y = up n: A|B ; down p: A&B
 ~~~
 
 - [ ] NAND, but with a short whenever A ≠ B. :: With A ≠ B, the input that is 0 opens its nMOS but the one that is 1 opens its pMOS. Only the top network conducts.
