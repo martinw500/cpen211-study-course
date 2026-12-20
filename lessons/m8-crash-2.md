@@ -58,11 +58,9 @@ Simplify `Y = AB'C + ABC + A'BC`. Which is the simplest equal form?
 
 A **K-map** does the simplifying visually. It's the truth table drawn as a grid, with rows and columns in **Gray code order** (00, 01, 11, 10), so neighbouring squares differ in exactly one input.
 
-```text
-          AB
-        00  01  11  10
- C  0 |  0   0   0   0
-    1 |  0   1   1   1          (the Y from Step 1)
+```figure
+kmap
+The Y from Step 1 as a K-map. Look at one circle at a time.
 ```
 
 - Circle groups of neighbouring 1s, in sizes 1, 2, 4, 8 (rectangles only). Make them as big as possible; they may overlap.
@@ -94,6 +92,11 @@ On a 4-input K-map, the four corner squares are all 1 and everything else is 0. 
 
 ```systemverilog
 assign y = s ? d1 : d0;    // 2:1 mux: s = 1 picks d1, s = 0 picks d0
+```
+
+```figure
+mux
+Click s to change which input is connected.
 ```
 
 A mux can compute any truth table: put the inputs on the select lines and the output column on the data inputs.
@@ -186,6 +189,257 @@ A testbench sets the inputs and checks the output on the very same line, with no
 - [ ] The simulator stops with an error, because a value can't be read in the same time step it is written in. :: Reading in the same step is allowed. It just gives the old value, silently.
 
 > Always wait longer than the circuit's tpd before comparing. The page's checks wait `#1` for the same reason.
+```
+
+## Step 7: Test yourself with textbook questions
+
+These come from your textbook (DDCA) unless the label says otherwise. Try each one before you open a hint. If you get most of them, move on to the next Crash lesson.
+
+From DDCA Exercise 2.17: "Simplify each of the following Boolean equations." (The exercise also asks you to sketch a circuit; here the `assign` is your circuit.)
+
+```text
+(a)  Y = BC + A'B'C' + BC'
+(b)  Y = (A + A'B + A'B')' + (A + B')'
+(c)  Y = ABC + ABD + ABE + ACD + ACE + (A + D + E)' + B'C'D + B'C'E + B'D'E' + C'D'E'
+```
+
+```code
+title: From DDCA Exercise 2.17 (a) and (b)
+lang: sv
+hint: (a): `BC + BC' = B` by combining. Then `B + A'B'C' = B + A'C'` by the simplification theorem.
+hint: (b): inside the first bar, `A + A'B + A'B'` is `A + A'(B + B') = A + A' = 1`, so its bar gives 0. The second bar: `(A + B')' = A'B`.
+hint: `ex2_17a`: `b | ~a & ~c`. `ex2_17b`: `~a & b`.
+Write the simplified (a) as `ex2_17a` (two products) and (b) as `ex2_17b` (one product).
+
+~~~starter
+module ex2_17a(input logic a, b, c, output logic y);
+  assign y = b & c | b & ~c;
+endmodule
+
+module ex2_17b(input logic a, b, output logic y);
+  assign y = ~a & ~b;
+endmodule
+~~~
+~~~check
+logic a, b, c, ya, yb;
+ex2_17a da(.a(a), .b(b), .c(c), .y(ya));
+ex2_17b db(.a(a), .b(b), .y(yb));
+initial begin
+  for (int i = 0; i < 8; i++) begin
+    {a, b, c} = i[2:0]; #1
+    `CHECK($sformatf("(a) a=%b b=%b c=%b", a, b, c), ya, 1'((b & c) | (~a & ~b & ~c) | (b & ~c)))
+  end
+  for (int i = 0; i < 4; i++) begin
+    {a, b} = i[1:0]; #1
+    `CHECK($sformatf("(b) a=%b b=%b", a, b), yb, 1'(~(a | (~a & b) | (~a & ~b)) | ~(a | ~b)))
+  end
+  $finish;
+end
+~~~
+~~~solution
+module ex2_17a(input logic a, b, c, output logic y);
+  assign y = b | ~a & ~c;
+endmodule
+
+module ex2_17b(input logic a, b, output logic y);
+  assign y = ~a & b;
+endmodule
+~~~
+```
+
+A new way to write gates: `and g3(y, t, c);` is one AND gate named `g3`. The output comes first, then the inputs. `or` and `not` work the same way.
+
+```code
+title: From DDCA Exercise 2.15(a): a circuit for the simplified equation
+lang: sv
+hint: Exercise 2.13(a) is `Y = AC + A'B'C`. Factor out `C`: `C(A + A'B')`, and `A + A'B' = A + B'`.
+hint: `Y = C(A + B')`. That is a NOT, an OR and an AND.
+hint: `not g1(nb, b);` `or g2(t, a, nb);` `and g3(y, t, c);`
+From DDCA Exercise 2.15: "Sketch a reasonably simple combinational circuit implementing each of the functions from Exercise 2.13." Function (a) is `Y = AC + A'B'C`. Simplify it, then build it with three gates. The starter has only the NOT gate.
+
+~~~starter
+module ex215a(input logic a, b, c, output wire y);
+  wire nb, t;
+  not g1(nb, b);
+endmodule
+~~~
+~~~check
+logic a, b, c; wire y;
+ex215a dut(.a(a), .b(b), .c(c), .y(y));
+initial begin
+  for (int i = 0; i < 8; i++) begin
+    {a, b, c} = i[2:0]; #1
+    `CHECK($sformatf("a=%b b=%b c=%b", a, b, c), y, (a & c | ~a & ~b & c))
+  end
+  $finish;
+end
+~~~
+~~~solution
+module ex215a(input logic a, b, c, output wire y);
+  wire nb, t;
+  not g1(nb, b);
+  or g2(t, a, nb);
+  and g3(y, t, c);
+endmodule
+~~~
+```
+
+From DDCA Exercise 2.25 (solution in the book): "Minimize the Boolean equations from Exercise 2.24 and sketch an improved circuit with the same function."
+
+Exercise 2.24's circuit has five AND gates feeding two OR gates. Read off the drawing, it is:
+
+```text
+Y = A'D + AC'D + AB'C + ABCD
+Z = BD + AC'D
+```
+
+```code
+title: From DDCA Exercise 2.25
+lang: sv
+hint: Draw a 4-input map for Y. Look at the squares with D = 1: how many of the eight are 1s?
+hint: All eight squares with D = 1 are 1s, so `D` alone is one circle. One more 1 is left, with D = 0.
+hint: `Y = D + AB'C`. Z is already as small as it gets: neither product can grow or be dropped.
+Write `improved` with the minimal sum of products for both outputs. (The check can only test the function, so compare your equations with the last hint.)
+
+~~~starter
+module improved(input logic a, b, c, d, output logic y, z);
+  assign y = 0;
+  assign z = 0;
+endmodule
+~~~
+~~~check
+logic a, b, c, d, y, z, wy, wz;
+improved dut(.a(a), .b(b), .c(c), .d(d), .y(y), .z(z));
+initial begin
+  for (int i = 0; i < 16; i++) begin
+    {a, b, c, d} = i[3:0];
+    wy = (~a & d) | (a & ~c & d) | (a & ~b & c) | (a & b & c & d);
+    wz = (b & d) | (a & ~c & d);
+    #1 `CHECK($sformatf("a=%b b=%b c=%b d=%b: {y, z}", a, b, c, d), {y, z}, {wy, wz})
+  end
+  $finish;
+end
+~~~
+~~~solution
+module improved(input logic a, b, c, d, output logic y, z);
+  assign y = d | (a & ~b & c);
+  assign z = (b & d) | (a & ~c & d);
+endmodule
+~~~
+```
+
+From DDCA Question 2.2: "Design a circuit that will tell whether a given month has 31 days in it. The month is specified by a 4-bit input A3:0. For example, if the inputs are 0001, the month is January, and if the inputs are 1100, the month is December. The circuit output Y should be HIGH only when the month specified by the inputs has 31 days in it. Write the simplified equation, and draw the circuit diagram using a minimum number of gates. (Hint: Remember to take advantage of don't cares.)"
+
+The months with 31 days are January, March, May, July, August, October and December. Inputs 0, 13, 14 and 15 are not months, so they are don't cares.
+
+```code
+title: From DDCA Question 2.2: 31 days
+lang: sv
+hint: Fill the map with A3:2 across and A1:0 down. 1s at 1, 3, 5, 7, 8, 10, 12; 0s at 2, 4, 6, 9, 11; X at 0, 13, 14, 15.
+hint: Months 1 to 7 have 31 days when they are odd, and months 8 to 12 when they are even. Two blocks of four: `A3'A0`, and `A3A0'` (which uses the X at 14).
+hint: `assign y = ~m[3] & m[0] | m[3] & ~m[0];`
+Write the module `days31`. The input `m` is the month number. The check tries months 1 to 12 only.
+
+~~~starter
+module days31(input logic [3:0] m, output logic y);
+  assign y = m[0];
+endmodule
+~~~
+~~~check
+logic [3:0] m;
+logic y;
+logic [12:1] col = 12'b1010_1101_0101;  // month 12 down to month 1
+days31 dut(.m(m), .y(y));
+initial begin
+  for (int i = 1; i <= 12; i++) begin
+    m = i[3:0]; #1
+    `CHECK($sformatf("month %0d (m=%b)", i, m), y, col[i])
+  end
+  $finish;
+end
+~~~
+~~~solution
+module days31(input logic [3:0] m, output logic y);
+  assign y = ~m[3] & m[0] | m[3] & ~m[0];
+endmodule
+~~~
+```
+
+From DDCA Exercise 4.23: "Write an HDL module implementing the days-in-month function from Question 2.2." It's the same job as the question above, now with a `case`. The `default` may give 0, 13, 14 and 15 any output, but always the same one. A latch would make it depend on the month before.
+
+```code
+title: From DDCA Exercise 4.23: days in the month
+lang: sv
+hint: One label per month, 1 to 12, then a `default`. The labels can be decimal numbers.
+hint: `y = 1'b1` for 1, 3, 5, 7, 8, 10, 12, and `1'b0` for the other months. The `default` covers 0 and 13 to 15.
+hint: `8: y = 1'b1;` `9: y = 1'b0;` ... `12: y = 1'b1;` `default: y = 1'b0;`
+Write `month31days` with a `case` inside `always_comb`. The starter has January to March only. The check tries months 1 to 12, then each non-month value right after a 31-day month and right after a shorter one, and expects the same answer both times.
+
+~~~starter
+module month31days(input  logic [3:0] month,
+                   output logic       y);
+  always_comb
+    case (month)
+      1: y = 1'b1;
+      2: y = 1'b0;
+      3: y = 1'b1;
+    endcase
+endmodule
+~~~
+~~~check
+logic [3:0] month; logic y, after_long, after_short;
+month31days dut(.month(month), .y(y));
+initial begin
+  for (int m = 1; m <= 12; m++) begin
+    month = m[3:0]; #1
+    `CHECK($sformatf("month=%0d", m), y, (m == 1 || m == 3 || m == 5 || m == 7 || m == 8 || m == 10 || m == 12))
+  end
+  for (int v = 0; v < 16; v++) begin
+    if (v >= 1 && v <= 12) continue;
+    month = 4'd1; #1 month = v[3:0]; #1 after_long = y;
+    month = 4'd2; #1 month = v[3:0]; #1 after_short = y;
+    `CHECK_TRUE($sformatf("month=%0d (not a month) gives one answer", v),
+      after_long === after_short,
+      $sformatf("after January it gave %b, after February %b: the output remembers the month before (a latch)", after_long, after_short))
+  end
+  $finish;
+end
+~~~
+~~~solution
+module month31days(input  logic [3:0] month,
+                   output logic       y);
+  always_comb
+    case (month)
+      1:  y = 1'b1;
+      2:  y = 1'b0;
+      3:  y = 1'b1;
+      4:  y = 1'b0;
+      5:  y = 1'b1;
+      6:  y = 1'b0;
+      7:  y = 1'b1;
+      8:  y = 1'b1;
+      9:  y = 1'b0;
+      10: y = 1'b1;
+      11: y = 1'b0;
+      12: y = 1'b1;
+      default: y = 1'b0;
+    endcase
+endmodule
+~~~
+```
+
+```quiz
+From DDCA Question 2.5: "Explain why a circuit's contamination delay might be less than (instead of equal to) its propagation delay."
+
+Pick every reason that belongs in a good answer.
+
+- [x] The chip works over a range of temperatures and supply voltages, and the gates are slower when it is hot or the voltage is low.
+- [x] There are different paths from the inputs to the output, a long (critical) one and a short one.
+- [x] A gate itself has different delays for different inputs and for rising and falling outputs.
+- [ ] The output is measured at two different points of the clock cycle. :: Combinational logic has no clock. Both delays are measured from the same input change.
+- [ ] `tcd` counts only the first gate, while `tpd` counts the whole circuit. :: Both numbers are for the whole circuit. They differ because of the fastest and slowest cases, not because of how many gates are counted.
+
+> Model answer: the delay is not one number. A circuit may run over a range of temperatures and voltages (for example 3 to 3.6 V), and it gets slower as it heats up or the voltage drops. It also has several paths from input to output, a critical path and a short path. And one gate can have different delays for different inputs: a NAND's output falls through two nMOS transistors in series but rises through one pMOS. So the fastest case (`tcd`) is smaller than the slowest (`tpd`).
 ```
 
 ## Recap
