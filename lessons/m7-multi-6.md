@@ -201,11 +201,24 @@ Now the other factor, Tc. It is the same rule as in [How fast can the clock go?]
 
 Each state was designed to use at most one slow part: the memory, the register file or the ALU. The textbook assumes the register file is faster than the memory, and writing the memory is faster than reading it. That leaves two candidates, both drawn on slide 52:
 
-```text
- Path 1, Fetch's PC + 4:
-   PC register -> SrcA mux -> ALU -> Result mux -> PC register
- Path 2, MemRead's memory read:
-   ALUOut register -> Result mux -> Adr mux -> memory -> Data register
+```figure
+circuit
+Path 1, Fetch's PC + 4
+a = [PC / register]
+b = [SrcA / mux] a
+c = [ALU] b
+d = [Result / mux] c
+e = [PC / register] d
+```
+
+```figure
+circuit
+Path 2, MemRead's memory read
+a = [ALUOut / register]
+b = [Result / mux] a
+c = [Adr / mux] b
+d = [memory] c
+e = [Data / register] d
 ```
 
 There is one more delay on both. At the clock edge, the FSM's state register changes too. Its output logic needs **tdec** to produce the new mux selects and ALUControl. The data reaches the first mux after only tpcq, but it can't pass through until the select is right, which is at tpcq + tdec. So both paths start with tpcq + tdec, then go through two muxes:

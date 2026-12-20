@@ -76,19 +76,15 @@ int fwd_code(int dist) {
 
 Each ALU source gets a 3-input mux in the Execute stage. The slides number the inputs like this:
 
-```text
-                  ForwardAE (2 bits)
-                       |
- RD1E ---------> 00 +-----+
- ResultW ------> 01 | mux |---> SrcAE  (to the ALU's A input)
- ALUResultM ---> 10 +-----+
-
-                  ForwardBE (2 bits)
-                       |
- RD2E ---------> 00 +-----+
- ResultW ------> 01 | mux |---> WriteDataE  (to the SrcB mux, and to memory for sw)
- ALUResultM ---> 10 +-----+
+```figure
+circuit
+One mux per ALU source
+a = [mux] RD1E@00 ResultW@01 ALUResultM@10 ForwardAE@sel
+b = [mux] RD2E@00 ResultW@01 ALUResultM@10 ForwardBE@sel
+out a@SrcAE b@WriteDataE
 ```
+
+`SrcAE` goes to the ALU's A input. `WriteDataE` goes to the SrcB mux, and to memory for `sw`.
 
 `RD1E` and `RD2E` are the values read in Decode, carried in the pipeline register. For B, the forwarded value is called `WriteDataE` because the same wire is the data a `sw` stores. The ALUSrc mux after it still chooses between `WriteDataE` and the immediate.
 

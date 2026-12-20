@@ -179,13 +179,25 @@ endmodule
 
 The 1-bit predictor flips its guess after a single surprise. The **2-bit predictor** needs two surprises in a row. It has four states (Figure 7.67):
 
-```text
- count   state                guess        taken ->     not taken ->
-  00     strongly not taken   not taken    01           00
-  01     weakly not taken     not taken    10           00
-  10     weakly taken         taken        11           01
-  11     strongly taken       taken        11           10
+```figure
+states
+The 2-bit predictor. Press taken or not taken and watch the guess.
+00* : taken -> 01, not taken -> 00
+01 : taken -> 10, not taken -> 00
+10 : taken -> 11, not taken -> 01
+11 : taken -> 11, not taken -> 10
+note 00 | strongly not taken. It guesses **not taken**
+note 01 | weakly not taken. It guesses **not taken**
+note 10 | weakly taken. It guesses **taken**
+note 11 | strongly taken. It guesses **taken**
 ```
+
+| Count | State | Guess | If taken, go to | If not taken, go to |
+|---|---|---|---|---|
+| 00 | strongly not taken | not taken | 01 | 00 |
+| 01 | weakly not taken | not taken | 10 | 00 |
+| 10 | weakly taken | taken | 11 | 01 |
+| 11 | strongly taken | taken | 11 | 10 |
 
 You have built this exact counter: it is `sat2`, the 2-bit saturating up/down counter from [State tables and state encoding](#/m3-fsm-2) (Lecture 8's Example 3), with "taken" as its count-up input `u`. In [The three-block FSM](#/m3-hdl-1) you also met DDCA Exercise 4.25, a five-state FSM that the textbook says "is used in a branch predictor". Three things are new here:
 

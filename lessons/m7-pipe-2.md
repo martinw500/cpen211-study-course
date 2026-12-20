@@ -12,12 +12,30 @@ By the end of this lesson you can cut the single-cycle datapath into five stages
 
 The pipelined processor is the single-cycle circuit with four banks of flip-flops added:
 
-```text
- PC --> [ instruction ] --> |F|D| --> [ register file read, ] --> |D|E| --> [ ALU ] --> |E|M| --> [ data   ] --> |M|W| --> [ result mux ]
-        [   memory    ]     reg      [ extend, control      ]     reg                    reg      [ memory ]     reg                   |
-        <---- Fetch --->            <------- Decode ------->            <- Execute ->             <- Memory ->            <- Writeback -+
-                                                                                                                                      v
-                                                                                                                               register file write
+```figure
+circuit
+Four new registers cut the datapath into five stages. Press Next to follow one instruction.
+pc = [PC]
+im = [instr / mem] pc
+fd = REG im {F|D}
+rf = [regs] fd r
+de = REG rf {D|E}
+alu = [ALU] de
+em = REG alu {E|M}
+dm = [data / mem] em
+mw = REG dm {M|W}
+r = [mux] mw
+label pc ""
+label fd ""
+label de ""
+label em ""
+label mw ""
+label r ""
+step pc im | <b>Fetch.</b> The PC picks the instruction. It stops at the F|D register.
+step fd rf | <b>Decode.</b> Read the registers, extend the immediate, make the control signals.
+step de alu | <b>Execute.</b> The ALU works.
+step em dm | <b>Memory.</b> Read or write the data memory.
+step mw r rf | <b>Writeback.</b> The result mux picks, and the register file stores the value.
 ```
 
 This is [Synchronous design](#/m3-reg-2) at work: registers are barriers, and every register on a path adds one cycle. A value needs one edge to cross each barrier, so from the instruction memory to the register file takes four extra edges. The clock period now only has to fit the slowest *stage*, not the whole path.

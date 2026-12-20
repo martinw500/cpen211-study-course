@@ -14,24 +14,27 @@ Count the wires. The control unit reads 7 + 3 + 1 + 1 = 12 bits (op, funct3, bit
 
 The table is mostly empty of ideas, though. Which wires depend on which inputs? The datapath muxes and write enables depend only on `op`. Only the ALU's operation needs funct3 and bit 30. Taking a branch needs `Zero`. So the course splits the control unit into three pieces:
 
-```text
-                        +-----------+--> RegWrite, ImmSrc[1:0], ALUSrc, MemWrite, ResultSrc
- op = instr[6:0] ------>| main_dec  |--> Branch ------------------------+
-                        |           |--> ALUOp[1:0] --+                (AND)--> PCSrc
-                        +-----------+                 v                 ^
- funct3, bit 30, op5 -----------------------------> alu_dec --> ALUControl[2:0]
-                                                                        Zero ---+
+```figure
+circuit
+Two small decoders and one AND gate
+m = [main_dec] "op = instr[6:0]"
+a = [alu_dec] m.ALUOp "funct3, bit 30, op5"
+p = AND m.Branch Zero
+label p ""
+out m.rest@RegWrite,_MemWrite,_muxes a@ALUControl p@PCSrc
 ```
+
+The top output stands for RegWrite, ImmSrc, ALUSrc, MemWrite and ResultSrc.
 
 This lesson builds `main_dec`: 7 input bits, so a 128-row table. The next lesson builds `alu_dec`. The last piece is one AND gate, `PCSrc = Branch & Zero`, which you already wrote in [beq: choosing the next PC](#/m7-dp-5).
 
 The first job of `main_dec` is to recognise the instruction. That is a decoder, as in [The decoder](#/m2-block-3): 7 wires in, and one line goes high for the matching opcode. The opcodes are the ones from [Reading machine code, and addressing modes](#/m5-enc-5): `lw` 3, `sw` 35, R-type 51, `beq` 99. Here is `lw`:
 
-```text
- op = 0000011 (3)  -->  is_lw = 1,  is_sw = 0,  is_r = 0,  is_beq = 0
- op = 0110011 (51) -->  is_lw = 0,  is_sw = 0,  is_r = 1,  is_beq = 0
- op = 0000000 (0)  -->  all four 0 (not an instruction we know)
-```
+| op | is_lw | is_sw | is_r | is_beq |
+|---|---|---|---|---|
+| 0000011 (3) | 1 | 0 | 0 | 0 |
+| 0110011 (51) | 0 | 0 | 1 | 0 |
+| 0000000 (0), not an instruction we know | 0 | 0 | 0 | 0 |
 
 ```code
 title: Recognise the instruction

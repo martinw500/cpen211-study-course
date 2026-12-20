@@ -15,24 +15,55 @@ The example is the same load as in [lw through the datapath](#/m7-dp-2), now on 
  after 5 cycles   x6 = 10                PC = 0x00001004
 ```
 
-The five cycles have names, which the next lessons turn into the states of the control FSM: **Fetch, Decode, MemAdr, MemRead, MemWB**. Here is the datapath they use. Square brackets are registers. Everything else is combinational.
+The five cycles have names, which the next lessons turn into the states of the control FSM: **Fetch, Decode, MemAdr, MemRead, MemWB**. Here is the datapath they use, in three pieces. Boxes with a small triangle are registers. Everything else is combinational, apart from the memory and the register file, which store at the clock edge.
 
-```text
-         AdrSrc                 IRWrite
- [PC] -->|0\                 +-> [Instr] --> rs1 --> register file --> RD1 --> [A]
-         |  |--> Adr --> memory                 rs2 -->       ...     --> RD2 --> [WriteData]
- Result->|1/        ReadData +-> [Data]      Instr[31:7] --> extend --> ImmExt
-                             (and [OldPC] <- PC, also on IRWrite)
-
- ALUSrcA: 00 PC, 01 OldPC, 10 A          ALUSrcB: 00 WriteData, 01 ImmExt, 10 the constant 4
-                 \                                /
-                  SrcA ----------> ALU <-------- SrcB
-                                    |
-                                ALUResult ---> [ALUOut]
-
- ResultSrc: 00 ALUOut, 01 Data, 10 ALUResult  -->  Result
- Result goes to: the PC's input (loads when PCWrite = 1), the register file's WD3, the Adr mux
+```figure
+circuit
+Memory side. The small triangle marks a register.
+pc = REG "Result" {PC}
+adr = MUX2 pc "Result" AdrSrc
+mem = [memory] adr@A
+ins = REG mem {Instr}
+dat = REG mem {Data}
+old = REG pc {OldPC}
+label pc "PC"
+label adr "Adr"
+label mem "ReadData"
+label ins ""
+label dat ""
+label old ""
+out ins@Instr dat@Data old@OldPC
 ```
+
+```figure
+circuit
+Register side
+rf = [register / file] "rs1"@A1 "rs2"@A2 "rd"@A3 "Result"@WD3
+a = REG rf.RD1 {A}
+w = REG rf.RD2 {WriteData}
+e = [extend] "Instr[31:7]"
+label a ""
+label w ""
+out a@A w@WriteData e@ImmExt
+```
+
+```figure
+circuit
+ALU side
+sa = [SrcA mux] "PC"@00 "OldPC"@01 "A"@10 ALUSrcA@sel
+sb = [SrcB mux] "WriteData"@00 "ImmExt"@01 "4"@10 ALUSrcB@sel
+alu = [ALU] sa@A sb@B
+ao = REG alu {ALUOut}
+res = [Result mux] ao@00 "Data"@01 alu@10 ResultSrc@sel
+label sa "SrcA"
+label sb "SrcB"
+label alu "ALUResult"
+label ao ""
+out res@Result
+```
+
+- `Result` goes back to the PC's input (it loads when PCWrite = 1), to the register file's WD3, and to the Adr mux.
+- `Instr` and `OldPC` load only when IRWrite = 1.
 
 ## Step 1: Fetch, and PC + 4 for free
 

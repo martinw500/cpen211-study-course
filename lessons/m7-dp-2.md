@@ -21,11 +21,11 @@ The example is the one traced in Lecture 19 (Nov 17). The lecture didn't give x6
 
 The PC is a 32-bit register: 32 flip-flops ([The program counter](#/m5-cpu-5)). Since the last rising edge, their outputs have held 0x00001000. Those 32 wires run straight into the address input of the **instruction memory**. Here it is read-only, and reading it needs no clock. It works like the ROM in `fetcher` from [The stored program](#/m5-enc-6): a short delay after the address arrives, the word stored there appears on the output. The slides call that 32-bit bus `Instr`.
 
-```text
-               +----------------------+
- PC ---------->| A  instruction    RD |------> Instr = 0xFFC4A303
- 0x00001000    |    memory            |
-               +----------------------+
+```figure
+circuit
+The address goes in, the word comes out
+im = [instruction / memory] "PC = 0x00001000"@A
+out im.RD@Instr_=_0xFFC4A303
 ```
 
 Next the word is split into fields, as in [I-type and S-type](#/m5-enc-3). `lw` is I-type:
@@ -95,12 +95,14 @@ The register file is the `regbank` from [Register files](#/m4-mem-3), set to 32 
 
 The five wires `Instr[19:15]` carry 01001 into `asel`. Inside, `asel` drives a read mux that picks one of the 32 registers. Register 9's flip-flops hold 0x00002004, so `qa` (RD1) shows 0x00002004 a short delay later. No clock edge is involved: a read is combinational, just wires and a mux.
 
-```text
- Instr[19:15] = 01001 ----> asel (A1) +---------------+
-                                      | register file |
-                                      | x9=0x00002004 |---> qa (RD1) = 0x00002004
-                                      +---------------+
+```figure
+circuit
+Reading register 9
+rf = [register file / x9 = 0x00002004] "Instr[19:15] = 01001"@A1
+out rf.RD1@0x00002004
 ```
+
+A1 is the port `asel`, and RD1 is `qa`.
 
 `lw` leaves the second read port (A2, RD2) unused. rs1 is wired to A1 once, for good. In the lecture's words: "rd is always in that position and Rs1 is always in that position. So it gives us some certainty that once we wire this up, that's always going to be the right location for those bits."
 
@@ -190,15 +192,11 @@ The register file starts reading the register named by bits 19:15 as soon as the
 
 At the same time as the register read, the 12 wires `Instr[31:20]` = 1111 1111 1100 go to the **extend unit**. That is the `extend` you wrote in [I-type and S-type](#/m5-enc-3) and finished in [Branches, jumps and lui](#/m5-enc-4). A load uses its I-type row: `{{20{Instr[31]}}, Instr[31:20]}`. Bit 31 is 1, so twenty copies of 1 go on top.
 
-```text
- Instr[31:20] = 1111 1111 1100 (0xFFC)
-                     |
-               +-----------+
-               |  extend   |   (I-type row)
-               +-----------+
-                     |
- ImmExt = 1111 1111 1111 1111 1111   1111 1111 1100   = 0xFFFFFFFC = -4
-          20 copies of Instr[31]     Instr[31:20]
+```figure
+fields
+ImmExt = 0xFFFFFFFC = -4: the extend unit copies the sign bit 20 times
+31:12 20 copies of Instr[31], 11:0 Instr[31:20]
+value 0xFFFFFFFC
 ```
 
 Why copy the sign bit? A student asked this in Lecture 19. The answer: the 12-bit field is a signed number, and copying its top bit makes a 32-bit number with the *same value*. Zeros on top would turn -4 into 0x00000FFC = 4092. The sign is always in bit 31 of the word, so the extend unit always knows where to take it from.
@@ -228,12 +226,14 @@ ALUResult = 0x00002000 goes to the address input of the **data memory**. MemWrit
 
 One step inside the memory is new. A RAM like `ram` in [RAM and ROM in SystemVerilog](#/m4-mem-2) has one row per 32-bit word, and its address counts rows. A `lw` address counts *bytes*: word n starts at byte 4n ([Memory is a numbered list of bytes](#/m5-mem-1)). So the row number is the byte address divided by 4, which means dropping the two lowest wires:
 
-```text
- ALUResult        = 0x00002000 = 0000 0000 0000 0000 0010 0000 0000 00|00
-                                                                       ^^ byte inside the word
- row = ALUResult[31:2]         =   00 0000 0000 0000 0000 1000 0000 0000  = 0x800
- row 0x800 holds 10   -->   ReadData = 10
+```figure
+fields
+ALUResult = 0x00002000, cut into a row number and a byte number
+31:2 row = 0x800, 1:0 byte
+value 0x00002000
 ```
+
+Row 0x800 holds 10, so ReadData = 10.
 
 No gates are involved here either. Wires 31 to 2 go to the RAM's row address, and wires 1 and 0 go nowhere. For a `lw` those two bits should be 00. An address whose low two bits are 00 is **aligned**. With an unaligned address such as 0x2002, this memory would quietly read row 0x800 anyway, so a design that cares can raise a flag.
 
@@ -401,29 +401,29 @@ Halfway through the cycle of `lw x6, -4(x9)`, ReadData = 10 has already reached 
 
 Here is the whole `lw` datapath with every wire at its value for `lw x6, -4(x9)`, just before edge 2:
 
-```text
-                           Instr = 0xFFC4A303
- +------+   +-----------+     |
- |  PC  |-->| instr mem |-----+-------------------------+
- +------+   +-----------+     |                         |
- 0x1000  \                    | [19:15] = 9             | [31:20] = 0xFFC
-    |     \             asel  v                         v
-    |      \           +---------------+          +----------+
-    |       \          | register file |          |  extend  |
-    |        \  wsel=6 |               | qa       +----------+
-    |         \ ------>| x9 = 0x2004   |-----+          | ImmExt = 0xFFFFFFFC
-    |   [11:7] |  din  |               | RD1 |          |
-    |          | +---->|      wen = 1  |     v          v
-    |          | |     +---------------+  SrcA=0x2004  SrcB=0xFFFFFFFC
-    v          | |                          +--------------+
- +-----+       | |                          | ALU  add 000 |
- | +4  |       | |                          +--------------+
- +-----+       | |                                 | ALUResult = 0x2000
-    |          | |                                 v
- PCPlus4       | |   ReadData = 10        +--------------------+
- = 0x1004      | +------------------------| data mem  row 0x800|
- (to PC's D)   |                          | MemWrite = 0       |
-               +- (the rd wires)          +--------------------+
+```figure
+circuit
+The whole lw datapath for lw x6, -4(x9). Press Next to follow the values.
+pc = [PC] p4
+p4 = [+ 4] pc
+im = [instr / memory] pc@A
+rf = [register / file] im@A1 im@A3 dm@WD3
+ex = [extend] im
+alu = [ALU / add] rf.RD1@A ex@B
+dm = [data / memory] alu@A
+label pc "0x1000"
+label p4 "0x1004"
+label im "Instr"
+label rf.RD1 "0x2004"
+label ex "-4"
+label alu "0x2000"
+label dm "10"
+step pc im | <b>Fetch.</b> PC = 0x1000 goes to the instruction memory, and Instr = 0xFFC4A303 comes out.
+step im rf rf.RD1 ex | <b>Read and extend.</b> A1 = 9 reads x9 = 0x2004. The extend unit turns 0xFFC into 0xFFFFFFFC = -4.
+step alu | <b>Add.</b> ALUControl = 000: 0x2004 + (-4) = 0x2000.
+step dm | <b>Read memory.</b> Row 0x800 holds 10, so ReadData = 10. MemWrite = 0.
+step dm rf | <b>Write back.</b> A3 = 6 and RegWrite = 1, so at edge 2 x6 becomes 10.
+step p4 pc | <b>Meanwhile,</b> PC + 4 = 0x1004 waits at the PC. At edge 2 the PC becomes 0x1004.
 ```
 
 Your last module computes every wire in that picture that is *not* stored. That covers what happens between the edges for any `lw`, not only this one. The register file and the memories stay outside it, and the check plays them by giving `RD1` directly.

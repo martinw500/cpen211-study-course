@@ -242,12 +242,23 @@ hint: D to E is the D|E register. Then E to M is the E|M register.
 
 Execute has now used `ALUSrc` and `ALUControl`, so the E|M register doesn't carry them. Only what a later stage still needs goes on: `MemWrite` (used in M), `RegWrite` (used in W) and `Rd`. After Memory, `MemWrite` is dropped as well, and M|W carries just `RegWrite` and `Rd` (plus the data, in the real datapath).
 
-```text
- Execute        E|M register           Memory         M|W register           Writeback
- RegWriteE  ->  RegWriteM        ->    RegWriteM  ->  RegWriteW        ->    register file enable
- MemWriteE  ->  MemWriteM        ->    data memory write enable  (dropped here)
- RdE        ->  RdM              ->    RdM        ->  RdW             ->    register file write address
+```figure
+circuit
+Each signal rides along until its stage has used it
+a = REG RegWriteE {E|M}
+b = REG a {M|W}
+c = REG MemWriteE {E|M}
+d = REG RdE {E|M}
+e = REG d {M|W}
+label a "RegWriteM"
+label d "RdM"
+label b ""
+label c ""
+label e ""
+out b@RegWriteW c@MemWriteM e@RdW
 ```
+
+`RegWriteW` is the register file's write enable, and `RdW` is its write address. `MemWriteM` is the data memory's write enable, and it is dropped there.
 
 The point of carrying `RegWrite` all the way: the register file writes in Writeback, so *that* instruction's `RegWrite` must be the enable. Using any earlier copy would be a younger instruction's. `sw` is the clear case, because it has `RegWrite` = 0. If `RegWriteE` were used as the enable, then whenever a `sw` is in E the instruction in W would not be written, and whenever an `add` is in E the instruction in W (a `sw`) would be written into some register.
 

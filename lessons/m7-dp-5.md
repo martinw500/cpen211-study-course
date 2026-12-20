@@ -297,12 +297,20 @@ Here is the cycle of the taken `beq x4, x4, L7`, in time order:
 
 The PC's corner of the datapath, every wire at its value just before edge 2:
 
-```text
-               +--> [ + 4 ] --------------> PCPlus4  = 0x1010 --> mux input 0
- PC = 0x100C --+                                                      mux --> PCNext = 0x1000 --> PC register
-               +--> [ + ImmExt ] ---------> PCTarget = 0x1000 --> mux input 1
-                       ^                                              ^
-         ImmExt = 0xFFFFFFF4 (-12)                  PCSrc = Branch (1) & Zero (1) = 1
+```figure
+circuit
+The next-PC logic for beq x4, x5, L7, taken
+pc = [PC] n
+p4 = [+ 4] pc
+t = [+ ImmExt / -12] pc
+n = MUX2 p4 t "PCSrc = 1"
+label pc "0x100C"
+label p4 "0x1010"
+label t "0x1000"
+label n "PCNext = 0x1000"
+step pc p4 t | Both adders run every cycle: PCPlus4 = 0x1010 and PCTarget = 0x100C - 12 = 0x1000.
+step t n | PCSrc = Branch (1) & Zero (1) = 1, so the mux picks PCTarget.
+step n pc | PCNext = 0x1000 waits at the PC. At edge 2 it goes in.
 ```
 
 The control signals of `beq`: **ImmSrc = 10**, **ALUSrc = 0**, **ALUControl = 001**, **Branch = 1**, **RegWrite = 0**, **MemWrite = 0**. ResultSrc is a don't care, because nothing is written back.

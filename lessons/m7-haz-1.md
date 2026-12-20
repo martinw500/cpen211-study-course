@@ -103,13 +103,16 @@ endmodule
 
 `and` reads s8 in cycle 5, the same cycle `add` writes it. Whether it gets 1 or 12 depends on how the register file is built. In [Pipeline registers](#/m7-pipe-2) it writes on the *falling* edge, in the middle of the cycle, and its read port is just wires and a mux. So in cycle 5:
 
-```text
- time         rising edge          falling edge                 rising edge
-              (cycle 5 starts)     (middle of cycle 5)          (cycle 5 ends)
- clk          ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|______________________________|‾‾‾
- x24 (s8)     1                     12  (written here by add)
- and's qa     1                     12  (the read mux follows x24)
- D/E register                                                   captures 12
+```figure
+wave
+Cycle 5: add writes x24 in the middle, so and reads the new value in time
+clk: 1*10 0*10 1*6
+x24 (s8): [1]10 [12]16
+and's qa: [1]11 [12]15
+D/E register: [old]20 [12]6
+mark 0 cycle 5 starts
+mark 10 falling edge: add writes
+mark 20 cycle 5 ends
 ```
 
 The only moment that matters for `and` is the edge at the end of cycle 5, when its value is copied into the next pipeline register. By then the read has settled on 12. The lecture calls this "a little trick. It is not a good trick in general, but it happens to work here."

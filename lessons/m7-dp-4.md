@@ -97,13 +97,13 @@ In the datapath for `or x4, x5, x6`, one wire carries a value that nothing uses.
 
 In `lw` and `sw`, the extend unit's output was wired straight into the ALU's SrcB. Now SrcB must sometimes be RD2. Why not wire both to SrcB? Two outputs tied to one wire would fight, as in the short of [The transistor is a switch](#/m1-cmos-1): one drives 1 and the other drives 0, and the wire ends up somewhere in between. A wire needs one driver, so a **mux** ([Multiplexers](#/m2-block-1)) picks which source drives it. Its select is the new control signal **ALUSrc**:
 
-```text
-              +-----+
- RD2 -------> | 0   |
-              | mux |----> SrcB ----> ALU
- ImmExt ----> | 1   |
-              +-----+
-                 ^ ALUSrc
+```figure
+circuit
+The SrcB mux
+m = MUX2 RD2 ImmExt ALUSrc
+alu = [ALU] "SrcA"@A m@B
+label m "SrcB"
+out alu@ALUResult
 ```
 
 `ALUSrc = 0` selects RD2 (R-type, `or`). `ALUSrc = 1` selects ImmExt (`lw`, `sw`). RD2 also keeps its other job as `WriteData`, because one wire can feed many inputs.
@@ -161,13 +161,12 @@ hint: `lw` and `sw` both add an offset, so both use the immediate. `or` uses two
 
 The same problem appears at the register file's write data input `din` (WD3). For `lw` it came from memory (ReadData). For `or` it must be the ALU's answer. A mux again, with a new select **ResultSrc**:
 
-```text
-              +-----+
- ALUResult -> | 0   |
-              | mux |----> Result ----> register file din (WD3)
- ReadData --> | 1   |
-              +-----+
-                 ^ ResultSrc
+```figure
+circuit
+The result mux
+m = MUX2 ALUResult ReadData ResultSrc
+rf = [register / file] m@WD3
+label m "Result"
 ```
 
 `ResultSrc = 0` picks ALUResult (R-type). `ResultSrc = 1` picks ReadData (`lw`). This is the slides' one-bit version, before `jal` needs a third input. The wire is now called `Result`. (If you rewatch Lecture 19, the instructor once says "the result source should be one" for the `or` while summing up. That is a slip: the slide and his own "zero for the ALU" a minute earlier both give 0.)
@@ -292,17 +291,25 @@ Which control signal can take any value for `or x4, x5, x6` without changing the
 
 Here is the datapath of `or x4, x5, x6` with every wire at its value, just before edge 2:
 
-```text
-                                  Instr = 0x0062E233
-     RD1 = x5 = 6 -------------------------------------> SrcA = 6 ---+
-                                                                       v
-     RD2 = x6 = 10 --+--> mux ALUSrc=0 --> SrcB = 10 ----------->  ALU or 011 --> ALUResult = 14
-                     |      ^                                                        |
-                     |   ImmExt (garbage, unused)                                    +--> mux ResultSrc=0 --> Result = 14
-                     +--> WriteData = 10 (data memory MemWrite = 0, nothing stored)  |       ReadData (unused)
-                                                                                     v
-                                          register file: A3 = 4, din = 14, RegWrite = 1  --> at edge 2: x4 <- 14
- PCPlus4 = 0x0000100C waiting at the PC register: at edge 2, PC <- 0x100C
+```figure
+circuit
+or x4, x5, x6: registers, ALU, and back. Press Next to follow the values.
+rf = [register / file] "x5"@A1 "x6"@A2 "x4"@A3 r@WD3
+b = MUX2 rf.RD2 ImmExt "ALUSrc = 0"
+alu = [ALU / or 011] rf.RD1@A b@B
+dm = [data / memory] alu@A rf.RD2@WD
+r = MUX2 alu dm "ResultSrc = 0"
+label rf.RD1 "6"
+label rf.RD2 "10"
+label b "SrcB = 10"
+label alu "14"
+label dm ""
+label r "Result = 14"
+step rf rf.RD1 rf.RD2 | <b>Read.</b> Instr = 0x0062E233 names x5 and x6: RD1 = 6 and RD2 = 10.
+step rf.RD2 b | <b>SrcB mux.</b> ALUSrc = 0 picks RD2, so SrcB = 10. ImmExt is garbage and unused.
+step rf.RD1 b alu | <b>ALU.</b> 6 or 10 = 14.
+step alu r | <b>Result mux.</b> ResultSrc = 0 picks the ALU, so Result = 14. The 10 on WD is not stored, because MemWrite = 0.
+step r rf | <b>Write back.</b> A3 = 4 and RegWrite = 1, so at edge 2 x4 becomes 14, and the PC becomes 0x100C.
 ```
 
 Now one slice with the SrcB mux, the ALU, the Zero flag and the result mux. The ALU is the `alu` from [Comparing with flags, and SLT](#/m4-alu-4), given as finished code with the same 3-bit codes (`000` add, `001` subtract, `010` AND, `011` OR). It has no Zero output: you add it with `~|ALUResult`, as in [The flags N, Z, C and V](#/m4-alu-3).

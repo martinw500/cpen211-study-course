@@ -323,21 +323,46 @@ endmodule
 
 With ExecuteI and JAL, the machine has all 11 states of Ch7B slide 49 (Figure 7.45 in DDCA):
 
-```text
- S0 Fetch: AdrSrc=0, IRWrite, ALUSrcA=00, ALUSrcB=10, ALUOp=00, ResultSrc=10, PCUpdate
-   |
- S1 Decode: ALUSrcA=01, ALUSrcB=01, ALUOp=00
-   |
-   +-- lw/sw --> S2 MemAdr: ALUSrcA=10, ALUSrcB=01, ALUOp=00
-   |               +-- lw --> S3 MemRead: ResultSrc=00, AdrSrc=1
-   |               |            --> S4 MemWB: ResultSrc=01, RegWrite --------> S0
-   |               +-- sw --> S5 MemWrite: ResultSrc=00, AdrSrc=1, MemWrite --> S0
-   +-- R-type --> S6 ExecuteR: ALUSrcA=10, ALUSrcB=00, ALUOp=10 --+
-   +-- I-type --> S8 ExecuteI: ALUSrcA=10, ALUSrcB=01, ALUOp=10 --+--> S7 ALUWB: ResultSrc=00, RegWrite --> S0
-   +-- jal -----> S9 JAL: ALUSrcA=01, ALUSrcB=10, ALUOp=00,       --+
-   |                      ResultSrc=00, PCUpdate
-   +-- beq -----> S10 BEQ: ALUSrcA=10, ALUSrcB=00, ALUOp=01, ResultSrc=00, Branch --> S0
+```figure
+states
+All 11 states. Pick an instruction and count the states until Fetch comes back.
+Fetch*@1,0 : -> Decode
+Decode@2,0 : lw or sw -> MemAdr; R-type -> ExecuteR; I-type -> ExecuteI; jal -> JAL; beq -> BEQ
+MemAdr@0,1 : lw -> MemRead; sw -> MemWrite
+ExecuteR@2,1 : -> ALUWB
+ExecuteI@3,1 : -> ALUWB
+JAL@4,1 : -> ALUWB
+BEQ@1,1 : -> Fetch!
+MemRead@0,2 : -> MemWB
+MemWrite@1,2 : -> Fetch!
+ALUWB@3,2 : -> Fetch!
+MemWB@0,3 : -> Fetch!
+note Fetch | (S0) AdrSrc = 0, IRWrite, ALUSrcA = 00, ALUSrcB = 10, ALUOp = 00, ResultSrc = 10, PCUpdate
+note Decode | (S1) ALUSrcA = 01, ALUSrcB = 01, ALUOp = 00
+note MemAdr | (S2) ALUSrcA = 10, ALUSrcB = 01, ALUOp = 00
+note MemRead | (S3) ResultSrc = 00, AdrSrc = 1
+note MemWB | (S4) ResultSrc = 01, RegWrite
+note MemWrite | (S5) ResultSrc = 00, AdrSrc = 1, MemWrite
+note ExecuteR | (S6) ALUSrcA = 10, ALUSrcB = 00, ALUOp = 10
+note ALUWB | (S7) ResultSrc = 00, RegWrite
+note ExecuteI | (S8) ALUSrcA = 10, ALUSrcB = 01, ALUOp = 10
+note JAL | (S9) ALUSrcA = 01, ALUSrcB = 10, ALUOp = 00, ResultSrc = 00, PCUpdate
+note BEQ | (S10) ALUSrcA = 10, ALUSrcB = 00, ALUOp = 01, ResultSrc = 00, Branch
 ```
+
+| State | Signals it sets |
+|---|---|
+| S0 Fetch | AdrSrc = 0, IRWrite, ALUSrcA = 00, ALUSrcB = 10, ALUOp = 00, ResultSrc = 10, PCUpdate |
+| S1 Decode | ALUSrcA = 01, ALUSrcB = 01, ALUOp = 00 |
+| S2 MemAdr | ALUSrcA = 10, ALUSrcB = 01, ALUOp = 00 |
+| S3 MemRead | ResultSrc = 00, AdrSrc = 1 |
+| S4 MemWB | ResultSrc = 01, RegWrite |
+| S5 MemWrite | ResultSrc = 00, AdrSrc = 1, MemWrite |
+| S6 ExecuteR | ALUSrcA = 10, ALUSrcB = 00, ALUOp = 10 |
+| S7 ALUWB | ResultSrc = 00, RegWrite |
+| S8 ExecuteI | ALUSrcA = 10, ALUSrcB = 01, ALUOp = 10 |
+| S9 JAL | ALUSrcA = 01, ALUSrcB = 10, ALUOp = 00, ResultSrc = 00, PCUpdate |
+| S10 BEQ | ALUSrcA = 10, ALUSrcB = 00, ALUOp = 01, ResultSrc = 00, Branch |
 
 Count the states on each path, Fetch included, for each instruction's cycles: `beq` 3; R-type, I-type, `sw` and `jal` 4; `lw` 5. An opcode the FSM doesn't know goes Fetch, Decode, Fetch: 2 cycles, doing nothing.
 

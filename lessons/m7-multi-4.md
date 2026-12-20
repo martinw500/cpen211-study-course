@@ -13,21 +13,20 @@ In every check of [lw, cycle by cycle](#/m7-multi-2) and [sw, R-type and beq](#/
 
 This is the split from [FSMs that drive registers and counters](#/m3-hdl-4), at 32 bits: a controller FSM decides *when*, and the datapath's registers and muxes do *what*. The control unit has three parts (Ch7B slide 19):
 
-```text
-                 +--------------+  AdrSrc, IRWrite, RegWrite, MemWrite,
- op = Instr[6:0]>|   main FSM   |  ALUSrcA, ALUSrcB, ResultSrc, PCUpdate, Branch
-                 |  (11 states  |-----------------------------------------> datapath
-                 |  by Lesson 5)|  ALUOp --+
-                 +--------------+          |       +-------------+
-                                           +------>| ALU decoder |---> ALUControl
- Instr[14:12], Instr[30], Instr[5] --------------->| (unchanged) |
-                                                   +-------------+
-                 +-------------+
- op ------------>| instruction |--------------------------------------> ImmSrc
-                 |   decoder   |
-                 +-------------+
- PCWrite = PCUpdate | (Branch & Zero)      (one gate, Lesson 3)
+```figure
+circuit
+Three small parts instead of one big table
+f = [main FSM / 11 states by Lesson 5] op
+d = [ALU decoder / unchanged] f.ALUOp "funct3, bit 30, op5"
+i = [instruction / decoder] op
+b = AND f.Branch Zero
+p = OR f.PCUpdate b
+label b ""
+label p ""
+out f.rest@enables_and_muxes d@ALUControl i@ImmSrc p@PCWrite
 ```
+
+"Enables and muxes" are AdrSrc, IRWrite, RegWrite, MemWrite, ALUSrcA, ALUSrcB and ResultSrc.
 
 - The **ALU decoder** is the very same `alu_dec` as in the single-cycle processor ([The ALU decoder](#/m7-ctrl-2)). The FSM drives its ALUOp: 00 add, 01 subtract, 10 "look at funct3".
 - The **instruction decoder** gives ImmSrc for the extend unit. ImmSrc depends only on the opcode, not on the cycle: the immediate of a `sw` is in S format in every cycle. So it's a small combinational table, and it doesn't need to be part of the FSM (slide 20):
@@ -94,16 +93,28 @@ endmodule
 
 Each cycle from the last two lessons becomes a state, and each state's box lists that cycle's control signals. That is a **Moore** machine ([Moore and Mealy machines](#/m3-fsm-4)): the outputs depend only on the state. Here is the `lw` path, slides 22 to 30:
 
-```text
- reset --> S0 Fetch          S1 Decode        S2 MemAdr        S3 MemRead       S4 MemWB
-           AdrSrc = 0   -->  ALUSrcA = 01 --> ALUSrcA = 10 --> ResultSrc = 00   ResultSrc = 01
-           IRWrite           ALUSrcB = 01     ALUSrcB = 01     AdrSrc = 1  -->  RegWrite
-           ALUSrcA = 00      ALUOp = 00       ALUOp = 00                         |
-           ALUSrcB = 10                                                          |
-           ALUOp = 00                                                            |
-           ResultSrc = 10                                                        |
-           PCUpdate     <--------------------------------------------------------+
+```figure
+states
+The lw path. Step through it and read each state's signals.
+Fetch* : -> Decode
+Decode : -> MemAdr
+MemAdr : -> MemRead
+MemRead : -> MemWB
+MemWB : -> Fetch
+note Fetch | (S0) AdrSrc = 0, IRWrite, ALUSrcA = 00, ALUSrcB = 10, ALUOp = 00, ResultSrc = 10, PCUpdate
+note Decode | (S1) ALUSrcA = 01, ALUSrcB = 01, ALUOp = 00
+note MemAdr | (S2) ALUSrcA = 10, ALUSrcB = 01, ALUOp = 00
+note MemRead | (S3) ResultSrc = 00, AdrSrc = 1
+note MemWB | (S4) ResultSrc = 01, RegWrite
 ```
+
+| State | Signals it sets |
+|---|---|
+| S0 Fetch | AdrSrc = 0, IRWrite, ALUSrcA = 00, ALUSrcB = 10, ALUOp = 00, ResultSrc = 10, PCUpdate |
+| S1 Decode | ALUSrcA = 01, ALUSrcB = 01, ALUOp = 00 |
+| S2 MemAdr | ALUSrcA = 10, ALUSrcB = 01, ALUOp = 00 |
+| S3 MemRead | ResultSrc = 00, AdrSrc = 1 |
+| S4 MemWB | ResultSrc = 01, RegWrite |
 
 The boxes would be huge if every signal were written in every state, so the slides use a rule (slide 21):
 
@@ -242,27 +253,38 @@ endmodule
 
 The other instructions leave the `lw` path after Decode (slides 32 to 42). The FSM picks the arrow from the opcode:
 
-```text
-                          S1 Decode
-     op = lw or sw  /      | op = R-type      \  op = beq
-                   v       v                   v
-           S2 MemAdr       S6 ExecuteR         S10 BEQ
-           ALUSrcA = 10    ALUSrcA = 10        ALUSrcA = 10
-           ALUSrcB = 01    ALUSrcB = 00        ALUSrcB = 00
-           ALUOp = 00      ALUOp = 10          ALUOp = 01
-      lw /     \ sw             |              ResultSrc = 00
-        v       v               v              Branch
- S3 MemRead   S5 MemWrite     S7 ALUWB              |
- ResultSrc=00 ResultSrc = 00  ResultSrc = 00        |
- AdrSrc = 1   AdrSrc = 1      RegWrite              |
-     |        MemWrite          |                   |
-     v          |               |                   |
- S4 MemWB       |               |                   |
- ResultSrc = 01 |               |                   |
- RegWrite       |               |                   |
-     |          v               v                   v
-     +------------------------------------------> S0 Fetch
+```figure
+states
+Four paths out of Decode. Pick an instruction and follow it.
+Fetch*@0,0 : -> Decode
+Decode@1,0 : lw or sw -> MemAdr; R-type -> ExecuteR; beq -> BEQ
+MemAdr@0,1 : lw -> MemRead; sw -> MemWrite
+ExecuteR@2,1 : -> ALUWB
+BEQ@1,1 : -> Fetch!
+MemRead@0,2 : -> MemWB
+MemWrite@1,2 : -> Fetch!
+ALUWB@2,2 : -> Fetch!
+MemWB@0,3 : -> Fetch!
+note Fetch | (S0) AdrSrc = 0, IRWrite, ALUSrcA = 00, ALUSrcB = 10, ALUOp = 00, ResultSrc = 10, PCUpdate
+note Decode | (S1) ALUSrcA = 01, ALUSrcB = 01, ALUOp = 00
+note MemAdr | (S2) ALUSrcA = 10, ALUSrcB = 01, ALUOp = 00
+note MemRead | (S3) ResultSrc = 00, AdrSrc = 1
+note MemWB | (S4) ResultSrc = 01, RegWrite
+note MemWrite | (S5) ResultSrc = 00, AdrSrc = 1, MemWrite
+note ExecuteR | (S6) ALUSrcA = 10, ALUSrcB = 00, ALUOp = 10
+note ALUWB | (S7) ResultSrc = 00, RegWrite
+note BEQ | (S10) ALUSrcA = 10, ALUSrcB = 00, ALUOp = 01, ResultSrc = 00, Branch
 ```
+
+| State | Signals it sets |
+|---|---|
+| S2 MemAdr | ALUSrcA = 10, ALUSrcB = 01, ALUOp = 00 |
+| S3 MemRead | ResultSrc = 00, AdrSrc = 1 |
+| S4 MemWB | ResultSrc = 01, RegWrite |
+| S5 MemWrite | ResultSrc = 00, AdrSrc = 1, MemWrite |
+| S6 ExecuteR | ALUSrcA = 10, ALUSrcB = 00, ALUOp = 10 |
+| S7 ALUWB | ResultSrc = 00, RegWrite |
+| S10 BEQ | ALUSrcA = 10, ALUSrcB = 00, ALUOp = 01, ResultSrc = 00, Branch |
 
 Why does every instruction pass through Decode before the paths split? During Fetch, `Instr` still holds the *previous* instruction. The new word loads only at edge 1, the end of Fetch. So the first cycle in which the FSM can see the new opcode is Decode, and the arrow out of Decode is the first place it can choose. That's also why Decode's work (read registers, compute OldPC + ImmExt) is the same for every instruction.
 

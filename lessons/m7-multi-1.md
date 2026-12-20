@@ -20,12 +20,13 @@ The multicycle idea: take several short cycles per instruction and do one slow t
 
 One memory means one set of address wires with two possible sources: the PC when fetching, and the data address during a load or store. Two sources on one input means a mux. Its select is the control signal **AdrSrc**: 0 picks the PC, 1 picks the bus the slides call **Result**, which carries the data address during a load (the next lesson shows how it gets there).
 
-```text
-              AdrSrc
-                 |
- PC ------->|0\  |
-            |  |-+---> Adr ---> one memory, holding instructions and data
- Result --->|1/
+```figure
+circuit
+AdrSrc picks who sends the address
+a = MUX2 PC Result AdrSrc
+m = [memory / instructions and data] a@A
+label a "Adr"
+out m.RD@ReadData
 ```
 
 ```code

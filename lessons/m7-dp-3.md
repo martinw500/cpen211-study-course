@@ -20,10 +20,13 @@ The example is the second instruction of Lecture 19's (Nov 17) program, run righ
 
 `lw` read one register (rs1, the base address) and left the second read port unused. `sw` needs both. rs1 gives the address base, as before. rs2 holds the data to store, and it goes to a new wire, `WriteData`, which runs to the data input of the data memory.
 
-```text
-                          Instr[19:15] = 9 --> A1 (asel) --> RD1 = x9 = 0x00002004 --> ALU SrcA
- Instr = 0x0064A423
-                          Instr[24:20] = 6 --> A2 (bsel) --> RD2 = x6 = 10 ---------> WriteData
+```figure
+circuit
+sw reads two registers: x9 for the address, x6 for the data
+rf = [register / file] "Instr[19:15] = 9"@A1 "Instr[24:20] = 6"@A2
+label rf.RD1 "0x2004"
+label rf.RD2 "10"
+out rf.RD1@ALU_SrcA rf.RD2@WriteData
 ```
 
 A2 and RD2 are the register file's second read port: `bsel` and `qb` in this course's `regbank` from [Register files](#/m4-mem-3). Reading x6 is harmless for any word: like `lw`'s unused read, it just changes no state.
@@ -353,16 +356,28 @@ Here is the whole cycle of `sw x6, 8(x9)` in time order, to compare with the tab
 
 And the datapath with every wire at its value, just before edge 2:
 
-```text
- PC = 0x1004 --> instr mem --> Instr = 0x0064A423
-    [19:15] = 9 --> A1 --> RD1 = x9 = 0x2004 --------------------> SrcA = 0x2004 --+
-    [31:7] --> extend (ImmSrc = 1) --> ImmExt = 0x00000008 -----> SrcB = 8 -------+
-                                                                                   v
-                                                         ALU add 000 --> ALUResult = 0x200C --> data mem address
-    [24:20] = 6 --> A2 --> RD2 = x6 = 10 --> WriteData = 10 ------------------------------> data mem write data
-                                                         data mem: MemWrite = 1, at edge 2 the word at 0x200C <- 10
-    [11:7] = 8  --> A3, but RegWrite = 0, so no register changes
- PCPlus4 = 0x1008 waiting at the PC register: at edge 2, PC <- 0x1008
+```figure
+circuit
+The whole sw datapath for sw x6, 8(x9). Press Next to follow the values.
+pc = [PC] p4
+p4 = [+ 4] pc
+im = [instr / memory] pc@A
+rf = [register / file] im@A1 im@A2
+ex = [extend] im
+alu = [ALU / add] rf.RD1@A ex@B
+dm = [data / memory] alu@A rf.RD2@WD
+label pc "0x1004"
+label p4 "0x1008"
+label im "Instr"
+label rf.RD1 "0x2004"
+label rf.RD2 "10"
+label ex "8"
+label alu "0x200C"
+step pc im | <b>Fetch.</b> PC = 0x1004, and Instr = 0x0064A423.
+step im rf rf.RD1 rf.RD2 ex | <b>Read two registers.</b> A1 = 9 gives x9 = 0x2004. A2 = 6 gives x6 = 10. ImmSrc = 1, so ImmExt = 8.
+step alu | <b>Add.</b> ALUControl = 000: 0x2004 + 8 = 0x200C.
+step alu rf.RD2 dm | <b>Store.</b> MemWrite = 1, so at edge 2 the word at 0x200C becomes 10. RegWrite = 0: no register changes.
+step p4 pc | <b>Meanwhile,</b> PC + 4 = 0x1008 waits at the PC. At edge 2 the PC becomes 0x1008.
 ```
 
 Until edge 2 the memory still holds 7. A store, like every instruction here, changes state only at the edge that ends its cycle. The control signals of `sw`: **ImmSrc = 1**, **RegWrite = 0**, **MemWrite = 1**, **ALUControl = 000**.
