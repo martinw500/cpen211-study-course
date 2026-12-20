@@ -30,10 +30,9 @@ S R | Q
 
 **D flip-flop:** two D latches back to back, the first open when CLK = 0 and the second open when CLK = 1. Data can never flow straight through. The result: **Q copies D only at the rising edge of CLK** (the moment it goes 0 → 1), and holds it the rest of the time.
 
-```text
-CLK  __|‾‾|__|‾‾|__|‾‾|__
-D    ‾‾‾‾‾‾‾|_________|‾‾      (D changes in between edges)
-Q    ‾‾‾‾‾‾‾‾‾‾|_______|‾‾     (Q changes only at rising edges)
+```figure
+dff
+A latch and a flip-flop watching the same D.
 ```
 
 A **register** is several flip-flops sharing one clock: it stores a whole number.
@@ -102,10 +101,9 @@ An **FSM** is a circuit that moves between a fixed set of **states** in response
 
 In hardware an FSM is three parts:
 
-```text
- inputs ──►[ next-state logic ]──► next state ──►[ state register ]──► current state ──►[ output logic ]──► outputs
-                  ▲                                   (flip-flops)            │
-                  └───────────────────────────────────────────────────────────┘
+```figure
+fsm
+This machine outputs 1 after it sees 1, 0, 1. Set the input, then press Clock edge.
 ```
 
 At every rising edge, the state register takes the next state. A reset puts it in a known start state.
@@ -185,9 +183,9 @@ A flip-flop needs its input D **steady** for a short window around the rising ed
 
 Between two registers, a signal leaves register 1 at the edge, goes through logic, and must arrive at register 2 before *its* next edge:
 
-```text
- [reg1] ──► combinational logic (tpd) ──► [reg2]
-   edge: Q settles after tpcq, logic takes tpd, must arrive tsetup before the next edge
+```figure
+setup
+Drag the sliders until it breaks. (tpcq = 50 ps, tsetup = 50 ps)
 ```
 
 - **Setup constraint:** Tc ≥ tpcq + tpd + tsetup. Tc is the clock period. Max frequency = 1 / Tc.
@@ -207,6 +205,279 @@ A circuit fails its hold-time check. The designer halves the clock frequency. Wh
 - [ ] The circuit now fails both checks, because a slower clock lowers the voltage and makes every gate slower. :: Clock speed doesn't change gate delays. And hold doesn't depend on the period at all.
 
 > The hold constraint is tccq + tcd > thold. It compares delays measured from one single edge, so the period doesn't appear. Slowing the clock can always fix setup, never hold.
+```
+
+## Step 6: Test yourself with textbook questions
+
+These come from your textbook (DDCA) unless the label says otherwise. Try each one before you open a hint. If you get most of them, move on to the next Crash lesson.
+
+From DDCA Question 3.3 (the textbook has a solution): "What is the difference between a latch and a flip-flop? Under what circumstances is each one preferable?"
+
+```quiz
+Answer it in your own words first, then pick the option closest to yours.
+
+- [ ] A latch copies D only at the clock edge; a flip-flop passes D while CLK is 1. Use latches with one clock. :: That has the two the wrong way round. The latch is the one that is open for the whole high phase.
+- [x] A latch passes D while CLK is 1; a flip-flop copies D only at the edge. Use flip-flops with one clock.
+- [ ] They behave the same, but a flip-flop needs more gates, so use latches wherever you can. :: They behave differently: a latch is open for the whole high phase, a flip-flop for an instant.
+- [ ] A flip-flop stores two bits and a latch stores one, so use flip-flops when you need more. :: Each stores one bit. The difference is when they copy D.
+
+> The textbook's answer: a latch lets D flow through to Q while the clock is high, and a flip-flop lets D through only at the clock edge. With a single clock, flip-flops are preferred: data moves exactly one step per edge. Latches are preferred in "two-phase" systems, which use two separate clocks. The textbook says the two clocks are there to avoid a kind of timing failure that the Timing unit covers later.
+```
+
+```quiz
+From DDCA Exercise 4.50(c):
+
+~~~systemverilog
+module mux2(input  logic [3:0] d0, d1,
+            input  logic       s,
+            output logic [3:0] y);
+  always @(posedge s)
+    if (s) y <= d1;
+    else   y <= d0;
+endmodule
+~~~
+
+What is wrong?
+
+- [ ] The `if` and the `else` each need a `begin ... end` around them. :: A single statement needs no `begin ... end`. The bug is in the sensitivity list.
+- [ ] It needs a second block with `negedge s` for the `else` branch. :: The course never uses `negedge`, and a mux should not have edges at all.
+- [x] `posedge s` makes `y` a register clocked by `s`; the `else` never runs.
+- [ ] `y <= d1` must be `y = d1`; with that one change it works as a mux. :: With `=` the block would still only wake at a rising edge of `s`, so `y` would still be a register.
+
+> A mux is combinational, but `@(posedge s)` wakes the block only when `s` rises, and then `s` is always 1, so `y <= d0` never runs. In the simulator, `y` stays `x` until `s` first rises, and stays at the old `d1` after `s` goes back to 0. Fix: `assign y = s ? d1 : d0;` (or `always_comb` with `=`).
+```
+
+```quiz
+From DDCA Exercise 4.50(i):
+
+~~~systemverilog
+module floprsen(input  logic       clk,
+                input  logic       reset,
+                input  logic       set,
+                input  logic [3:0] d,
+                output logic [3:0] q);
+  always_ff @(posedge clk, posedge reset)
+    if (reset) q <= 0;
+    else       q <= d;
+  always @(set)
+    if (set) q <= 1;
+endmodule
+~~~
+
+What is the main error?
+
+- [ ] `posedge reset` should be `negedge reset`, since reset is a level. :: Switching the edge doesn't help, and the course avoids both. The bigger bug is elsewhere.
+- [x] `q` is assigned in two blocks. All of it belongs in one block.
+- [ ] `q <= 0` should be `q <= 4'b0`, or the reset fails. :: `0` is extended to all four bits, so this reset works. It is not the error.
+- [ ] The second block needs `always_ff` instead of `always`. :: Even with `always_ff`, two blocks would still drive the same register.
+
+> A register has one D input, so one block must decide what it loads. Here two blocks fight over `q`. Course fix, with a synchronous reset: `always_ff @(posedge clk) if (reset) q <= 0; else if (set) q <= 4'b1111; else q <= d;`. (Note that `q <= 1` gives `0001`. If `set` should make every bit 1, write `4'b1111`.)
+```
+
+From DDCA Question 3.1 (the textbook has a solution): "Draw a state machine that can detect when it has received the serial input sequence 01010."
+
+This is the 101 machine from Step 3, only longer. Ask "what have I seen so far that still matters?" The answer is always the longest ending of the input that is also a beginning of 01010. Name each state after it: R (nothing useful), `0`, `01`, `010`, `0101`, and `01010`, where the output is 1 (Moore).
+
+Each arrow asks: add the new bit to the end; what is the longest ending now that starts 01010?
+
+- From `010`, a 1 makes `0101`: go to `0101`. A 0 makes `0100`: only the last `0` still matters, so go to `0`.
+- From `01`, a 1 makes `011`. None of its endings (`1`, `11`, `011`) starts 01010, so go back to R.
+- From `01010`, a 1 makes `...0101`, which is 4 bits of a new match. Go to `0101`, not R. This is an **overlap**: one input can count for two detections.
+
+```text
+current  | next on 0 | next on 1 | z
+R*       |    0      |    R      | 0
+0        |    0      |    01     | 0
+01       |    010    |    R      | 0
+010      |    0      |    0101   | 0
+0101     |    01010  |    R      | 0
+01010    |    0      |    0101   | 1
+```
+
+The question doesn't say whether detections may overlap. Here they may.
+
+```quiz
+Start from reset and feed `0, 1, 0, 1, 0, 1, 0`, one bit per edge. Type `z` after each of the seven edges.
+
+= 0000101
+hint: After the fifth bit the machine has seen 01010, so `z = 1` there.
+hint: The sixth bit (1) takes `01010` to `0101`, not to R. Then a 0 completes another 01010.
+
+> States: `0`, `01`, `010`, `0101`, `01010` (z=1), `0101`, `01010` (z=1). The last three bits plus the two before them form a second 01010 that shares "010" with the first. With the textbook's restart rule, the answer would be 0000100.
+```
+
+From DDCA Question 3.5 (the textbook has a solution): "Design an edge detector circuit. The output should go HIGH for one cycle after the input makes a 0 → 1 transition."
+
+Use three states. S0: the input was low. S1: it just rose, so the output is 1, and the next edge always leaves S1. S2: it's still high, so wait for it to drop. This is also how you make one button press count once.
+
+```code
+title: From DDCA Question 3.5
+lang: sv
+hint: S0 leaves on `a = 1`. S1 always leaves: to S2 if `a` is still 1, to S0 if not. S2 leaves on `a = 0`.
+hint: Only S1 outputs 1: `assign q = (state == S1);`
+hint: `S0: if (a) nextstate = S1;` `S1: if (a) nextstate = S2; else nextstate = S0;` `S2: if (~a) nextstate = S0;`
+Write `edge_moore`: `q` is 1 for exactly one cycle after `a` goes from 0 to 1, however long `a` stays 1. After reset, count `a` as having been 0.
+
+~~~starter
+module edge_moore(input logic clk, reset, a, output logic q);
+  typedef enum logic [1:0] {S0, S1, S2} statetype;
+  statetype state, nextstate;
+
+  always_ff @(posedge clk)
+    if (reset) state <= S0;
+    else       state <= nextstate;
+
+  always_comb begin
+    nextstate = state;
+    case (state)
+      default: nextstate = S0;
+    endcase
+  end
+
+  assign q = a;
+endmodule
+~~~
+~~~check
+logic clk = 0; always #5 clk = ~clk;
+logic reset, a, q;
+logic [1:12] as = 12'b101110011010;
+logic [1:12] qs = 12'b101000010010;
+edge_moore dut(.clk(clk), .reset(reset), .a(a), .q(q));
+initial begin
+  reset = 1; a = 0;
+  @(posedge clk); #1 reset = 0;
+  `CHECK("after reset: q", q, 1'b0)
+  for (int i = 1; i <= 12; i++) begin
+    a = as[i];
+    #1 `CHECK($sformatf("cycle %0d, a just changed to %b: q must wait for the edge", i, as[i]), q, (i == 1) ? 1'b0 : qs[i-1])
+    @(posedge clk); #1 `CHECK($sformatf("edge %0d (a=%b): q", i, as[i]), q, qs[i])
+  end
+  $finish;
+end
+~~~
+~~~solution
+module edge_moore(input logic clk, reset, a, output logic q);
+  typedef enum logic [1:0] {S0, S1, S2} statetype;
+  statetype state, nextstate;
+
+  always_ff @(posedge clk)
+    if (reset) state <= S0;
+    else       state <= nextstate;
+
+  always_comb begin
+    nextstate = state;
+    case (state)
+      S0:      if (a) nextstate = S1;
+      S1:      if (a) nextstate = S2;
+               else   nextstate = S0;
+      S2:      if (~a) nextstate = S0;
+      default: nextstate = S0;
+    endcase
+  end
+
+  assign q = (state == S1);
+endmodule
+~~~
+```
+
+From DDCA Question 3.2 (no solution in the textbook): "Design a serial (one bit at a time) two's complementer FSM with two inputs, Start and A, and one output, Q. A binary number of arbitrary length is provided to input A, starting with the least significant bit. The corresponding bit of the output appears at Q on the same cycle. Start is asserted for one cycle to initialize the FSM before the least significant bit is provided."
+
+Negating in two's complement means "invert every bit, then add 1". Done one bit at a time from the LSB, that becomes a shortcut: **copy the bits up to and including the first 1, then invert every bit after it.** Example, 12 = 1100: the bits 0, 0 and the first 1 are copied (100), then the 1 above is inverted to 0: 0100 = 4, and 16 − 12 = 4.
+
+```quiz
+What does the two's complementer need to remember, and is it Moore or Mealy?
+
+- [ ] The whole number so far, so it can add 1 at the end; Moore. :: With the shortcut there is nothing to add at the end. And the answer bit must appear in the same cycle.
+- [x] Whether a 1 has gone past yet; Mealy, as Q is due in the same cycle.
+- [ ] The carry from adding 1, as in the serial adder; Moore, so it can't glitch. :: A carry would work too, but Q must appear "on the same cycle" as its input bit, so the output reads A directly: Mealy.
+- [ ] Nothing at all: each Q bit is just the inverse of the same A bit. :: That is only the "invert" half. The bits up to the first 1 are copied, so the machine must know where it is.
+
+> Two states: "no 1 yet" (copy: Q = A) and "seen a 1" (invert: Q = A'). Start puts it back in "no 1 yet". Because Q depends on A in the same cycle, it's a Mealy machine: `Q = A ^ y`, `Y = y | A`.
+```
+
+```code
+title: From DDCA Question 3.2
+lang: sv
+hint: The state `y` is "a 1 has gone past". `start` works like a synchronous reset: it loads 0.
+hint: Next state: once a 1 has gone past it stays so: `Y = y | a`. Output: copy `a` before the first 1, invert it after: `q = a ^ y`.
+hint: `if (start) y <= 0; else y <= y | a;` and `assign q = a ^ y;`
+Write `twos`. The check pulses `start`, then sends 12, 6 and 5 (4 bits each, LSB first, with a `start` before each), and reads `q` before each edge.
+
+~~~starter
+module twos(input logic clk, start, a, output logic q);
+  logic y;
+  always_ff @(posedge clk)
+    if (start) y <= 0;
+    else       y <= y;
+  assign q = ~a;
+endmodule
+~~~
+~~~check
+logic clk = 0; always #5 clk = ~clk;
+logic start, a, q;
+logic [3:0] ins  [0:2] = '{4'd12, 4'd6, 4'd5};
+logic [3:0] outs [0:2] = '{4'd4, 4'd10, 4'd11};
+twos dut(.clk(clk), .start(start), .a(a), .q(q));
+initial begin
+  for (int n = 0; n < 3; n++) begin
+    start = 1; a = 0;
+    @(posedge clk); #1 start = 0;
+    for (int k = 0; k < 4; k++) begin
+      a = ins[n][k];
+      #1 `CHECK($sformatf("-%0d, bit %0d (a=%b): q", ins[n], k, ins[n][k]), q, outs[n][k])
+      @(posedge clk); #1;
+    end
+  end
+  $finish;
+end
+~~~
+~~~solution
+module twos(input logic clk, start, a, output logic q);
+  logic y;
+  always_ff @(posedge clk)
+    if (start) y <= 0;
+    else       y <= y | a;
+  assign q = a ^ y;
+endmodule
+~~~
+```
+
+Lecture 6 (Sep 29) used one example for both constraints: flip-flops with `tccq` = 30 ps, `tpcq` = 50 ps, `tsetup` = 60 ps and `thold` = 70 ps. Each logic gate has `tpd` = 35 ps and `tcd` = 25 ps. The longest path has three gates, and the shortest has one.
+
+```quiz
+From Lecture 6 (Sep 29): with the numbers above, what is the smallest clock period in ps that meets the setup constraint?
+
+= 215
+hint: `Tc >= tpcq + tpd + tsetup`, and the critical path has three gates.
+hint: 50 + 3 x 35 + 60.
+
+> 50 + 105 + 60 = 215 ps. In the lecture the instructor first added it up to 145 ps by mistake, and then corrected it to 215.
+```
+
+```quiz
+From Lecture 6 (Sep 29): same circuit, the shortest path has one gate. Does the hold constraint `tccq + tcd > thold` hold?
+
+- [ ] Yes: 30 + 25 = 55 ps, and that is more than the 50 ps of `tpcq`. :: `tpcq` is not in the hold constraint. The comparison is with `thold` = 70 ps.
+- [ ] Yes, because the setup constraint is met at 215 ps. :: The two constraints are independent. A circuit can meet one and fail the other.
+- [x] No: 30 + 25 = 55 ps, which is less than `thold` = 70 ps.
+- [ ] It depends on the clock period, so more information is needed. :: The clock period is not in the hold constraint. Everything needed is given.
+
+> New data can reach R2 55 ps after the edge, but R2 needs D unchanged until 70 ps. The hold constraint fails, and no clock speed fixes it.
+```
+
+From DDCA Exercise 3.33 (solution in the book): "Ben Bitdiddle has designed the circuit in Figure 3.74 to compute a registered four-input XOR function. Each two-input XOR gate has a propagation delay of 100 ps and a contamination delay of 55 ps. Each flip-flop has a setup time of 60 ps, a hold time of 20 ps, a clock-to-Q maximum delay of 70 ps, and a clock-to-Q minimum delay of 50 ps. (a) If there is no clock skew, what is the maximum operating frequency of the circuit?" Part (d): "Alyssa P. Hacker points out that she can redesign the combinational logic between the registers to be faster ... Her improved circuit also uses three two-input XORs, but they are arranged differently. What is her circuit? What is its maximum frequency if there is no clock skew?"
+
+The "clock-to-Q maximum delay" is `tpcq`, and the minimum is `tccq`. Figure 3.74 (not shown) chains the XORs: `((a ^ b) ^ c) ^ d`. The critical path goes through three XORs. Alyssa pairs them: `(a ^ b) ^ (c ^ d)`.
+
+```quiz
+Why is Alyssa's arrangement faster, even though both circuits have three XOR gates?
+
+- [ ] Three gates in a row cost less delay than three gates spread out. :: Gates in a row add up their delays. A row of three costs 3 × 100 ps.
+- [ ] A pair like `(a ^ b)` can be skipped when `a` equals `b`, which saves time. :: Gates cannot skip work. Every XOR computes on every input, and the delay is the same for any value.
+- [x] The first two XORs work at once, so the longest path has two gates.
+- [ ] XOR gates run faster when both of their inputs come from other gates. :: A gate's delay does not depend on where its inputs come from.
+
+> Delays add along a path, but gates side by side work in parallel. A balanced tree of four inputs has depth 2, so `tpd` = 200 ps. The chain has depth 3, so `tpd` = 300 ps.
 ```
 
 ## Recap

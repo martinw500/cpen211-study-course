@@ -98,7 +98,7 @@ const FSM_ARROWS = {  // from + input: [path, label x, label y]
   S21: ["M440,250 H536", 488, 242], S20: ["M398,278 C340,345 160,345 106,282", 252, 345], S30: ["M552,225 C525,180 455,180 430,220", 490, 183], S31: ["M562,280 C520,395 310,395 260,283", 410, 383],
 };
 
-const D_LOW = "000000111111000000111111", D_HIGH = "000001011000010100111010";
+const D_LOW = "000000011111100000011111", D_HIGH = "000001011000010100111010";
 function wave(y, vals, cls) {  // 24 slots of 24 px from x = 80
   let p = [];
   vals.forEach((v, i) => p.push(`${80 + i * 24},${y - v * 26}`, `${104 + i * 24},${y - v * 26}`));
@@ -171,7 +171,7 @@ const FIGS = {
     } },
 
   dff: {
-    init: { d: "D changes while CLK is low", wav: [...D_LOW].map(Number) }, label: "Waveforms of a latch and a flip-flop", ctl: [{ k: "d", opts: ["D changes while CLK is low", "D wiggles while CLK is high"] }],
+    init: { d: "D wiggles while CLK is high", wav: [...D_HIGH].map(Number) }, label: "Waveforms of a latch and a flip-flop", ctl: [{ k: "d", opts: ["D wiggles while CLK is high", "D changes while CLK is low"] }],
     act: (s, k) => { if (k === "d") s.wav = [...(s.d.includes("low") ? D_LOW : D_HIGH)].map(Number); else if (k.startsWith("w")) { s.wav[+k.slice(1)] ^= 1; s.d = ""; } },
     draw: ({ wav }) => {
       const clk = wav.map((_, i) => +(i % 6 > 2)), lat = [], ff = [];
@@ -202,11 +202,11 @@ const FIGS = {
   setup: {
     init: { tpd: 400, tc: 600 }, label: "Setup timing between two registers", ctl: [{ k: "tpd", range: [100, 900, 50], text: "Logic delay tpd", unit: " ps" }, { k: "tc", range: [300, 1000, 50], text: "Clock period Tc", unit: " ps" }],
     draw: ({ tpd, tc }) => {
-      const px = t => 40 + t * .58, need = 100 + tpd, slack = tc - need, ok = slack >= 0;
-      const seg = (a, b, y, cls, t, up) => `<rect class="seg ${cls}" x="${px(a)}" y="${y}" width="${px(b) - px(a)}" height="30"/>` + txt((px(a) + px(b)) / 2, up ? y - 8 : y + 20, t, "sm");
+      const px = t => 60 + t * .56, need = 100 + tpd, slack = tc - need, ok = slack >= 0;
+      const seg = (a, b, y, cls, t, up) => `<rect class="seg ${cls}" x="${px(a)}" y="${y}" width="${px(b) - px(a)}" height="30"/>` + (up ? txt(px(a) - 6, y + 20, t, "sm", "end") : txt((px(a) + px(b)) / 2, y + 20, t, "sm"));
       return { h: 255, svg: box(60, 20, 70, 50, "reg 1") + arrow("ink", "130,45", "242,45") + box(245, 20, 190, 50, "logic, " + tpd + " ps") + arrow("ink", "435,45", "547,45") + box(550, 20, 70, 50, "reg 2")
         + [[0, "edge 1"], [tc, "edge 2"]].map(([t, n]) => `<line class="edge strong" x1="${px(t)}" x2="${px(t)}" y1="112" y2="215"/>` + txt(px(t), 232, n, "sm") + txt(px(t), 248, t + " ps", "sm mut")).join("")
-        + seg(0, 50, 140, "s1", "tpcq", 1) + seg(50, 50 + tpd, 140, "s2", "the signal is moving through the logic") + seg(tc - 50, tc, 180, ok ? "s3" : "bad", "tsetup", 1),
+        + seg(0, 50, 140, "s1", "tpcq", 1) + seg(50, 50 + tpd, 140, "s2", "tpd") + seg(tc - 50, tc, 180, ok ? "s3" : "bad", "tsetup", 1),
         note: ok ? `The signal arrives at 50 + ${tpd} = ${50 + tpd} ps. It must be there by ${tc} − 50 = ${tc - 50} ps. <b>It works</b>, with ${slack} ps to spare. The fastest safe clock period is 50 + ${tpd} + 50 = ${need} ps.`
           : `The signal arrives at 50 + ${tpd} = ${50 + tpd} ps, but it had to be there by ${tc - 50} ps. <b>Setup violation:</b> register 2 may store garbage. You need Tc ≥ ${need} ps.` };
     } },
