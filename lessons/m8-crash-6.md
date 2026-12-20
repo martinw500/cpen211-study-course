@@ -118,12 +118,9 @@ The compiler uses exactly Crash 5's patterns:
 
 **The memory map** (where everything lives):
 
-```text
-0x00000000  program code (.text), then globals (.data / .bss)
-            heap (malloc) grows up ↑
-            stack grows down ↓
-            ...
-0xFF200000  devices: LEDs, switches, keys, displays, timers...
+```figure
+memmap
+Addresses go from low (top) to high (bottom).
 ```
 
 ## Step 4: Talking to devices: memory-mapped I/O
@@ -135,6 +132,11 @@ On the DE10-Lite board, devices are just **addresses**. An address decoder in th
 0xFF200020  HEX3–0 seven-segment displays (7 bits per digit)
 0xFF200040  SW     slide switches: reading gives their live positions
 0xFF200050  KEY    pushbuttons (1 = pressed in this register)
+```
+
+```figure
+mmio
+Flip some switches, then run the line of C.
 ```
 
 In C:
@@ -221,6 +223,328 @@ A timer interrupt handler forgets to move `mtimecmp` forward. What happens after
 - [ ] The CPU crashes, because returning with `mret` while an interrupt is pending is an illegal instruction. :: `mret` is legal. The CPU just takes the still-pending interrupt again, over and over.
 
 > The timer interrupt is pending as long as mtime ≥ mtimecmp. The handler must remove the cause (add PERIOD to mtimecmp); otherwise the program is stuck in the handler.
+```
+
+## Step 7: Test yourself with textbook questions
+
+The textbook has little on devices and interrupts, so those questions are based on your lectures or labelled "Extra practice". Try each one before you open a hint. If you get most of them, move on to the next Crash lesson.
+
+```quiz
+Based on DDCA Appendix C (Mistake eC.3, "Indexing past last element of array"). `array` is declared as `int array[10]`.
+
+~~~c
+for (int i = 1; i <= 10; i++) {
+  array[i] = 0;
+}
+~~~
+
+What does this loop do?
+
+- [x] It clears `array[1]` to `array[9]`, misses `array[0]`, and writes past the end.
+- [ ] It clears all 10 elements, because it runs exactly 10 times. :: It runs 10 times, but for `i` = 1 to 10. Element 0 is never written.
+- [ ] It clears `array[1]` to `array[9]`, and C quietly skips the `i` = 10 step. :: C never skips a step. `array[10]` is written like any other.
+- [ ] It does not compile, because the compiler sees that `array[10]` does not exist. :: The compiler does not check index values. The loop compiles.
+
+> C arrays start at index 0, so the 10 elements are `array[0]` to `array[9]`. This loop leaves `array[0]` alone and writes a 0 into the 4 bytes just after the array, possibly another variable. The usual loop is `for (int i = 0; i < 10; i++)`.
+```
+
+From DDCA Exercise 6.43(a): "Consider a function that sorts a 10-element array called scores from lowest to highest. After the function completes, scores[0] holds the smallest value and scores[9] holds the highest value. (a) Write a high-level sort function that performs the function above. sort receives a single argument, the address of the scores array. Clearly comment your code."
+
+```code
+title: From DDCA Exercise 6.43(a): sort
+lang: c
+hint: Press Check. The starter makes one pass, which moves only the largest value to the end.
+hint: One pass of "swap neighbours that are out of order" puts the largest at the end. Repeat the pass until everything is in order: 9 passes are always enough for 10 elements.
+hint: Wrap the starter's loop in `for (int pass = 0; pass < 9; pass++) { ... }`.
+Any correct sorting method is fine. The function gets only the address, so it changes the caller's array in place. Write `void sort(int scores[])` for exactly 10 elements, lowest first.
+
+~~~starter
+void sort(int scores[]) {
+  for (int i = 0; i < 9; i++) {
+    if (scores[i] > scores[i + 1]) {
+      int t = scores[i];
+      scores[i] = scores[i + 1];
+      scores[i + 1] = t;
+    }
+  }
+}
+~~~
+~~~check
+int a[10] = {88, 12, 95, 47, 60, 3, 71, 29, 100, 54};
+sort(a);
+int ok = 1;
+for (int i = 0; i < 9; i++) { if (a[i] > a[i + 1]) ok = 0; }
+CHECK_TRUE("{88, 12, 95, 47, 60, 3, 71, 29, 100, 54} is sorted", ok, "some neighbours are still out of order");
+CHECK("smallest first: scores[0]", 3, a[0]);
+CHECK("largest last: scores[9]", 100, a[9]);
+CHECK("scores[4]", 54, a[4]);
+int b[10] = {9, 8, 7, 6, 5, 4, 3, 2, 1, 0};
+sort(b);
+CHECK("reversed input: scores[0]", 0, b[0]);
+CHECK("reversed input: scores[1]", 1, b[1]);
+int c[10] = {5, -2, 5, 0, -2, 7, 7, 1, 0, 5};
+sort(c);
+CHECK("with repeats and negatives: scores[0]", -2, c[0]);
+CHECK("with repeats and negatives: scores[1]", -2, c[1]);
+CHECK("with repeats and negatives: scores[6]", 5, c[6]);
+CHECK("with repeats and negatives: scores[9]", 7, c[9]);
+~~~
+~~~solution
+// Bubble sort: each pass swaps neighbours that are out of order, which carries
+// the largest remaining value to the end. 9 passes sort 10 elements.
+void sort(int scores[]) {
+  for (int pass = 0; pass < 9; pass++) {
+    for (int i = 0; i < 9; i++) {
+      if (scores[i] > scores[i + 1]) {    // out of order: swap them
+        int t = scores[i];
+        scores[i] = scores[i + 1];
+        scores[i + 1] = t;
+      }
+    }
+  }
+}
+~~~
+```
+
+From DDCA Exercise 6.39(a): "Consider a function that takes a 10-entry array of 32-bit integers stored in little-endian format and converts it to big-endian format. (a) Write this function in high-level code."
+
+```code
+title: From DDCA Exercise 6.39(a): reverse the bytes
+lang: c
+hint: Press Check. The starter swaps only the outer two bytes and loses the middle two.
+hint: Byte 0 (bits 7-0) goes to bits 31-24, byte 1 to bits 23-16, byte 2 to bits 15-8, byte 3 to bits 7-0.
+hint: `((x & 0xFF) << 24) | (((x >> 8) & 0xFF) << 16) | (((x >> 16) & 0xFF) << 8) | (x >> 24)`
+Converting one to the other means reversing the 4 bytes of each word: 0x12345678 becomes 0x78563412. Pull each byte out with a shift and a mask, then put it in its new place. Write `void to_big_endian(uint32_t a[])`: reverse the byte order of each of the 10 words, in place.
+
+~~~starter
+void to_big_endian(uint32_t a[]) {
+  for (int i = 0; i < 10; i++) {
+    uint32_t x = a[i];
+    a[i] = (x << 24) | (x >> 24);
+  }
+}
+~~~
+~~~check
+uint32_t w[10] = {0x12345678u, 0x000000FFu, 0xAABBCCDDu, 0, 0xFFFFFFFFu, 0x01000000u, 0x00FF00FFu, 0x11223344u, 0x80000001u, 0xDEADBEEFu};
+to_big_endian(w);
+CHECK("0x12345678 -> 0x78563412", 0x78563412u, w[0]);
+CHECK("0x000000FF -> 0xFF000000", 0xFF000000u, w[1]);
+CHECK("0xAABBCCDD -> 0xDDCCBBAA", 0xDDCCBBAAu, w[2]);
+CHECK("0 -> 0", 0, w[3]);
+CHECK("0xFFFFFFFF -> 0xFFFFFFFF", 0xFFFFFFFFu, w[4]);
+CHECK("0x01000000 -> 0x00000001", 0x00000001u, w[5]);
+CHECK("0x00FF00FF -> 0xFF00FF00", 0xFF00FF00u, w[6]);
+CHECK("0x11223344 -> 0x44332211", 0x44332211u, w[7]);
+CHECK("0x80000001 -> 0x01000080", 0x01000080u, w[8]);
+CHECK("0xDEADBEEF -> 0xEFBEADDE (the last entry)", 0xEFBEADDEu, w[9]);
+~~~
+~~~solution
+// Reverses the 4 bytes of each of the 10 words.
+void to_big_endian(uint32_t a[]) {
+  for (int i = 0; i < 10; i++) {
+    uint32_t x = a[i];
+    a[i] = ((x & 0xFF) << 24)            // byte 0 -> byte 3
+         | (((x >> 8) & 0xFF) << 16)     // byte 1 -> byte 2
+         | (((x >> 16) & 0xFF) << 8)     // byte 2 -> byte 1
+         | (x >> 24);                    // byte 3 -> byte 0
+  }
+}
+~~~
+```
+
+```quiz
+Based on Lecture 16 (Nov 3), slides 6-8: the variables are `unsigned int x, y;` in `t0` and `t1`. Which branch skips the body of `if (x >= y) { c++; }`?
+
+- [ ] `blt t0, t1, skip` :: `blt` compares as signed numbers. An unsigned 0x80000000 is huge but `blt` would read it as negative.
+- [ ] `bgeu t0, t1, skip` :: That is the C test itself. It skips the body exactly when the body should run.
+- [ ] `bgtu t0, t1, skip` :: That skips only when x > y. For x < y the body would run, though `x >= y` is false.
+- [x] `bltu t0, t1, skip`
+
+> The opposite of "x >= y" is "x < y", and unsigned variables need the unsigned branch: `bltu`.
+```
+
+```code
+title: Based on Lecture 14: copy the switches to the LEDs, inverted
+lang: riscv
+hint: Press Check. The starter copies the switches without flipping them.
+hint: `not` flips every bit of a register. Do it between the load and the store.
+hint: `lw t2, 0(t0)`, `not t2, t2`, `sw t2, 0(t1)`.
+In Lecture 14, a loop copied SW to LEDR forever. Here the LEDs show the switches flipped, and it runs once. Two words in `.data` stand in for the real device registers. Write `copy_inverted`: read the switch register, invert all its bits, and store the result in the LED register.
+
+~~~starter
+.data
+LEDR_REG: .word 0      # stands in for 0xFF200000
+SW_REG:   .word 0      # stands in for 0xFF200040
+
+.text
+copy_inverted:
+  la t0, SW_REG
+  la t1, LEDR_REG
+  lw t2, 0(t0)
+  sw t2, 0(t1)
+  ret
+~~~
+~~~check
+case: switches 0x2A5 give LEDs 0x15A
+  la t0, SW_REG
+  li t1, 0x2A5
+  sw t1, 0(t0)
+  call copy_inverted
+  la t0, LEDR_REG
+  lw a0, 0(t0)
+  andi a0, a0, 0x3FF
+expect a0 = 0x15A
+case: all switches down light all ten LEDs
+  la t0, SW_REG
+  li t1, 0
+  sw t1, 0(t0)
+  call copy_inverted
+  la t0, LEDR_REG
+  lw a0, 0(t0)
+  andi a0, a0, 0x3FF
+expect a0 = 0x3FF
+case: all switches up light none
+  la t0, SW_REG
+  li t1, 0x3FF
+  sw t1, 0(t0)
+  call copy_inverted
+  la t0, LEDR_REG
+  lw a0, 0(t0)
+  andi a0, a0, 0x3FF
+expect a0 = 0
+case: the switch register is not changed
+  la t0, SW_REG
+  li t1, 0x0F0
+  sw t1, 0(t0)
+  call copy_inverted
+  la t0, SW_REG
+  lw a0, 0(t0)
+expect a0 = 0x0F0
+~~~
+~~~solution
+.data
+LEDR_REG: .word 0      # stands in for 0xFF200000
+SW_REG:   .word 0      # stands in for 0xFF200040
+
+.text
+copy_inverted:
+  la t0, SW_REG
+  la t1, LEDR_REG
+  lw t2, 0(t0)
+  not t2, t2
+  sw t2, 0(t1)
+  ret
+~~~
+```
+
+```quiz
+Extra practice: a program waits for KEY0 with `while (*KEY != 1) { }`, where `*KEY` has bit 0 for KEY0 and bit 1 for KEY1. A person holds both keys. Does the loop end?
+
+- [ ] Yes, because KEY0 is pressed and so bit 0 of the register is 1, which ends it. :: Bit 0 is 1, but the test compares the *whole* register, which is 0b11 = 3, with 1.
+- [ ] No, because pressed keys read 0, so the register `*KEY` is 0 and the test is true. :: The port inverts the pins, so pressed reads as 1 in software. Both keys down is 0b11.
+- [x] No: the register is 3, not 1, so the loop keeps going although KEY0 is down.
+- [ ] Yes, because `!= 1` is false for any number that is not zero, such as 3. :: `!= 1` is false only when the value is exactly 1. 3 is not 1, so the test is true.
+
+> `*KEY != 1` tests the whole register, so it is wrong whenever KEY1 is also down. To test KEY0 alone, mask: `(*KEY & 1u) == 0` keeps waiting while KEY0 is up.
+```
+
+```code
+title: Extra practice: find the missing volatile
+lang: c
+hint: Press Check. The loop is right, but `SW` points at a plain `uint32_t`.
+hint: A register that changes by itself needs `volatile` in front of the type, so every `*SW` is a real read.
+hint: `volatile uint32_t *const SW = &fake_io[0x10];`
+This function waits until any switch is up, and returns how many polls found them all down. The loop is right, but a device pointer is declared wrong, and on the board a compiler could read the register once and spin forever. Fix the declaration.
+
+~~~starter
+uint32_t fake_io[0x60];                              /* stands in for the device registers */
+uint32_t *const SW = &fake_io[0x10];                 /* 0xFF200040 on the board */
+int ticks_left;                      /* the check sets this: polls until a switch is flipped */
+void wait_a_moment(void) {           /* stand-in for time passing */
+  if (ticks_left > 0 && --ticks_left == 0) {
+    fake_io[0x10] = 0x40;            /* the person flips switch 6 */
+  }
+}
+
+int wait_any_switch(void) {
+  int polls = 0;
+  while ((*SW & 0x3FF) == 0) {
+    polls++;
+    wait_a_moment();
+  }
+  return polls;
+}
+~~~
+~~~check
+CHECK_TRUE("SW points at a volatile uint32_t", _Generic(&*SW, volatile uint32_t *: 1, default: 0), "declare it volatile uint32_t *");
+fake_io[0x10] = 0; ticks_left = 4;
+CHECK("a switch flips after 4 polls: polls", 4, wait_any_switch());
+fake_io[0x10] = 0x200; ticks_left = 0;
+CHECK("SW9 already up: 0 polls", 0, wait_any_switch());
+~~~
+~~~solution
+uint32_t fake_io[0x60];                              /* stands in for the device registers */
+volatile uint32_t *const SW = &fake_io[0x10];        /* 0xFF200040 on the board */
+int ticks_left;                      /* the check sets this: polls until a switch is flipped */
+void wait_a_moment(void) {           /* stand-in for time passing */
+  if (ticks_left > 0 && --ticks_left == 0) {
+    fake_io[0x10] = 0x40;            /* the person flips switch 6 */
+  }
+}
+
+int wait_any_switch(void) {
+  int polls = 0;
+  while ((*SW & 0x3FF) == 0) {
+    polls++;
+    wait_a_moment();
+  }
+  return polls;
+}
+~~~
+```
+
+```quiz
+Extra practice: a game uses deadlines every 10 ms: 10, 20, 30, and so on, with `next += 10`. Step 0 starts at time 0, step 1 at 10. Step 1's work takes 12 ms, so it finishes at 22. Step 2's work takes 3 ms. At what time does step 3 start?
+
+- [ ] 35, because step 2 starts at 22, works 3 ms and then waits 10 ms. :: That is "work, then delay". With deadlines there is no fresh 10 ms: after its work, step 2 waits only until the next deadline, 30.
+- [x] 30, because step 2 ran late but the deadlines did not move.
+- [ ] 22, because the late step shifts every step that comes after it. :: Step 2 starts at 22. Step 3 waits for its own deadline, 30.
+- [ ] 40, because a late step makes the loop skip one deadline. :: No deadline is skipped. The deadline for step 3 is 30, whenever step 2 started.
+
+> Step 2's deadline was 20, but step 1's work ran to 22, so step 2 started 2 ms late. Its 3 ms of work ended at 25, and the loop waited for the next deadline, 30. Step 3 starts there.
+```
+
+```quiz
+Based on Lecture 18 (the race between main and an ISR). A shared `volatile int lives` starts at 3. Main gives a bonus life with `lives = lives + 1;`. The ISR sets `lives = 0` when the snake dies.
+
+Main reads `lives` (3). The interrupt is taken. The ISR sets `lives = 0`. Main adds 1 and writes. What is `lives` now? Type a number.
+
+= 4
+hint: Main's register still holds what it read before the interrupt.
+hint: 3 + 1 is written over the ISR's 0.
+
+> Main's register holds 3 from before the interrupt. It writes 3 + 1 = 4 over the ISR's 0, so the death is lost and the game goes on.
+```
+
+```quiz
+Based on Lecture 18: the same code, but this time the interrupt is taken just *before* main reads `lives`. What is `lives` after main's write? Type a number.
+
+= 1
+hint: Now the ISR's 0 is in memory when main reads.
+hint: Main reads 0 and writes 0 + 1.
+
+> The ISR sets 0 first, main reads 0 and writes 1. The death is still undone, but differently. That is the mark of a race: the answer depends on exactly when the interrupt lands. Turning interrupts off around the read and the write leaves only the safe orders.
+```
+
+```quiz
+Extra practice: a timer ISR schedules the next interrupt with `mtimecmp = PERIOD;` (no `+`), with PERIOD = 10,000,000 ticks (100 ms). The first interrupt comes at 100 ms. What happens next?
+
+- [ ] An interrupt every 100 ms as intended, because PERIOD is the time between two interrupts. :: `mtimecmp` holds a point in time, not a gap. 10,000,000 is the time of the first deadline only.
+- [x] `mtimecmp` stays at 10,000,000, below `mtime`, so the ISR runs back to back forever.
+- [ ] No more interrupts, because `mtimecmp` is now in the past and the timer gives up on past deadlines. :: The comparator does not give up. "Reaches or exceeds" stays true for every later mtime.
+- [ ] One more interrupt at 200 ms, and then none, since the timer counts PERIOD from its last firing. :: The timer counts from power-on, and only the comparison with `mtimecmp` matters.
+
+> After the first interrupt, mtime is a little above 10,000,000, and the ISR writes `mtimecmp` = 10,000,000 again. So mtime ≥ mtimecmp is still true, and the interrupt is taken again right after `mret`, forever. It must be `mtimecmp += PERIOD`.
 ```
 
 ## Recap
