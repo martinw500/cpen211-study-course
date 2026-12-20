@@ -169,7 +169,7 @@ unit ps
 ```
 ````
 
-`fields` also takes rows instead of `value`: `srli: 0000000, shamt, ...`.
+`plot` takes several `line` rows: the slider follows the first (blue), the others are black. `fields` also takes rows instead of `value`: `srli: 0000000, shamt, ...`.
 
 ### Hand-made pictures
 

@@ -46,6 +46,8 @@ for (let i = 0; i < 64; i++) { const v = [0, 1, 2, 3, 4, 5].map(k => i >> k & 1)
 { const { f, s } = readFigure("circuit\n-\nin S=1 R\nQ = NOR R P\nP = NOR S Q"); f.draw(s); assert.equal(s.val.Q, 1); s.S = 0; f.draw(s); assert.equal(s.val.Q, 1); s.R = 1; f.draw(s); s.R = 0; f.draw(s); assert.equal(s.val.Q, 0); }
 assert(/never settles/.test(readFigure("circuit\n-\nin a=1\nn = AND a y\ny = NOT n").f.draw({ a: 1, reg: {}, val: {}, n: 0 }).note));
 { const { f, s } = readFigure("fields\n-\n31:25 a, 24:20 b, 19:0 c\nvalue 0x40628533"); assert(f.draw(s).svg.includes("0100000")); }
+assert.equal(readFigure("plot\n-\nx 0 1 a\ny 0 1 b\nline 0,0 1,1\nline 0,1 1,0").f.draw({ v: 0 }).svg.match(/<polyline/g).length, 3);  // axes and both lines
+assert.throws(() => readFigure("plot\n-\nx 0 1 a\ny 0 1 b"));
 for (const k in FIGS) states(FIGS[k], structuredClone(FIGS[k].init));
 
 const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(path.join(root, "lessons")).filter(f => f.endsWith(".md")).map(f => path.join(root, "lessons", f)).concat(path.join(root, "docs", "spec.md"));
