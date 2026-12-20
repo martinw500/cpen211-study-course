@@ -14,27 +14,28 @@ A CPU has only two ways to talk to the outside: it can put an address on the add
 
 The trick is the same **address decoder** you built in [Decoders](#/m2-block-3): it looks at the address and raises exactly one output. Here is the hardware for one RAM and one LED port (a simplified version of DDCA Figure e9.1):
 
-```text
-                   +-------------+   we_ram  -->  RAM  (writes only if we_ram = 1)
- address ---------->|  address    |
- mem_write -------->|  decoder    |   we_led  -->  LED register (a register with enable)
-                   +-------------+                      |
- write_data -------------------------+------------------+--> wires to the LEDs
-                                     |
-                                     +--> RAM data input (ignored unless we_ram = 1)
+```figure
+circuit
+One RAM and one LED port. Both see the write data, but only one gets its write enable.
+dec = [address / decoder] address mem_write
+ram = [RAM] write_data@data dec.we_ram@we
+led = [LED register] write_data@data dec.we_led@we
+out led@LEDs
 ```
 
 The write data goes to *both*, but each one only loads it when its own write-enable is high. The LED register is a register with an enable, the one from [Enable and reset](#/m3-reg-3). Its outputs are not read by anything inside the chip. They are wires that go out to the LEDs.
 
 From DDCA Example e9.1: a device sits at 0x20001000, and `sw s0, 0(s1)` writes 7 to it, with `s1 = 0x20001000`. The decoder sees that address with `mem_write = 1` and raises the device's write enable. At the next clock edge the register takes the 7, and its outputs drive the pins. A load works the other way: the decoder steers a **read mux** so the device's output, not RAM's, reaches the CPU. In the textbook's figure there are two devices, so the mux has three inputs:
 
-```text
- RAM data out ------>|00 \
- device 1 out ------>|01  >----- read_data --> CPU (the value lw brings back)
- device 2 out ------>|10 /
-                       ^
-                       RDsel (set by the decoder from the address)
+```figure
+circuit
+The decoder sets RDsel from the address
+m = [read mux] "RAM data out"@00 "device 1 out"@01 "device 2 out"@10 RDsel@sel
+label m "read_data"
+out m@CPU
 ```
+
+`read_data` is the value `lw` brings back.
 
 You have seen this once already. In [LOAD, STORE and the output register](#/m5-cpu-3), a STORE whose address had bit 7 set went to the HEX display instead of memory. That was memory-mapped I/O in miniature, and this lesson is the general version.
 

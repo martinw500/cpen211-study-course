@@ -16,11 +16,12 @@ That is a counter with a load ([Counters and shift registers with a load](#/m4-s
 
 Trace with start value 3, continuous mode, one row per tick:
 
-```text
-tick          0    1    2    3(=0)  4    5    6(=0)
-count         3    2    1    0->3   2    1    0->3
-TO flag       0    0    0    1      1    1    1   (stays 1 until software clears it)
-```
+| Tick | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| Count | 3 | 2 | 1 | 0, reloads to 3 | 2 | 1 | 0, reloads to 3 |
+| TO flag | 0 | 0 | 0 | 1 | 1 | 1 | 1 |
+
+TO stays 1 until software clears it.
 
 At tick 3 the count reaches 0, TO becomes 1 and the count reloads to 3. The flag keeps its 1 until someone clears it. In this model the interval between time-outs is the start value, which is also how the manual counts it (12,500,000 for 125 ms): 3 ticks here, or 1,000,000 ticks (10 ms) for a start value of 1,000,000 at 100 MHz. The page's stand-in does the "reaches 0" step as a function.
 

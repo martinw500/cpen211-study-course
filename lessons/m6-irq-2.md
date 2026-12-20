@@ -18,14 +18,26 @@ The video uses the general RISC-V names and some CSRs this course does not need.
 
 Physically, that is AND gates. Device `k` interrupts only if its pending bit, its enable bit and the master bit are all 1:
 
-```text
-mip[7]  (timer asking)  --\
-mie[7]  (timer allowed) ---AND--\
-mip[18] (KEY asking)    --\      \
-mie[18] (KEY allowed)   ---AND----OR--\
-   ... one AND per device ...          AND----> take the interrupt
-mstatus[3] (MIE, master) -------------/
+```figure
+circuit
+The CPU takes an interrupt only when three switches line up
+in mip7=1 mie7=1 mip18 mie18=1 ms3
+t = AND mip7 mie7
+k = AND mip18 mie18
+any = OR t k
+take = AND any ms3
+label mip7 "mip[7]: timer asks"
+label mie7 "mie[7]: timer allowed"
+label mip18 "mip[18]: KEY asks"
+label mie18 "mie[18]: KEY allowed"
+label ms3 "mstatus[3]: master MIE"
+label t ""
+label k ""
+label any ""
+out take@interrupt
 ```
+
+There is one AND gate per device. Two are drawn here.
 
 Note the two different things called "MIE": the CSR `mie` (one bit per device) and the bit MIE inside `mstatus` (the master). In C, "some device is both pending and enabled" is `(mie & mip) != 0`, using AND as a mask ([Operators, bits and shifts](#/m6-c-3)).
 

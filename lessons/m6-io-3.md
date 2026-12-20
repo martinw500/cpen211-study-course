@@ -75,23 +75,17 @@ int key_pressed(int k) {
 
 A 7-segment display is seven little LEDs shaped like a figure 8. The segments are numbered 0 to 6:
 
-```text
-    --0--
-   |     |
-   5     1
-   |     |
-    --6--
-   |     |
-   4     2
-   |     |
-    --3--
+```figure
+sevenseg
+One display. Click a segment to turn it on or off.
 ```
 
 Four displays, HEX3 to HEX0, share one 32-bit register at 0xFF200020. Each display gets 7 bits, with a spare bit between them:
 
-```text
-bit:   31 30..24   23 22..16   15 14..8    7 6..0
-        -  HEX3     -  HEX2     -  HEX1    -  HEX0
+```figure
+fields
+The HEX register at 0xFF200020
+31 -, 30:24 HEX3, 23 -, 22:16 HEX2, 15 -, 14:8 HEX1, 7 -, 6:0 HEX0
 ```
 
 Within one display's 7 bits, bit `s` is segment `s`. A 1 turns the segment on. (The DE10-Lite's segment LEDs are really active-low, but the port inverts them just like the KEYs. In software it is "1 = LED is on".) So HEX1's segment 3 is bit 8 + 3 of the register.

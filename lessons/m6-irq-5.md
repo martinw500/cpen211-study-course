@@ -167,10 +167,18 @@ The edgecapture register holds 0b11. Thinking "clear means 0", a student writes 
 
 A KEY interrupt has to pass two gates, one in the device and one in the CPU:
 
-```text
-edge[k] --\
-mask[k] ---AND--> KEY port's request line --> mip[18]
-                                               mie[18] --AND-- mstatus MIE --> interrupt
+```figure
+circuit
+A KEY interrupt passes a gate in the device, then one in the CPU
+in e=1 m mi=1 ms=1
+r = AND e m {KEY port}
+i = AND r mi ms {CPU}
+label e "edge[k]"
+label m "mask[k]"
+label mi "mie[18]"
+label ms "mstatus MIE"
+label r "mip[18]"
+out i@interrupt
 ```
 
 - **Device side:** set bit `k` of interruptmask (0xFF200058) for each key that may interrupt. Lecture 18: "anytime an input is triggered, then the mask bits have to be set to a one."
