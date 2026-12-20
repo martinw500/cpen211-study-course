@@ -31,7 +31,8 @@
   <div class="grip" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0" title="Drag to resize. Double-click to reset."></div>
   <header><b>Ask Claude</b><button class="quiet" id="ask-history" aria-expanded="false" aria-controls="ask-hist">History</button><button class="quiet" id="ask-new">New chat</button><button class="quiet" id="ask-close" aria-label="Close">×</button></header>
   <div id="ask-opts"><label>Model <select id="ask-model"><option value="">Default</option><option>sonnet</option><option>opus</option><option>fable</option><option>haiku</option></select></label>
-    <label>Effort <select id="ask-effort"><option value="">Default</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></label></div>
+    <label>Effort <select id="ask-effort"><option value="">Default</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select></label>
+    <label title="Off: Claude sees only your words, so you can ask about anything or keep talking about earlier messages."><input type="checkbox" id="ask-screen" checked> Include page</label></div>
   <div id="ask-log" aria-live="polite"></div>
   <div id="ask-hist" hidden aria-label="Past chats"></div>
   <form id="ask-form"><div class="hgrip" role="separator" aria-orientation="horizontal" aria-label="Resize the question box" tabindex="0" title="Drag to resize. Double-click to reset."></div><textarea id="ask-input" rows="3" aria-label="Your question" placeholder="Ask about this lesson. Enter sends, Shift+Enter adds a line."></textarea><button>Send</button></form>

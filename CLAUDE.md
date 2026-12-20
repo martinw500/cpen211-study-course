@@ -18,6 +18,11 @@ The site is a copy of the CPEN 221 course (`../../CPEN221/course`) with differen
 - `python3 tools/validate.py <ids...>` checks lessons (`--no-net` skips the video check). `python3 app/runner.py` self-checks the three runners.
 - Lessons stand alone: say what the lesson teaches, use plain beginner English, define terms when first used. Put the content itself on the page; never send the student to the textbook, slides or transcripts instead. Lecture examples are fine to include.
 
+## Changing the site
+
+- Reuse the existing look: colours and fonts are the variables at the top of `app/style.css`; buttons are `button` and `button.quiet`; small controls copy the Ask header buttons (1.5px `--rule` border, 6px radius, sans 600). No new colours, fonts or one-off sizes.
+- Before calling a UI change done, open it in a browser (Playwright) at its real size (sidebar 290px, Ask panel 440px), screenshot it next to what surrounds it, and fix wrapping, overlap and misalignment.
+
 ## Teaching
 
 - Assume the student has done none of the course, labs included. Teach from the physical mechanism up (what is on the wire), with concrete traces using real values.

@@ -1,7 +1,7 @@
 // CPEN 211 course page. Lessons are markdown in /lessons; ```quiz and ```exercise
 // blocks become interactive. Progress lives in localStorage.
 const KEY = "cpen211-progress";
-const state = { quiz: {}, ex: {}, seen: {}, skip: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+const state = { quiz: {}, ex: {}, seen: {}, skip: {}, flag: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 let course, practiceRoot, hasClaude = true, lessons = [], counts = {}, texts = {};
 const $ = (s, el = document) => el.querySelector(s);
@@ -25,6 +25,9 @@ function dotClass(id, own) {
 }
 
 // ---- sidebar + home ----
+// Flagged questions (state.flag[key], key like "m2-adt-2:q3") show as a red ⚑ after the lesson, unit, module and step.
+const flags = ids => Object.keys(state.flag).filter(k => ids.some(i => k.startsWith(i + ":"))).length;
+const flagTag = n => n ? `<em class="flag" title="${n} flagged question${n > 1 ? "s" : ""}">⚑${n > 1 ? n : ""}</em>` : "";
 function renderToc(current) {
   if ($("#search").value.trim()) return renderSearch($("#search").value);  // results stay up until you navigate
   const cur = lessons.find(l => l.id === current), moved = current !== tocAt;
@@ -34,17 +37,19 @@ function renderToc(current) {
   const isOpen = (k, dflt, here) => { if (here && moved && tocOpen[k] === false) delete tocOpen[k]; return (tocOpen[k] ?? dflt) ? "open" : ""; };
   const item = l => l.coming
     ? `<li><span><i class="dot"></i>${esc(l.title)} (coming)</span></li>`
-    : `<li><a href="#/${l.id}" ${l.id === current ? 'aria-current="page"' : ""}>${dotClass(l.id) === "done" && dotClass(l.id, true) !== "done" ? '<i class="dot done skip" title="Marked done by hand"></i>' : `<i class="dot ${dotClass(l.id)}"></i>`}${esc(l.title)}</a></li>`;
+    : `<li><a href="#/${l.id}" ${l.id === current ? 'aria-current="page"' : ""}>${dotClass(l.id) === "done" && dotClass(l.id, true) !== "done" ? '<i class="dot done skip" title="Marked done by hand"></i>' : `<i class="dot ${dotClass(l.id)}"></i>`}${esc(l.title)}${flagTag(flags([l.id]))}</a></li>`;
   $("#toc").innerHTML = course.modules.map(m => `
-    <details class="mod" data-k="${m.n}" ${isOpen(m.n, m.n === open, cur?.module === m.n)}><summary><h2>Module ${m.n}<b>${esc(m.title)}</b></h2></summary>
+    <details class="mod" data-k="${m.n}" ${isOpen(m.n, m.n === open, cur?.module === m.n)}><summary><h2>Module ${m.n}${flagTag(flags(lessons.filter(l => l.module === m.n).map(l => l.id)))}<b>${esc(m.title)}</b></h2></summary>
       ${(m.units || [{ lessons: m.lessons }]).map(u => {
         const ls = u.lessons.filter(l => !l.coming), list = `<ol>${u.lessons.map(item).join("")}</ol>`, k = `${m.n}/${u.title}`;
-        return u.title ? `<details class="unit" data-k="${esc(k)}" ${isOpen(k, true, u.lessons.some(l => l.id === current))}><summary><h3>${esc(u.title)} <small>${ls.filter(l => dotClass(l.id) === "done").length}/${ls.length}</small></h3> ${!ls.every(l => dotClass(l.id) === "done") ? `<button class="mark" data-mark="${ls.map(l => l.id).join(" ")}">mark done</button>` : ls.some(l => state.skip[l.id]) ? `<button class="mark" data-mark="${ls.map(l => l.id).join(" ")}">undo</button>` : ""}</summary>${list}</details>` : list;
+        return u.title ? `<details class="unit" data-k="${esc(k)}" ${isOpen(k, true, u.lessons.some(l => l.id === current))}><summary><h3>${esc(u.title)} <small>${ls.filter(l => dotClass(l.id) === "done").length}/${ls.length}</small>${flagTag(flags(ls.map(l => l.id)))}</h3> ${!ls.every(l => dotClass(l.id) === "done") ? `<button class="mark" data-mark="${ls.map(l => l.id).join(" ")}">mark done</button>` : ls.some(l => state.skip[l.id]) ? `<button class="mark" data-mark="${ls.map(l => l.id).join(" ")}">undo</button>` : ""}</summary>${list}</details>` : list;
       }).join("")}
     </details>`).join("");
   localStorage.setItem("toc-open", JSON.stringify(tocOpen));
   const here = $("#toc [aria-current]"), hs = [...document.querySelectorAll("#main .sheet > h2")];
-  if (here && hs.length > 1) here.insertAdjacentHTML("afterend", `<ol class="steps">${hs.map((h, i) => `<li><a href="#" data-step="${i}">${esc(h.textContent)}</a></li>`).join("")}</ol>`);
+  const fl = [...document.querySelectorAll("#main [data-key]")].filter(el => state.flag[el.dataset.key]);
+  const inStep = (i, el) => hs[i].compareDocumentPosition(el) & 4 && !(hs[i + 1]?.compareDocumentPosition(el) & 4);  // 4: el comes after
+  if (here && hs.length > 1) here.insertAdjacentHTML("afterend", `<ol class="steps">${hs.map((h, i) => `<li><a href="#" data-step="${i}">${esc(h.textContent)}${flagTag(fl.filter(el => inStep(i, el)).length)}</a></li>`).join("")}</ol>`);
   markStep();
   if (moved) here?.scrollIntoView({ block: "nearest" });
 }
@@ -54,7 +59,7 @@ function renderHome() {
   $("#main").innerHTML = `<article class="sheet">
     <p class="kicker">UBC CPEN 211, Fall 2026</p>
     <h1>Learn it by writing the code.</h1>
-    <p>Each lesson explains one idea, asks you a few questions, then hands you a Java file with failing tests. Open it in VS Code, make the tests pass, and come back here to check.</p>
+    <p>Each lesson explains one idea, asks you a few questions, then has you write SystemVerilog, RISC-V assembly or C. Your code is checked right on the page.</p>
     <p><a href="#/${next.id}"><b>Continue: ${esc(next.title)}</b></a></p>
     <div class="mods">${course.modules.map(m => {
       const ls = (m.lessons || m.units.flatMap(u => u.lessons)).filter(l => !l.coming);
@@ -97,6 +102,7 @@ async function renderLesson(id) {
   document.querySelectorAll(".quiz").forEach(el => mountQuiz(el, quizzes[el.dataset.i], `${id}:q${el.dataset.i}`));
   document.querySelectorAll(".ex").forEach(el => mountExercise(el, exercises[el.dataset.i], `${id}:e${el.dataset.i}`, lesson));
   document.querySelectorAll(".codeblock").forEach(el => mountCode(el, codes[el.dataset.i], `${id}:c${el.dataset.i}`));
+  document.querySelectorAll(".quiz, .ex, .codeblock").forEach(el => addFlag(el, `${id}:${el.className[0]}${el.dataset.i}`));
   mountFigures($("#main"));
   document.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
   state.seen[id] = true; save();
@@ -104,6 +110,19 @@ async function renderLesson(id) {
   window.scrollTo(0, +localStorage.getItem("pos:" + id) || $("#main").offsetTop); $("#main").focus({ preventScroll: true });
   document.querySelectorAll("#main textarea").forEach(grow);
   addCopyButtons($("#main"));
+}
+
+// A "Flag for later" button next to the block's other buttons.
+function addFlag(el, key) {
+  el.dataset.key = key;
+  const b = document.createElement("button"), show = () => {
+    b.textContent = state.flag[key] ? "⚑ Flagged" : "⚑ Flag for later";
+    b.classList.toggle("on", !!state.flag[key]); b.setAttribute("aria-pressed", !!state.flag[key]);
+  };
+  b.className = "quiet flag-btn"; show();
+  b.onclick = () => { state.flag[key] ? delete state.flag[key] : state.flag[key] = true; save(); show(); renderToc(location.hash.slice(2)); };
+  const ask = $("[data-ask]", el);
+  ask ? ask.after(" ", b) : $(".bar", el).append(" ", b);
 }
 
 function mountQuiz(el, quiz, key) {
@@ -295,11 +314,11 @@ function noClaude() {
   if (note) note.innerHTML = "Stuck? Press <b>Ask an AI</b> (bottom right corner). It copies your question, with the lesson it's about, for any AI chat.";
 }
 // Chats are kept in localStorage: "ask-chats" (newest first, up to 50) and "ask-chat", the one open.
-let askSession = null, chatId = null;
+let askSession = null, chatId = null, sentWhere = "";  // sentWhere: page context last sent in this chat
 const chats = () => JSON.parse(localStorage.getItem("ask-chats") || "[]");
 const asking = () => $("#ask-form button").disabled;
 function openChat(c) {
-  chatId = c?.id || null; askSession = c?.session || null;
+  chatId = c?.id || null; askSession = c?.session || null; sentWhere = "";
   $("#ask-log").innerHTML = c?.html || "";
   localStorage.setItem("ask-chat", chatId || "");
   $("#ask-hist").hidden = true; $("#ask-log").hidden = false;
@@ -358,6 +377,8 @@ for (const id of ["ask-model", "ask-effort"]) {  // remembered across visits
 }
 $("#ask-toggle").onclick = () => $("#ask").hidden ? openAsk() : closeAsk();
 $("#ask-close").onclick = closeAsk;
+$("#ask-screen").checked = localStorage.getItem("ask-screen") !== "off";
+$("#ask-screen").onchange = e => localStorage.setItem("ask-screen", e.target.checked ? "on" : "off");
 $("#ask-new").onclick = () => { if (!asking()) openChat(null); $("#ask-input").focus(); };
 $("#ask").onkeydown = e => { if (e.key === "Escape") closeAsk(); };
 $("#ask-input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#ask-form").requestSubmit(); } };
@@ -393,12 +414,15 @@ $("#ask-form").onsubmit = async e => {
   if (!text || send.disabled) return;
   $("#ask-input").value = ""; grow($("#ask-input")); send.disabled = true;
   $("#ask-hist").hidden = true; $("#ask-log").hidden = false; $("#ask-history").setAttribute("aria-expanded", false);
-  const ctx = pageContext();
-  addMsg("me", `<p>${esc(text).replace(/\n/g, "<br>")}</p>${ctx.label ? `<small>Sent with: ${esc(ctx.label)}</small>` : ""}`);
+  const ctx = pageContext(), id = location.hash.slice(2);
+  // The page is background, not the topic: send it after the question, and only when it changed since the last message.
+  const where = id ? `I'm on the course site, lesson course/lessons/${id}.md. ${ctx.text}` : "I'm on the course site home page.";
+  const newWhere = $("#ask-screen").checked && where !== sentWhere;
+  addMsg("me", `<p>${esc(text).replace(/\n/g, "<br>")}</p>${newWhere && ctx.label ? `<small>Sent with: ${esc(ctx.label)}</small>` : ""}`);
   if (!hasClaude) {
     const l = lessons.find(x => x.id === location.hash.slice(2));
     const prompt = `I'm studying UBC CPEN 211 (digital logic, SystemVerilog, RISC-V assembly and C)${l ? `, lesson "${l.title}"` : ""}. Be my tutor: explain the one idea I'm missing ` +
-      `with a small example, and don't just give me the answer.\n\n${ctx.text ? ctx.text + "\n\n" : ""}${text}`;
+      `with a small example, and don't just give me the answer.\n\n${$("#ask-screen").checked && ctx.text ? ctx.text + "\n\n" : ""}${text}`;
     try {
       await navigator.clipboard.writeText(prompt);
       addMsg("claude", "<p>Copied, with the lesson it's about. Paste it into ChatGPT, Gemini, Claude.ai or any AI chat.</p>");
@@ -411,11 +435,12 @@ $("#ask-form").onsubmit = async e => {
   }
   const wait = addMsg("claude", "<p><i>Thinking…</i></p>"), t0 = Date.now();
   const tick = setInterval(() => { const i = $("i", wait); if (i) i.textContent = `Thinking… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
-  const id = location.hash.slice(2);
-  const where = id ? `(I'm on the course site, lesson course/lessons/${id}.md. ${ctx.text})\n\n` : "(I'm on the course site home page.)\n\n";
+  const message = !newWhere ? text : text + "\n\n---\n(What's on my screen right now, may have nothing to do with my question. " +
+    "Answer what I asked; a follow-up continues our conversation, not this page.)\n" + where;
   try {
-    const r = await (await fetch("/api/ask", { method: "POST", body: JSON.stringify({ message: where + text, session: askSession, model: $("#ask-model").value, effort: $("#ask-effort").value }) })).json();
+    const r = await (await fetch("/api/ask", { method: "POST", body: JSON.stringify({ message, session: askSession, model: $("#ask-model").value, effort: $("#ask-effort").value }) })).json();
     if (r.session) askSession = r.session;
+    if (r.ok) sentWhere = where;
     wait.innerHTML = r.ok ? marked.parse(r.reply) : `<p class="err">${esc(r.error || "Claude did not answer.")}</p>`;
   } catch {
     wait.innerHTML = "<p>The course server is not running. Double-click start.command in the course folder.</p>";
