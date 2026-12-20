@@ -112,6 +112,11 @@ A **gate** is a tiny circuit that computes one output bit from its input bits. A
  1 1 |  1   1   0    0    0
 ```
 
+```figure
+gates
+Click A or B to flip it. Blue wires carry a 1.
+```
+
 - **NOT** flips its input. A small circle (a **bubble**) on a gate symbol means NOT.
 - **AND** is 1 only if all inputs are 1. **OR** is 1 if any input is 1. **XOR** is 1 if the inputs differ (for many inputs: if an odd number are 1).
 - **NAND** = NOT of AND. **NOR** = NOT of OR. NAND alone can build every other gate, which is why chips are often made of NANDs.
@@ -146,16 +151,9 @@ A **transistor** is a switch controlled by a voltage. It has three terminals: th
 
 **CMOS** gates use both. The **CMOS NOT gate**:
 
-```text
-   VDD
-    |
-  pMOS ← A        A = 0: pMOS closed, nMOS open → Y connected to VDD → Y = 1
-    |                                                                 
-    +---- Y       A = 1: pMOS open, nMOS closed → Y connected to GND → Y = 0
-    |
-  nMOS ← A
-    |
-   GND
+```figure
+cmos
+Click A to flip the input and watch which switch closes. Then try NAND and NOR.
 ```
 
 For every input, exactly one path is closed. So Y is never floating (no path) and never shorted (paths to both).
@@ -204,6 +202,172 @@ A driver has VOL = 0.4 V and VOH = 2.9 V. The receiver has VIL = 1.0 V and VIH =
 - [ ] NML = NMH = 1.3 V, because the margin is the width of the forbidden zone, from 1.0 V up to 2.3 V. :: The forbidden zone is where the receiver promises nothing. The margins are outside it.
 
 > NML = VIL − VOL = 0.6 V: a 0 can rise by 0.6 V of noise and still be read as 0. NMH = VOH − VIH = 0.6 V: a 1 can drop by 0.6 V.
+```
+
+## Step 7: Test yourself with textbook questions
+
+These come from your textbook (DDCA) unless the label says otherwise. Try each one before you open a hint. If you get most of them, move on to the next Crash lesson.
+
+```quiz
+From DDCA Exercise 1.25 (d): convert the decimal number 845 to unsigned binary. Type the bits with no leading zeros. (It does not fit in 8 bits, so it has more than 8.)
+
+= 1101001101
+hint: 512 is the largest power of two that fits. What is left?
+hint: 845 - 512 = 333. Then 256 fits (77 left), 128 doesn't, 64 fits (13 left), 32 and 16 don't, 8, 4 and 1 fit.
+hint: The columns 512, 256, 128, 64, 32, 16, 8, 4, 2, 1 get 1, 1, 0, 1, 0, 0, 1, 1, 0, 1.
+
+> 845 = 512 + 256 + 64 + 8 + 4 + 1, so the bits are `1101001101`. That is 10 bits: 2^9 = 512 ≤ 845 < 1024 = 2^10.
+```
+
+```quiz
+From DDCA Exercise 1.59 (d): add the unsigned hexadecimal numbers `C2 + A4`. Type the full sum as hex, even if it needs more than two digits.
+
+= 166
+hint: Right column: 2 + 4 = 6.
+hint: Left column: C (12) + A (10) = 22 = 16 + 6. Write 6 and carry 1.
+hint: The carry becomes a third digit.
+
+> Right column: 2 + 4 = 6. Left column: 12 + 10 = 22 = 16 + 6, so write 6 and carry 1. The sum is `166`. It has three hex digits, so it does not fit in an 8-bit (two-digit) result: it overflows. In decimal, 194 + 164 = 358 > 255. The textbook writes the answer as "0x66, overflow": the two-digit result keeps `66`, and the carry is lost.
+```
+
+```quiz
+From DDCA Exercise 1.67: "Ben Bitdiddle and Alyssa P. Hacker are having an argument. Ben says, "All integers greater than zero and exactly divisible by six have exactly two 1's in their binary representation." Alyssa disagrees. She says, "No, but all such numbers have an even number of 1's in their representation." Do you agree with Ben or Alyssa or both or neither? Explain."
+
+One counterexample is enough to answer it. Which multiple of six proves **both** of them wrong?
+
+- [ ] 6, which is `110`. :: It has two 1s, which fits Ben's claim and Alyssa's.
+- [ ] 12, which is `1100`. :: Two 1s again. It fits both claims.
+- [ ] 30, which is `11110`  :: It has four 1s. That breaks Ben (not exactly two) but fits Alyssa (four is even).
+- [x] 42, which is `101010`
+
+> 42 = 32 + 8 + 2 = `101010`, which has three 1s. That is not two (Ben is wrong) and not even (Alyssa is wrong). So neither agrees with the numbers. The textbook answer is "both of them are full of it".
+```
+
+```code
+title: From DDCA Exercise 1.9
+lang: sv
+hint: The largest unsigned number is all 1s. In both signed systems the largest number has sign bit 0.
+hint: For both signed systems, the largest is 0 followed by fifteen 1s. In hex that is `16'h7FFF`.
+hint: `u = 16'hFFFF`, `tc = 16'h7FFF`, `sm = 16'h7FFF`.
+"What is the largest 16-bit binary number that can be represented with (a) unsigned numbers? (b) two's complement numbers? (c) sign/magnitude numbers?"
+
+Write the module `ex1_9` whose 16-bit outputs are those three bit patterns: `u` for (a), `tc` for (b), `sm` for (c). You may write them in binary or hex. (Sign/magnitude: the top bit is only the sign, 0 for + and 1 for −, and the other 15 bits are the size.)
+
+~~~starter
+module ex1_9(output logic [15:0] u, tc, sm);
+  assign u  = 16'h0000;
+  assign tc = 16'h0000;
+  assign sm = 16'h0000;
+endmodule
+~~~
+~~~check
+logic [15:0] u, tc, sm;
+ex1_9 dut(.u(u), .tc(tc), .sm(sm));
+initial begin
+  #1
+  `CHECK("(a) unsigned", u, 16'hFFFF)
+  `CHECK("(b) two's complement", tc, 16'h7FFF)
+  `CHECK("(c) sign/magnitude", sm, 16'h7FFF)
+  $finish;
+end
+~~~
+~~~solution
+module ex1_9(output logic [15:0] u, tc, sm);
+  assign u  = 16'hFFFF;
+  assign tc = 16'h7FFF;
+  assign sm = 16'h7FFF;
+endmodule
+~~~
+```
+
+```quiz
+From DDCA Exercise 1.21 (b): what is the two's complement number `110110` in decimal?
+
+= -10
+hint: It has 6 bits, so the top column weighs −32.
+hint: −32 + 16 + 4 + 2.
+
+> The columns weigh −32, 16, 8, 4, 2, 1. The 1s are in −32, 16, 4 and 2: −32 + 16 + 4 + 2 = −10. Or reverse the sign: 001001 + 1 = 001010 = 10, so the number is −10.
+```
+
+```code
+title: Based on DDCA Exercises 1.53 and 1.55: one adder, two kinds of overflow
+lang: sv
+hint: `{cout, s} = a + b` gives the sum and carry out. For signed overflow, look only at the sign bits, bit 7: the inputs' signs match, but the answer's sign is different.
+hint: `cout` answers Exercise 1.53 (unsigned overflow). `ovf` answers Exercise 1.55 (signed overflow).
+hint: `assign {cout, s} = a + b;` and `assign ovf = ~(a[7] ^ b[7]) & (s[7] ^ a[7]);`
+Write the module `add8f`: the 8-bit sum `s`, the carry out `cout` (1 when the unsigned answer doesn't fit in 8 bits), and `ovf` (1 when the signed two's complement answer doesn't fit). The same adder does both; only the overflow test is different. The checks use the book's two additions, `10011001 + 01000100` and `11010010 + 10110110`.
+
+~~~starter
+module add8f(input logic [7:0] a, b, output logic [7:0] s, output logic cout, ovf);
+  assign {cout, s} = a + b;
+  assign ovf = cout;
+endmodule
+~~~
+~~~check
+logic [7:0] a, b, s;
+logic cout, ovf;
+add8f dut(.a(a), .b(b), .s(s), .cout(cout), .ovf(ovf));
+initial begin
+  a = 8'b1001_1001; b = 8'b0100_0100; #1
+  `CHECK("(a) s", s, 8'b1101_1101) `CHECK("(a) cout", cout, 1'b0) `CHECK("(a) ovf", ovf, 1'b0)
+  a = 8'b1101_0010; b = 8'b1011_0110; #1
+  `CHECK("(b) s", s, 8'b1000_1000) `CHECK("(b) cout", cout, 1'b1) `CHECK("(b) ovf", ovf, 1'b0)
+  $finish;
+end
+~~~
+~~~solution
+module add8f(input logic [7:0] a, b, output logic [7:0] s, output logic cout, ovf);
+  assign {cout, s} = a + b;
+  assign ovf = ~(a[7] ^ b[7]) & (s[7] ^ a[7]);
+endmodule
+~~~
+```
+
+```code
+title: From DDCA Exercise 1.75: OR-AND-INVERT
+lang: sv
+hint: Start from the words: Y is FALSE (0) if C is TRUE and (A or B) is TRUE.
+hint: The inside is `(a | b) & c`. Y is the opposite of that.
+hint: `assign y = ~((a | b) & c);`
+From DDCA Exercise 1.75: "A three-input OR-AND-INVERT (OAI) gate produces a FALSE output if C is TRUE and A or B is TRUE. Otherwise, it produces a TRUE output." Write the module `oai`.
+
+~~~starter
+module oai(input logic a, b, c, output logic y);
+  assign y = (a | b) & c;
+endmodule
+~~~
+~~~check
+logic a, b, c, y;
+oai dut(.a(a), .b(b), .c(c), .y(y));
+initial begin
+  a = 0; b = 0; c = 0; #1 `CHECK("a=0 b=0 c=0", y, 1'b1)
+  a = 0; b = 0; c = 1; #1 `CHECK("a=0 b=0 c=1", y, 1'b1)
+  a = 0; b = 1; c = 0; #1 `CHECK("a=0 b=1 c=0", y, 1'b1)
+  a = 0; b = 1; c = 1; #1 `CHECK("a=0 b=1 c=1", y, 1'b0)
+  a = 1; b = 0; c = 0; #1 `CHECK("a=1 b=0 c=0", y, 1'b1)
+  a = 1; b = 0; c = 1; #1 `CHECK("a=1 b=0 c=1", y, 1'b0)
+  a = 1; b = 1; c = 0; #1 `CHECK("a=1 b=1 c=0", y, 1'b1)
+  a = 1; b = 1; c = 1; #1 `CHECK("a=1 b=1 c=1", y, 1'b0)
+  $finish;
+end
+~~~
+~~~solution
+module oai(input logic a, b, c, output logic y);
+  assign y = ~((a | b) & c);
+endmodule
+~~~
+```
+
+```quiz
+From DDCA Exercise 1.85: "Sketch a transistor-level circuit for the following CMOS gates. Use a minimum number of transistors. (a) three-input NOR gate". Which circuit is the answer?
+
+- [ ] Three pMOS in parallel on top, three nMOS in series below. :: That is the three-input NAND. Series nMOS pull down only when all three inputs are 1.
+- [ ] A three-input NAND followed by a CMOS NOT, eight transistors. :: A NAND then a NOT is an AND. And a NOR fits in one stage, so it needs no NOT.
+- [x] Three pMOS in series on top, three nMOS in parallel below.
+- [ ] Three pMOS in series on top, three nMOS in series below. :: With mixed inputs, both chains have an open switch, so the output floats. One network must be the complement of the other.
+
+> NOR3 is 0 when any input is 1, so the pull-down is three nMOS in parallel. The rule of conduction complements makes the pull-up three pMOS in series. Six transistors, one stage, as in [Designing bigger CMOS gates](#/m1-cmos-4).
 ```
 
 ## Recap

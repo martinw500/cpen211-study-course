@@ -119,6 +119,10 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")  # browsers recheck each file, so an edit to app.js or style.css shows on the next load
+        super().end_headers()
+
     def send_json(self, obj, code=200):
         body = json.dumps(obj).encode()
         self.send_response(code)
