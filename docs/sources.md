@@ -42,4 +42,5 @@ Dates are from `transcripts/INDEX.tsv`. Decks follow in order, so check the open
 
 - Problem sets: textbook exercises listed in `canvas/Page_Problem_Set_*.md` (Ch1-Ch7). Odd problems have solutions in `DDCArv_solutions_odd.pdf`. Label them `From DDCA Exercise 2.13` and so on; "Q" numbers are the chapter's interview questions (`From DDCA Question 3.1`).
 - Labs 1-11: `labs/` and `canvas/Assignment_Lab_*`. Tests 1-5: the descriptions only (questions not released), plus the Test 3 sample in `piazza-attachments/`.
+- Past exams: no past CPEN 211 final is public. `../study-kit/past-exams/` has public exams from Harvey Mudd E85 (textbook co-author's course, no answer keys) and Berkeley EECS 151 (with solutions); links in `lessons/m10-start-1.md`. Label them `From the E85 final, Spring 2023`. Answers on the pages were worked out here and checked by simulation.
 - Lecture examples and in-class questions in the slides and transcripts: label `From Lecture 7 (Oct 1)`.

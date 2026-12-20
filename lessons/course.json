@@ -1312,6 +1312,42 @@
           ]
         }
       ]
+    },
+    {
+      "n": 10,
+      "title": "Final exam practice",
+      "blurb": "What the final looks like, real past exam questions from the textbook author's own course, and a timed practice final in two parts.",
+      "units": [
+        {
+          "title": "Final exam practice",
+          "lessons": [
+            {
+              "id": "m10-start-1",
+              "title": "The final: what we know, and what to practise"
+            },
+            {
+              "id": "m10-past-1",
+              "title": "Past exam questions: logic, timing and FSMs"
+            },
+            {
+              "id": "m10-past-2",
+              "title": "Past exam questions: numbers, assembly and C"
+            },
+            {
+              "id": "m10-past-3",
+              "title": "Past exam questions: the processor"
+            },
+            {
+              "id": "m10-mock-1",
+              "title": "Practice final, Part A: short answers"
+            },
+            {
+              "id": "m10-mock-2",
+              "title": "Practice final, Part B: write the code"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

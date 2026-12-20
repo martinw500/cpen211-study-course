@@ -5,6 +5,8 @@ HANDOFF.md
 _grok-notes/
 .claude/settings.local.json
 .DS_Store
+# source packs (over GitHub's size limit)
+*.zip
 # build output
 practice/.gradle/
 practice/build/
