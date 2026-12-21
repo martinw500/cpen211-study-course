@@ -17,23 +17,36 @@ Take `Y = A'B' + BC`. Hold `A = 0` and `C = 1`. Then:
 
 So `Y` should stay at 1 when `B` falls. But the two products turn on and off by different routes. Here are the gate delays. The inverters take 3 time units, each AND takes 2, and the OR takes 1:
 
-```text
-na = NOT a      (3)
-nb = NOT b      (3)
-n1 = na AND nb  (2)       Y = n1 OR n2
-n2 = b AND c    (2)
+```figure
+circuit
+Each gate's delay is under it. Click an input to try the steady values.
+in a b=1 c=1
+na = NOT a {delay 3}
+nb = NOT b {delay 3}
+n1 = AND na nb {delay 2}
+n2 = AND b c {delay 2}
+y = OR n1 n2 {delay 1}
+out y
 ```
 
 Trace `B` falling at time 1:
 
-```text
-time   0  1  2  3  4  5  6  7  8
-b      ‾  _  _  _  _  _  _  _  _    b falls at 1
-nb     _  _  _  _  ‾  ‾  ‾  ‾  ‾    nb rises at 1 + 3 = 4
-n2     ‾  ‾  ‾  _  _  _  _  _  _    n2 = b AND c falls at 1 + 2 = 3
-n1     _  _  _  _  _  _  ‾  ‾  ‾    n1 rises at 4 + 2 = 6
-y      ‾  ‾  ‾  ‾  _  _  _  ‾  ‾    y falls at 3 + 1 = 4, rises at 6 + 1 = 7
+```figure
+wave
+B falls at 1. Click anywhere to read every wire at that moment.
+axis 0 1
+b: 1*1 0*8
+nb: 0*4 1*5
+n2: 1*3 0*6
+n1: 0*6 1*3
+y: 1*4 0*3 1*2
+shade 4 7 glitch
 ```
+
+- `nb` rises at 1 + 3 = 4.
+- `n2 = b AND c` falls at 1 + 2 = 3.
+- `n1` rises at 4 + 2 = 6.
+- `y` falls at 3 + 1 = 4 and rises again at 6 + 1 = 7.
 
 The `BC` product turns off at time 3. The `A'B'` product only turns on at time 6, because its signal must pass through the slow inverter. For the time in between (3 to 6) both products are 0, so `Y` dips to 0. That dip is the glitch.
 

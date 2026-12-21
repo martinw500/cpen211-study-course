@@ -65,6 +65,19 @@ hint: XOR is 1 when they differ.
 
 The next three questions use the delay module from Lecture 3 (slides 26 to 31). Its inputs go through an inverter (1), then ANDs (2 each), then an OR (4):
 
+```figure
+circuit
+Lecture 3's circuit, with each gate's delay under it
+ab = NOT a {delay 1}
+bb = NOT b {delay 1}
+cb = NOT c {delay 1}
+n1 = AND ab bb cb {delay 2}
+n2 = AND a bb cb {delay 2}
+n3 = AND a bb c {delay 2}
+y = OR n1 n2 n3 {delay 4}
+out y
+```
+
 ```systemverilog
 module example(input logic a, b, c, output logic y);
   logic ab, bb, cb, n1, n2, n3;

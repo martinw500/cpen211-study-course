@@ -99,6 +99,15 @@ Put `A` and `B` on the select of a 4:1 mux. For each pair of rows, the data inpu
 assign y = a ? (b ? 1'b1 : 1'b0) : (b ? c : ~c);
 ```
 
+```figure
+circuit
+A and B pick the data input. Click the inputs.
+in a b c
+nc = NOT c
+y = MUX4 nc c "0" "1" a b
+out y
+```
+
 A 4:1 mux plus one inverter replaces the 8:1 mux. For a 2-input function the same trick works one size down: one variable on the select of a 2:1 mux, the other on its data inputs.
 
 ```code

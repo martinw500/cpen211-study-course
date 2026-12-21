@@ -348,6 +348,15 @@ endmodule
 ```quiz
 How many of the 8 rows `(sel, a, b)` make `y` equal to `x`? Count the rows where both buffers are on and drive different values.
 
+~~~figure
+circuit
+The buggy bus_sel: two tristate buffers on one wire
+ya = TRI a sel
+yb = TRI b "1"
+y = WIRE ya yb
+out y
+~~~
+
 = 2
 hint: Both buffers are on only when `sel` is 1, because `en_b` is always 1.
 hint: With `sel = 1`, `y` is `x` only when `a` and `b` differ. There are 2 ways for them to differ.
