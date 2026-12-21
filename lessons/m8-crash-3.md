@@ -92,6 +92,50 @@ always_ff @(posedge clk)
 - Never make an enable by ANDing the clock with `en`. That makes extra clock edges at the wrong moments.
 - An **active-low** reset, often called `resetn`, resets when it is 0, so the test is `if (~resetn)`. The board's keys read 0 when pressed.
 
+**Your turn: a register from scratch.** This is the block above, made 4 bits wide and wrapped in a module. `input logic [3:0] d` makes `d` 4 wires wide, and `q` must be the same.
+
+```code
+title: From scratch: a 4-bit register with reset and enable
+lang: sv
+hint: The module line: `module reg4(input logic clk, reset, en, input logic [3:0] d, output logic [3:0] q);`
+hint: Inside: one `always_ff @(posedge clk)`, with `if (reset)` first and `else if (en)` second. Use `<=`.
+hint: `always_ff @(posedge clk) if (reset) q <= 4'd0; else if (en) q <= d;` then `endmodule`.
+Write `reg4`. At each rising edge of `clk`: if `reset` is 1, `q` becomes 0. Otherwise, if `en` is 1, `q` becomes `d`. Otherwise `q` keeps its value. The check also makes sure the reset waits for an edge (synchronous).
+
+~~~starter
+// Write the module reg4 here, from scratch.
+// Inputs: clk, reset, en, d (4 bits).  Output: q (4 bits).
+~~~
+~~~check
+logic clk = 0, reset, en; logic [3:0] d, q;
+reg4 dut(.clk(clk), .reset(reset), .en(en), .d(d), .q(q));
+always #5 clk = ~clk;
+initial begin
+  reset = 1; en = 0; d = 4'd9;
+  @(posedge clk); #1 `CHECK("reset at an edge gives 0", q, 4'd0)
+  reset = 0; en = 1; d = 4'd6;
+  @(posedge clk); #1 `CHECK("en=1 loads 6", q, 4'd6)
+  en = 0; d = 4'd3;
+  @(posedge clk); #1 `CHECK("en=0 holds 6", q, 4'd6)
+  en = 1;
+  @(posedge clk); #1 `CHECK("en=1 loads 3", q, 4'd3)
+  reset = 1; d = 4'd12; #2
+  `CHECK("reset does nothing until the next edge", q, 4'd3)
+  @(posedge clk); #1 `CHECK("reset wins over en at the edge", q, 4'd0)
+  $finish;
+end
+~~~
+~~~solution
+module reg4(input  logic       clk, reset, en,
+            input  logic [3:0] d,
+            output logic [3:0] q);
+  always_ff @(posedge clk)
+    if (reset)   q <= 4'd0;
+    else if (en) q <= d;
+endmodule
+~~~
+```
+
 **`<=` versus `=`** (a favourite test topic). Both set a value, but at different moments:
 
 - `<=` (**nonblocking**): at the edge, every right-hand side is read first, using the **old** values. Then all the left-hand sides update together. The order of the lines doesn't matter.
@@ -99,6 +143,59 @@ always_ff @(posedge clk)
 - The rule: **`always_ff` uses `<=`, and `always_comb` uses `=`.**
 
 Example. Start with a = 1 and b = 2, and at an edge run `a <= b; b <= a;`. Both right sides are read first (b = 2, a = 1), then both update: a = 2 and b = 1. That's a real swap, like real flip-flops would do. With `=` instead, the first line sets a = 2, and the second line reads the *new* a, so b = 2. Both end up 2.
+
+Now see the difference for yourself. This module loads `a` and `b`, then swaps them at every edge. It is written with `=`, so it doesn't swap.
+
+```code
+title: Fix the swap
+lang: sv
+hint: Press Check. After the first swap edge both registers hold the same number.
+hint: With `=`, the line `b = a` reads the `a` that was *just* changed. You need every right side read before anything updates.
+hint: Change every `=` inside the `always_ff` to `<=`.
+Make the swap work: after the load, each edge must swap `a` and `b`. The check loads 1 and 2, then expects (2, 1), then (1, 2).
+
+~~~starter
+module swapper(input  logic       clk, load,
+               input  logic [3:0] a_in, b_in,
+               output logic [3:0] a, b);
+  always_ff @(posedge clk)
+    if (load) begin
+      a = a_in;
+      b = b_in;
+    end else begin
+      a = b;
+      b = a;
+    end
+endmodule
+~~~
+~~~check
+logic clk = 0, load; logic [3:0] a_in, b_in, a, b;
+swapper dut(.clk(clk), .load(load), .a_in(a_in), .b_in(b_in), .a(a), .b(b));
+always #5 clk = ~clk;
+initial begin
+  load = 1; a_in = 4'd1; b_in = 4'd2;
+  @(posedge clk); #1 `CHECK("load: a=1", a, 4'd1) `CHECK("load: b=2", b, 4'd2)
+  load = 0;
+  @(posedge clk); #1 `CHECK("first swap: a=2", a, 4'd2) `CHECK("first swap: b=1", b, 4'd1)
+  @(posedge clk); #1 `CHECK("second swap: a=1", a, 4'd1) `CHECK("second swap: b=2", b, 4'd2)
+  $finish;
+end
+~~~
+~~~solution
+module swapper(input  logic       clk, load,
+               input  logic [3:0] a_in, b_in,
+               output logic [3:0] a, b);
+  always_ff @(posedge clk)
+    if (load) begin
+      a <= a_in;
+      b <= b_in;
+    end else begin
+      a <= b;
+      b <= a;
+    end
+endmodule
+~~~
+```
 
 **Two common registers:**
 
@@ -121,6 +218,45 @@ end
 - [ ] x = 8 and y = 5, because the two lines run in reverse order with nonblocking assignments. :: There's no reverse order. All right sides are read, then all updates happen together.
 
 > Old values: x = 3, y = 5. New x = old y = 5. New y = old x + old y = 8. This pair of lines steps through Fibonacci numbers, one per edge.
+```
+
+**Your turn: a shift register from scratch.** `{q[2:0], din}` glues the low 3 bits of `q` to `din`, making a new 4-bit value. Example: q = `0101` and din = 1 gives `1011`: everything moved left one place, the old top bit fell off, and the new bit came in at the bottom.
+
+```code
+title: From scratch: a 4-bit shift register
+lang: sv
+hint: The module line: `module shift4(input logic clk, reset, din, output logic [3:0] q);`
+hint: In `always_ff @(posedge clk)`: reset to 0 first, otherwise `q <= {q[2:0], din};`.
+hint: `always_ff @(posedge clk) if (reset) q <= 4'b0000; else q <= {q[2:0], din};` then `endmodule`.
+Write `shift4`. At each rising edge: if `reset` is 1, `q` becomes `0000`. Otherwise every bit moves one place left, and `din` comes in at bit 0. The check shifts in 1, 0, 1, 1 and expects `0001`, `0010`, `0101`, `1011`.
+
+~~~starter
+// Write the module shift4 here, from scratch.
+// Inputs: clk, reset, din.  Output: q (4 bits).
+~~~
+~~~check
+logic clk = 0, reset, din; logic [3:0] q;
+shift4 dut(.clk(clk), .reset(reset), .din(din), .q(q));
+always #5 clk = ~clk;
+initial begin
+  reset = 1; din = 1;
+  @(posedge clk); #1 `CHECK("reset", q, 4'b0000)
+  reset = 0; din = 1; @(posedge clk); #1 `CHECK("shift in 1", q, 4'b0001)
+  din = 0; @(posedge clk); #1 `CHECK("shift in 0", q, 4'b0010)
+  din = 1; @(posedge clk); #1 `CHECK("shift in 1", q, 4'b0101)
+  din = 1; @(posedge clk); #1 `CHECK("shift in 1", q, 4'b1011)
+  din = 0; @(posedge clk); #1 `CHECK("shift in 0: the top 1 falls off", q, 4'b0110)
+  $finish;
+end
+~~~
+~~~solution
+module shift4(input  logic       clk, reset, din,
+              output logic [3:0] q);
+  always_ff @(posedge clk)
+    if (reset) q <= 4'b0000;
+    else       q <= {q[2:0], din};
+endmodule
+~~~
 ```
 
 ## Step 3: Finite state machines (FSMs)
@@ -195,7 +331,145 @@ assign busy = (state == GO);             // 3. output logic (Moore: state only)
 - `typedef enum` gives the states names, so you write `IDLE` instead of `2'b00`.
 - `next = state;` at the top of the `always_comb` means "stay where you are unless a line below says otherwise". It also stops latches from being built (Crash 2, Step 5).
 
+**Your turn: the turnstile.** Here is the turnstile from Step 3 in the three-block form. The state register and the output are done. Fill in the arrows in the `case`.
+
+```code
+title: The turnstile FSM
+lang: sv
+hint: Press Check. With an empty `case`, `next = state;` always wins, so it stays locked forever.
+hint: In LOCKED, a coin moves it to UNLOCKED. In UNLOCKED, a push moves it to LOCKED. Anything else: stay (the default line already does that).
+hint: `LOCKED: if (coin) next = UNLOCKED;` and `UNLOCKED: if (push) next = LOCKED;`
+Fill in the two `case` lines. `open` is 1 in the UNLOCKED state.
+
+~~~starter
+module turnstile(input  logic clk, reset, coin, push,
+                 output logic open);
+  typedef enum logic {LOCKED, UNLOCKED} state_t;
+  state_t state, next;
+
+  always_ff @(posedge clk)
+    if (reset) state <= LOCKED;
+    else       state <= next;
+
+  always_comb begin
+    next = state;              // stay, unless a line below says otherwise
+    case (state)
+      LOCKED:   ;              // a coin unlocks it
+      UNLOCKED: ;              // a push locks it again
+    endcase
+  end
+
+  assign open = (state == UNLOCKED);
+endmodule
+~~~
+~~~check
+logic clk = 0, reset, coin, push, open;
+turnstile dut(.clk(clk), .reset(reset), .coin(coin), .push(push), .open(open));
+always #5 clk = ~clk;
+initial begin
+  reset = 1; coin = 0; push = 0;
+  @(posedge clk); #1 `CHECK("after reset: locked", open, 1'b0)
+  reset = 0; push = 1;
+  @(posedge clk); #1 `CHECK("push while locked: stays locked", open, 1'b0)
+  push = 0; coin = 1;
+  @(posedge clk); #1 `CHECK("coin: unlocked", open, 1'b1)
+  @(posedge clk); #1 `CHECK("another coin: still unlocked", open, 1'b1)
+  coin = 0;
+  @(posedge clk); #1 `CHECK("nothing happens: stays unlocked", open, 1'b1)
+  push = 1;
+  @(posedge clk); #1 `CHECK("push: locked again", open, 1'b0)
+  $finish;
+end
+~~~
+~~~solution
+module turnstile(input  logic clk, reset, coin, push,
+                 output logic open);
+  typedef enum logic {LOCKED, UNLOCKED} state_t;
+  state_t state, next;
+
+  always_ff @(posedge clk)
+    if (reset) state <= LOCKED;
+    else       state <= next;
+
+  always_comb begin
+    next = state;
+    case (state)
+      LOCKED:   if (coin) next = UNLOCKED;
+      UNLOCKED: if (push) next = LOCKED;
+    endcase
+  end
+
+  assign open = (state == UNLOCKED);
+endmodule
+~~~
+```
+
 **Buttons.** A 50 MHz clock ticks 50 million times a second, so one button press lasts millions of clock edges. An FSM that does something "while `btn` = 1" does it millions of times. The fix: do the action once, then go to a state that waits until the button is released.
+
+**Your turn: one pulse per press.** This is the button fix as an FSM with three states:
+
+- **WAIT:** the button is up. When `btn` is 1, go to FIRE.
+- **FIRE:** output `pulse` = 1, for this one cycle only. Then go to HELD if `btn` is still 1, or back to WAIT if not.
+- **HELD:** the button is still down. Stay until `btn` is 0, then go to WAIT.
+
+```code
+title: From scratch: one pulse per button press
+lang: sv
+hint: Copy the three-block shape from the example above: a `typedef enum logic [1:0] {WAIT, FIRE, HELD} state_t;`, the state register, an `always_comb` with `next = state;` and a `case`, and an `assign` for the output.
+hint: The case: `WAIT: if (btn) next = FIRE;` `FIRE: if (btn) next = HELD; else next = WAIT;` `HELD: if (~btn) next = WAIT;` and `default: next = WAIT;`.
+hint: The output is Moore: `assign pulse = (state == FIRE);`. The module line: `module onepulse(input logic clk, reset, btn, output logic pulse);`
+Write `onepulse`, with inputs `clk`, `reset`, `btn` and output `pulse`. Holding the button for many cycles must give exactly one cycle with `pulse` = 1. Releasing it and pressing again gives one more.
+
+~~~starter
+// Write the module onepulse here, from scratch.
+// Inputs: clk, reset, btn.  Output: pulse.
+~~~
+~~~check
+logic clk = 0, reset, btn, pulse; int n;
+onepulse dut(.clk(clk), .reset(reset), .btn(btn), .pulse(pulse));
+always #5 clk = ~clk;
+initial begin
+  reset = 1; btn = 0;
+  @(posedge clk); #1 reset = 0;
+  @(posedge clk); #1 `CHECK("button up: no pulse", pulse, 1'b0)
+  btn = 1;
+  @(posedge clk); #1 `CHECK("first edge with the button down: pulse", pulse, 1'b1)
+  n = 0;
+  repeat (5) begin @(posedge clk); #1 n += pulse; end
+  `CHECK("held for 5 more cycles: no more pulses", n, 0)
+  btn = 0;
+  @(posedge clk); #1 `CHECK("released: no pulse", pulse, 1'b0)
+  @(posedge clk); #1 `CHECK("still up: no pulse", pulse, 1'b0)
+  btn = 1;
+  @(posedge clk); #1 `CHECK("second press: a new pulse", pulse, 1'b1)
+  @(posedge clk); #1 `CHECK("and only one", pulse, 1'b0)
+  $finish;
+end
+~~~
+~~~solution
+module onepulse(input  logic clk, reset, btn,
+                output logic pulse);
+  typedef enum logic [1:0] {WAIT, FIRE, HELD} state_t;
+  state_t state, next;
+
+  always_ff @(posedge clk)
+    if (reset) state <= WAIT;
+    else       state <= next;
+
+  always_comb begin
+    next = state;
+    case (state)
+      WAIT:    if (btn) next = FIRE;
+      FIRE:    if (btn) next = HELD; else next = WAIT;
+      HELD:    if (~btn) next = WAIT;
+      default: next = WAIT;
+    endcase
+  end
+
+  assign pulse = (state == FIRE);
+endmodule
+~~~
+```
 
 **Controller and datapath.** Big designs split into two parts: an FSM that decides *when* things happen (by setting enables and clears), and a **datapath** of registers and counters that does the actual work.
 
@@ -208,6 +482,65 @@ In the next-state block, a designer leaves out the line `next = state;` at the t
 - [ ] It jumps to GO anyway, because the only assignment in the IDLE case sets `next = GO` and nothing else exists. :: The `if` only runs that line when `start` is 1. When it's 0 the line is skipped.
 
 > Every path through `always_comb` must set `next`. The default `next = state;` at the top means "stay unless an arrow says otherwise" and prevents the latch.
+```
+
+**Your turn: design one from nothing.** Use the steps from Step 3: decide what to remember, draw the states, then write the three blocks.
+
+The machine watches an input `a`, sampled at each rising edge. The output `y` is 1 when the last two samples were both 1. What it must remember: "how many 1s in a row have I just seen: none, one, or two or more?" That's three states: S0, S1 and S2, with `y` = 1 only in S2. Example: samples 1, 1, 1, 0, 1 give `y` = 0, 1, 1, 0, 0.
+
+```code
+title: From scratch: two 1s in a row
+lang: sv
+hint: The arrows: from any state, `a` = 0 goes to S0. From S0, `a` = 1 goes to S1. From S1 or S2, `a` = 1 goes to S2.
+hint: Same shape as the button FSM. The case: `S0: if (a) next = S1;` `S1: if (a) next = S2; else next = S0;` `S2: if (~a) next = S0;` and `default: next = S0;`.
+hint: The output: `assign y = (state == S2);`. The module line: `module ones2(input logic clk, reset, a, output logic y);`
+Write `ones2` with inputs `clk`, `reset` and `a`, and output `y`. Reset goes to S0.
+
+~~~starter
+// Write the module ones2 here, from scratch.
+// Inputs: clk, reset, a.  Output: y.
+~~~
+~~~check
+logic clk = 0, reset, a, y;
+logic [7:0] seq = 8'b11101011;      // sent from the left: 1,1,1,0,1,0,1,1
+logic [7:0] want = 8'b01100001;     // y after each of those edges
+ones2 dut(.clk(clk), .reset(reset), .a(a), .y(y));
+always #5 clk = ~clk;
+initial begin
+  reset = 1; a = 1;
+  @(posedge clk); #1 `CHECK("after reset: y = 0", y, 1'b0)
+  reset = 0;
+  for (int i = 7; i >= 0; i--) begin
+    a = seq[i];
+    @(posedge clk); #1
+    `CHECK($sformatf("sample %0d (a=%b)", 8 - i, seq[i]), y, want[i])
+  end
+  $finish;
+end
+~~~
+~~~solution
+module ones2(input  logic clk, reset, a,
+             output logic y);
+  typedef enum logic [1:0] {S0, S1, S2} state_t;
+  state_t state, next;
+
+  always_ff @(posedge clk)
+    if (reset) state <= S0;
+    else       state <= next;
+
+  always_comb begin
+    next = state;
+    case (state)
+      S0:      if (a) next = S1;
+      S1:      if (a) next = S2; else next = S0;
+      S2:      if (~a) next = S0;
+      default: next = S0;
+    endcase
+  end
+
+  assign y = (state == S2);
+endmodule
+~~~
 ```
 
 ## Step 5: Timing: setup, hold, and how fast the clock can go
@@ -244,6 +577,58 @@ A circuit fails its hold-time check. The designer halves the clock frequency. Wh
 - [ ] The circuit now fails both checks, because a slower clock lowers the voltage and makes every gate slower. :: Clock speed doesn't change gate delays. And hold doesn't depend on the period at all.
 
 > The hold constraint is tccq + tcd > thold. It compares delays measured from one single edge, so the period doesn't appear. Slowing the clock can always fix setup, never hold.
+```
+
+```quiz
+Register 1 has tpcq = 30 ps. The logic between the registers has tpd = 200 ps. Register 2 has tsetup = 20 ps. What is the smallest clock period Tc, in picoseconds? Type a number.
+
+= 250
+hint: The setup rule: Tc ≥ tpcq + tpd + tsetup.
+hint: 30 + 200 + 20.
+
+> Tc = 30 + 200 + 20 = 250 ps, so the fastest clock is f = 1 / 250 ps = 4 GHz. A faster clock would take register 2's photo before the new value arrived.
+```
+
+**Your turn: a synchronizer.** Two flip-flops in a row: the button goes into the first, and the first's output goes into the second. In code, that's two `<=` lines in one `always_ff`, with an inside wire for the middle.
+
+```code
+title: From scratch: a two flip-flop synchronizer
+lang: sv
+hint: You need one inside signal for the first flip-flop: `logic mid;`.
+hint: In one `always_ff @(posedge clk)`: `mid <= d;` and `q <= mid;`. With `<=`, `q` gets the *old* `mid`, so the value takes two edges to get through.
+hint: `module sync(input logic clk, d, output logic q); logic mid; always_ff @(posedge clk) begin mid <= d; q <= mid; end endmodule`
+Write `sync` with inputs `clk` and `d`, and output `q`. A change on `d` must reach `q` after exactly two rising edges.
+
+~~~starter
+// Write the module sync here, from scratch.
+// Inputs: clk, d.  Output: q.
+~~~
+~~~check
+logic clk = 0, d, q;
+sync dut(.clk(clk), .d(d), .q(q));
+always #5 clk = ~clk;
+initial begin
+  d = 0;
+  @(posedge clk); @(posedge clk); #1 `CHECK("start: q = 0", q, 1'b0)
+  d = 1;
+  @(posedge clk); #1 `CHECK("one edge after d rose: q still 0", q, 1'b0)
+  @(posedge clk); #1 `CHECK("two edges after: q = 1", q, 1'b1)
+  d = 0;
+  @(posedge clk); #1 `CHECK("one edge after d fell: q still 1", q, 1'b1)
+  @(posedge clk); #1 `CHECK("two edges after: q = 0", q, 1'b0)
+  $finish;
+end
+~~~
+~~~solution
+module sync(input  logic clk, d,
+            output logic q);
+  logic mid;
+  always_ff @(posedge clk) begin
+    mid <= d;
+    q   <= mid;
+  end
+endmodule
+~~~
 ```
 
 ## Step 6: Test yourself with textbook questions
