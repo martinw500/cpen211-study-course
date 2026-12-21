@@ -32,6 +32,41 @@ cout = OR t1 t2 t3
 out s cout
 ```
 
+**Your turn: the full adder in code.** Two `assign` lines, one per output, straight from the two equations above.
+
+```code
+title: From scratch: a full adder
+lang: sv
+hint: `^` is XOR, `&` is AND, `|` is OR. The sum is the XOR of all three inputs.
+hint: The carry is 1 when at least two inputs are 1: `(a & b) | (a & cin) | (b & cin)`.
+hint: `module fulladder(input logic a, b, cin, output logic s, cout);` then `assign s = a ^ b ^ cin;` and `assign cout = (a & b) | (a & cin) | (b & cin);` then `endmodule`.
+Write `fulladder` with inputs `a`, `b`, `cin` and outputs `s` and `cout`. The check tries all 8 rows.
+
+~~~starter
+// Write the module fulladder here, from scratch.
+// Inputs: a, b, cin.  Outputs: s, cout.
+~~~
+~~~check
+logic a, b, cin, s, cout;
+fulladder dut(.a(a), .b(b), .cin(cin), .s(s), .cout(cout));
+initial begin
+  for (int i = 0; i < 8; i++) begin
+    {a, b, cin} = i[2:0]; #1
+    `CHECK($sformatf("%b+%b+%b: sum", a, b, cin), s, (a + b + cin) % 2 == 1)
+    `CHECK($sformatf("%b+%b+%b: carry", a, b, cin), cout, (a + b + cin) >= 2)
+  end
+  $finish;
+end
+~~~
+~~~solution
+module fulladder(input  logic a, b, cin,
+                 output logic s, cout);
+  assign s    = a ^ b ^ cin;
+  assign cout = (a & b) | (a & cin) | (b & cin);
+endmodule
+~~~
+```
+
 **Adding whole numbers.** Put N full adders in a row, and wire each column's carry out to the next column's carry in. This is a **ripple-carry adder**:
 
 ```figure
@@ -44,6 +79,50 @@ Click any bit. It starts at 7 + 1, where the carry goes through three columns.
 - In SystemVerilog: `assign {cout, s} = a + b + cin;`.
 
 **Subtraction with the same adder.** a − b = a + (NOT b) + 1 (Crash 1, Step 3). So put an XOR on each bit of b, with a signal `sub` as the other input. XOR with 1 flips a bit and XOR with 0 keeps it. Also feed `sub` into the carry in, for the + 1. Now one adder adds when sub = 0 and subtracts when sub = 1.
+
+**Your turn: one adder that also subtracts.** In code you don't need N full adders: `+` builds the adder for you. Two tricks you'll need:
+
+- `{cout, s}` glues a 1-bit and a 4-bit signal into one 5-bit value. Writing `assign {cout, s} = a + b;` puts the 5-bit answer there, so the carry out lands in `cout`.
+- `{4{sub}}` repeats `sub` four times, so `b ^ {4{sub}}` flips all four bits of b when sub = 1 and keeps them when sub = 0.
+
+Example: a = 3, b = 5, sub = 1. NOT b = `1010`, and 3 + 10 + 1 = 14 = `1110`, which is −2 in 4 bits. Correct: 3 − 5 = −2.
+
+```code
+title: From scratch: a 4-bit adder/subtractor
+lang: sv
+hint: The module line: `module addsub(input logic [3:0] a, b, input logic sub, output logic [3:0] s, output logic cout);`
+hint: Flip b when subtracting: `b ^ {4{sub}}`. Then add `sub` itself for the + 1.
+hint: `assign {cout, s} = a + (b ^ {4{sub}}) + sub;`
+Write `addsub`. When `sub` = 0, `s` = a + b. When `sub` = 1, `s` = a − b (in two's complement). `cout` is the adder's carry out in both cases.
+
+~~~starter
+// Write the module addsub here, from scratch.
+// Inputs: a, b (4 bits each), sub.  Outputs: s (4 bits), cout.
+~~~
+~~~check
+logic [3:0] a, b, s; logic sub, cout; logic [4:0] want;
+addsub dut(.a(a), .b(b), .sub(sub), .s(s), .cout(cout));
+initial begin
+  for (int i = 0; i < 16; i += 3)
+    for (int j = 0; j < 16; j += 5)
+      for (int k = 0; k < 2; k++) begin
+        a = i[3:0]; b = j[3:0]; sub = k[0]; #1
+        want = sub ? ({1'b0, a} + {1'b0, ~b} + 5'd1) : ({1'b0, a} + {1'b0, b});
+        `CHECK($sformatf("%0d %s %0d: s", a, sub ? "-" : "+", b), s, want[3:0])
+        `CHECK($sformatf("%0d %s %0d: cout", a, sub ? "-" : "+", b), cout, want[4])
+      end
+  $finish;
+end
+~~~
+~~~solution
+module addsub(input  logic [3:0] a, b,
+              input  logic       sub,
+              output logic [3:0] s,
+              output logic       cout);
+  assign {cout, s} = a + (b ^ {4{sub}}) + sub;
+endmodule
+~~~
+```
 
 ## Step 2: The ALU and its flags
 
@@ -63,6 +142,59 @@ Click any bit. It starts at 7 + 1, where the carry goes through three columns.
 - a < b as signed numbers: **N XOR V**. Not just N, because if the subtraction overflowed, the sign bit came out flipped.
 
 Example in 4 bits: 3 − 5 = 0011 + 1010 + 1 = 1110, which is −2. N = 1, Z = 0, and there's no carry out, so C = 0 (3 < 5). V = 0, because −2 fits in 4 bits.
+
+**Your turn: a small ALU.** It works out all four answers and picks one with `f`, using a `case` in `always_comb` (Crash 2, Step 5). Then it makes two flags from the result: Z (all zeros) and N (the top bit).
+
+```code
+title: From scratch: a 4-bit ALU with two flags
+lang: sv
+hint: In `always_comb`, `case (f)` with four lines: `2'b00: y = a + b;` `2'b01: y = a - b;` `2'b10: y = a & b;` `2'b11: y = a | b;`. Every case is covered, so no latch.
+hint: The flags are plain `assign`s from `y`: `assign z = (y == 4'b0000);` and `assign n = y[3];`.
+hint: The module line: `module alu4(input logic [3:0] a, b, input logic [1:0] f, output logic [3:0] y, output logic z, n);`
+Write `alu4`. `f` picks the operation: `00` add, `01` subtract, `10` AND, `11` OR. Output `y` is the 4-bit result, `z` is 1 when `y` is 0, and `n` is the top bit of `y`.
+
+~~~starter
+// Write the module alu4 here, from scratch.
+// Inputs: a, b (4 bits), f (2 bits).  Outputs: y (4 bits), z, n.
+~~~
+~~~check
+logic [3:0] a, b, y; logic [1:0] f; logic z, n; logic [3:0] want;
+alu4 dut(.a(a), .b(b), .f(f), .y(y), .z(z), .n(n));
+initial begin
+  for (int i = 0; i < 16; i += 3)
+    for (int j = 0; j < 16; j += 3)
+      for (int k = 0; k < 4; k++) begin
+        a = i[3:0]; b = j[3:0]; f = k[1:0]; #1
+        case (f)
+          2'b00: want = a + b;
+          2'b01: want = a - b;
+          2'b10: want = a & b;
+          2'b11: want = a | b;
+        endcase
+        `CHECK($sformatf("a=%b b=%b f=%b: y", a, b, f), y, want)
+        `CHECK($sformatf("a=%b b=%b f=%b: z", a, b, f), z, want == 4'b0000)
+        `CHECK($sformatf("a=%b b=%b f=%b: n", a, b, f), n, want[3])
+      end
+  $finish;
+end
+~~~
+~~~solution
+module alu4(input  logic [3:0] a, b,
+            input  logic [1:0] f,
+            output logic [3:0] y,
+            output logic       z, n);
+  always_comb
+    case (f)
+      2'b00: y = a + b;
+      2'b01: y = a - b;
+      2'b10: y = a & b;
+      2'b11: y = a | b;
+    endcase
+  assign z = (y == 4'b0000);
+  assign n = y[3];
+endmodule
+~~~
+```
 
 **SLT** ("set if less than") writes the answer to "is a < b?" into the result as 1 or 0. Programs can read results, but not flags, so this is how they compare.
 
@@ -86,6 +218,48 @@ A 4-bit ALU computes −8 − 1 (`1000` − `0001`). The result is `0111`. Is �
 - **Arithmetic shift right** (`>>>` on a signed value): copies the sign bit into the gap, so it divides a *signed* number by 2^n, rounding down. Example: `1100` (−4) >>> 1 = `1110` (−2).
 
 A shift by a fixed amount needs no gates at all, just wires moved over. A shift by a variable amount uses layers of muxes. Each layer either shifts by one power of two or doesn't, so N-bit numbers need log2(N) layers.
+
+**Your turn: shifts in code.** One catch: SystemVerilog treats a plain `logic` bus as unsigned, so `>>>` on it fills with 0s like `>>`. To copy the sign bit, first say the number is signed: `$signed(a) >>> 1`.
+
+```code
+title: Three shifts
+lang: sv
+hint: Press Check. Two outputs are still just `a`.
+hint: Logical right shift by 1 is `a >> 1`. Arithmetic right shift needs `$signed(a)` first.
+hint: `assign srl1 = a >> 1;` and `assign sra1 = $signed(a) >>> 1;`
+`sll2` (shift left by 2) is done. Finish `srl1` (logical shift right by 1) and `sra1` (arithmetic shift right by 1). Example: a = `1001_0110` gives sll2 = `0101_1000`, srl1 = `0100_1011`, sra1 = `1100_1011`.
+
+~~~starter
+module shifts(input  logic [7:0] a,
+              output logic [7:0] sll2, srl1, sra1);
+  assign sll2 = a << 2;     // done
+  assign srl1 = a;          // logical shift right by 1
+  assign sra1 = a;          // arithmetic shift right by 1 (copy the sign bit)
+endmodule
+~~~
+~~~check
+logic [7:0] a, sll2, srl1, sra1;
+shifts dut(.a(a), .sll2(sll2), .srl1(srl1), .sra1(sra1));
+initial begin
+  a = 8'b1001_0110; #1
+  `CHECK("1001_0110 << 2", sll2, 8'b0101_1000)
+  `CHECK("1001_0110 >> 1 (0 comes in)", srl1, 8'b0100_1011)
+  `CHECK("1001_0110 >>> 1 (the sign bit 1 is copied)", sra1, 8'b1100_1011)
+  a = 8'b0110_0001; #1
+  `CHECK("0110_0001 >> 1", srl1, 8'b0011_0000)
+  `CHECK("0110_0001 >>> 1 (the sign bit 0 is copied)", sra1, 8'b0011_0000)
+  $finish;
+end
+~~~
+~~~solution
+module shifts(input  logic [7:0] a,
+              output logic [7:0] sll2, srl1, sra1);
+  assign sll2 = a << 2;
+  assign srl1 = a >> 1;
+  assign sra1 = $signed(a) >>> 1;
+endmodule
+~~~
+```
 
 **Multiplying** works like long multiplication on paper. For each 1 bit of b, take a copy of a shifted left to that bit's position, and add up all the copies. Multiplying two N-bit numbers can give a 2N-bit answer. Each bit of each copy is one AND gate (a bit of a AND a bit of b).
 
@@ -146,9 +320,111 @@ hint: Exponent = 128 − 127 = 1. The value is 1.fraction × 2^1, with the fract
 - A **counter** is a register plus an adder: `q <= q + 1;` at every edge. After its biggest value it wraps around to 0.
 - With a **load**: `if (reset) q <= 0; else if (load) q <= d; else q <= q + 1;`.
 
+**Your turn: a counter with load.** This is the `if` line above, inside a module.
+
+```code
+title: From scratch: a 4-bit counter with reset and load
+lang: sv
+hint: The module line: `module count4(input logic clk, reset, load, input logic [3:0] d, output logic [3:0] q);`
+hint: In `always_ff @(posedge clk)`: `if (reset) q <= 4'd0; else if (load) q <= d; else q <= q + 1;`
+hint: You don't need to do anything special for the wrap: 15 + 1 doesn't fit in 4 bits, so it becomes 0 by itself.
+Write `count4`. At each rising edge: reset gives 0, otherwise load copies `d`, otherwise `q` goes up by 1. After 15 it wraps to 0.
+
+~~~starter
+// Write the module count4 here, from scratch.
+// Inputs: clk, reset, load, d (4 bits).  Output: q (4 bits).
+~~~
+~~~check
+logic clk = 0, reset, load; logic [3:0] d, q;
+count4 dut(.clk(clk), .reset(reset), .load(load), .d(d), .q(q));
+always #5 clk = ~clk;
+initial begin
+  reset = 1; load = 0; d = 4'd13;
+  @(posedge clk); #1 `CHECK("reset", q, 4'd0)
+  reset = 0;
+  @(posedge clk); #1 `CHECK("count to 1", q, 4'd1)
+  @(posedge clk); #1 `CHECK("count to 2", q, 4'd2)
+  load = 1;
+  @(posedge clk); #1 `CHECK("load 13", q, 4'd13)
+  load = 0;
+  @(posedge clk); #1 `CHECK("14", q, 4'd14)
+  @(posedge clk); #1 `CHECK("15", q, 4'd15)
+  @(posedge clk); #1 `CHECK("wraps to 0", q, 4'd0)
+  $finish;
+end
+~~~
+~~~solution
+module count4(input  logic       clk, reset, load,
+              input  logic [3:0] d,
+              output logic [3:0] q);
+  always_ff @(posedge clk)
+    if (reset)     q <= 4'd0;
+    else if (load) q <= d;
+    else           q <= q + 1;
+endmodule
+~~~
+```
+
 **Slowing things down.** Bit k of a counter flips every 2^k clock cycles, so the high bits change slowly. The top bit of a 24-bit counter on a 50 MHz clock flips about 3 times a second (50,000,000 / 2^24 ≈ 3), slow enough to watch an LED blink.
 
 But never use a counter bit as the clock of another register. To make something happen slowly, keep the one clock, and make a `tick` signal that is 1 for one cycle every M cycles. Use it as an enable: `if (tick) ...`.
+
+```quiz
+A student wants an LED register to update about 3 times a second, so they write `always_ff @(posedge q[23])`, where `q` is a counter on the 50 MHz clock. Why is this a bad idea?
+
+- [ ] `q[23]` changes too often, about 3 million times a second, so the register would update far too fast. :: Bit 23 changes about 3 times a second (50,000,000 / 2^24). The speed is right; the method is wrong.
+- [x] `q[23]` changes a little after the real clock edge, so this register is out of step with the rest.
+- [ ] A clock input must be an input port of the module, so a signal from inside the design can't be used there. :: The tools would accept it. It's a timing problem, not a syntax rule.
+- [ ] Counter bits glitch while they count, so `q[23]` would make a burst of edges every time it changes. :: Each counter bit comes straight from a flip-flop, so it changes cleanly once. The problem is *when* it changes.
+
+> A clock made from logic arrives a little after the real edge (skew), and the timing tools can't check paths between the two clock domains. Keep one clock everywhere and use a one-cycle `tick` as an enable instead.
+```
+
+**Your turn: a tick.** A counter that goes 0, 1, 2, 3, 4, then back to 0, with `tick` = 1 while it's at 4. That gives one tick every 5 cycles. On the board you'd count to 5 million or so instead of 5.
+
+```code
+title: From scratch: a tick every 5 cycles
+lang: sv
+hint: Inside, a 3-bit counter: `logic [2:0] c;`. Counting to 4 needs 3 bits.
+hint: At each edge: if `reset`, or `c` is already 4, then `c <= 0`; otherwise `c <= c + 1`. The output: `assign tick = (c == 3'd4);`
+hint: `module tick5(input logic clk, reset, output logic tick); logic [2:0] c; always_ff @(posedge clk) if (reset || c == 3'd4) c <= 3'd0; else c <= c + 1; assign tick = (c == 3'd4); endmodule`
+Write `tick5` with inputs `clk` and `reset`, and output `tick`. After a reset, `tick` must be 1 for exactly one cycle out of every 5.
+
+~~~starter
+// Write the module tick5 here, from scratch.
+// Inputs: clk, reset.  Output: tick.
+~~~
+~~~check
+logic clk = 0, reset, tick; int n, last, gap_ok;
+tick5 dut(.clk(clk), .reset(reset), .tick(tick));
+always #5 clk = ~clk;
+initial begin
+  reset = 1;
+  @(posedge clk); #1 reset = 0;
+  n = 0; last = -1; gap_ok = 1;
+  for (int i = 0; i < 25; i++) begin
+    @(posedge clk); #1
+    if (tick === 1'b1) begin
+      if (last >= 0 && i - last != 5) gap_ok = 0;
+      last = i; n++;
+    end
+  end
+  `CHECK("ticks in 25 cycles", n, 5)
+  `CHECK_TRUE("ticks are exactly 5 cycles apart", gap_ok, "two ticks were not 5 cycles apart")
+  $finish;
+end
+~~~
+~~~solution
+module tick5(input  logic clk, reset,
+             output logic tick);
+  logic [2:0] c;
+  always_ff @(posedge clk)
+    if (reset || c == 3'd4) c <= 3'd0;
+    else                    c <= c + 1;
+  assign tick = (c == 3'd4);
+endmodule
+~~~
+```
 
 ## Step 6: Memories
 
@@ -161,6 +437,58 @@ memarr
 A memory with 4 rows of 3 bits. Click the address bits.
 ```
 
+**Your turn: a small RAM.** The memory and the read are done. Add the write: at a rising edge, if `we` (write enable) is 1, store `wd` in word number `a`.
+
+```code
+title: An 8 × 4 RAM: add the write
+lang: sv
+hint: Press Check. Nothing is ever stored, so every read gives x.
+hint: The write is clocked: an `always_ff @(posedge clk)` with `if (we)`.
+hint: `always_ff @(posedge clk) if (we) mem[a] <= wd;`
+`mem` holds 8 words of 4 bits. Reading is a plain `assign`, with no clock. Add the clocked write.
+
+~~~starter
+module ram8x4(input  logic       clk, we,
+              input  logic [2:0] a,
+              input  logic [3:0] wd,
+              output logic [3:0] rd);
+  logic [3:0] mem [0:7];      // 8 words, 4 bits each
+
+  assign rd = mem[a];         // read: any time, no clock
+  // write: at the clock edge, when we = 1
+endmodule
+~~~
+~~~check
+logic clk = 0, we; logic [2:0] a; logic [3:0] wd, rd;
+ram8x4 dut(.clk(clk), .we(we), .a(a), .wd(wd), .rd(rd));
+always #5 clk = ~clk;
+initial begin
+  we = 1; a = 3'd2; wd = 4'd9;
+  @(posedge clk); #1
+  a = 3'd5; wd = 4'd4;
+  @(posedge clk); #1
+  we = 0; a = 3'd2; wd = 4'd1; #1 `CHECK("word 2 holds 9", rd, 4'd9)
+  a = 3'd5; #1 `CHECK("word 5 holds 4", rd, 4'd4)
+  @(posedge clk); #1 `CHECK("we=0: word 5 still 4", rd, 4'd4)
+  we = 1; wd = 4'd7; #2 `CHECK("before the edge, still the old 4", rd, 4'd4)
+  @(posedge clk); #1 `CHECK("after the edge, 7", rd, 4'd7)
+  $finish;
+end
+~~~
+~~~solution
+module ram8x4(input  logic       clk, we,
+              input  logic [2:0] a,
+              input  logic [3:0] wd,
+              output logic [3:0] rd);
+  logic [3:0] mem [0:7];
+
+  assign rd = mem[a];
+  always_ff @(posedge clk)
+    if (we) mem[a] <= wd;
+endmodule
+~~~
+```
+
 **Kinds of memory:**
 
 - **SRAM** stores each bit in a loop of two inverters. It's fast and uses about 6 transistors per bit.
@@ -170,6 +498,56 @@ A memory with 4 rows of 3 bits. Click the address bits.
 In SystemVerilog, `logic [7:0] mem [0:255];` is 256 words of 8 bits. Read with `assign rd = mem[a];`. Write at the clock edge with `always_ff @(posedge clk) if (we) mem[a] <= wd;`.
 
 **The register file** is the small, fast memory inside a processor that holds its registers. It has **two read ports** and **one write port**, so in one cycle it can read two numbers and write one result. Register 0 always reads 0. Reads happen at any time, with no clock. The write happens at the clock edge. So if one cycle reads and writes the same register, the read shows the old value until the edge.
+
+**Your turn: a register file from scratch.** It's the RAM again, with two read addresses instead of one, and register 0 always reading 0.
+
+```code
+title: From scratch: a 4 × 8 register file
+lang: sv
+hint: Store the registers as `logic [7:0] r [0:3];` and write with `always_ff @(posedge clk) if (we) r[wa] <= wd;`
+hint: Two reads, each with the register-0 rule: `assign rd1 = (ra1 == 2'd0) ? 8'd0 : r[ra1];` and the same for `rd2` with `ra2`.
+hint: The module line: `module regfile(input logic clk, we, input logic [1:0] ra1, ra2, wa, input logic [7:0] wd, output logic [7:0] rd1, rd2);`
+Write `regfile`: four 8-bit registers. Read ports: `ra1` gives `rd1`, and `ra2` gives `rd2`, at any time. Write port: at a rising edge, if `we` is 1, register `wa` gets `wd`. Register 0 always reads 0, even after a write to it.
+
+~~~starter
+// Write the module regfile here, from scratch.
+// Inputs: clk, we, ra1, ra2, wa (2 bits each), wd (8 bits).
+// Outputs: rd1, rd2 (8 bits each).
+~~~
+~~~check
+logic clk = 0, we; logic [1:0] ra1, ra2, wa; logic [7:0] wd, rd1, rd2;
+regfile dut(.clk(clk), .we(we), .ra1(ra1), .ra2(ra2), .wa(wa), .wd(wd), .rd1(rd1), .rd2(rd2));
+always #5 clk = ~clk;
+initial begin
+  we = 1; wa = 2'd1; wd = 8'd5;  @(posedge clk); #1
+  wa = 2'd2; wd = 8'd9;          @(posedge clk); #1
+  wa = 2'd0; wd = 8'd77;         @(posedge clk); #1
+  we = 0; ra1 = 2'd1; ra2 = 2'd2; #1
+  `CHECK("rd1 reads register 1", rd1, 8'd5)
+  `CHECK("rd2 reads register 2", rd2, 8'd9)
+  ra1 = 2'd0; #1 `CHECK("register 0 reads 0 even after a write", rd1, 8'd0)
+  ra2 = 2'd0; #1 `CHECK("register 0 reads 0 on port 2 too", rd2, 8'd0)
+  we = 1; wa = 2'd1; wd = 8'd200; ra1 = 2'd1; #1
+  `CHECK("before the edge: the old value", rd1, 8'd5)
+  @(posedge clk); #1 `CHECK("after the edge: the new value", rd1, 8'd200)
+  $finish;
+end
+~~~
+~~~solution
+module regfile(input  logic       clk, we,
+               input  logic [1:0] ra1, ra2, wa,
+               input  logic [7:0] wd,
+               output logic [7:0] rd1, rd2);
+  logic [7:0] r [0:3];
+
+  always_ff @(posedge clk)
+    if (we) r[wa] <= wd;
+
+  assign rd1 = (ra1 == 2'd0) ? 8'd0 : r[ra1];
+  assign rd2 = (ra2 == 2'd0) ? 8'd0 : r[ra2];
+endmodule
+~~~
+```
 
 **Lookup tables (LUTs).** A memory can compute any function: the inputs are the address, and the stored word is the output. An FPGA, like the chip on the DE10-Lite, is a big array of small LUTs (4 inputs, 16 stored bits) plus flip-flops, joined by programmable wiring. That's how your SystemVerilog becomes real hardware on the board.
 
