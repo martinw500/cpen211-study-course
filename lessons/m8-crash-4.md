@@ -7,52 +7,64 @@ bbkcEiUjehk | How Floating-Point Numbers Are Represented · Spanning Tree · 10 
 H85sfjE2stU | DDCA Ch5 - Part 16: SystemVerilog Memories · Sarah Harris · 7 min
 ```
 
-This lesson covers Module 4, assuming you know none of it: the circuits a processor is built from. That means adders, subtraction, the ALU and its flags, shifters and multipliers, fixed and floating point numbers, counters, and memories (RAM, ROM and register files).
+This lesson covers Module 4 from zero: the circuits a processor is built from. That means adders, subtraction, the ALU and its flags, shifters and multipliers, fixed and floating point numbers, counters, and memories (RAM, ROM and register files).
 
 ## Step 1: Adders
 
-Adding binary by hand, each column adds up to three bits: a, b, and the carry coming in from the right. It produces a sum bit and a carry out to the left.
+**One column at a time.** When you add binary numbers by hand, each column adds up to three bits: a bit from a, a bit from b, and the carry coming in from the column to its right. It gives a sum bit, and a carry out to the next column on the left.
 
-**Full adder** (one column):
+The circuit for one column is a **full adder**:
 
-- sum = a XOR b XOR cin (1 when an odd number of the three are 1)
-- cout = majority(a, b, cin) = ab + a·cin + b·cin (1 when two or more are 1)
+- sum = a XOR b XOR cin. That's 1 when an odd number of the three bits are 1.
+- cout = ab + a·cin + b·cin. That's 1 when two or more of them are 1.
 
-Worked column: a = 1, b = 1, cin = 1 → three 1s → sum = 1, cout = 1 (1 + 1 + 1 = 3 = binary 11).
+Example: a = 1, b = 1, cin = 1. Three 1s make 3, which is binary 11, so sum = 1 and cout = 1. Click the inputs:
 
-**Ripple-carry adder:** N full adders in a row, each cout wired to the next column's cin.
+```figure
+circuit
+A full adder: one column of an addition
+in a=1 b=1 cin=1
+s = XOR a b cin
+t1 = AND a b
+t2 = AND a cin
+t3 = AND b cin
+cout = OR t1 t2 t3
+out s cout
+```
+
+**Adding whole numbers.** Put N full adders in a row, and wire each column's carry out to the next column's carry in. This is a **ripple-carry adder**:
 
 ```figure
 ripple
 Click any bit. It starts at 7 + 1, where the carry goes through three columns.
 ```
 
-- It's slow for wide numbers: the top column can't finish until the carry has rippled through every column. Delay = N × t_FA. 32 bits × 300 ps = 9.6 ns.
-- Faster designs (carry-lookahead, carry-select) spend more gates to avoid the wait.
+- It's slow for wide numbers. The top column can't finish until the carry has rippled through every column below it. The delay is N × t_FA, so 32 bits at 300 ps per full adder take 9.6 ns.
+- Faster designs, such as carry-lookahead and carry-select, spend extra gates to avoid that wait.
 - In SystemVerilog: `assign {cout, s} = a + b + cin;`.
 
-**Subtraction:** a − b = a + (NOT b) + 1. Put an XOR on each b input (XOR with 1 flips a bit), and feed the same `sub` signal into cin for the +1. One adder now adds (sub = 0) or subtracts (sub = 1).
+**Subtraction with the same adder.** a − b = a + (NOT b) + 1 (Crash 1, Step 3). So put an XOR on each bit of b, with a signal `sub` as the other input. XOR with 1 flips a bit and XOR with 0 keeps it. Also feed `sub` into the carry in, for the + 1. Now one adder adds when sub = 0 and subtracts when sub = 1.
 
 ## Step 2: The ALU and its flags
 
-The **ALU** (arithmetic logic unit) is the calculator of a processor. It computes all its operations at once (add, subtract, AND, OR, ...) and a mux picks one, chosen by the **ALUControl** signal.
+**What it's for.** The **ALU** (arithmetic logic unit) is the processor's calculator. It works out all its operations at once (add, subtract, AND, OR, ...), and a mux picks the one you want. A control input called **ALUControl** drives that mux.
 
-Besides the result it outputs four **flags**, one bit each:
+**Flags.** Besides the result, the ALU gives four one-bit **flags** that describe it:
 
 - **N** (negative): the result's top bit.
 - **Z** (zero): 1 if the result is all zeros.
-- **C** (carry): the adder's carry out. After a subtraction, **C = 1 means no borrow** (a ≥ b as unsigned numbers).
-- **V** (overflow): signed overflow happened.
+- **C** (carry): the adder's carry out. After a subtraction, **C = 1 means there was no borrow**, so a ≥ b as unsigned numbers.
+- **V** (overflow): 1 if signed overflow happened (Crash 1, Step 3).
 
-**Comparing with flags.** To compare a and b, compute a − b and look at the flags:
+**Comparing two numbers.** Work out a − b and look at the flags:
 
-- a == b: Z = 1.
-- a < b, unsigned: C = 0 (there was a borrow).
-- a < b, signed: **N XOR V**. Not just N: if the subtraction overflowed, the sign bit came out flipped.
+- a = b: Z = 1, because the difference is zero.
+- a < b as unsigned numbers: C = 0 (there was a borrow).
+- a < b as signed numbers: **N XOR V**. Not just N, because if the subtraction overflowed, the sign bit came out flipped.
 
-**SLT** ("set if less than") puts the answer to "a < b?" into the result as 1 or 0, because programs can read results but not flags.
+Example in 4 bits: 3 − 5 = 0011 + 1010 + 1 = 1110, which is −2. N = 1, Z = 0, and there's no carry out, so C = 0 (3 < 5). V = 0, because −2 fits in 4 bits.
 
-Worked example in 4 bits: 3 − 5. 0011 + 1010 + 1 = 1110. Result −2: N = 1, Z = 0, no carry out so C = 0 (borrow, 3 < 5), V = 0 (−2 fits).
+**SLT** ("set if less than") writes the answer to "is a < b?" into the result as 1 or 0. Programs can read results, but not flags, so this is how they compare.
 
 ```quiz
 A 4-bit ALU computes −8 − 1 (`1000` − `0001`). The result is `0111`. Is −8 < 1 according to the signed test N XOR V?
@@ -67,11 +79,15 @@ A 4-bit ALU computes −8 − 1 (`1000` − `0001`). The result is `0111`. Is �
 
 ## Step 3: Shifters and multipliers
 
-- **Logical shift left** (`<<`): bits move left, 0s come in on the right. Shifting left by n multiplies by 2^n (if it fits).
-- **Logical shift right** (`>>`): 0s come in on the left. Divides an *unsigned* number by 2^n.
-- **Arithmetic shift right** (`>>>` on a signed value): copies the sign bit into the gap, so it divides a *signed* number by 2^n (rounding down). `1100` (−4) >>> 1 = `1110` (−2).
-- A shift by a fixed amount is just wiring. A shift by a variable amount uses layers of muxes: stage k shifts by 2^k or not, so log2(N) stages.
-- **Multiplying** is shift-and-add, like long multiplication: for each 1 bit of b, add a copy of a shifted left by that bit's position. Multiplying two N-bit numbers gives up to a 2N-bit result. Each partial-product bit is an AND gate.
+**Shifting** moves all the bits sideways:
+
+- **Shift left** (`<<`): bits move left and 0s come in on the right. Shifting left by n multiplies by 2^n, if the answer fits. Example: `0011` (3) << 1 = `0110` (6).
+- **Logical shift right** (`>>`): 0s come in on the left. This divides an *unsigned* number by 2^n.
+- **Arithmetic shift right** (`>>>` on a signed value): copies the sign bit into the gap, so it divides a *signed* number by 2^n, rounding down. Example: `1100` (−4) >>> 1 = `1110` (−2).
+
+A shift by a fixed amount needs no gates at all, just wires moved over. A shift by a variable amount uses layers of muxes. Each layer either shifts by one power of two or doesn't, so N-bit numbers need log2(N) layers.
+
+**Multiplying** works like long multiplication on paper. For each 1 bit of b, take a copy of a shifted left to that bit's position, and add up all the copies. Multiplying two N-bit numbers can give a 2N-bit answer. Each bit of each copy is one AND gate (a bit of a AND a bit of b).
 
 ```quiz
 Skill drill. In 8-bit two's complement, what is `1111 0000` arithmetic-shifted right by 2? Type the 8 bits.
@@ -84,26 +100,37 @@ hint: Arithmetic right shift copies the sign bit (here 1) into the new bits on t
 
 ## Step 4: Fixed point and floating point
 
-**Fixed point:** we *agree* that the binary point sits at a certain place; the hardware just stores an integer. In U4.4 (unsigned, 4 integer bits, 4 fraction bits), `0110.1000` = 6.5. The fraction columns are worth 1/2, 1/4, 1/8, 1/16. Adding fixed-point numbers is plain integer addition.
+**Fixed point.** To store fractions, we *agree* where the binary point sits. The hardware just stores and adds plain integers. In U4.4 (unsigned, 4 bits before the point and 4 after), `0110.1000` is 6.5. The columns after the point are worth 1/2, 1/4, 1/8 and 1/16. Adding fixed-point numbers is plain integer addition.
 
-**Floating point** is binary scientific notation: ± 1.fraction × 2^exponent. The 32-bit IEEE 754 format:
+**Floating point** is scientific notation in binary: ± 1.something × 2^exponent. It can hold huge and tiny numbers in the same 32 bits. The IEEE 754 format splits the bits into three fields:
 
-```text
- bit 31     bits 30–23         bits 22–0
- sign (1)   exponent (8)       fraction (23)
-            stored as E + 127  the bits after "1."; the leading 1 is not stored
+```figure
+fields
+A 32-bit float
+31 sign, 30:23 exponent (E + 127), 22:0 fraction (the bits after "1.")
 ```
 
-Worked example: encode −6.5.
+- **sign:** 0 for positive, 1 for negative.
+- **exponent:** the power of two E, stored with 127 added, so negative powers fit too.
+- **fraction:** the bits after the point. The leading "1." is not stored, since it's always there.
 
-1. 6.5 in binary = 110.1
-2. Move the point after the first 1: 1.101 × 2^2
-3. Sign = 1. Exponent field = 2 + 127 = 129 = `1000 0001`. Fraction = `101` then twenty 0s.
-4. Bits: `1 10000001 10100000000000000000000` = **0xC0D00000**.
+Example: encode −6.5.
 
-- Special codes: exponent all 0s with fraction 0 = zero. Exponent all 1s = infinity (fraction 0) or **NaN** ("not a number", fraction ≠ 0).
-- A float keeps only 24 significant bits (the hidden 1 + 23), so adding a tiny number to a huge one can do nothing at all.
-- To add floats: line up the exponents (shift the smaller number right), add, then normalize back to 1.xxx.
+1. 6.5 in binary is 110.1.
+2. Move the point to just after the first 1: 1.101 × 2^2.
+3. Sign = 1. Exponent field = 2 + 127 = 129 = `1000 0001`. Fraction = `101`, followed by twenty 0s.
+4. All together: **0xC0D00000**.
+
+```figure
+fields
+−6.5 as a float
+31 sign, 30:23 exponent, 22:0 fraction
+value 0xC0D00000
+```
+
+- Special codes: an exponent of all 0s with a fraction of 0 means zero. An exponent of all 1s means infinity (fraction 0) or **NaN**, "not a number" (fraction not 0).
+- A float keeps only 24 significant bits (the hidden 1 plus 23), so adding a tiny number to a huge one can change nothing at all.
+- To add two floats: line up the exponents by shifting the smaller number right, add, then shift back to the 1.something form.
 
 ```quiz
 Skill drill. A float has sign 0, exponent field `1000 0000` (128), and fraction `0100...0`. What number is it? Type it in decimal.
@@ -116,23 +143,35 @@ hint: Exponent = 128 − 127 = 1. The value is 1.fraction × 2^1, with the fract
 
 ## Step 5: Counters
 
-- A **counter** is a register plus an adder: `q <= q + 1;` every edge. It wraps to 0 after its maximum.
+- A **counter** is a register plus an adder: `q <= q + 1;` at every edge. After its biggest value it wraps around to 0.
 - With a **load**: `if (reset) q <= 0; else if (load) q <= d; else q <= q + 1;`.
-- **Clock divider:** bit k of a counter flips every 2^k cycles. The top bit of a 24-bit counter on a 50 MHz clock flips about 3 times per second (50,000,000 / 2^24 ≈ 3 Hz). Good for blinking an LED you look at.
-- But never use a counter bit as another register's clock. To make something happen slowly, keep one clock and generate a one-cycle `tick` pulse every M cycles, used as an enable: `if (tick) ...`.
+
+**Slowing things down.** Bit k of a counter flips every 2^k clock cycles, so the high bits change slowly. The top bit of a 24-bit counter on a 50 MHz clock flips about 3 times a second (50,000,000 / 2^24 ≈ 3), slow enough to watch an LED blink.
+
+But never use a counter bit as the clock of another register. To make something happen slowly, keep the one clock, and make a `tick` signal that is 1 for one cycle every M cycles. Use it as an enable: `if (tick) ...`.
 
 ## Step 6: Memories
 
-A **memory array** is a grid of storage cells: 2^N rows (each row is one **word**) and M columns (bits per word).
+**What a memory is.** A memory is a grid of storage cells. Each row holds one **word**, and each column is one bit of the word. With 2^N rows, an N-bit **address** says which row you want.
 
-- An **address** goes into a decoder, which turns on one row's **wordline**; that row's cells then drive the **bitlines**, which are the data output.
-- **SRAM** stores each bit in a loop of two inverters (fast, ~6 transistors per bit). **DRAM** stores each bit as charge on a tiny capacitor (dense and cheap, but leaks, so it must be refreshed).
-- **RAM** is read/write and loses data without power. **ROM** is read-only and keeps it.
-- In SystemVerilog: `logic [7:0] mem [0:255];` is 256 words of 8 bits. Read: `assign rd = mem[a];`. Write at the clock edge: `always_ff @(posedge clk) if (we) mem[a] <= wd;`.
+How a read works: the address goes into a decoder (Crash 2, Step 4), which turns on exactly one row's **wordline**. The cells of that row then drive their values onto the column wires, called **bitlines**, which are the data output. Click the address bits:
 
-**Register file:** the small, fast memory inside a processor that holds its registers. It has **two read ports** and **one write port**, so in one cycle it can read two operands and write one result. Register 0 always reads 0. Reads happen at any time (combinational); the write happens at the clock edge. If one cycle reads and writes the same register, the read shows the old value until the edge.
+```figure
+memarr
+A memory with 4 rows of 3 bits. Click the address bits.
+```
 
-**Lookup table (LUT):** any memory can compute any function: the inputs are the address and the stored word is the output. An FPGA (like the DE10-Lite's chip) is a big array of small LUTs (4 inputs → 16 stored bits) plus flip-flops, connected by programmable wiring. That's how your SystemVerilog becomes real hardware on the board.
+**Kinds of memory:**
+
+- **SRAM** stores each bit in a loop of two inverters. It's fast and uses about 6 transistors per bit.
+- **DRAM** stores each bit as charge on a tiny capacitor. It's dense and cheap, but the charge leaks away, so it must be refreshed.
+- **RAM** can be read and written, and loses its data without power. **ROM** is read-only and keeps its data.
+
+In SystemVerilog, `logic [7:0] mem [0:255];` is 256 words of 8 bits. Read with `assign rd = mem[a];`. Write at the clock edge with `always_ff @(posedge clk) if (we) mem[a] <= wd;`.
+
+**The register file** is the small, fast memory inside a processor that holds its registers. It has **two read ports** and **one write port**, so in one cycle it can read two numbers and write one result. Register 0 always reads 0. Reads happen at any time, with no clock. The write happens at the clock edge. So if one cycle reads and writes the same register, the read shows the old value until the edge.
+
+**Lookup tables (LUTs).** A memory can compute any function: the inputs are the address, and the stored word is the output. An FPGA, like the chip on the DE10-Lite, is a big array of small LUTs (4 inputs, 16 stored bits) plus flip-flops, joined by programmable wiring. That's how your SystemVerilog becomes real hardware on the board.
 
 ```quiz
 A memory has a 10-bit address and stores 32-bit words. How big is it?
@@ -360,10 +399,10 @@ hint: The edge at t = 25 has `we = 0`, so it stores nothing. The write of 12 hap
 
 ## Recap
 
-- Full adder: sum = XOR of three bits, cout = majority. Ripple-carry delay = N × t_FA. Subtract = add NOT b, with cin = 1.
-- ALU flags N, Z, C, V. After a − b: C = 1 means no borrow; signed a < b is N XOR V. SLT writes the answer as 1 or 0.
-- `<<` multiplies by 2^n; `>>>` on signed copies the sign bit. N×N multiply → 2N bits.
-- Float: sign | exponent + 127 | 23 fraction bits, hidden leading 1. −6.5 = 0xC0D00000.
-- Counters: slow things down with a `tick` enable, not a new clock.
-- Memory: 2^(address bits) words. Register file: 2 read ports, 1 write port, x0 = 0, writes at the edge. FPGAs are LUTs + flip-flops.
+- Full adder: sum is the XOR of three bits, cout is 1 when two or more are 1. A ripple-carry adder takes N × t_FA. To subtract, add NOT b with carry in = 1.
+- ALU flags N, Z, C, V. After a − b, C = 1 means no borrow, and signed a < b is N XOR V. SLT writes the answer as 1 or 0.
+- `<<` multiplies by 2^n. `>>>` on a signed value copies the sign bit. An N × N multiply gives up to 2N bits.
+- Float: sign, exponent + 127, 23 fraction bits, with a hidden leading 1. −6.5 is 0xC0D00000.
+- Counters: slow things down with a `tick` enable, never a new clock.
+- Memory: 2^(address bits) words. Register file: 2 read ports, 1 write port, register 0 is always 0, writes at the edge. FPGAs are LUTs plus flip-flops.
 - Next: [Crash 5: RISC-V assembly](#/m8-crash-5).
