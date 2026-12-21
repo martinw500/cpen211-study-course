@@ -59,7 +59,7 @@ hint: 3 × 16 + C, and C is 12.
 How many bits do you need to give a different code to each of 200 students?
 
 - [ ] 7 bits, because 2^7 = 128 values is the closest power of two to 200, and you round to the nearest one. :: Rounding to the nearest doesn't work: 128 codes can't cover 200 students. You need at least 200.
-- [x] 8 bits, because 2^8 = 256 is the first power of two that is at least 200.
+- [x] 8 bits, because 2^8 = 256 is the first power of two that is at least 200, so every student fits.
 - [ ] 200 bits, one bit for each student, so that each student's bit can be turned on separately. :: That would work (it's "one-hot"), but it's wasteful. Binary codes need far fewer bits.
 - [ ] 3 bits, because 200 has three decimal digits, and each decimal digit needs one bit to store. :: One bit holds only 0 or 1. A decimal digit needs about 3.3 bits.
 
@@ -103,7 +103,7 @@ An 8-bit adder adds `0110 0100` (100) and `0011 0010` (50). What happened?
 
 - [ ] Nothing went wrong: 150 fits in 8 bits, because 8 bits hold numbers up to 255. :: Up to 255 is true for *unsigned*. Read as signed, 8 bits only go to +127.
 - [ ] Unsigned overflow: the carry out is 1, because 100 + 50 is too big for 8 bits. :: 150 fits as unsigned (it's under 256), so there is no carry out.
-- [x] Signed overflow: two positives gave `1001 0110`, which reads as −106.
+- [x] Signed overflow: two positives gave `1001 0110`, which reads as −106 when signed.
 - [ ] Both overflows: the sum is too big as unsigned and as signed, so both kinds of overflow happened. :: As unsigned, 150 fits fine. Only the signed reading is wrong.
 
 > 100 + 50 = 150 = 1001 0110. Unsigned: 150, correct, no carry out. Signed: top bit 1, so −128 + 16 + 4 + 2 = −106, wrong. Two positives gave a negative, which is the signature of signed overflow.
@@ -161,7 +161,7 @@ An `assign` is a **permanent wire connection**, not a step in a program. All the
 What does `assign y = ~(a & b);` build, and what is `y` when `a = 1`, `b = 0`?
 
 - [ ] An AND gate with an inverted input `a`, and `y` is 0, because `~` flips `a` before the AND. :: `~` applies to what's right after it: here the whole bracket `(a & b)`. Without the brackets it would flip only `a`.
-- [x] A NAND gate, and `y` is 1, because `a & b` is 0 and `~` flips it to 1.
+- [x] A NAND gate, and `y` is 1, because `a & b` is 0 and the `~` outside the brackets flips it to 1.
 - [ ] A NOR gate, and `y` is 0, because `~` turns the `&` into `|` and then the OR is 1 before flipping. :: `~` doesn't change the operator; it flips the result. NOT of AND is NAND.
 - [ ] An AND gate, and `y` is 0, because the `~` only matters when both inputs are 1 at the same time. :: The `~` flips the output on every row, not just one.
 
@@ -289,7 +289,7 @@ Y = up A ; down A
 
 - [ ] pMOS transistors are bigger, so they are put at the top of the chip where there is more room for them. :: The order is about the voltages each one passes well, not about size or room on the chip.
 - [ ] It doesn't matter: swapping them gives the same gate, just with the output inverted the other way. :: Swapped, each transistor would be passing the value it passes badly, so the output levels come out weak.
-- [x] pMOS passes a strong 1 and nMOS a strong 0, so each sits by the supply it passes well.
+- [x] pMOS passes a strong 1 and nMOS a strong 0, so each one sits right next to the supply that it passes well.
 - [ ] nMOS transistors only work when connected to GND, and they burn out if they're ever connected to VDD. :: nMOS can connect to VDD, it just passes a weak 1 there. Nothing burns out; the level is just poor.
 
 > An nMOS can only pull a node up to about VDD minus a threshold, a weak 1. A pMOS can only pull down to a weak 0. Placing each next to the supply it passes well gives clean full-swing outputs.
@@ -324,7 +324,7 @@ A driver has VOL = 0.4 V and VOH = 2.9 V. The receiver has VIL = 1.0 V and VIH =
 
 - [ ] NML = 0.4 V and NMH = 2.9 V: the margins are just the driver's output levels. :: A margin is a *gap* between what the driver promises and what the receiver needs, so it's a subtraction.
 - [ ] NML = 1.0 V and NMH = 2.3 V: the receiver's thresholds decide how much noise is allowed. :: Those are the thresholds themselves. The margin is how far the driver's output sits beyond them.
-- [x] NML = 1.0 − 0.4 = 0.6 V and NMH = 2.9 − 2.3 = 0.6 V.
+- [x] NML = 1.0 − 0.4 = 0.6 V and NMH = 2.9 − 2.3 = 0.6 V: what's sent minus what's needed.
 - [ ] NML = NMH = 1.3 V: the margin is the width of the forbidden zone, from 1.0 V up to 2.3 V. :: The forbidden zone is where the receiver promises nothing. The margins are outside it.
 
 > NML = VIL − VOL = 0.6 V: a 0 can rise by 0.6 V of noise and still be read as 0. NMH = VOH − VIH = 0.6 V: a 1 can drop by 0.6 V.

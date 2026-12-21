@@ -15,7 +15,7 @@ The site is a copy of the CPEN 221 course (`../../CPEN221/course`) with differen
   - ` ```quiz `: question markdown (use `~~~systemverilog`, `~~~asm`, `~~~c` or `~~~text` for code inside it), then `- [ ]` / `- [x]` options (several `[x]` makes it select-all) with an optional ` :: reason` after a wrong option, or `= answer` lines for a typed answer (compared ignoring case and spaces) with optional `hint:` lines. `> ` lines are the explanation. Every quiz needs one.
   - ` ```video `: one `youtubeId | title · channel · N min` per line, right under the `# ` title. Check that it allows embedding (oEmbed) first.
   - ` ```figure `: a real picture, described in a few words and drawn by `app/draw.js` (`circuit`, `mos`, `states`, `wave`, `fields`, `map`, `plot`, `bars`) or hand-made in `app/figures.js`. Syntax and examples: "Pictures" in `docs/spec.md`. Never draw a diagram with text characters.
-- `python3 tools/validate.py <ids...>` checks lessons (`--no-net` skips the video check). `python3 app/runner.py` self-checks the three runners.
+- `python3 tools/validate.py <ids...>` checks lessons (`--no-net` skips the video check). `python3 tools/firstuse.py [ids]` lists terms used before they are taught, in course order (`--all` adds every code name's first use), and `python3 tools/lenchk.py lessons/<id>.md` checks quiz answer lengths and style tells. `python3 app/runner.py` self-checks the three runners.
 - Lessons stand alone: say what the lesson teaches, use plain beginner English, define terms when first used. Put the content itself on the page; never send the student to the textbook, slides or transcripts instead. Lecture examples are fine to include.
 
 ## Changing the site

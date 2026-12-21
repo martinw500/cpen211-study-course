@@ -19,7 +19,7 @@ Martin, learning CPEN 211 from zero. Assume he has done none of the course or it
 - there is a concrete trace with real values ("A=1, B=0 → the top transistor is off → Y is pulled to 0");
 - every "why not just X?" gets a real answer.
 
-Quizzes ask concept questions (what happens if, why is it built this way, predict the output), never trivia. Wrong options are real misconceptions that sound true, about the same length as the right answer. The right answer must not be the longest option more than about a quarter of the time across the lesson: check that with a script before you finish.
+Quizzes ask concept questions (what happens if, why is it built this way, predict the output), never trivia. Wrong options are real misconceptions that sound true, about the same length as the right answer. The right answer must not be the longest option more than about a quarter of the time across the lesson: check that with a script before you finish. Write every option in the same shape: if the wrong options give a reason ("because ..."), so does the right one, and never show the working only in the right one. A question about a circuit, diagram, map or table shows it (a figure or a table), never only a description in words. `tools/lenchk.py` flags the right answer being the longest or the shortest too often, and these style tells.
 
 ## Lesson shape
 
@@ -33,6 +33,13 @@ File: `lessons/<id>.md`. About 10 to 15 minutes, one idea.
 Targets: at least 2 checks per step, at least 2 code blocks, at least 1 quiz, code at least half of all checks. Never use a term or syntax before it is taught. Short sentences, each term defined when first used, no textbook phrasing. Put the content on the page; never send the student to the textbook, slides or transcripts. Rewrite source material in your own words.
 
 Never draw a diagram with text characters. Circuits, transistors, waveforms, state machines, bit fields, memory maps, the stack, the datapath and the pipeline get a ```figure block, described in a few words (syntax and examples: "Pictures" in `docs/spec.md`). If a picture would explain an idea faster than a paragraph, draw it and cut the paragraph. Prefer one the student can click or step through. Tables go in markdown tables: truth tables, FSM state tables, register and memory tables.
+
+## Teach before use, and keep it simple
+
+- Never use a term, symbol or piece of syntax before this lesson or an earlier one (in `lessons/course.json` order) has taught it. That covers everything the student reads: examples, starters, hints, quiz options and their feedback. A new piece of syntax never appears for the first time inside an exercise.
+- Don't overcomplicate. If an example needs something not yet taught, pick a simpler example, or teach the new piece first with its own short explanation, example and check. Don't add extras (a parameter, a cast, a library call, a second idea) to an example that doesn't need them.
+- The first time a new line of code appears, explain it piece by piece: a small table, one row per piece, saying what it means.
+- Run `python3 tools/firstuse.py <the earlier lesson ids and yours>` and fix every line it reports in your lessons. Then run it with `--all` and read the code list for your lessons, asking of each name: was this taught before here?
 
 ## Block syntax
 

@@ -68,7 +68,7 @@ For a bigger expression, work from the outside in: `(AB + C)'` = `(AB)' · C'` =
 Simplify `Y = AB'C + ABC + A'BC`. Which is the simplest equal form?
 
 - [ ] `Y = C`: all three terms contain C, so every other letter cancels out completely. :: Sharing C isn't enough. Y is 0 when A = 0, B = 0, C = 1 (no term covers that row), so Y can't just be C.
-- [x] `Y = AC + BC`: combine `AB'C + ABC` into `AC`, and `ABC + A'BC` into `BC`.
+- [x] `Y = AC + BC`: combine `AB'C + ABC` into `AC`, and reuse `ABC` with `A'BC` to get `BC`.
 - [ ] `Y = AC + A'BC`: only the first two terms differ in one letter, and the third has no partner. :: The third does have a partner: `ABC` differs from `A'BC` only in A, and a term may be reused.
 - [ ] `Y = ABC`: it is the only term that has every letter plain, so it covers the other two. :: Covering works the other way: a *shorter* term covers longer ones. ABC covers nothing else here.
 
@@ -156,7 +156,7 @@ rows CD
 
 - [ ] Four separate terms, one per corner: the corners are far apart and no two of them touch. :: The map wraps both left-right and top-bottom, so the four corners are all neighbours: one circle of four.
 - [ ] `A'B'C'D' + AB'CD'`: only the top-left and bottom-right corners lie on the same diagonal. :: Diagonals never combine on a K-map. And all four corners can join, giving a much shorter answer.
-- [x] `B'D'`: in all four corners B = 0 and D = 0, while A and C change and drop out.
+- [x] `B'D'`: in all four corners B = 0 and D = 0, while A and C both change, so they drop out.
 - [ ] `A'C'`: the top-left corner is A = 0, C = 0, and the other corners are copies of it by wrapping. :: In the corners, A and C take both values. The inputs that stay fixed are B = 0 and D = 0.
 
 > The corner columns are AB = 00 and 10 (B = 0 in both) and the corner rows are CD = 00 and 10 (D = 0 in both). With wrapping, they form one group of four: `B'D'`.
@@ -540,7 +540,7 @@ In `always_comb`, a designer writes `if (en) y = a;` with no `else`. What does t
 
 - [ ] A wire from `a` to `y` that is cut when `en` is 0, so `y` floats (z) while `en` is 0. :: A floating output needs a tristate (`1'bz`). A missing `else` doesn't build one.
 - [ ] An AND gate, because `y` gets `a` only when `en` is 1, which is the same as `y = en & a`. :: When `en` is 0 the code doesn't set `y` to 0. It doesn't set it at all, so it keeps its old value.
-- [x] A latch: when `en` is 0 nothing sets `y`, so it must remember its last value.
+- [x] A latch: when `en` is 0 nothing sets `y`, so the hardware must remember its last value.
 - [ ] A flip-flop clocked by `en`, so `y` takes the value of `a` on every rising edge of `en`. :: A flip-flop needs `always_ff` and an edge. This is level-sensitive memory: a latch, and a bug in `always_comb`.
 
 > Combinational logic must give every output a value on every path. Add `else y = 0;` (or a default before the `if`) and it's a plain AND gate again.
@@ -804,7 +804,7 @@ A testbench is only useful if it *fails* when the circuit is wrong, so try it on
 A testbench sets the inputs and checks the output on the very same line, with no `#` delay in between. The circuit has a 3-unit delay. What happens?
 
 - [ ] The check passes, because simulation is instant and the output updates at the same moment as the inputs. :: The circuit's `#3` delay is simulated. Right after the inputs change, the output still has its old value.
-- [x] It compares the *old* output, so correct circuits can fail and broken ones can pass.
+- [x] It compares the *old* output, from before the change, so good circuits can fail and broken ones pass.
 - [ ] The simulator waits automatically until the output has settled before it runs the comparison line. :: Nothing waits unless you write a delay. That's why testbenches put `#10;` before each check.
 - [ ] The simulator stops with an error, because a value can't be read in the same time step it is written in. :: Reading in the same step is allowed. It just gives the old value, silently.
 

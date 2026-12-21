@@ -299,7 +299,7 @@ done:
 
 - `lw t0, 8(a0)` loads the word at address a0 + 8 into t0.
 - `sw t0, 8(a0)` stores t0 into memory at address a0 + 8.
-- The number before the brackets is in **bytes**. Word 0 is at `0(a0)`, word 1 at `4(a0)`, word 2 at `8(a0)`.
+- The number before the brackets, the **offset**, is in **bytes**. Word 0 is at `0(a0)`, word 1 at `4(a0)`, word 2 at `8(a0)`.
 
 To walk along a list, move the address on by 4 each pass: `addi a0, a0, 4`.
 

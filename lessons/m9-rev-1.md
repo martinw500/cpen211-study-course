@@ -21,7 +21,7 @@ assign n1 = a & b;
 What happens because `y` uses `n1` before the line that sets `n1`?
 
 - [ ] `y` sees the old value of `n1` for one step, then catches up once the second line runs. :: That is how a program runs. An `assign` is a wire that is always connected, not a line that runs once.
-- [x] Nothing: both lines are wires that work all the time, so their order does not matter.
+- [x] Nothing: both lines are wires that work all the time, so their order makes no difference.
 - [ ] The compiler stops with an error, because `n1` must be given a value before anyone reads it. :: Order never matters for `assign`. (A *declaration* must come first, but these lines are fine in either order.)
 - [ ] `y` reads `x` forever, because the second line never runs again after `y` has been computed. :: Every `assign` reacts whenever its inputs change. `y` follows `a`, `b` and `c` at all times.
 
@@ -41,7 +41,7 @@ Why do engineers write bit patterns in hex rather than decimal?
 
 - [ ] Hex numbers take less memory inside the computer than the same numbers written in decimal. :: The computer stores bits either way. Hex is only how *people* write the bits down.
 - [ ] The hardware does its arithmetic in base 16, so hex shows the numbers the way the circuits see them. :: The circuits work in binary. Hex is a shorthand for binary, not a different machine format.
-- [x] Each hex digit is exactly four bits, so the bits can be read straight off the digits.
+- [x] Each hex digit is exactly four bits, so the bits can be read straight off the digits one by one.
 - [ ] Hex can show negative numbers directly, while decimal needs an extra sign bit for every value. :: Hex is just the bits. A negative number in hex is still two's complement, read the same way as in binary.
 
 > `0xA5` is `1010 0101`: each digit expands to its own four bits. Decimal digits don't line up with bits at all, so 165 tells you nothing about bit 2 until you convert ([Hexadecimal](#/m1-num-3)).
@@ -76,7 +76,7 @@ A 4-bit adder adds `0111` + `0001`. What are the carry out and the signed overfl
 A signal passes through a chain of 20 buffers, and each wire between them picks up a little noise. Why does it still arrive as a clean 0 or 1?
 
 - [ ] The noise from different wires is random, so it cancels out on average over the 20 stages of the chain. :: Noise doesn't reliably cancel. A clean output needs every gate to remove what came in.
-- [x] Each gate's output is cleaner than its input, so the noise never gets to build up.
+- [x] Each gate's output is cleaner than its input, so the noise is cleaned off again at every single stage.
 - [ ] The buffers add a delay, and the noise dies away while the signal is waiting inside each buffer. :: Delay does not filter noise. The flat ends of the transfer curve do.
 - [ ] Noise only affects 1s, and every second buffer turns the signal back into a 0 for a while to clean it. :: A buffer does not invert, and noise affects 0s and 1s alike.
 
@@ -102,7 +102,7 @@ Y = up A|B ; down A|B
 
 - [ ] Nothing: the output is 1, as a NAND should give, since one input is 0 and the pull-up conducts. :: The pull-up does conduct, but with parallel nMOS the A transistor conducts too, so the output is pulled both ways.
 - [ ] The output floats (z): with parallel nMOS neither network has a closed path to its supply. :: Both networks have a closed path here: pMOS B (gate 0) on top and nMOS A (gate 1) below.
-- [x] pMOS B pulls up while nMOS A pulls down at the same time: a short (x).
+- [x] pMOS B pulls up while nMOS A pulls down at the same time: a short circuit, so the output is x.
 - [ ] The output is a weak 1: nMOS transistors pass only weak 1s, but the gate still works fine. :: The problem is not a weak level. Two closed paths to opposite supplies make a short.
 
 > The two networks must be complements: series nMOS with parallel pMOS. Parallel on both sides means some inputs close a path to VDD *and* a path to GND at the same time. In hardware, a large current; in simulation, `x` ([CMOS NAND and NOR](#/m1-cmos-3)).
@@ -119,7 +119,7 @@ Y = up A|B ; down A|B
 A ring oscillator has 5 NOT gates, each with a 2 ns delay. What is its frequency?
 
 - [ ] 100 MHz, because a change goes once round the loop in 5 × 2 = 10 ns and that is one full period. :: One trip round the loop only flips the output once. A full period needs it to flip back: two trips.
-- [x] 50 MHz, because one period is two trips round the loop: 2 × 5 × 2 ns = 20 ns.
+- [x] 50 MHz, because one period is two trips round the loop, one rise and one fall: 2 × 5 × 2 ns = 20 ns.
 - [ ] 500 MHz, because each gate flips every 2 ns, and so the output changes 500 million times per second. :: The output of one gate changes only when the change has come all the way round the loop.
 - [ ] 250 MHz, because a period is one rise and one fall of the output, each taking a single 2 ns gate delay. :: A rise and a fall each take a whole trip round the loop (5 gates), not one gate.
 

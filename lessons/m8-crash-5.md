@@ -161,7 +161,7 @@ A+3 | 0x11 | highest byte last
 
 - [ ] `lw t0, 2(s0)`, because 30 is element number 2 of the array, counting from 0 at the start. :: Offsets count bytes, not elements. Element 2 starts 2 × 4 = 8 bytes in.
 - [ ] `lw t0, 3(s0)`, because 30 is the third number in the array, and the offset counts from 1. :: Offsets are bytes, and counting starts at 0. 3 isn't even a multiple of 4, so it isn't aligned.
-- [x] `lw t0, 8(s0)`, because element 2 starts at base + 4 × 2 = base + 8 bytes.
+- [x] `lw t0, 8(s0)`, because each word is 4 bytes, so element 2 starts at base + 4 × 2 = base + 8.
 - [ ] `lb t0, 8(s0)`, because 30 is small enough to fit in one byte, so a byte load reads it fastest. :: `lb` happens to work here on little-endian, but `lw` is the right instruction for a word array.
 
 > Elements are 4 bytes apart: 10 at +0, 20 at +4, 30 at +8, 40 at +12. So `lw t0, 8(s0)`.
@@ -560,7 +560,7 @@ nl:   .ascii "\n"
 In the rectangle program, someone moves `li t1, 0` up to the very top, next to `li t0, 0`, so it runs only once. What does the program print now?
 
 - [ ] `###⏎###⏎`, the same as before: t1 is still set to 0 before the inner loop is ever used. :: It is 0 the first time only. After row 0, t1 is 3, and nothing sets it back.
-- [x] `###⏎⏎`: in row 1, t1 is already 3, so the inner loop ends at once.
+- [x] `###⏎⏎`: in row 1, t1 is already 3, so the inner loop ends at once and only the newline prints.
 - [ ] Six `#` on one line and then one newline: both rows now share the same counter and run together. :: The newline is printed by the outer loop, once per row, so there are still two newlines.
 - [ ] It never finishes: t1 keeps counting past 3 and the inner loop's test is never true again. :: The test is `bge t1, t3`: once t1 is 3 or more it is true straight away, so the loop ends.
 

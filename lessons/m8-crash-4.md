@@ -203,7 +203,7 @@ A 4-bit ALU computes −8 − 1 (`1000` − `0001`). The result is `0111`. Is �
 
 - [ ] No: N = 0 because the result is positive, and a positive difference means a ≥ b. :: The difference only looks positive because it overflowed: −9 doesn't fit in 4 bits. That's why the test includes V.
 - [ ] No: Z = 0, so the two numbers differ, and since C = 1 the first number is the larger one. :: C answers the *unsigned* question (1000 = 8 ≥ 1). For signed numbers you need N and V.
-- [x] Yes: N = 0 but V = 1, since −9 doesn't fit, so N XOR V = 1.
+- [x] Yes: N = 0 but V = 1, since −9 doesn't fit in 4 bits and the sign flipped, so N XOR V = 1.
 - [ ] Yes: N = 1, because −8 is negative, and a negative first number is always less than a positive one. :: N is the top bit of the *result* (0111), which is 0. The test needs V to correct it.
 
 > −8 − 1 = −9, below −8, so it overflows and wraps to 0111 (+7). N = 0, V = 1. N XOR V = 1: yes, −8 < 1. Using N alone would get this wrong.
@@ -558,7 +558,7 @@ A memory has a 10-bit address and stores 32-bit words. How big is it?
 
 - [ ] 10 × 32 = 320 bits: each address bit selects one row of 32 bits in the array. :: Address bits aren't rows; they're a binary number. 10 bits can name 2^10 different rows.
 - [ ] 2^32 words of 10 bits: the data width sets how many words there are and the address sets their size. :: Backwards. The address width sets the number of words (2^10); the data width sets bits per word.
-- [x] 2^10 = 1024 words × 32 bits = 32,768 bits.
+- [x] 2^10 = 1024 words × 32 bits = 32,768 bits: the address picks a word, the width sizes it.
 - [ ] 1024 bits: a 10-bit address can reach 1024 locations and each location holds a single bit. :: Each location holds a whole word: 32 bits here.
 
 > Depth = 2^(address bits) = 1024 words. Width = 32 bits. Total = 32,768 bits = 4096 bytes.
