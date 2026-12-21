@@ -7,34 +7,36 @@ nwwgvbP5ueA | DDCA Ch6 - Part 11: RISC-V Functions · Sarah Harris · 8 min
 jv3JZ94E0LM | DDCA Ch6 - Part 15: RISC-V Machine Instructions: R-Type · Sarah Harris · 7 min
 ```
 
-This lesson covers Module 5, assuming you know none of it: how a processor runs a stored program, then RISC-V assembly: registers, arithmetic, memory, branches and loops, printing, functions and the stack, and how each instruction becomes a 32-bit number.
+This lesson covers Module 5 from zero. First, how a processor runs a program stored in memory. Then RISC-V assembly: registers, arithmetic, memory, branches and loops, printing, functions and the stack, and how each instruction becomes a 32-bit number.
 
 ## Step 1: From SimpleCPU to a stored-program computer
 
-**SimpleCPU** (Lab 7) is a register file and an ALU in a loop: each clock edge, it reads two registers, the ALU combines them, and the result is written back into a register. An **instruction** is just the set of control bits for one cycle: which registers to read, which ALU operation, where to write. In Lab 7 you set those bits on the switches and pressed a key for each instruction. *You* were the program.
+**What you already built.** SimpleCPU (Lab 7) is a register file and an ALU in a loop. At each clock edge it reads two registers, the ALU combines them, and the result is written back into a register.
 
-A **stored-program computer** keeps the instructions as numbers in memory and fetches them itself:
+An **instruction** is just the set of control bits for one cycle: which registers to read, which ALU operation, and where to write. In Lab 7 you set those bits on the switches and pressed a key for every instruction. *You* were the program.
 
-- The **program counter (PC)** is a register holding the address of the current instruction.
-- Every cycle: **fetch** the instruction at the PC, **decode** it into control bits, **execute** it. Then the PC moves to the next instruction (PC + 4 in RISC-V, since each instruction is 4 bytes).
-- A **branch** or **jump** loads the PC with a different address. That's how a program loops and makes decisions.
+**Letting the computer do that itself.** A **stored-program computer** keeps its instructions as numbers in memory, and fetches them by itself:
 
-**Assembly language** is the human-readable text form of those instruction numbers. An **assembler** translates each line into one 32-bit word.
+- The **program counter (PC)** is a register that holds the address of the current instruction. Think of it as a bookmark.
+- Every cycle the CPU **fetches** the instruction at the PC, **decodes** it into control bits, and **executes** it. Then the PC moves on by 4, because each RISC-V instruction is 4 bytes long.
+- A **branch** or **jump** loads a different address into the PC. That's how a program repeats things and makes decisions.
+
+**Assembly language** is the text form of those instruction numbers, written so people can read it. An **assembler** turns each line into one 32-bit number.
 
 ## Step 2: Registers and arithmetic
 
-RISC-V has **32 registers**, `x0` to `x31`, each holding one number (32 bits in this course's lessons; the course servers are 64-bit). They have nicknames that say how they're used:
+**Registers** are the CPU's 32 small, fast storage boxes, `x0` to `x31`. Each holds one number (32 bits in these lessons; the course servers use 64). Each also has a nickname that says what it's for:
 
-```text
-zero (x0)   always 0; writes are ignored
-ra          return address (where a function goes back to)
-sp          stack pointer
-a0–a7       function arguments and return values
-t0–t6       temporaries (scratch)
-s0–s11      saved registers (survive function calls)
-```
+| Name | Register | What it's for |
+|---|---|---|
+| `zero` | x0 | always 0; writing to it does nothing |
+| `ra` | x1 | return address: where a function goes back to |
+| `sp` | x2 | stack pointer (Step 6) |
+| `a0`–`a7` | | function arguments and return values |
+| `t0`–`t6` | | temporaries: scratch space |
+| `s0`–`s11` | | saved registers: they survive function calls |
 
-Instructions name a destination first, then the sources:
+**Instructions** name the destination first, then the sources. `add t0, t1, t2` means t0 = t1 + t2. Example: if t1 = 7 and t2 = 3, then after `add t0, t1, t2`, t0 = 10.
 
 ```asm
 add  t0, t1, t2     # t0 = t1 + t2
@@ -46,9 +48,9 @@ srai t0, t1, 1      # arithmetic shift right (keeps the sign); srli fills with 0
 mul  t0, t1, t2     # multiply; div and rem divide
 ```
 
-- `addi`'s constant is 12 bits, signed: −2048 to 2047. There's no `subi`; add a negative.
-- **Pseudoinstructions** are shortcuts the assembler expands: `li t0, 42` (load a number) = `addi t0, zero, 42`. `mv t0, t1` = `addi t0, t1, 0`.
-- A big constant takes two instructions: `lui` puts 20 bits in the top of a register, then `addi` adds the low 12 bits. (If bit 11 of the constant is 1, `addi` sees a negative number, so the `lui` part is 1 higher. `li` handles this for you.)
+- An **immediate** is a constant written inside the instruction, like the 5 in `addi t0, t1, 5`. For `addi` it's 12 bits, signed, so −2048 to 2047. There's no `subi`: add a negative number instead.
+- **Pseudoinstructions** are shortcuts the assembler turns into real instructions. `li t0, 42` ("load immediate", put a number in a register) becomes `addi t0, zero, 42`. `mv t0, t1` (copy) becomes `addi t0, t1, 0`.
+- A constant too big for 12 bits takes two instructions: `lui` puts the top 20 bits in place, then `addi` adds the low 12. `li` does this for you.
 
 ```quiz
 `t1 = 7` and `t2 = 3`. After these three instructions, what is in `t0`?
@@ -69,9 +71,22 @@ addi t0, t0, -1
 
 ## Step 3: Memory: loads and stores
 
-Memory is a long list of **bytes**, each with its own **address** (a number). A **word** is 4 bytes, so word number n starts at address 4n.
+**What memory is.** Memory is a long numbered list of **bytes** (8 bits each). The number of a byte is its **address**. A **word** is 4 bytes, so words start at addresses 0, 4, 8, 12, and so on.
 
-Arithmetic only works on registers. To use memory you **load** into a register and **store** back:
+**Getting things in and out.** Arithmetic only works on registers. To use a number in memory you **load** it into a register, and to save a result you **store** it back.
+
+Example: an array of four words, `.word 10, 20, 30, 40`, starting at address 0x1000. Element i is at 0x1000 + 4 × i, so element 2 (the 30) is at 0x1008:
+
+```figure
+map
+An array of words in memory. s0 holds 0x1000.
+0x1000 | 10 | element 0, 0(s0)
+0x1004 | 20 | element 1, 4(s0)
+* 0x1008 | 30 | element 2, 8(s0)
+0x100C | 40 | element 3, 12(s0)
+```
+
+So `lw t0, 8(s0)` means "load the word at address s0 + 8", which is the 30. The number in front of the brackets is an **offset in bytes**, added to the address in the register.
 
 ```asm
 lw t0, 8(s0)     # load word: t0 = the 4 bytes at address s0 + 8
@@ -81,11 +96,20 @@ lbu t0, 0(s0)    # load one byte, zero-extended (fills with 0s)
 sb t0, 0(s0)     # store the low byte of t0
 ```
 
-- The number in front of the brackets is an **offset in bytes**, added to the register's address.
-- **Array element i** of a word array starting at address `base` is at `base + 4 × i`.
-- RISC-V is **little-endian**: the lowest byte of a word goes at the lowest address. `0x11223344` stored at address A puts 0x44 at A, 0x33 at A+1, 0x22 at A+2, 0x11 at A+3.
-- `la t0, label` loads an **address** (where a label is); `li t0, 5` loads a **number**.
-- In a program, `.data` starts the data area: `nums: .word 4, 7, 9` makes three words. `.asciz "Hi"` makes a string: bytes 'H', 'i', then a 0 byte marking the end (`.ascii` has no 0 at the end). Characters are **ASCII** codes: 'A' = 65 = 0x41, 'a' = 0x61, '0' = 0x30.
+**Byte order.** A word is 4 bytes, so which byte goes first? RISC-V is **little-endian**: the lowest byte goes at the lowest address. Storing `0x11223344` at address A:
+
+```figure
+map
+0x11223344 stored at address A
+A | 0x44 | lowest byte first
+A+1 | 0x33 |
+A+2 | 0x22 |
+A+3 | 0x11 | highest byte last
+```
+
+**Addresses vs numbers.** `la t0, label` puts an **address** in t0 (where a label is in memory). `li t0, 5` puts a **number** in t0.
+
+**Data in a program.** `.data` starts the data area. `nums: .word 4, 7, 9` makes three words. `.asciz "Hi"` makes a string: the bytes 'H' and 'i', then a 0 byte that marks the end. (`.ascii` leaves out that 0.) Each character is stored as its **ASCII** code: 'A' = 65 = 0x41, 'a' = 0x61, '0' = 0x30.
 
 ```quiz
 `s0` holds the address of an array of words: `.word 10, 20, 30, 40`. Which instruction loads 30 into `t0`?
@@ -100,7 +124,9 @@ sb t0, 0(s0)     # store the low byte of t0
 
 ## Step 4: Branches and loops
 
-A **label** (a name followed by `:`) marks an address in the program. Branches compare two registers and, if true, jump to a label; otherwise the next instruction runs.
+**What a branch is for.** Normally the CPU runs the next line. A branch lets it skip ahead or go back, depending on a comparison. That's how `if` and loops work.
+
+A **label** is a name followed by `:`. It marks a place in the program. A branch compares two registers: if the test is true, it jumps to the label. Otherwise the next line runs.
 
 ```asm
 beq  t0, t1, L    # if t0 == t1, go to L
@@ -110,7 +136,7 @@ bge  t0, t1, L    # if t0 >= t1  (signed)       bgeu: unsigned
 j    L            # always go to L
 ```
 
-**An `if` branches on the opposite condition** to skip over its body:
+**An `if`.** The assembly tests the *opposite* condition, to jump over the body when the body shouldn't run. Example: for `if (a0 < a1) a2 = 1;`, branch past the body when a0 ≥ a1:
 
 ```asm
 # if (a0 < a1) { a2 = 1; }
@@ -119,7 +145,7 @@ j    L            # always go to L
 skip:
 ```
 
-**A loop** tests at the top, jumps out when done, and jumps back at the bottom:
+**A loop** tests at the top, jumps out when done, and jumps back to the top at the bottom:
 
 ```asm
 # sum = 0; for (i = 0; i < n; i++) sum += i;      n is in a0
@@ -132,9 +158,16 @@ loop: bge  t0, a0, done     # exit when i >= n
 done:
 ```
 
-Trace with n = 3: i = 0 (sum 0), i = 1 (sum 1), i = 2 (sum 3), i = 3 → exit. sum = 3.
+Trace with n = 3:
 
-A loop that only tests at the *bottom* always runs its body at least once, which is wrong when n = 0.
+| i | i < 3? | sum after the body |
+|---|---|---|
+| 0 | yes | 0 |
+| 1 | yes | 1 |
+| 2 | yes | 3 |
+| 3 | no, exit | 3 |
+
+A loop that tests only at the *bottom* always runs its body at least once. That's wrong when n = 0.
 
 ```quiz
 In the loop above, the student changes `bge t0, a0, done` to `blt t0, a0, done`. What happens with n = 3?
@@ -149,7 +182,9 @@ In the loop above, the student changes `bge t0, a0, done` to `blt t0, a0, done`.
 
 ## Step 5: Whole programs and printing
 
-A complete program for the Linux servers:
+**What `ecall` is for.** Your program can't draw on the screen by itself. It asks the operating system (Linux) to do it. `ecall` makes that request, and `a7` says which service you want: 64 means write, 93 means exit.
+
+A complete program that prints "Hi":
 
 ```asm
         .text
@@ -166,14 +201,14 @@ _start: li   a0, 1           # file 1 = the screen
 msg:    .ascii "Hi\n"        # 3 bytes: 'H', 'i', newline
 ```
 
-- `ecall` asks the operating system for a service; `a7` says which one.
-- `write` returns the number of bytes written **in `a0`**, overwriting it. So set `a0 = 1` again before every print, and copy any value you need out of `a0` first.
-- Without the exit `ecall`, the CPU keeps running whatever bytes come next.
-- To print a digit, add '0' (48) to the number, store that byte in memory, and `write` it.
+- `write` needs three things: `a0` = where to write (1 is the screen), `a1` = the address of the bytes, `a2` = how many bytes.
+- `write` puts its answer, the number of bytes written, **in `a0`**. That wipes out the 1. So set `a0 = 1` again before every print, and copy any value you need out of `a0` first.
+- Without the exit `ecall`, the CPU keeps running whatever bytes come next in memory.
+- To print a digit, add '0' (48) to the number, store that byte in memory, and `write` it. Example: 7 + 48 = 55, the ASCII code of '7'.
 
 ## Step 6: Functions and the stack
 
-**Calling a function:**
+**What a function call needs.** A function is a piece of code you can run from many places. When it's finished, it must go back to wherever it was called from. So the call saves the way back:
 
 ```asm
         jal  ra, square     # or: call square. Saves the return address (PC + 4) in ra, jumps
@@ -182,10 +217,14 @@ square: mul  a0, a0, a0     # argument arrived in a0; result goes back in a0
         ret                 # jump to the address in ra
 ```
 
-- Arguments go in `a0`–`a7`; the result comes back in `a0`.
-- **Calling convention** (the rule both sides agree on): a function may freely change `t0`–`t6` and `a0`–`a7`. It must give back `s0`–`s11` and `sp` unchanged. So a value you need after a call goes in an `s` register (or is saved).
+- `jal ra, square` (or `call square`) puts the address of the next line (PC + 4) in `ra`, then jumps to `square`. `ret` jumps back to the address in `ra`.
+- Arguments go in `a0`–`a7`. The answer comes back in `a0`.
+- The **calling convention** is the rule both sides agree on. A function may change `t0`–`t6` and `a0`–`a7` freely. It must give back `s0`–`s11` and `sp` unchanged. So keep a value you need after a call in an `s` register, or save it.
 
-**The stack** is memory used for saving registers. `sp` points to the top, and the stack grows **down** (toward lower addresses):
+**What the stack is for.** A function sometimes has to use a register it must give back, or make another call that overwrites `ra`. It needs somewhere to put the old value. That place is the **stack**: an area of memory used like a pile of plates. `sp` points to the top plate, and the stack grows **down**, toward lower addresses.
+
+- To save: move `sp` down to make room, then `sw` the registers there.
+- To restore: `lw` them back, then move `sp` up again.
 
 ```asm
 f:   addi sp, sp, -8      # make room for 2 words
@@ -205,8 +244,8 @@ stack
 Run `f` one line at a time. Watch `sp`, `ra` and what is in memory.
 ```
 
-- **Any function that calls another must save `ra` first.** Otherwise `call g` overwrites `ra`, and f's own `ret` jumps back into f instead of to f's caller: an infinite loop.
-- **Recursion** is the same rule: each call gets its own stack frame, and there must be a base case.
+- **Any function that calls another must save `ra` first.** Otherwise `call g` overwrites `ra`, and f's own `ret` jumps back into f instead of to f's caller. The program loops forever.
+- **Recursion** follows the same rule. Each call gets its own space on the stack (its **stack frame**), and there must be a base case that stops it.
 
 ```quiz
 `main` keeps a count in `t0`, calls `print_num`, then uses `t0` again. The count is sometimes wrong after the call. Why?
@@ -221,29 +260,43 @@ Run `f` one line at a time. Watch `sp`, `ra` and what is in memory.
 
 ## Step 7: Machine code
 
-Every RISC-V instruction is one **32-bit word**, split into fields. The **opcode** (bits 6–0) says which format.
+**What machine code is.** The CPU doesn't read text. Every instruction is stored as one **32-bit number**, cut into **fields**, like the boxes on a form. The **opcode** in bits 6–0 says what kind of instruction it is, and so how to read the other fields.
 
-```text
-R-type (add, sub, and...):  funct7 | rs2 | rs1 | funct3 | rd | opcode
-                              7       5     5      3      5     7    bits
-I-type (addi, lw, jalr):    imm[11:0]   | rs1 | funct3 | rd | opcode
-S-type (sw, sb):            imm[11:5] | rs2 | rs1 | funct3 | imm[4:0] | opcode
-B-type (beq, bne...):       offset bits scattered, like S
-U-type (lui):               imm[31:12]                    | rd | opcode
-J-type (jal):               offset bits scattered          | rd | opcode
+Example: `add s0, s1, s2`. The register numbers are s0 = x8, s1 = x9 and s2 = x18. `add` has funct7 = 0, funct3 = 0, and opcode = 0110011. Put those numbers in the boxes and you get 0x01248433. Click a field:
+
+```figure
+fields
+add s0, s1, s2 as a 32-bit number
+31:25 funct7, 24:20 rs2, 19:15 rs1, 14:12 funct3, 11:7 rd, 6:0 opcode
+value 0x01248433
 ```
 
-- `rd` is the destination register number (5 bits, 0–31), `rs1` and `rs2` the sources.
-- `funct3` and `funct7` pick the exact operation: `add` and `sub` differ only in funct7 (0 vs 32).
-- Stores split their immediate so that `rs1` and `rs2` sit in the same bit positions in every format, which keeps the hardware simple.
+- `rd` is the destination register's number (5 bits, so 0–31). `rs1` and `rs2` are the sources.
+- `funct3` and `funct7` pick the exact operation. `add` and `sub` differ only in funct7 (0 vs 32).
+
+Instructions with a constant use a different layout. An I-type instruction (like `addi` or `lw`) puts a 12-bit immediate where `funct7` and `rs2` were. Example: `addi t0, t1, 5` is 0x00530293:
+
+```figure
+fields
+addi t0, t1, 5 as a 32-bit number
+31:20 imm[11:0], 19:15 rs1, 14:12 funct3, 11:7 rd, 6:0 opcode
+value 0x00530293
+```
+
+The other formats, from left to right:
+
+| Format | Used by | Fields, from bit 31 down |
+|---|---|---|
+| R | `add`, `sub`, `and` | funct7, rs2, rs1, funct3, rd, opcode |
+| I | `addi`, `lw`, `jalr` | imm[11:0], rs1, funct3, rd, opcode |
+| S | `sw`, `sb` | imm[11:5], rs2, rs1, funct3, imm[4:0], opcode |
+| B | `beq`, `bne` | like S, with the offset bits shuffled |
+| U | `lui` | imm[31:12], rd, opcode |
+| J | `jal` | offset bits shuffled, rd, opcode |
+
+- `rs1`, `rs2` and `rd` sit in the same places in every format. That's why stores split their immediate in two: it keeps the hardware simple.
 - The immediate's sign bit is always bit 31.
-- Branches and `jal` store an **offset**: target address minus the branch's own address (PC-relative).
-
-Worked example: `add s0, s1, s2`. s0 = x8, s1 = x9, s2 = x18. funct7 = 0, rs2 = 18, rs1 = 9, funct3 = 0, rd = 8, opcode = 0110011 (51).
-
-```text
-0000000 10010 01001 000 01000 0110011  =  0x01248433
-```
+- Branches and `jal` store an **offset**: the target's address minus the branch's own address.
 
 ```quiz
 An instruction word has opcode bits 6–0 = `0010011`, which is the I-type arithmetic family (like `addi`). Its top 12 bits are `1111 1111 1111`. What is the immediate?
@@ -697,11 +750,11 @@ hint: The offset 16 is 0000000_10000, so imm[11:5] = 0000000 and imm[4:0] = 1000
 
 ## Recap
 
-- The PC holds the current instruction's address. Fetch, decode, execute; PC + 4; branches load the PC.
-- 32 registers; `zero` is always 0. `add rd, rs1, rs2`; `addi` has a 12-bit signed constant.
-- Memory is bytes; words are 4 bytes, little-endian. `lw`/`sw` with byte offsets. Element i is at base + 4i.
+- The PC holds the current instruction's address. Fetch, decode, execute, then PC + 4. Branches and jumps load a new PC.
+- 32 registers, and `zero` is always 0. `add rd, rs1, rs2`. `addi` has a 12-bit signed constant.
+- Memory is bytes. Words are 4 bytes, little-endian. `lw`/`sw` take byte offsets, and element i is at base + 4i.
 - An `if` branches on the opposite condition. Loops test at the top and `j` back.
 - `ecall` with a7 = 64 (write) or 93 (exit). `write` overwrites `a0`.
-- `call` puts the return address in `ra`; save `ra` in any function that calls another. `s` registers survive calls; `t` and `a` don't. The stack grows down.
-- Each instruction is a 32-bit word: opcode in bits 6–0, rd, rs1, rs2, funct3, funct7, immediates sign-extended.
+- `call` puts the return address in `ra`. Save `ra` in any function that calls another. `s` registers survive calls; `t` and `a` registers don't. The stack grows down.
+- Each instruction is a 32-bit number: opcode in bits 6–0, then rd, rs1, rs2, funct3, funct7 and immediates.
 - Next: [Crash 6: C, devices and interrupts](#/m8-crash-6).
