@@ -588,15 +588,106 @@ endmodule
 
 ## Step 6: Building from modules, and testing
 
-**Modules inside modules.** You build a big circuit from smaller chips. In the same way, a module can contain copies of other modules. Each copy is called an **instance**:
+**What it's for.** On a breadboard you build a big circuit by plugging in chips you already have. SystemVerilog works the same way. You write a small module once, then put copies of it inside a bigger module. Each copy is called an **instance**. You'll see this in every lab from Lab 4 on, and in all the textbook's processor code.
+
+**The chip we'll copy.** Here is a 4-bit 2:1 mux written as its own module. It has three inputs, `d0`, `d1` and `s`, and one output, `y`. These names are its **ports**: the pins of the chip.
 
 ```systemverilog
-mux2 lo(.d0(a), .d1(b), .s(s[0]), .y(t0));   // named connections: .port(wire)
+module mux2(input  logic [3:0] d0, d1,
+            input  logic       s,
+            output logic [3:0] y);
+  assign y = s ? d1 : d0;
+endmodule
 ```
 
-This places one `mux2` and names it `lo`. `.d0(a)` means "connect the mux's port `d0` to my wire `a`".
+**A bigger module that uses two copies.** `pick3` chooses one of three 4-bit inputs `a`, `b`, `c`. The first copy picks `a` or `b`. The second copy picks between that result and `c`. A wire `t` inside `pick3` joins the two copies:
 
-A **parameter** lets one module work at any width. `module mux2 #(parameter W = 8) (...)` is 8 bits wide unless you say otherwise, and `mux2 #(16) m(...)` makes a 16-bit copy.
+```figure
+circuit
+pick3: two copies of mux2, joined by the wire t
+t = MUX2 a b s0 {first}
+y = MUX2 t c s1 {second}
+label s0 "s[0]"
+label s1 "s[1]"
+out y
+```
+
+```systemverilog
+module pick3(input  logic [3:0] a, b, c,
+             input  logic [1:0] s,
+             output logic [3:0] y);
+  logic [3:0] t;                                   // the wire between the two copies
+  mux2 first (.d0(a), .d1(b), .s(s[0]), .y(t));    // copy 1
+  mux2 second(.d0(t), .d1(c), .s(s[1]), .y(y));    // copy 2
+endmodule
+```
+
+**Reading one instance line, piece by piece:**
+
+| Piece | What it means |
+|---|---|
+| `mux2` | which module to copy: the type of chip |
+| `first` | this copy's own name. Pick any name, but two copies need different names |
+| `.d0(a)` | plug the copy's pin `d0` into the wire `a` of `pick3` |
+| `.s(s[0])` | plug its pin `s` into bit 0 of `pick3`'s bus `s` |
+| `.y(t)` | the copy's output drives the wire `t` |
+
+The name after the dot is always the **chip's** pin. The name in brackets is always a wire of the module you're writing. They are allowed to be the same word: `.s(s)` is very common.
+
+**A trace.** Say `a` = 1, `b` = 4, `c` = 9 and `s` = `01`. Copy `first` sees `s[0]` = 1, so it passes `b`: `t` = 4. Copy `second` sees `s[1]` = 0, so it passes `t`: `y` = 4.
+
+```quiz
+Same `pick3`, with `a` = 1, `b` = 4, `c` = 9, but now `s` = `10`. What is `y`?
+
+= 9
+hint: Do copy `first` on its own: which bit of `s` does it look at, and is that bit 0 or 1?
+hint: `s[0]` = 0, so `first` passes `a` and `t` = 1. Now copy `second` looks at `s[1]`.
+
+> `s` = `10` means `s[1]` = 1 and `s[0]` = 0. Copy `first` passes `a`, so `t` = 1. Copy `second` has its select at 1, so it passes `c`: `y` = 9. With `s[1]` = 1 the answer is `c` whatever `t` is.
+```
+
+**Your turn: one instance.** An `and2` chip is given. `and3` should AND three inputs, using two `and2` copies: the first ANDs `a` and `b` into the wire `t`, and the second ANDs `t` with `c`. The first copy is written. Write the second.
+
+```code
+title: Finish and3 from two and2 copies
+lang: sv
+hint: Press Check. Nothing drives `y` yet, so it's `z`, not a number.
+hint: Copy the line of `g1`, give it a new name such as `g2`, and change what goes into each pin: `t` and `c` in, `y` out.
+hint: `and2 g2(.a(t), .b(c), .y(y));`
+~~~starter
+module and2(input logic a, b, output logic y);
+  assign y = a & b;
+endmodule
+
+module and3(input logic a, b, c, output logic y);
+  logic t;                         // the wire between the two copies
+  and2 g1(.a(a), .b(b), .y(t));    // copy 1: t = a & b
+  // copy 2 here: y = t & c
+endmodule
+~~~
+~~~check
+logic a, b, c, y;
+and3 dut(.a(a), .b(b), .c(c), .y(y));
+initial begin
+  for (int i = 0; i < 8; i++) begin
+    {a, b, c} = i[2:0]; #1
+    `CHECK($sformatf("a=%b b=%b c=%b", a, b, c), y, 1'(a & b & c))
+  end
+  $finish;
+end
+~~~
+~~~solution
+module and2(input logic a, b, output logic y);
+  assign y = a & b;
+endmodule
+
+module and3(input logic a, b, c, output logic y);
+  logic t;
+  and2 g1(.a(a), .b(b), .y(t));
+  and2 g2(.a(t), .b(c), .y(y));
+endmodule
+~~~
+```
 
 **Your turn: build a big mux from small ones.** The `mux2` module is given. Write `mux4` underneath it, with no `? :` of your own: place three `mux2` instances. Two of them pick within each pair using `s[0]`, and the third picks between their outputs using `s[1]`. You'll need two inside wires for the middle results: declare them with `logic [3:0] lo_y, hi_y;`.
 
@@ -646,6 +737,20 @@ module mux4(input  logic [3:0] d0, d1, d2, d3,
 endmodule
 ~~~
 ```
+
+**Parameters: one module, any width.** You'll meet this in textbook and lab code. Our `mux2` is fixed at 4 bits. To get an 8-bit or a 32-bit mux you'd have to write the module again. A **parameter** avoids that: it is a number you choose when you place a copy. It is not a wire, and it can't change while the circuit runs.
+
+```systemverilog
+module mux2 #(parameter W = 8)                // W is the width, 8 unless the copy says otherwise
+            (input  logic [W-1:0] d0, d1,     // W wires each: bits W-1 down to 0
+             input  logic         s,
+             output logic [W-1:0] y);
+  assign y = s ? d1 : d0;
+endmodule
+```
+
+- `mux2 #(32) pc_mux(.d0(p), .d1(q), .s(sel), .y(r));` places a 32-bit copy. The `#(32)` sets `W` = 32 for this copy only.
+- `mux2 small(...);` with no `#` gets the default, `W` = 8.
 
 **Testbenches: checking your circuit automatically.** You can't look at a circuit and know it's right. A **testbench** is a module that only exists in the simulator. It tries inputs and checks the outputs for you:
 
