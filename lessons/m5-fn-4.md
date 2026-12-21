@@ -111,14 +111,15 @@ f1:
 
 With the textbook's start `sp` = 0xBEF7FF0C, the frame looks like this (newest at the bottom):
 
-```text
- address    contents
- BEF7FF0C   (caller's)         <- sp before f1
- BEF7FF08   a0         16(sp)
- BEF7FF04   a1         12(sp)
- BEF7FF00   ra          8(sp)
- BEF7FEFC   s4          4(sp)
- BEF7FEF8   s5          0(sp)  <- sp during f1 (0xBEF7FF0C - 20)
+```figure
+map
+f1's frame, newest at the bottom
+0xBEF7FF0C | (caller's) | sp before f1
+0xBEF7FF08 | a0 | 16(sp)
+0xBEF7FF04 | a1 | 12(sp)
+0xBEF7FF00 | ra | 8(sp)
+0xBEF7FEFC | s4 | 4(sp)
+* 0xBEF7FEF8 | s5 | 0(sp); sp during f1 (0xBEF7FF0C − 20)
 ```
 
 There are two different reasons in that list. `ra`, `s4` and `s5` are saved because of f1's promise to *its caller*. `a0` and `a1` are saved only because f1 itself *needs them after* `jal f2`.

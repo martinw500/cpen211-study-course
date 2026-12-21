@@ -334,13 +334,14 @@ hint: Look for the line `mv s0, a0`.
 
 Now the frame. Suppose `main` is entered with `sp = 0x03FFFFF0`. The listing makes a 16-byte frame, then runs `sw ra, 12(sp)` and `sw s0, 8(sp)`.
 
-```text
- address        contents after the prologue
- 0x03FFFFF0     (the caller's data)         <- sp when main was entered
- 0x03FFFFEC     ra      12(sp)
- 0x03FFFFE8     s0       8(sp)
- 0x03FFFFE4     (unused) 4(sp)
- 0x03FFFFE0     (unused) 0(sp)              <- sp while main runs
+```figure
+map
+main's frame after the prologue
+0x03FFFFF0 | (the caller's data) | sp when main was entered
+0x03FFFFEC | ra | 12(sp)
+0x03FFFFE8 | s0 | 8(sp)
+0x03FFFFE4 | (unused) | 4(sp)
+* 0x03FFFFE0 | (unused) | 0(sp); sp while main runs
 ```
 
 ```quiz

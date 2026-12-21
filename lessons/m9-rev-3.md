@@ -12,6 +12,13 @@ The core ideas of Module 3 in a few minutes: how a circuit remembers, clocked Sy
 ```quiz
 While the clock is high, D has a short glitch: it blips from 0 to 1 and back to 0, well before the next rising edge. What do a D latch and a D flip-flop do?
 
+~~~figure
+wave
+-
+CLK: 0*4 1*10 0*10 1*4
+D: 0*7 1*2 0*19
+~~~
+
 - [ ] Both ignore it, because the glitch is too short to be stored by either kind of memory element. :: A latch is transparent the whole time the clock is high. Short or not, the blip goes straight through.
 - [ ] Both copy it, because while the clock is high, both of them let D through to Q without stopping it. :: A flip-flop's slave latch is open while the clock is high, but its master is shut, so D can't reach it.
 - [x] The latch's Q blips too, since it is open; the flip-flop's Q stays put until the edge.

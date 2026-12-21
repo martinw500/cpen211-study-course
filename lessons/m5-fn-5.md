@@ -354,17 +354,16 @@ srec:
 
 From Lecture 17 (Nov 5): the code starts at address 0x8500, so the `jal factorial` is at 0x8524 and the line after it, `lw t1, 4(sp)`, is at 0x8528. The slide starts `sp` at 0xFF0 (upper bits 0, to keep the numbers short).
 
-```text
- deepest moment of factorial(3) (inside factorial(1)):
-
- address   contents
- FF0       (caller's)       <- sp before the first call
- FEC       a0 = 3           factorial(3)'s frame
- FE8       ra = the caller's return address
- FE4       a0 = 2           factorial(2)'s frame
- FE0       ra = 0x8528
- FDC       a0 = 1           factorial(1)'s frame
- FD8       ra = 0x8528      <- sp
+```figure
+map
+The deepest moment of factorial(3), inside factorial(1)
+0xFF0 | (caller's) | sp before the first call
+0xFEC | a0 = 3 | factorial(3)'s frame
+0xFE8 | ra = the caller's return address | factorial(3)'s frame
+0xFE4 | a0 = 2 | factorial(2)'s frame
+0xFE0 | ra = 0x8528 | factorial(2)'s frame
+0xFDC | a0 = 1 | factorial(1)'s frame
+* 0xFD8 | ra = 0x8528 | factorial(1)'s frame; sp points here
 ```
 
 Coming back: factorial(1) returns 1 and pops to FE0. factorial(2) loads `t1` = 2 from FE4, `ra` = 0x8528 from FE0, pops to FE8, returns 2 × 1 = 2. factorial(3) loads 3 from FEC and the caller's `ra` from FE8, pops to FF0, returns 3 × 2 = 6. `sp` is back at FF0.

@@ -105,27 +105,68 @@ rows CD
 
 ## Step 4: Muxes, decoders and timing
 
-**Multiplexer (mux):** a selector. It connects one of its data inputs to the output; the **select** input says which. N inputs need log2(N) select bits.
+Three small building blocks that come back all through the course. One at a time.
 
-```systemverilog
-assign y = s ? d1 : d0;    // 2:1 mux: s = 1 picks d1, s = 0 picks d0
-```
+**1. The mux: a switch that picks one wire**
+
+Think of the input button on a TV. Two things are plugged in, and the button picks which one reaches the screen. A **multiplexer** (**mux**) does the same with wires.
+
+A 2:1 mux has two data wires `d0` and `d1`, one output `y`, and one **select** wire `s`:
+
+- `s = 0`: `y` is joined to `d0`.
+- `s = 1`: `y` is joined to `d1`.
+
+The other data wire just isn't connected. Try it:
 
 ```figure
 mux
 Click s to change which input is connected.
 ```
 
-A mux can compute any truth table: put the inputs on the select lines and the output column on the data inputs.
+In SystemVerilog it's one line: `assign y = s ? d1 : d0;`. Read it as "if s, then d1, else d0".
 
-**Decoder:** turns an N-bit number into 2^N wires, exactly one of which is 1 (**one-hot**). A 2:4 decoder with input `10` drives output 2 high and the others low. Decoders pick which memory row or device is active.
+With more data wires you need more select wires: 4 data wires need 2 select wires, because 2 bits make 4 patterns (00, 01, 10, 11), one per data wire.
 
-**Timing.** Gates take time, so outputs settle a while after inputs change.
+**2. The decoder: a number goes in, one wire lights up**
 
-- **tpd** (propagation delay): the *longest* time until the output is correct. Add the delays along the **longest path** (the **critical path**).
-- **tcd** (contamination delay): the *shortest* time before the output might start changing. Add along the shortest path.
-- To make a circuit faster, speed up a gate on the critical path. Speeding up any other gate does nothing to tpd.
-- A **glitch** is a brief wrong pulse on an output when two paths have different delays. It goes away once everything settles.
+First, what's an "N-bit number"? It's a number written in binary on N wires, one bit per wire. Two wires can show 00, 01, 10 or 11: the numbers 0 to 3. Three wires show 0 to 7. "N-bit" just says how many wires the number uses.
+
+A **decoder** turns that number into "light up wire number so-and-so". Picture four lamps numbered 0 to 3. You send the number 2, as the bits `10`. The decoder turns on lamp 2 and keeps lamps 0, 1 and 3 off.
+
+A 2:4 decoder has 2 input wires and 4 output wires:
+
+| input | output that is 1 |
+|---|---|
+| 00 | y0 |
+| 01 | y1 |
+| 10 | y2 |
+| 11 | y3 |
+
+Exactly one output is 1 at a time. Inside, each output is an AND gate that spots its own input pattern. Click the inputs:
+
+```figure
+circuit
+A 2:4 decoder. Click a1 and a0: exactly one output is 1.
+in a1=1 a0
+y0 = AND ~a1 ~a0
+y1 = AND ~a1 a0
+y2 = AND a1 ~a0
+y3 = AND a1 a0
+out y0 y1 y2 y3
+```
+
+What it's for: a memory gets an address (a number) and must switch on exactly one of its rows. Later, the processor uses one to choose which device answers. Both are a decoder.
+
+**3. Timing: gates aren't instant**
+
+Every gate takes a little time, a few picoseconds (ps), before its output follows its inputs. So when an input changes, the output is wrong for a moment, then settles.
+
+- **tpd** (propagation delay) is how long until the output is surely right. Find the slowest path from input to output and add up its gate delays. That slowest path is the **critical path**.
+- **tcd** (contamination delay) is how soon the output might *start* to change. Add up the fastest path.
+
+Example: one path goes through 3 gates of 40 ps (120 ps), and another goes through 1 gate of 40 ps. Then tpd = 120 ps and tcd = 40 ps.
+
+Only a faster gate on the critical path makes the circuit faster. When two paths take different times, the output can blip to a wrong value for a moment before it settles. That blip is a **glitch**.
 
 ```quiz
 A circuit's paths from input to output pass through: path 1, two gates of 30 ps; path 2, four gates of 30 ps; path 3, one gate of 20 ps. What are tpd and tcd, if each gate's tpd and tcd are the numbers given?

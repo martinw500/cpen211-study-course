@@ -94,6 +94,12 @@ A signal passes through a chain of 20 buffers, and each wire between them picks 
 ```quiz
 A student builds a NAND with the pull-down nMOS transistors in **parallel** (instead of series), and keeps the pMOS in parallel on top. What goes wrong when A = 1 and B = 0?
 
+~~~figure
+mos static
+The student's gate
+Y = up A|B ; down A|B
+~~~
+
 - [ ] Nothing: the output is 1, as a NAND should give, because one input is 0 and the pull-up conducts. :: The pull-up does conduct, but with parallel nMOS the A transistor conducts too, so the output is pulled both ways.
 - [ ] The output floats (z), because with parallel nMOS neither network has a closed path to its supply. :: Both networks have a closed path here: pMOS B (gate 0) on top and nMOS A (gate 1) below.
 - [x] pMOS B pulls up while nMOS A pulls down at the same time: a short (x).

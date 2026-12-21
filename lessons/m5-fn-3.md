@@ -14,13 +14,20 @@ The **stack** is a region of ordinary memory, the same bytes `lw` and `sw` reach
 
 The stack **grows down**. To make room for two words, subtract 8 from `sp`; the two new words are the 8 bytes from the new `sp` up. From Lecture 15 (Oct 29), with the textbook's addresses (higher addresses at the top, the newest word at the bottom):
 
-```text
- before: sp = 0xBEFFFAE8           after addi sp, sp, -8 and two sw: sp = 0xBEFFFAE0
+```figure
+map
+Before: sp = 0xBEFFFAE8
+* 0xBEFFFAE8 | AB000001 | sp points here
+0xBEFFFAE4 | |
+0xBEFFFAE0 | |
+```
 
- address    contents                address    contents
- BEFFFAE8   AB000001   <- sp        BEFFFAE8   AB000001
- BEFFFAE4                           BEFFFAE4   12345678   (new word, 4(sp))
- BEFFFAE0                           BEFFFAE0   FFEEDDCC   (new word, 0(sp))  <- sp
+```figure
+map
+After addi sp, sp, -8 and two sw: sp = 0xBEFFFAE0
+0xBEFFFAE8 | AB000001 |
+0xBEFFFAE4 | 12345678 | new word, 4(sp)
+* 0xBEFFFAE0 | FFEEDDCC | new word, 0(sp); sp points here
 ```
 
 Like a stack of dishes, the last word put on is the first one taken off. The two moves have names:
@@ -272,12 +279,13 @@ To save several registers, make all the room at once and give each register its 
   addi sp, sp, 12      # the same 12 as at the start
 ```
 
-```text
- address        contents
- old sp     ->  (caller's)
- old sp - 4     s3        8(sp)
- old sp - 8     t0        4(sp)
- old sp - 12    t1        0(sp)   <- sp during the function
+```figure
+map
+The function's frame
+old sp | (caller's) | sp before the function
+old sp − 4 | s3 | 8(sp)
+old sp − 8 | t0 | 4(sp)
+* old sp − 12 | t1 | 0(sp); sp during the function
 ```
 
 The room a function makes is its **stack frame**. Two rules keep it safe: the number added at the end equals the number subtracted at the start, and each register is loaded from the same offset it was stored at. (The order of the `lw` lines does not matter, because each one names its offset.)
