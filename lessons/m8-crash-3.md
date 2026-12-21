@@ -7,35 +7,46 @@ ENH-8zZLbK8 | How to Write an FSM in SystemVerilog (SystemVerilog Tutorial #1) �
 2V41i4xVTZ8 | Setup, Hold, Propagation Delay, Timing Errors, Metastability in FPGA · nandland · 11 min
 ```
 
-This lesson covers Module 3, assuming you know none of it: how a circuit remembers, flip-flops and registers, writing clocked SystemVerilog, finite state machines, and the timing rules that decide how fast the clock can go.
+This lesson covers Module 3 from zero: how a circuit remembers, flip-flops and registers, writing clocked SystemVerilog, state machines, and the timing rules that decide how fast the clock can go.
 
 ## Step 1: How a circuit remembers
 
-Combinational logic forgets: take the inputs away and the output changes. To remember, feed an output back into an input.
+**Why we need memory.** The gates in Crash 2 forget. Change the inputs and the output changes, with no trace of what came before. But a counter must remember its count, and a game must remember the score. So we need circuits that hold a value.
 
-**SR latch:** two NOR gates, each one's output feeding the other's input. The loop holds itself in one of two stable states, like a light switch that stays where you put it.
+**The trick: a loop.** Feed a gate's output back into its own input, through another gate, and the loop can hold itself in place. It works like a light switch that stays where you put it.
 
-```text
-S R | Q
-0 0 | Q (holds its old value)
-1 0 | 1 (set)
-0 1 | 0 (reset)
-1 1 | not allowed (both outputs go to 0; releasing both together is unpredictable)
+**The SR latch** is two NOR gates, each one's output feeding the other's input. It has two inputs: S (set) and R (reset).
+
+| S | R | Q |
+|---|---|---|
+| 0 | 0 | keeps its old value |
+| 1 | 0 | 1 (set) |
+| 0 | 1 | 0 (reset) |
+| 1 | 1 | not allowed: both outputs go to 0, and letting go of both at once gives an unpredictable result |
+
+```figure
+circuit
+An SR latch. Q starts at 0. Click R back to 0 and Q holds. Then click S on and off: Q becomes 1 and stays 1.
+in S R=1
+Q = NOR R P
+P = NOR S Q
+label P "Q'"
+out Q
 ```
 
-**D latch:** an SR latch with a gate in front, controlled by a clock CLK and a data input D.
+**The D latch** adds a clock. It has a data input D and a clock input CLK:
 
-- CLK = 1: **transparent**. Q follows D.
-- CLK = 0: **opaque**. Q holds whatever it had.
+- CLK = 1: the latch is **transparent**. Q follows D, like an open door.
+- CLK = 0: the latch is **opaque**. Q holds whatever it had, like a closed door.
 
-**D flip-flop:** two D latches back to back, the first open when CLK = 0 and the second open when CLK = 1. Data can never flow straight through. The result: **Q copies D only at the rising edge of CLK** (the moment it goes 0 → 1), and holds it the rest of the time.
+**The D flip-flop** is two D latches in a row: the first is open while CLK = 0 and the second while CLK = 1. They're never open at the same time, so data can't flow straight through. The result: **Q copies D only at the rising edge of CLK**, the moment CLK goes from 0 to 1, and holds that value the rest of the time. It's like taking a photo of D at each rising edge.
 
 ```figure
 dff
 A latch and a flip-flop watching the same D.
 ```
 
-A **register** is several flip-flops sharing one clock: it stores a whole number.
+A **register** is several flip-flops sharing one clock. Together they store a whole number.
 
 ```quiz
 A D latch and a D flip-flop get the same CLK and D below. D is 1 at the rising edge, then wiggles while the clock is high and ends at 0 before the clock falls. What does each one output at the line marked "here", just before the next rising edge?
@@ -59,12 +70,17 @@ mark 23 here
 
 ## Step 2: Clocked SystemVerilog
 
+**A flip-flop in code.** `always_ff @(posedge clk)` means "do this at every rising edge of `clk`":
+
 ```systemverilog
 always_ff @(posedge clk)      // runs once at every rising edge of clk
   q <= d;                     // a flip-flop (or a register, if q and d are buses)
 ```
 
-**Enable** (update only sometimes) and **reset** (go to a known start value):
+**Enable and reset.** Two common extras:
+
+- **Enable** (`en`): update only when `en` = 1. Otherwise keep the old value.
+- **Reset**: jump to a known start value, such as 0. Without it, a flip-flop starts at whatever value it powered up with.
 
 ```systemverilog
 always_ff @(posedge clk)
@@ -72,19 +88,22 @@ always_ff @(posedge clk)
   else if (en) q <= d;        // load only when en = 1; otherwise q holds
 ```
 
-- This reset is **synchronous**: it acts only at a clock edge. The course always uses this kind.
-- Never make an enable by ANDing the clock with `en`: that creates extra clock edges at the wrong times.
-- **Active-low** reset `resetn`: resets when it is 0, so the test is `if (~resetn)`. The DE10-Lite keys read 0 when pressed.
+- This reset is **synchronous**: it only acts at a clock edge. The course always uses this kind.
+- Never make an enable by ANDing the clock with `en`. That makes extra clock edges at the wrong moments.
+- An **active-low** reset, often called `resetn`, resets when it is 0, so the test is `if (~resetn)`. The board's keys read 0 when pressed.
 
-**Nonblocking `<=` vs blocking `=`** (a favourite test topic):
+**`<=` versus `=`** (a favourite test topic). Both set a value, but at different moments:
 
-- `<=` (nonblocking): at the edge, every right-hand side is read first using the **old** values, then all left sides update together. Line order doesn't matter.
-- `=` (blocking): each line updates immediately, and the next line sees the new value, like normal code.
-- Rule: **`always_ff` uses `<=`; `always_comb` uses `=`.**
+- `<=` (**nonblocking**): at the edge, every right-hand side is read first, using the **old** values. Then all the left-hand sides update together. The order of the lines doesn't matter.
+- `=` (**blocking**): each line updates straight away, and the next line sees the new value, like normal code.
+- The rule: **`always_ff` uses `<=`, and `always_comb` uses `=`.**
 
-Worked example. Start with a = 1, b = 2. At an edge, run `a <= b; b <= a;`. Both right sides are read first (b = 2, a = 1), then updated: a = 2, b = 1. A real swap. With `=`, the first line sets a = 2, and the second reads the new a: b = 2. Both end up 2.
+Example. Start with a = 1 and b = 2, and at an edge run `a <= b; b <= a;`. Both right sides are read first (b = 2, a = 1), then both update: a = 2 and b = 1. That's a real swap, like real flip-flops would do. With `=` instead, the first line sets a = 2, and the second line reads the *new* a, so b = 2. Both end up 2.
 
-**Shift register:** `q <= {q[2:0], din};` moves every bit one place left per edge and puts `din` in at the bottom. (`{x, y}` joins buses side by side.) **Counter:** `q <= q + 1;`.
+**Two common registers:**
+
+- **Shift register:** `q <= {q[2:0], din};` moves every bit one place left at each edge, and puts `din` in at the bottom. (`{x, y}` joins buses side by side.)
+- **Counter:** `q <= q + 1;` adds 1 at each edge.
 
 ```quiz
 Start with `x = 3`, `y = 5`. One rising edge runs this block. What are `x` and `y` afterwards?
@@ -106,30 +125,36 @@ end
 
 ## Step 3: Finite state machines (FSMs)
 
-An **FSM** is a circuit that moves between a fixed set of **states** in response to inputs. Think of a turnstile: its states are "locked" and "unlocked"; a coin moves it to unlocked, a push moves it back to locked.
+**What it's for.** Many circuits must do things in order: wait for a button, then do one thing, then another. A **finite state machine** (**FSM**) handles that. It is always in one of a fixed set of **states**, and it moves between them depending on its inputs.
 
-In hardware an FSM is three parts:
+Think of a turnstile. It has two states, locked and unlocked. A coin moves it to unlocked, and a push moves it back to locked.
+
+**In hardware, an FSM is three parts:**
+
+1. A **state register** (flip-flops) that remembers the current state.
+2. **Next-state logic** (gates) that works out the next state from the current state and the inputs.
+3. **Output logic** (gates) that works out the outputs.
+
+At every rising edge, the state register takes the next state. A reset puts it in a known start state. Try it:
 
 ```figure
 fsm
 This machine outputs 1 after it sees 1, 0, 1. Set the input, then press Clock edge.
 ```
 
-At every rising edge, the state register takes the next state. A reset puts it in a known start state.
-
 **Designing one on paper:**
 
-1. Draw a **state diagram**: a bubble per state, an arrow for every input value out of every state.
-2. Make a **state table**: current state, input → next state, output.
-3. **Encode** the states in binary. N states need k flip-flops, where 2^k ≥ N (5 states need 3 flip-flops). One-hot uses one flip-flop per state.
-4. Write the next-state bits and outputs as equations (K-maps), and draw the circuit.
+1. Draw a **state diagram**: one bubble per state, and an arrow out of every state for every input value.
+2. Write a **state table**: for each current state and input, the next state and the output.
+3. Give each state a binary code. With k flip-flops you can name 2^k states, so N states need the smallest k with 2^k ≥ N. For example, 5 states need 3 flip-flops. (**One-hot** coding instead uses one flip-flop per state.)
+4. Write the next-state bits and the outputs as equations (with K-maps), and draw the circuit.
 
-**Moore vs Mealy:**
+**Moore versus Mealy.** Two ways to make outputs:
 
-- **Moore:** outputs depend only on the current state (written inside the bubble). Clean, but react a cycle later.
-- **Mealy:** outputs depend on the state *and* the current inputs (written on the arrows). React immediately, mid-cycle, often with fewer states.
+- **Moore:** the outputs depend only on the current state, and are written inside the bubble. Clean, but they react one clock edge later.
+- **Mealy:** the outputs depend on the state *and* the current inputs, and are written on the arrows. They react straight away, often with fewer states.
 
-**Finding the states:** ask "what do I need to remember about the past?" A detector for the input pattern `101` needs to remember: nothing useful yet, "saw 1", "saw 10". Three states (plus a "found it" state for Moore).
+**Finding the states.** Ask: "what do I need to remember about the past?" A detector for the input pattern `101` needs to remember one of: "nothing useful yet", "saw 1", or "saw 10". That's three states, plus a "found it" state for a Moore machine.
 
 ```quiz
 An FSM has 6 states. What is the smallest number of flip-flops for a binary encoding, and for a one-hot encoding?
@@ -144,7 +169,7 @@ An FSM has 6 states. What is the smallest number of flip-flops for a binary enco
 
 ## Step 4: FSMs in SystemVerilog
 
-The standard three-block pattern:
+Every FSM in this course is written with the same three blocks, one per part:
 
 ```systemverilog
 typedef enum logic [1:0] {IDLE, GO, DONE} state_t;   // name the states
@@ -167,9 +192,12 @@ end
 assign busy = (state == GO);             // 3. output logic (Moore: state only)
 ```
 
-**Buttons:** a clock at 50 MHz ticks 50 million times per second, so one press lasts millions of cycles. An FSM that does something "while `btn` = 1" does it millions of times. Fix: act once, then go to a state that waits until the button is released.
+- `typedef enum` gives the states names, so you write `IDLE` instead of `2'b00`.
+- `next = state;` at the top of the `always_comb` means "stay where you are unless a line below says otherwise". It also stops latches from being built (Crash 2, Step 5).
 
-**Controller + datapath:** big designs split into an FSM that decides *when* (enables, clears) and a datapath of registers and counters that does *what*.
+**Buttons.** A 50 MHz clock ticks 50 million times a second, so one button press lasts millions of clock edges. An FSM that does something "while `btn` = 1" does it millions of times. The fix: do the action once, then go to a state that waits until the button is released.
+
+**Controller and datapath.** Big designs split into two parts: an FSM that decides *when* things happen (by setting enables and clears), and a **datapath** of registers and counters that does the actual work.
 
 ```quiz
 In the next-state block, a designer leaves out the line `next = state;` at the top, and the `IDLE` case has only `if (start) next = GO;`. What happens when the FSM is in IDLE and `start` is 0?
@@ -184,26 +212,28 @@ In the next-state block, a designer leaves out the line `next = state;` at the t
 
 ## Step 5: Timing: setup, hold, and how fast the clock can go
 
-A flip-flop needs its input D **steady** for a short window around the rising edge:
+**The window around the edge.** A flip-flop takes its photo of D at the rising edge, but the photo takes a little time. D must hold still for a short window around the edge:
 
-- **tsetup:** D must be stable this long *before* the edge.
-- **thold:** D must stay stable this long *after* the edge.
-- **tpcq** (clock-to-Q): after the edge, Q is surely updated by this time. **tccq** is the earliest Q might start changing.
+- **tsetup:** D must be steady this long *before* the edge.
+- **thold:** D must stay steady this long *after* the edge.
+- **tpcq** (clock-to-Q): Q has surely updated this long after the edge. **tccq** is the earliest Q might *start* changing.
 
-Between two registers, a signal leaves register 1 at the edge, goes through logic, and must arrive at register 2 before *its* next edge:
+**Between two registers.** At an edge, a new value leaves register 1, goes through some logic, and must arrive at register 2 before the *next* edge, with tsetup to spare:
 
 ```figure
 setup
 Drag the sliders until it breaks. (tpcq = 50 ps, tsetup = 50 ps)
 ```
 
-- **Setup constraint:** Tc ≥ tpcq + tpd + tsetup. Tc is the clock period. Max frequency = 1 / Tc.
-  Example: tpcq = 50 ps, tpd = 400 ps, tsetup = 50 ps → Tc ≥ 500 ps → f ≤ 2 GHz.
-  Too slow? Slow the clock, or make the critical path faster.
-- **Hold constraint:** tccq + tcd > thold. The new value mustn't race through and disturb register 2 before it has finished holding the old one. **No Tc in it: slowing the clock can't fix a hold problem.** Fix: add buffers (delay) on the short path.
-- **Clock skew** (the clock arriving at different times at different flip-flops) makes both constraints harder.
+**Setup constraint:** Tc ≥ tpcq + tpd + tsetup, where Tc is the clock period. The fastest clock is f = 1 / Tc.
 
-**Metastability.** An input from outside (a button, another board) can change at any moment, including inside the setup/hold window. Then the flip-flop can get stuck halfway between 0 and 1 for an unpredictable time: it is **metastable**. Fix: a **synchronizer**, two flip-flops in a row, so the first has a whole clock cycle to settle before the second samples it. It makes failure extremely unlikely, never impossible.
+Example: tpcq = 50 ps, tpd = 400 ps and tsetup = 50 ps give Tc ≥ 500 ps, so the clock can run at up to 2 GHz. If the circuit fails setup, slow the clock or make the slowest path faster.
+
+**Hold constraint:** tccq + tcd > thold. The new value must not race through so fast that it changes register 2's input while register 2 is still taking its photo of the old one. **Tc is not in this rule, so slowing the clock can't fix a hold problem.** The fix is to add delay (buffers) on the fast path.
+
+**Clock skew**, the clock arriving at different flip-flops at slightly different times, makes both rules harder to meet.
+
+**Metastability.** An input from outside, such as a button, can change at any moment, even inside that window around the edge. Then the flip-flop can get stuck halfway between 0 and 1 for an unpredictable time. This is called **metastability**, like a ball balanced on top of a hill. The fix is a **synchronizer**: two flip-flops in a row. The first one gets a whole clock cycle to settle before the second one takes its photo. Failure becomes extremely unlikely, but never impossible.
 
 ```quiz
 A circuit fails its hold-time check. The designer halves the clock frequency. What happens?
@@ -285,7 +315,7 @@ What is the main error?
 
 From DDCA Question 3.1 (the textbook has a solution): "Draw a state machine that can detect when it has received the serial input sequence 01010."
 
-This is the 101 machine from Step 3, only longer. Ask "what have I seen so far that still matters?" The answer is always the longest ending of the input that is also a beginning of 01010. Name each state after it: R (nothing useful), `0`, `01`, `010`, `0101`, and `01010`, where the output is 1 (Moore).
+This is the 101 machine from Step 3, only longer. Ask "what have I seen so far that still matters?" The answer is always the longest ending of the input that is also a beginning of 01010. Name each state after it: R (nothing useful), `0`, `01`, `010`, `0101`, and `01010`, where the output is 1 (Moore). In the picture they are written s0, s01 and so on.
 
 Each arrow asks: add the new bit to the end; what is the longest ending now that starts 01010?
 
@@ -293,14 +323,15 @@ Each arrow asks: add the new bit to the end; what is the longest ending now that
 - From `01`, a 1 makes `011`. None of its endings (`1`, `11`, `011`) starts 01010, so go back to R.
 - From `01010`, a 1 makes `...0101`, which is 4 bits of a new match. Go to `0101`, not R. This is an **overlap**: one input can count for two detections.
 
-```text
-current  | next on 0 | next on 1 | z
-R*       |    0      |    R      | 0
-0        |    0      |    01     | 0
-01       |    010    |    R      | 0
-010      |    0      |    0101   | 0
-0101     |    01010  |    R      | 0
-01010    |    0      |    0101   | 1
+```figure
+states
+The 01010 detector. Press the buttons to feed it bits.
+R*/0 : in=0 -> s0, in=1 -> R
+s0/0 : in=0 -> s0, in=1 -> s01
+s01/0 : in=0 -> s010, in=1 -> R
+s010/0 : in=0 -> s0, in=1 -> s0101
+s0101/0 : in=0 -> s01010, in=1 -> R
+s01010/1 : in=0 -> s0, in=1 -> s0101
 ```
 
 The question doesn't say whether detections may overlap. Here they may.
@@ -520,8 +551,8 @@ Why is Alyssa's arrangement faster, even though both circuits have three XOR gat
 ## Recap
 
 - A latch is transparent while its clock is high. A flip-flop copies D only at the rising edge. A register is many flip-flops on one clock.
-- `always_ff @(posedge clk)` with `<=`: read all old values, then update all together. Reset first, then enable.
-- An FSM = state register + next-state logic + output logic. N states need k bits with 2^k ≥ N. Moore outputs come from the state; Mealy outputs also use the inputs.
+- `always_ff @(posedge clk)` with `<=`: read all the old values, then update everything together. Check reset first, then enable.
+- An FSM is a state register, next-state logic and output logic. N states need k flip-flops, with 2^k ≥ N. Moore outputs come from the state alone; Mealy outputs also use the inputs.
 - In code: three blocks, `next = state;` first, a `default`, and a wait state for buttons.
-- Setup: Tc ≥ tpcq + tpd + tsetup (fix by slowing the clock). Hold: tccq + tcd > thold (fix by adding delay). Synchronize outside inputs with two flip-flops.
+- Setup: Tc ≥ tpcq + tpd + tsetup (fix by slowing the clock). Hold: tccq + tcd > thold (fix by adding delay). Pass outside inputs through two flip-flops.
 - Next: [Crash 4: The parts of a computer](#/m8-crash-4).
