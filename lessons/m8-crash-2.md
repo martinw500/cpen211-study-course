@@ -648,6 +648,14 @@ hint: `s[0]` = 0, so `first` passes `a` and `t` = 1. Now copy `second` looks at 
 
 **Your turn: one instance.** An `and2` chip is given. `and3` should AND three inputs, using two `and2` copies: the first ANDs `a` and `b` into the wire `t`, and the second ANDs `t` with `c`. The first copy is written. Write the second.
 
+```figure
+circuit
+and3: two copies of and2, joined by the wire t
+t = AND a b {g1}
+y = AND t c {g2}
+out y
+```
+
 ```code
 title: Finish and3 from two and2 copies
 lang: sv

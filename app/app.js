@@ -99,10 +99,11 @@ async function renderLesson(id) {
     <nav class="pager">${prev ? `<a href="#/${prev.id}">Back: ${esc(prev.title)}</a>` : "<span></span>"}
     ${next ? `<a href="#/${next.id}">Next: ${esc(next.title)}</a>` : `<a href="#/">All modules</a>`}</nav></article>`;
   $(".markrow [data-mark]").onclick = e => { toggleDone([id]); e.target.textContent = state.skip[id] ? "Unmark done" : "Mark lesson done"; };
-  document.querySelectorAll(".quiz").forEach(el => mountQuiz(el, quizzes[el.dataset.i], `${id}:q${el.dataset.i}`));
-  document.querySelectorAll(".ex").forEach(el => mountExercise(el, exercises[el.dataset.i], `${id}:e${el.dataset.i}`, lesson));
-  document.querySelectorAll(".codeblock").forEach(el => mountCode(el, codes[el.dataset.i], `${id}:c${el.dataset.i}`));
-  document.querySelectorAll(".quiz, .ex, .codeblock").forEach(el => addFlag(el, `${id}:${el.className[0]}${el.dataset.i}`));
+  const keys = blockKeys(id, quizzes, exercises, codes);
+  document.querySelectorAll(".quiz").forEach(el => mountQuiz(el, quizzes[el.dataset.i], keys.q[el.dataset.i]));
+  document.querySelectorAll(".ex").forEach(el => mountExercise(el, exercises[el.dataset.i], keys.e[el.dataset.i], lesson));
+  document.querySelectorAll(".codeblock").forEach(el => mountCode(el, codes[el.dataset.i], keys.c[el.dataset.i]));
+  document.querySelectorAll(".quiz, .ex, .codeblock").forEach(el => addFlag(el, keys[el.className[0]][el.dataset.i]));
   mountFigures($("#main"));
   document.querySelectorAll("pre code").forEach(c => hljs.highlightElement(c));
   state.seen[id] = true; save();
@@ -110,6 +111,53 @@ async function renderLesson(id) {
   window.scrollTo(0, +localStorage.getItem("pos:" + id) || $("#main").offsetTop); $("#main").focus({ preventScroll: true });
   document.querySelectorAll("#main textarea").forEach(grow);
   addCopyButtons($("#main"));
+}
+
+// Saved work (ticks, flags, typed code) is keyed by the block's own content: a code block's title, a quiz's
+// question. Keys used to be positions ("m8-crash-2:c7"), so adding a block to a lesson moved everyone's saved
+// code and ticks onto the wrong block. blockKeys also moves old position keys over, once:
+// - typed code only if it names what the block's solution defines (its modules, labels or functions);
+// - ticks and flags as they are, except in lessons whose blocks were reordered (RESHUFFLED), where an old
+//   position may point at a different block now, so they're dropped rather than shown on the wrong question.
+const RESHUFFLED = /^m8-crash-/;
+const hashKey = t => { let x = 5381; for (const ch of t.trim()) x = (Math.imul(x, 33) ^ ch.charCodeAt(0)) >>> 0; return x.toString(36); };
+const definedNames = sol => {  // SV: every module; C: every function; assembly: the first label (the function's name)
+  const mods = [...sol.matchAll(/^\s*module\s+(\w+)/gm)].map(m => m[1]);
+  if (mods.length) return mods;
+  const fns = [...sol.matchAll(/^[A-Za-z_][\w \t*]*?\b(\w+)\s*\([^;{]*\)\s*\{/gm)].map(m => m[1]).filter(n => !/^(if|for|while|switch)$/.test(n));
+  if (fns.length) return fns;
+  const label = sol.match(/^\s*([A-Za-z_]\w*):/m);
+  return label ? [label[1]] : [];
+};
+function blockKeys(id, quizzes, exercises, codes) {
+  const make = (list, kind, text) => {
+    const seen = {};
+    return list.map(b => { let k = `${id}:${kind}-${hashKey(text(b))}`; seen[k] = (seen[k] || 0) + 1; return seen[k] > 1 ? `${k}-${seen[k]}` : k; });
+  };
+  const keys = { q: make(quizzes, "q", q => q.q), e: make(exercises, "e", e => e.title || JSON.stringify(e)), c: make(codes, "c", b => b.title || b.prompt) };
+  let moved = false;
+  for (const kind of ["q", "e", "c"]) keys[kind].forEach((k, i) => {
+    const old = `${id}:${kind}${i}`;
+    for (const box of [state.quiz, state.ex, state.flag]) if (old in box) {
+      if (!RESHUFFLED.test(id) && !(k in box)) box[k] = box[old];
+      delete box[old]; moved = true;
+    }
+  });
+  // Typed code: give each old draft to the block it belongs to (its own position first, else the block whose
+  // solution's names it contains, most names first). A draft that fits no block is kept under its old key.
+  try {
+    const names = codes.map(b => definedNames(b.solution));
+    for (const lk of Object.keys(localStorage).filter(x => x.startsWith(`code:${id}:c`) && /:c\d+$/.test(x))) {
+      const code = localStorage.getItem(lk), i = +lk.match(/(\d+)$/)[1];
+      const fits = j => names[j].length && names[j].every(n => code.includes(n));
+      const j = fits(i) ? i : names.map((_, j) => j).filter(fits).sort((a, b) => names[b].length - names[a].length)[0];
+      if (j === undefined) continue;
+      if (localStorage.getItem("code:" + keys.c[j]) === null) localStorage.setItem("code:" + keys.c[j], code);
+      localStorage.removeItem(lk);
+    }
+  } catch {}
+  if (moved) save();
+  return keys;
 }
 
 // A "Flag for later" button next to the block's other buttons.
