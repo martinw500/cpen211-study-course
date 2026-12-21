@@ -7,41 +7,60 @@ bs-IApefvPM | 2x1 MUX - What's a Multiplexer? (Built and Explained from 3 NAND G
 Hu9V0_ffp30 | How to Write a SystemVerilog TestBench (SystemVerilog Tutorial #3) · Charles Clayton · 5 min
 ```
 
-This lesson covers Module 2, assuming you know none of it: how to turn a description into an equation, simplify it, draw it as gates, the standard building blocks (muxes and decoders), timing, and how to write and test it all in SystemVerilog.
+This lesson covers Module 2 from zero. You'll learn to turn a description into an equation, make it shorter, build it from gates, use a few standard building blocks, see why gates take time, and write and test it all in SystemVerilog. Take it one step at a time.
 
 ## Step 1: Combinational logic and Boolean equations
 
-A circuit is **combinational** when its outputs depend only on its inputs *right now*. No memory: same inputs, same outputs, every time. (Module 3 adds memory.)
+**What "combinational" means.** Some circuits just react: the output depends only on what the inputs are *right now*. A light switch and a bulb work like that. Switch up, light on. Switch down, light off. The circuit has no memory of what happened before. A circuit like that is called **combinational**. (Crash 3 adds circuits that remember.)
 
-We write such circuits as **Boolean equations**:
+**Writing it as an equation.** We describe these circuits with **Boolean equations**. They use three operations on 0s and 1s:
 
-- `AB` means A AND B. `A + B` means A OR B. `A'` (or A with a bar) means NOT A.
-- Precedence: NOT first, then AND, then OR. So `AB + C` is `(AB) + C`.
+- `AB` means A AND B: 1 only when both are 1.
+- `A + B` means A OR B: 1 when at least one is 1.
+- `A'` means NOT A: the opposite of A.
 
-**From a truth table to an equation: sum of products (SOP).** For every row where the output is 1, write one AND term that is 1 on exactly that row (a **minterm**): a plain letter where the row has a 1, a primed letter where it has a 0. Then OR them together.
+NOT happens first, then AND, then OR, just as × comes before + in normal maths. So `AB + C` means `(AB) + C`.
 
-```text
- A B | Y
- 0 0 | 0
- 0 1 | 1    → A'B
- 1 0 | 1    → AB'
- 1 1 | 0
-Y = A'B + AB'          (this is XOR)
-```
+**From a truth table to an equation.** A truth table lists every input combination and the output for each one. To turn it into an equation:
 
-**Product of sums (POS)** is the mirror image: one OR term per 0 row, ANDed together. Use whichever has fewer terms.
+1. Find each row where the output is 1.
+2. For that row, write an AND term that is 1 on that row only. Use the plain letter where the input is 1 and the primed letter where it is 0. This term is called a **minterm**.
+3. OR all those terms together.
 
-**Simplifying.** Boolean algebra has some rules ordinary algebra doesn't:
+Example: Y is 1 when exactly one of A and B is 1.
 
-- `A + A = A`, `A · A = A`, `A + 1 = 1`, `A · 0 = 0`, `A + A' = 1`, `A · A' = 0`.
-- **Combining:** `AB + AB' = A`. Two terms that differ in only one letter merge, and that letter disappears.
-- **Covering:** `A + AB = A`.
+| A | B | Y | minterm for that row |
+|---|---|---|---|
+| 0 | 0 | 0 | |
+| 0 | 1 | 1 | A'B |
+| 1 | 0 | 1 | AB' |
+| 1 | 1 | 0 | |
 
-**De Morgan's theorem** moves a bar across an operator, flipping it:
+So `Y = A'B + AB'`. (This gate is called XOR.) ANDs joined by ORs like this are a **sum of products** (**SOP**).
 
-- `(AB)' = A' + B'`  and  `(A + B)' = A'B'`.
-- In gates: a NAND is the same as an OR with bubbles on its inputs.
-- Work from the outside in: `(AB + C)'` = `(AB)' · C'` = `(A' + B')C'`.
+There's also a mirror image, the **product of sums** (**POS**): one OR term for each 0 row, all ANDed together. Use whichever gives fewer terms.
+
+**Making it shorter.** The equation you read off a truth table is usually longer than it needs to be, and every extra letter costs a gate input. The most useful rule for shrinking it is **combining**:
+
+`AB + AB' = A`
+
+Why it works: both terms need A = 1. One covers B = 1 and the other covers B = 0, so B doesn't matter. When two terms differ in only one letter, they merge and that letter drops out.
+
+A few more rules. Check each one by trying A = 0 and A = 1:
+
+- `A + A = A` and `A · A = A`
+- `A + 1 = 1` and `A · 0 = 0`
+- `A + A' = 1` and `A · A' = 0`
+- `A + AB = A` (if A is 1, the whole thing is already 1). This one is called **covering**.
+
+**De Morgan's theorem: moving a NOT bar.** A NOT over a whole AND can be moved onto each letter, as long as you also turn the AND into an OR. The same works with OR turning into AND:
+
+- `(AB)' = A' + B'`. "Not both" means "at least one is not".
+- `(A + B)' = A'B'`. "Not either" means "neither".
+
+In everyday words: "not (raining AND cold)" is the same as "not raining OR not cold".
+
+For a bigger expression, work from the outside in: `(AB + C)'` = `(AB)' · C'` = `(A' + B')C'`.
 
 ```quiz
 Simplify `Y = AB'C + ABC + A'BC`. Which is the simplest equal form?
@@ -56,7 +75,11 @@ Simplify `Y = AB'C + ABC + A'BC`. Which is the simplest equal form?
 
 ## Step 2: Karnaugh maps
 
-A **K-map** does the simplifying visually. It's the truth table drawn as a grid, with rows and columns in **Gray code order** (00, 01, 11, 10), so neighbouring squares differ in exactly one input.
+**What it's for.** Combining needs two terms that differ in only one letter. In a long equation, those pairs are hard to spot. A **Karnaugh map** (**K-map**) draws the truth table as a grid where those pairs sit right next to each other, so you can see them.
+
+**How the grid is laid out.** For 3 inputs, the columns are the values of AB and the rows are the values of C. Each square holds Y for that input combination. The columns go 00, 01, 11, 10, not 00, 01, 10, 11. In this order each step changes only one bit (it's called **Gray code** order), so any two squares side by side differ in exactly one input.
+
+This is the Y from the quiz above, `Y = AB'C + ABC + A'BC`. Its three 1s are in the bottom row:
 
 ```figure
 kmap
@@ -69,10 +92,19 @@ circle 1 1-2 | BC | Across this circle AB goes 01 → 11. A changes, so it drops
 circle 1 2-3 | AC | Across this circle AB goes 11 → 10. B changes, so it drops out. A = 1 and C = 1 stay. The circles overlap on ABC, which is fine.
 ```
 
-- Circle groups of neighbouring 1s, in sizes 1, 2, 4, 8 (rectangles only). Make them as big as possible; they may overlap.
-- In a circle, any input that changes value drops out. The circle over AB = 01, 11 (with C = 1) keeps B and C: `BC`. The circle over AB = 11, 10 keeps A and C: `AC`.
-- The map **wraps**: the left and right edges are neighbours (and top and bottom, on a 4×4 map).
-- A **don't care** (X) is a row that can never happen. Circle it only if it makes a circle bigger.
+**How to read it.**
+
+1. Circle groups of 1s that sit next to each other. A group must be a rectangle of 1, 2, 4 or 8 squares.
+2. Make each group as big as you can. Groups may overlap.
+3. In each group, look at one input at a time. If it changes inside the group, it drops out. If it stays the same, it stays in the term: plain if it's 1, primed if it's 0.
+4. OR the terms together.
+
+Trace it with the map. The first circle covers AB = 01 and 11 in row C = 1. A changes (0, then 1), so A drops out. B stays 1 and C stays 1, so the term is `BC`. The second circle covers AB = 11 and 10. Now B changes, while A and C stay 1, so the term is `AC`. Together, `Y = BC + AC`.
+
+Two more rules:
+
+- The map **wraps around**. The left and right edges are neighbours, because 00 and 10 differ in one bit. On a 4 × 4 map the top and bottom are neighbours too, so even the four corners can make one group.
+- A **don't care**, written X, is an input combination that can never happen, so you don't care what Y is there. Treat an X as a 1 if it helps make a bigger group, and as a 0 if it doesn't.
 
 ```quiz
 On this 4-input K-map, the four corner squares are 1 and everything else is 0. What is the simplest equation?
@@ -98,10 +130,48 @@ rows CD
 
 ## Step 3: Gates, wires and shared buses
 
-- Drawing a circuit from an SOP equation gives **two-level logic**: AND gates feeding one OR gate. Bubble pushing turns it into NAND-NAND, which CMOS builds cheaply.
-- **Every wire must have exactly one driver.** If two gate outputs are joined and disagree, one pulls up and the other pulls down: a **short** (lots of current; `x` in simulation).
-- A **tristate buffer** has an enable. When enabled it drives its input onto the wire; when disabled it **disconnects** (output `z`, "floating"). Many tristates can share one wire (a **bus**) as long as only one is enabled at a time. In SystemVerilog: `assign y = en ? a : 1'bz;`.
-- On multi-bit wires (buses), `a & b` is one AND gate per bit. A **mask** picks bits: `x & 8'b0000_1111` keeps the low 4 bits and clears the rest; `|` sets bits; `^` flips them.
+**From equation to gates.** An SOP equation draws straight as gates: one AND gate per term, all feeding one OR gate. This is called **two-level logic**. Here is `Y = BC + AC` from Step 2. Click the inputs:
+
+```figure
+circuit
+Y = BC + AC as two-level logic
+in a b=1 c=1
+t1 = AND b c
+t2 = AND a c
+y = OR t1 t2
+out y
+```
+
+(Real chips usually build this with NAND gates only. It uses fewer transistors and gives the same result, by De Morgan.)
+
+**One driver per wire.** A wire carries one value. Suppose two gate outputs are joined, and one tries to make the wire 1 while the other makes it 0. They fight: one pulls the wire up to the supply voltage and the other pulls it down to ground. That's a **short circuit**. Lots of current flows, and the wire ends up at a voltage that is neither 0 nor 1. Simulation shows it as `x`. So every wire must have exactly one driver.
+
+**Tristate buffers: taking turns on one wire.** Sometimes several sources *do* need to share one wire, like people sharing one phone line. A **tristate buffer** makes that safe. It has a data input and an **enable** input:
+
+- enable = 1: it copies its data onto the wire.
+- enable = 0: it lets go of the wire completely, as if unplugged. Its output is then `z`, which means "floating".
+
+As long as only one buffer is enabled at a time, nothing fights. A shared wire like this is called a **bus**. Click the enables, and turn both on with different data to see the fight:
+
+```figure
+circuit
+Two tristate buffers sharing one wire
+in a=1 b ena=1 enb
+ya = TRI a ena
+yb = TRI b enb
+y = WIRE ya yb
+out y
+```
+
+In SystemVerilog: `assign y = en ? a : 1'bz;`.
+
+**Many wires at once.** An 8-bit number travels on 8 wires, and that group of wires is also called a bus. On two 8-bit buses, `a & b` is 8 AND gates, one per bit. That lets you pick out bits with a **mask**:
+
+- `x & 8'b0000_1111` keeps the low 4 bits and makes the top 4 bits 0. AND with 0 always gives 0, and AND with 1 keeps the bit.
+- `x | mask` sets to 1 the bits where the mask has 1s.
+- `x ^ mask` flips the bits where the mask has 1s.
+
+Example: `1010_1100 & 0000_1111` = `0000_1100`.
 
 ## Step 4: Muxes, decoders and timing
 
@@ -181,7 +251,9 @@ A circuit's paths from input to output pass through: path 1, two gates of 30 ps;
 
 ## Step 5: Logic in SystemVerilog: always_comb, case, and latches
 
-Besides `assign`, you can describe combinational logic with **`always_comb`**, which uses `if` and `case` like a program, but builds hardware:
+**What it's for.** `assign` is fine for one equation. For "if this, then that", or a whole table of cases, there's **`always_comb`**. Inside it you write `if` and `case` like a program, but the tool still builds gates from it. Nothing runs line by line on the chip.
+
+Example: a 2-bit number `n` picks a pattern for a seven-segment display (the digit displays on the board, each made of 7 bar-shaped lights):
 
 ```systemverilog
 module seg(input logic [1:0] n, output logic [6:0] s);
@@ -195,11 +267,16 @@ module seg(input logic [1:0] n, output logic [6:0] s);
 endmodule
 ```
 
-- `logic [1:0] n` is a 2-wire bus. `2'd2` is the number 2 written in 2 bits; `7'b100_0000` is 7 binary bits (`_` is just for reading).
-- Inside `always_comb`, use `=`. The lines run in order and the last value set wins.
-- An `if`/`else` becomes a mux. A `case` becomes a truth table.
-- **Inferred latch (a classic bug):** if some input combination reaches no line that sets an output, the hardware must *remember* the old value, so the tool builds a memory element (a latch). That's not combinational any more. Fix: a `default` in every `case`, an `else` for every `if`, or set every output to a default value at the top.
-- **Active-low** means 0 = on. The DE10-Lite's seven-segment display segments light up on a 0, so "all off" is all 1s.
+Reading it line by line:
+
+- `logic [1:0] n` is a bus of 2 wires, so `n` is 0 to 3. `2'd2` is the number 2 written in 2 bits. `7'b100_0000` is 7 binary bits; the `_` is only there to help you read.
+- `case (n)` is a truth table, one line per input value.
+- Inside `always_comb`, use `=`. If two lines set the same output, the last one wins.
+- An `if`/`else` becomes a mux.
+
+**Active-low.** The board's segments light up on a 0, not a 1. A signal like that is called **active-low**. So `7'b111_1111` means every segment is off, and the 0s in `100_0000` are the lit segments.
+
+**The classic bug: an inferred latch.** Suppose some input value reaches no line that sets `s`. What should `s` be then? The only possible answer is "whatever it was before", and that needs memory. So the tool quietly builds a memory element (a **latch**), and the circuit isn't combinational any more. The fix is to cover every case: a `default` in every `case`, an `else` for every `if`, or a value for every output at the top of the block.
 
 ```quiz
 In `always_comb`, a designer writes `if (en) y = a;` with no `else`. What does this build?
@@ -214,29 +291,31 @@ In `always_comb`, a designer writes `if (en) y = a;` with no `else`. What does t
 
 ## Step 6: Building from modules, and testing
 
-**Hierarchy:** a module can contain copies (**instances**) of other modules:
+**Modules inside modules.** You build a big circuit from smaller chips. In the same way, a module can contain copies of other modules. Each copy is called an **instance**:
 
 ```systemverilog
 mux2 lo(.d0(a), .d1(b), .s(s[0]), .y(t0));   // named connections: .port(wire)
 ```
 
-A **parameter** makes one module work for any width: `module mux2 #(parameter W = 8) (...)`, then `mux2 #(16) m(...)` makes a 16-bit copy.
+This places one `mux2` and names it `lo`. `.d0(a)` means "connect the mux's port `d0` to my wire `a`".
 
-**Testbenches.** A testbench is a SystemVerilog module with no ports, used only in simulation. It:
+A **parameter** lets one module work at any width. `module mux2 #(parameter W = 8) (...)` is 8 bits wide unless you say otherwise, and `mux2 #(16) m(...)` makes a 16-bit copy.
 
-1. places the circuit under test (the **DUT**),
-2. sets the inputs,
-3. waits for the outputs to settle (`#10;` waits 10 time units),
-4. compares the output with the expected value and counts errors.
+**Testbenches: checking your circuit automatically.** You can't look at a circuit and know it's right. A **testbench** is a module that only exists in the simulator. It tries inputs and checks the outputs for you:
+
+1. It places the circuit being tested, called the **DUT** (device under test).
+2. It sets the inputs.
+3. It waits for the outputs to settle. `#10;` waits 10 time units, because gates take time (Step 4).
+4. It compares the output with the right answer and counts mistakes.
 
 ```systemverilog
 a = 1; b = 0; #10;
 if (y !== 1'b1) errors = errors + 1;
 ```
 
-- Use `!==`, not `!=`. Wires can be `x` (unknown) or `z` (floating), and `x != 1` gives `x`, which an `if` treats as false, so a broken circuit would pass.
-- **Test vectors** are truth-table rows stored in a file, read with `$readmemb` and applied one per clock cycle.
-- A testbench is only useful if it *fails* on a broken circuit.
+- Use `!==`, not `!=`. A broken wire can be `x` (unknown) or `z` (floating). `x != 1` doesn't give "true", it gives `x`, and `if` treats that as false, so a broken circuit would pass. `!==` compares `x` and `z` exactly.
+- **Test vectors**: instead of writing each check by hand, put the truth table rows in a file, read them with `$readmemb`, and apply one row per clock tick.
+- A testbench is only useful if it *fails* when the circuit is wrong. Try it once on a broken circuit.
 
 ```quiz
 A testbench sets the inputs and checks the output on the very same line, with no `#` delay in between. The circuit has a 3-unit delay. What happens?
@@ -502,11 +581,11 @@ Pick every reason that belongs in a good answer.
 
 ## Recap
 
-- Combinational = outputs depend only on current inputs.
-- SOP: one AND term per 1 row, ORed. Combine terms that differ in one letter. De Morgan flips the operator and bars each term.
-- K-maps: Gray order, circle 1, 2, 4, 8 neighbours, the map wraps; changing inputs drop out.
-- One driver per wire; tristates let go (`z`).
-- Mux = selector; decoder = one-hot. tpd = longest path; tcd = shortest path.
-- `always_comb` with `=`; every output set on every path, or you get a latch.
-- Testbenches wait, then compare with `!==`.
+- Combinational: the output depends only on the inputs right now.
+- SOP: one AND term per 1 row, all ORed. Terms that differ in one letter combine, and that letter drops out. De Morgan moves a NOT bar onto each letter and flips AND and OR.
+- K-maps: Gray order, circle groups of 1, 2, 4 or 8 neighbouring 1s, the map wraps, and inputs that change inside a group drop out.
+- Every wire has one driver. Tristate buffers let go (`z`) so sources can take turns.
+- A mux picks one input. A decoder turns a number into one lit wire. tpd adds the slowest path, tcd the fastest.
+- `always_comb` uses `=`. Set every output on every path, or you get a latch.
+- A testbench waits, then compares with `!==`.
 - Next: [Crash 3: Memory, clocks and FSMs](#/m8-crash-3).
