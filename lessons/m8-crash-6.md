@@ -7,11 +7,11 @@ bY6NQb10AaI | Memory Mapped IO vs Port Mapped IO (Animation) · BitLemon · 6 mi
 G7bqvpAw7HE | How Interrupts Work in Modern Computers · BitLemon · 10 min
 ```
 
-This lesson covers Module 6, assuming you know none of it: the C language (types, bits, pointers, arrays), how C turns into RISC-V, talking to devices on the board through memory addresses, timers, and interrupts.
+This lesson covers Module 6 from zero: the C language (types, bits, pointers, arrays), how C turns into RISC-V, talking to the devices on the board through memory addresses, timers, and interrupts.
 
 ## Step 1: C basics
 
-C is a thin layer over assembly: each line becomes a few RISC-V instructions. If you know Java, the `if`, `while`, `for` and function syntax is the same.
+**What C is for.** Writing every program in assembly is slow. C lets you write `x = a + b;`, and the compiler turns each line into a few RISC-V instructions for you. If you know Java, the `if`, `while`, `for` and function syntax is the same.
 
 ```c
 #include <stdio.h>
@@ -26,13 +26,13 @@ int main(void) {                        // the program starts here
 }
 ```
 
-**Types say how many bytes a variable uses:** `char` 1, `short` 2, `int` 4. `<stdint.h>` gives exact names: `uint8_t` (8-bit unsigned), `int32_t` (32-bit signed), `uint32_t`, ...
+**Types.** A variable's type says how many bytes it uses: `char` is 1 byte, `short` 2, `int` 4. The header `<stdint.h>` gives names that say the size exactly: `uint8_t` is 8 bits unsigned, `int32_t` is 32 bits signed, and so on.
 
-- Unsigned numbers wrap around: a `uint8_t` holding 255, plus 1, is 0.
-- Casting to a smaller type keeps only the low bits: `(uint8_t)300` = 300 − 256 = 44.
-- No `boolean`: 0 is false, anything else is true. `if (x = 1)` assigns and is always true; compare with `==`.
+- An unsigned number wraps around past its biggest value. A `uint8_t` holds 0 to 255, so 255 + 1 gives 0.
+- Casting to a smaller type keeps only the low bits. `(uint8_t)300` is 300 − 256 = 44.
+- C has no `boolean`: 0 means false, and anything else means true. Watch out: `if (x = 1)` *sets* x to 1 and is always true. To compare, write `==`.
 
-**Bit operations** (used constantly with devices):
+**Bit operations.** Devices use single bits as on/off switches, so you'll often need to read or change one bit. Example: x = `0b0101`. Then `x | 0b0010` sets bit 1, giving `0b0111`, and `x & ~0b0100` clears bit 2, giving `0b0001`.
 
 ```c
 x & y     // bitwise AND          x && y   // logical: are both nonzero? gives 0 or 1
@@ -47,7 +47,9 @@ x & ~(1u << n)      // clear bit n
 x ^ (1u << n)       // flip bit n
 ```
 
-**Arguments are copies.** A function that changes its parameter doesn't change the caller's variable.
+Note the difference: `&` works on every bit, while `&&` asks "are both nonzero?" and gives 0 or 1.
+
+**Arguments are copies.** When you pass a variable to a function, the function gets a copy. Changing the copy doesn't change the caller's variable.
 
 ```quiz
 `uint8_t a = 200, b = 100; uint8_t c = a + b;` What is `c`?
@@ -62,7 +64,16 @@ x ^ (1u << n)       // flip bit n
 
 ## Step 2: Pointers and arrays
 
-Every variable lives at an **address** in memory. A **pointer** is a variable that holds an address.
+**What a pointer is for.** Every variable lives at an **address** in memory, like a house number. A **pointer** is a variable that holds an address. It lets a function reach the caller's variable, and lets your code reach a device at a fixed address (Step 4).
+
+Example: n lives at 0x1000 and holds 7. The pointer p lives at 0x1004 and holds 0x1000, the address of n:
+
+```figure
+map
+p points at n
+* 0x1000 | 7 | n
+0x1004 | 0x1000 | p, holds n's address
+```
 
 ```c
 int n = 7;        // n lives at some address, say 0x1000, and holds 7
@@ -70,7 +81,7 @@ int *p = &n;      // &n = "address of n". p holds 0x1000. int * = "pointer to in
 *p = 9;           // *p = "the thing at the address in p". This sets n to 9
 ```
 
-- `&x` gives x's address. `*p` follows the pointer to the value.
+- `&x` means "the address of x". `*p` means "the thing at the address in p".
 - To let a function change your variable, pass its address:
 
 ```c
@@ -78,14 +89,26 @@ void bump(int *p) { *p = *p + 1; }
 bump(&n);          // n goes up by 1
 ```
 
-- `swap(int a, int b)` can't swap the caller's variables (it swaps copies). `swap(int *a, int *b)` can.
+- So `swap(int a, int b)` can't swap the caller's variables: it swaps copies. `swap(int *a, int *b)` can.
 
-**Arrays:** `int a[5];` is five `int`s side by side. `a[i]` is at the address of `a[0]` + 4 × i. C does **not** check the index: `a[5]` silently reads the memory after the array.
+**Arrays.** `int a[5];` is five `int`s side by side in memory. Each `int` is 4 bytes, so if `a[0]` is at 0x2000, then `a[i]` is at 0x2000 + 4 × i:
 
-- An array's name is the address of its first element, so passing an array passes a pointer. Pass the length too.
-- **Pointer arithmetic counts elements:** if `int *p` holds 0x1000, then `p + 1` is 0x1004 (one `int` = 4 bytes). For `char *`, `p + 1` is 0x1001. `a[i]` means `*(a + i)`.
-- A **string** is a `char` array ending with a 0 byte. `"CAT"` takes 4 bytes: 'C', 'A', 'T', 0.
-- A **struct** groups fields side by side: `typedef struct { int x, y; } point_t;`. Through a pointer: `p->x` means `(*p).x`.
+```figure
+map
+int a[5] starting at 0x2000
+0x2000 | a[0] |
+0x2004 | a[1] |
+0x2008 | a[2] |
+0x200C | a[3] |
+0x2010 | a[4] |
+! 0x2014 | something else | a[5] would read this
+```
+
+- C does **not** check the index. `a[5]` quietly reads whatever comes after the array.
+- An array's name is the address of its first element, so passing an array to a function passes a pointer. Pass the length too.
+- **Pointer arithmetic counts elements, not bytes.** If `int *p` holds 0x2000, then `p + 1` is 0x2004. For a `char *`, `p + 1` would be 0x2001. `a[i]` means `*(a + i)`.
+- A **string** is a `char` array that ends with a 0 byte. `"CAT"` takes 4 bytes: 'C', 'A', 'T', 0.
+- A **struct** groups several fields together: `typedef struct { int x, y; } point_t;`. Through a pointer, `p->x` means `(*p).x`.
 
 ```quiz
 After this code, what are `a` and `b`?
@@ -109,14 +132,14 @@ p = &b;
 
 ## Step 3: How C becomes RISC-V
 
-The compiler uses exactly Crash 5's patterns:
+The compiler uses exactly the patterns from Crash 5:
 
-- An `if` or loop branches on the **opposite** test. `unsigned` types use `bltu`/`bgeu`; signed use `blt`/`bge`.
-- `x = *p;` is `lw` from the address in p's register. `*p = v;` is `sw`.
-- A function that calls others saves `ra` and the `s` registers it uses on the stack.
-- A local variable normally lives in a register. But if you take its address (`&x`), or it's an array, it must live **in memory** (the stack frame), because registers have no address.
+- An `if` or a loop branches on the **opposite** test. `unsigned` types use `bltu`/`bgeu`, and signed types use `blt`/`bge`.
+- `x = *p;` is an `lw` from the address in p's register. `*p = v;` is an `sw`.
+- A function that calls others saves `ra`, and any `s` registers it uses, on the stack.
+- A local variable normally lives in a register. But if you take its address (`&x`), or it's an array, it must live **in memory** (in the stack frame), because registers have no address.
 
-**The memory map** (where everything lives):
+**The memory map** shows where everything lives:
 
 ```figure
 memmap
@@ -125,13 +148,15 @@ Addresses go from low (top) to high (bottom).
 
 ## Step 4: Talking to devices: memory-mapped I/O
 
-On the DE10-Lite board, devices are just **addresses**. An address decoder in the hardware watches the bus: a store to the LED address loads the LED register, whose output wires go to the LEDs.
+**What it's for.** Your program needs to light LEDs and read switches. On the DE10-Lite board each device is given an **address**, as if it were memory. A circuit called the address decoder watches every load and store. A store to the LED address goes to the LED register, whose output wires drive the LEDs.
 
-```text
-0xFF200000  LEDR   red LEDs: write a bit pattern to light them
-0xFF200020  HEX3–0 seven-segment displays (7 bits per digit)
-0xFF200040  SW     slide switches: reading gives their live positions
-0xFF200050  KEY    pushbuttons (1 = pressed in this register)
+```figure
+map
+The board's devices and their addresses
+! 0xFF200000 | LEDR | red LEDs: write a bit pattern to light them
+! 0xFF200020 | HEX3–0 | seven-segment displays, 7 bits per digit
+! 0xFF200040 | SW | slide switches: a read gives their positions now
+! 0xFF200050 | KEY | pushbuttons: 1 = pressed
 ```
 
 ```figure
@@ -150,10 +175,10 @@ volatile uint32_t *const SW   = (uint32_t *)0xFF200040;
 
 The same in assembly: `li t0, 0xFF200040` / `lw t1, 0(t0)` / `li t2, 0xFF200000` / `sw t1, 0(t2)`.
 
-**`volatile`** tells the compiler: "this location can change by itself, and every write matters, so do every read and write exactly as written." Without it, the compiler may read a switch register once, keep the value in a register, and loop forever on that stale copy.
+**Why `volatile`.** The compiler likes to read a variable once and keep it in a register. That's fine for normal memory, but a switch register changes by itself when you flip a switch. Without `volatile`, a loop waiting for a switch could test that one stale copy forever. `volatile` tells the compiler: "do every read and write exactly as written."
 
-- A store replaces all 32 bits. To change one bit of a device register: read it, change the bit with a mask, write it back.
-- **Polling:** a slow device (like the JTAG UART that sends characters to your laptop) can't take data at CPU speed. Loop reading its status register until it says "ready", then write.
+- A store replaces all 32 bits at once. To change one bit of a device register: read it, change the bit with a mask, and write it back.
+- **Polling** means looping on a status register until the device says "ready". Some devices, like the JTAG UART that sends characters to your laptop, are slower than the CPU, so you poll before each write.
 
 ```quiz
 To turn on LED 3 without changing the other LEDs, which line is right?
@@ -168,9 +193,12 @@ To turn on LED 3 without changing the other LEDs, which line is right?
 
 ## Step 5: Timers
 
-- A **delay loop** (count to a big number) wastes time, but its length depends on CPU speed and the compiler, so it isn't real time.
-- **`mtime`** is a 64-bit hardware counter at 0xFF202100 that adds 1 every 10 ns (100 MHz) since power-on. 100,000 ticks = 1 ms.
-- For steady steps (a game moving every 100 ms), don't "work, then delay": each step would last work + delay, and the work time varies. Instead wait for a **deadline**:
+**What a timer is for.** A game should move every 100 ms of real time, whatever the CPU is doing.
+
+- A **delay loop** (counting to a big number) wastes time, but how long it takes depends on the CPU speed and the compiler. It isn't real time.
+- **`mtime`** is a 64-bit hardware counter at 0xFF202100. It adds 1 every 10 ns (100 MHz), starting at power-on, so 100,000 ticks is 1 ms.
+
+**Deadlines.** Don't "do the work, then wait 10 ms": each step would take the work time plus 10 ms, and the work time varies. Instead, set a **deadline** and wait for it:
 
 ```c
 uint64_t next = time_now() + PERIOD;
@@ -181,38 +209,70 @@ while (1) {
 }
 ```
 
-- An **interval timer** counts down from a start value and sets a TO ("timeout") flag at 0, which software must clear.
+Example with a 10 ms period, where the work takes 3, then 5, then 2 ms:
+
+| Step | "Work, then wait 10" ends at | Deadline ends at |
+|---|---|---|
+| 1 | 13 ms | 10 ms |
+| 2 | 28 ms | 20 ms |
+| 3 | 40 ms | 30 ms |
+
+The deadline version stays on the beat because each deadline is the old deadline plus 10, not "now" plus 10.
+
+An **interval timer** is a different kind: it counts down from a start value and sets a TO ("timeout") flag when it reaches 0. Software must clear the flag.
 
 ## Step 6: Exceptions and interrupts
 
-Polling wastes the CPU's time checking. An **interrupt** lets a device stop the program, get handled, and then let the program carry on as if nothing happened. (Lab 10: the snake moves every timer tick on its own, while key presses are handled the instant they happen.)
+**What an interrupt is for.** Polling wastes the CPU's time on checking. An **interrupt** lets a device tap the CPU on the shoulder: the CPU stops the program, runs a short function called the **handler**, then goes back to the program as if nothing happened. In Lab 10, the snake moves on every timer tick by itself, and key presses get handled the moment they happen.
 
-**What the hardware does on an exception:**
+An **exception** is the general name: either an interrupt from a device, or a **trap** caused by the instruction itself (`ecall`, a bad address, an illegal instruction).
 
-1. Saves the current PC in the CSR **`mepc`** (CSRs are special control registers, read with `csrr` and written with `csrw`).
-2. Writes the reason into **`mcause`**: top bit 1 = interrupt (timer 7, keys 18), 0 = a **trap** caused by the instruction itself (`ecall`, bad address, illegal instruction).
-3. Jumps to the handler address stored in **`mtvec`**.
+**What the hardware does on an exception.** It uses **CSRs** (control and status registers): special registers you read with `csrr` and write with `csrw`.
 
-The handler ends with **`mret`**, which jumps back to `mepc`.
+1. It saves the current PC in **`mepc`**, so it knows where to come back to.
+2. It writes the reason into **`mcause`**. If the top bit is 1 it was an interrupt (7 = timer, 18 = keys). If 0, it was a trap.
+3. It jumps to the handler, whose address is stored in **`mtvec`**.
 
-**Turning interrupts on** takes three switches, like AND gates in series:
+The handler ends with **`mret`**, which jumps back to the address in `mepc`.
 
-- the device must be asking (shown in `mip`),
-- that device must be enabled in **`mie`** (bit 7 = timer, bit 18 = keys),
-- the global master switch **`mstatus` bit 3 (MIE)** must be on.
+**Turning interrupts on.** Three conditions must all be true, like three switches in a row. Click them:
 
-Safe order: master off, set `mtvec`, enable the device bits, master on last.
+```figure
+circuit
+An interrupt happens only when all three are 1
+in asking=1 mie7=1 mstatusMIE
+interrupt = AND asking mie7 mstatusMIE
+label asking "device asking (mip)"
+label mie7 "timer enabled (mie bit 7)"
+label mstatusMIE "master switch (mstatus bit 3)"
+out interrupt
+```
+
+- **`mip`** shows which devices are asking.
+- **`mie`** enables each device on its own: bit 7 is the timer, bit 18 the keys.
+- **`mstatus` bit 3 (MIE)** is the master switch for all of them.
+
+Safe order: master switch off, set `mtvec`, enable the device bits, master switch on last.
 
 **The handler's rules:**
 
-- It interrupts a program at a random point, so it must save and restore **every register it touches**.
-- It must **remove the cause**, or the interrupt fires again immediately. Timer: move `mtimecmp` (the deadline register) forward by one period. Keys: write 1 to the key's **edgecapture** bit to clear it.
-- For a trap (like `ecall`), add 4 to `mepc` before `mret`, or the same instruction runs again and traps forever. For an interrupt, return to `mepc` unchanged: that instruction hasn't run yet.
+- It can interrupt the program between any two instructions, so it must save and restore **every register it touches**.
+- It must **remove the cause**, or the same interrupt fires again straight away. For the timer, move `mtimecmp` (the deadline register) forward by one period. For the keys, write 1 to the key's **edgecapture** bit to clear it.
+- After a trap (like `ecall`), add 4 to `mepc` before `mret`, or the same instruction runs again and traps forever. After an interrupt, return to `mepc` unchanged: that instruction hasn't run yet.
 
-**Sharing data between an interrupt and main:**
+**Sharing data between the handler and main:**
 
 - Shared variables must be `volatile`, or main may test a stale copy forever.
-- `count++` is three instructions (`lw`, `addi`, `sw`). If the interrupt lands between main's `lw` and `sw`, main writes back its old value + 1 and the interrupt's update is lost (a **race**). Fix: turn interrupts off around that line, or have only one side write.
+- `count++` is three instructions: `lw`, `addi`, `sw`. If the interrupt lands in the middle, an update is lost. This is called a **race**. Trace with count = 5, where the handler also does `count++`:
+
+| What runs | count in memory | main's register |
+|---|---|---|
+| main: `lw` | 5 | 5 |
+| handler: count++ | 6 | 5 |
+| main: `addi` | 6 | 6 |
+| main: `sw` | 6 | 6 |
+
+Two increments happened, but count is 6, not 7. The fix: turn interrupts off around that line, or let only one side write.
 
 ```quiz
 A timer interrupt handler forgets to move `mtimecmp` forward. What happens after the first timer interrupt?
@@ -549,10 +609,10 @@ Extra practice: a timer ISR schedules the next interrupt with `mtimecmp = PERIOD
 
 ## Recap
 
-- C types fix sizes; unsigned wraps; casts keep low bits. `&` is bitwise, `&&` is logical. Set/clear/flip bits with `|`, `& ~`, `^`.
-- `&x` = address, `*p` = value at the address. Pass `&x` so a function can change x. `p + 1` moves one element.
-- Compiled C is Crash 5's patterns. A local whose address is taken lives on the stack.
-- Devices are addresses (LEDs 0xFF200000, switches 0xFF200040). Use `volatile` pointers. Read-modify-write to change one bit.
+- C types fix sizes. Unsigned numbers wrap, and casts keep the low bits. `&` is bitwise, `&&` is logical. Set, clear and flip bits with `|`, `& ~` and `^`.
+- `&x` is x's address, and `*p` is the value at the address in p. Pass `&x` so a function can change x. `p + 1` moves one element.
+- Compiled C uses Crash 5's patterns. A local whose address is taken lives on the stack.
+- Devices are addresses (LEDs 0xFF200000, switches 0xFF200040). Use `volatile` pointers. To change one bit, read, modify and write back.
 - Use `mtime` deadlines (`next += PERIOD`), not delay loops.
-- Exception: PC → `mepc`, reason → `mcause`, jump to `mtvec`; `mret` returns. Enable = device + `mie` bit + `mstatus` MIE. Handlers save registers, remove the cause, add 4 for traps only. Shared data: `volatile`, and watch read-modify-write races.
+- Exception: PC goes to `mepc`, the reason to `mcause`, then a jump to `mtvec`. `mret` returns. Enabling needs the device, its `mie` bit and `mstatus` MIE. Handlers save registers, remove the cause, and add 4 for traps only. Shared data needs `volatile`, and watch for read-modify-write races.
 - Next: [Crash 7: How the processor is built](#/m8-crash-7).
