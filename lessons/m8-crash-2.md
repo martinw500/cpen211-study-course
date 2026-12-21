@@ -73,6 +73,38 @@ Simplify `Y = AB'C + ABC + A'BC`. Which is the simplest equal form?
 > `AB'C + ABC = AC(B' + B) = AC`. Since `X + X = X`, you can copy `ABC` and also combine it with `A'BC` to get `BC`. So Y = AC + BC = C(A + B).
 ```
 
+**Your turn: from a sentence to a circuit.** This is the whole Step 1 process in one go, and you write the code from an empty editor. The module format is the one from Crash 1, Step 4: `module name(input logic ..., output logic ...);`, then `assign`, then `endmodule`.
+
+```code
+title: From scratch: the club vote
+lang: sv
+hint: First the truth table. y is 1 on the rows a b c = 101, 110 and 111, and 0 on the other five.
+hint: SOP: `AB'C + ABC' + ABC`. Combine the last two into `AB`, and `AB'C + ABC` into `AC`. So Y = AB + AC = A(B + C).
+hint: `module vote(input logic a, b, c, output logic y);` then `assign y = a & (b | c);` then `endmodule`.
+A club vote passes (y = 1) when the chair (`a`) votes yes **and** at least one of the other two members (`b`, `c`) votes yes. Write the truth table, read off the equation, simplify it, then write the module `vote` with inputs `a`, `b`, `c` and output `y`. The check tries all 8 rows.
+
+~~~starter
+// Write the module vote here, from scratch.
+// Inputs: a (the chair), b, c.  Output: y.
+~~~
+~~~check
+logic a, b, c, y;
+vote dut(.a(a), .b(b), .c(c), .y(y));
+initial begin
+  for (int i = 0; i < 8; i++) begin
+    {a, b, c} = i[2:0]; #1
+    `CHECK($sformatf("a=%b b=%b c=%b", a, b, c), y, a & (b | c))
+  end
+  $finish;
+end
+~~~
+~~~solution
+module vote(input logic a, b, c, output logic y);
+  assign y = a & (b | c);
+endmodule
+~~~
+```
+
 ## Step 2: Karnaugh maps
 
 **What it's for.** Combining needs two terms that differ in only one letter. In a long equation, those pairs are hard to spot. A **Karnaugh map** (**K-map**) draws the truth table as a grid where those pairs sit right next to each other, so you can see them.
@@ -165,6 +197,49 @@ out y
 
 In SystemVerilog: `assign y = en ? a : 1'bz;`.
 
+```quiz
+Two tristate buffers drive one bus wire. Buffer A is enabled and drives 1. Buffer B is enabled too and drives 0. What does the simulator show on the wire?
+
+- [ ] `z`, because two drivers that disagree cancel out and leave the wire floating with nothing on it. :: `z` means *nobody* drives the wire. Here two drivers push at once.
+- [ ] `1`, because a buffer that drives 1 always beats one that drives 0 when they are both enabled. :: Neither wins. One pulls up and one pulls down, so current flows straight through them.
+- [x] `x`: one pulls the wire up and the other pulls it down, so it sits between 0 and 1.
+- [ ] `0`, because the buffer that was enabled last takes over the wire and the earlier one lets go. :: A buffer only lets go when its own enable goes to 0. Both stay on.
+
+> Only one enable may be 1 at a time. If none is on, the wire is `z` (floating). If two disagree, it's `x` (a short circuit).
+```
+
+Now write a tristate buffer yourself, 4 bits wide. 4 bits means 4 wires side by side, written `logic [3:0]`. `4'bzzzz` lets go of all four.
+
+```code
+title: From scratch: a 4-bit tristate buffer
+lang: sv
+hint: One `assign` with `? :`, like the one above. Use `4'bzzzz` for "let go".
+hint: When `en` is 1, `y` copies `a`. When `en` is 0, all four wires are `z`.
+hint: `module tri4(input logic [3:0] a, input logic en, output logic [3:0] y);` then `assign y = en ? a : 4'bzzzz;` then `endmodule`.
+Write the module `tri4` with a 4-bit input `a`, a 1-bit input `en`, and a 4-bit output `y`. When `en` = 1, `y` copies `a`. When `en` = 0, `y` lets go of the bus (`z` on every wire).
+
+~~~starter
+// Write the module tri4 here, from scratch.
+// Inputs: a (4 bits), en.  Output: y (4 bits).
+~~~
+~~~check
+logic [3:0] a, y; logic en;
+tri4 dut(.a(a), .en(en), .y(y));
+initial begin
+  en = 1; a = 4'b1010; #1 `CHECK("en=1, a=1010", y, 4'b1010)
+  a = 4'b0111; #1 `CHECK("en=1, a=0111", y, 4'b0111)
+  en = 0; #1 `CHECK("en=0: let go of all four wires", y, 4'bzzzz)
+  a = 4'b0000; #1 `CHECK("en=0, a=0000: still let go", y, 4'bzzzz)
+  $finish;
+end
+~~~
+~~~solution
+module tri4(input logic [3:0] a, input logic en, output logic [3:0] y);
+  assign y = en ? a : 4'bzzzz;
+endmodule
+~~~
+```
+
 **Many wires at once.** An 8-bit number travels on 8 wires, and that group of wires is also called a bus. On two 8-bit buses, `a & b` is 8 AND gates, one per bit. That lets you pick out bits with a **mask**:
 
 - `x & 8'b0000_1111` keeps the low 4 bits and makes the top 4 bits 0. AND with 0 always gives 0, and AND with 1 keeps the bit.
@@ -172,6 +247,45 @@ In SystemVerilog: `assign y = en ? a : 1'bz;`.
 - `x ^ mask` flips the bits where the mask has 1s.
 
 Example: `1010_1100 & 0000_1111` = `0000_1100`.
+
+```code
+title: Masks: keep, set and flip bits
+lang: sv
+hint: AND with 1 keeps a bit, OR with 1 sets it, XOR with 1 flips it. Put 1s in the mask only where you want the change.
+hint: Setting bit 7 needs the mask `8'b1000_0000`. Flipping the low 4 bits needs `8'b0000_1111`.
+hint: `assign top_on = x | 8'b1000_0000;` and `assign flipped = x ^ 8'b0000_1111;`
+`low` is done for you. Finish the other two lines. `top_on` is `x` with bit 7 (the leftmost) set to 1. `flipped` is `x` with its low 4 bits flipped and its top 4 bits kept. Example: x = `1010_1100` gives low = `0000_1100`, top_on = `1010_1100`, flipped = `1010_0011`.
+
+~~~starter
+module masks(input  logic [7:0] x,
+             output logic [7:0] low, top_on, flipped);
+  assign low     = x & 8'b0000_1111;   // done: keep only the low 4 bits
+  assign top_on  = x;                  // set bit 7, keep the rest
+  assign flipped = x;                  // flip the low 4 bits, keep the rest
+endmodule
+~~~
+~~~check
+logic [7:0] x, low, top_on, flipped;
+masks dut(.x(x), .low(low), .top_on(top_on), .flipped(flipped));
+initial begin
+  for (int v = 0; v < 256; v += 37) begin
+    x = v[7:0]; #1
+    `CHECK($sformatf("x=%b: low", x), low, x & 8'h0F)
+    `CHECK($sformatf("x=%b: top_on", x), top_on, x | 8'h80)
+    `CHECK($sformatf("x=%b: flipped", x), flipped, x ^ 8'h0F)
+  end
+  $finish;
+end
+~~~
+~~~solution
+module masks(input  logic [7:0] x,
+             output logic [7:0] low, top_on, flipped);
+  assign low     = x & 8'b0000_1111;
+  assign top_on  = x | 8'b1000_0000;
+  assign flipped = x ^ 8'b0000_1111;
+endmodule
+~~~
+```
 
 ## Step 4: Muxes, decoders and timing
 
@@ -196,6 +310,44 @@ Click s to change which input is connected.
 In SystemVerilog it's one line: `assign y = s ? d1 : d0;`. Read it as "if s, then d1, else d0".
 
 With more data wires you need more select wires: 4 data wires need 2 select wires, because 2 bits make 4 patterns (00, 01, 10, 11), one per data wire.
+
+**Your turn: a 4:1 mux.** Four data inputs need two select bits, `s[1]` and `s[0]`. One way to think of it: `s[1]` picks which pair (d0/d1 or d2/d3), and `s[0]` picks within the pair. Each `? :` is one 2:1 mux, and you can put one inside another.
+
+```code
+title: A 4:1 mux with ? :
+lang: sv
+hint: Press Check. The starter only looks at `s[0]`, so s = 10 and 11 give the wrong input.
+hint: When `s[1]` is 1 the answer comes from d2 or d3; when it's 0, from d0 or d1. Then `s[0]` chooses inside that pair.
+hint: `assign y = s[1] ? (s[0] ? d3 : d2) : (s[0] ? d1 : d0);`
+Fix the `assign` so that s = 0, 1, 2, 3 (binary 00, 01, 10, 11) connects d0, d1, d2, d3 to `y`.
+
+~~~starter
+module mux4(input  logic [3:0] d0, d1, d2, d3,
+            input  logic [1:0] s,
+            output logic [3:0] y);
+  assign y = s[0] ? d1 : d0;    // only right for s = 00 and 01
+endmodule
+~~~
+~~~check
+logic [3:0] d0, d1, d2, d3, y; logic [1:0] s;
+mux4 dut(.d0(d0), .d1(d1), .d2(d2), .d3(d3), .s(s), .y(y));
+initial begin
+  d0 = 4'd3; d1 = 4'd7; d2 = 4'd9; d3 = 4'd12;
+  s = 2'b00; #1 `CHECK("s=00 picks d0 (3)", y, 4'd3)
+  s = 2'b01; #1 `CHECK("s=01 picks d1 (7)", y, 4'd7)
+  s = 2'b10; #1 `CHECK("s=10 picks d2 (9)", y, 4'd9)
+  s = 2'b11; #1 `CHECK("s=11 picks d3 (12)", y, 4'd12)
+  $finish;
+end
+~~~
+~~~solution
+module mux4(input  logic [3:0] d0, d1, d2, d3,
+            input  logic [1:0] s,
+            output logic [3:0] y);
+  assign y = s[1] ? (s[0] ? d3 : d2) : (s[0] ? d1 : d0);
+endmodule
+~~~
+```
 
 **2. The decoder: a number goes in, one wire lights up**
 
@@ -226,6 +378,41 @@ out y0 y1 y2 y3
 ```
 
 What it's for: a memory gets an address (a number) and must switch on exactly one of its rows. Later, the processor uses one to choose which device answers. Both are a decoder.
+
+Now build the decoder from the picture, from an empty editor. Each output is one AND gate that spots its own input pattern. `~a[1] & a[0]` is 1 only when the input is `01`.
+
+```code
+title: From scratch: a 2:4 decoder
+lang: sv
+hint: Four `assign` lines, one per output bit, each an AND of `a[1]` and `a[0]` with the right ones flipped.
+hint: `y[0]` spots 00: `~a[1] & ~a[0]`. `y[3]` spots 11: `a[1] & a[0]`.
+hint: `module dec2to4(input logic [1:0] a, output logic [3:0] y);` then `assign y[0] = ~a[1] & ~a[0];` `assign y[1] = ~a[1] & a[0];` `assign y[2] = a[1] & ~a[0];` `assign y[3] = a[1] & a[0];` then `endmodule`.
+Write `dec2to4` with a 2-bit input `a` and a 4-bit output `y`. Exactly one bit of `y` is 1: bit number `a`. So `a` = `10` (2) gives `y` = `0100`.
+
+~~~starter
+// Write the module dec2to4 here, from scratch.
+// Input: a (2 bits).  Output: y (4 bits).
+~~~
+~~~check
+logic [1:0] a; logic [3:0] y;
+dec2to4 dut(.a(a), .y(y));
+initial begin
+  a = 2'b00; #1 `CHECK("a=00 lights y[0]", y, 4'b0001)
+  a = 2'b01; #1 `CHECK("a=01 lights y[1]", y, 4'b0010)
+  a = 2'b10; #1 `CHECK("a=10 lights y[2]", y, 4'b0100)
+  a = 2'b11; #1 `CHECK("a=11 lights y[3]", y, 4'b1000)
+  $finish;
+end
+~~~
+~~~solution
+module dec2to4(input logic [1:0] a, output logic [3:0] y);
+  assign y[0] = ~a[1] & ~a[0];
+  assign y[1] = ~a[1] &  a[0];
+  assign y[2] =  a[1] & ~a[0];
+  assign y[3] =  a[1] &  a[0];
+endmodule
+~~~
+```
 
 **3. Timing: gates aren't instant**
 
@@ -276,6 +463,52 @@ Reading it line by line:
 
 **Active-low.** The board's segments light up on a 0, not a 1. A signal like that is called **active-low**. So `7'b111_1111` means every segment is off, and the 0s in `100_0000` are the lit segments.
 
+**Your turn.** The digit 3 lights segments a, b, c, d and g. The bits are written in the order g f e d c b a, and 0 means lit. So 3 is `7'b011_0000`: only f and e are off.
+
+```code
+title: Add the digit 3 to the display
+lang: sv
+hint: Press Check. Input 3 falls into `default`, so every segment is off.
+hint: Add one line before `default`: the label `2'd3`, then the pattern. Lit segments are 0.
+hint: `2'd3: s = 7'b011_0000;`
+This is the example module from above. Add a line so that `n` = 3 shows the digit 3.
+
+~~~starter
+module seg(input logic [1:0] n, output logic [6:0] s);
+  always_comb
+    case (n)
+      2'd0: s = 7'b100_0000;
+      2'd1: s = 7'b111_1001;
+      2'd2: s = 7'b010_0100;
+      default: s = 7'b111_1111;
+    endcase
+endmodule
+~~~
+~~~check
+logic [1:0] n; logic [6:0] s;
+seg dut(.n(n), .s(s));
+initial begin
+  n = 2'd0; #1 `CHECK("0", s, 7'b100_0000)
+  n = 2'd1; #1 `CHECK("1", s, 7'b111_1001)
+  n = 2'd2; #1 `CHECK("2", s, 7'b010_0100)
+  n = 2'd3; #1 `CHECK("3 lights a, b, c, d and g", s, 7'b011_0000)
+  $finish;
+end
+~~~
+~~~solution
+module seg(input logic [1:0] n, output logic [6:0] s);
+  always_comb
+    case (n)
+      2'd0: s = 7'b100_0000;
+      2'd1: s = 7'b111_1001;
+      2'd2: s = 7'b010_0100;
+      2'd3: s = 7'b011_0000;
+      default: s = 7'b111_1111;
+    endcase
+endmodule
+~~~
+```
+
 **The classic bug: an inferred latch.** Suppose some input value reaches no line that sets `s`. What should `s` be then? The only possible answer is "whatever it was before", and that needs memory. So the tool quietly builds a memory element (a **latch**), and the circuit isn't combinational any more. The fix is to cover every case: a `default` in every `case`, an `else` for every `if`, or a value for every output at the top of the block.
 
 ```quiz
@@ -289,6 +522,46 @@ In `always_comb`, a designer writes `if (en) y = a;` with no `else`. What does t
 > Combinational logic must give every output a value on every path. Add `else y = 0;` (or a default before the `if`) and it's a plain AND gate again.
 ```
 
+Now fix one. The check sets `en` = 1, then `en` = 0, and looks at whether `y` still remembers the old `a`.
+
+```code
+title: Fix the latch
+lang: sv
+hint: Press Check. With `en` = 0 nothing sets `y`, so it keeps the last value: a latch.
+hint: Give `y` a value on the other path too: an `else`.
+hint: `if (en) y = a; else y = 4'b0000;`
+When `en` is 1, `y` copies `a`. When `en` is 0, `y` must be 0. Change the block so it is plain combinational logic.
+
+~~~starter
+module pass_or_zero(input  logic       en,
+                    input  logic [3:0] a,
+                    output logic [3:0] y);
+  always_comb
+    if (en) y = a;
+endmodule
+~~~
+~~~check
+logic en; logic [3:0] a, y;
+pass_or_zero dut(.en(en), .a(a), .y(y));
+initial begin
+  en = 1; a = 4'd5; #1 `CHECK("en=1, a=5", y, 4'd5)
+  en = 0; #1 `CHECK("en=0 gives 0 (not the old 5)", y, 4'd0)
+  a = 4'd9; #1 `CHECK("en=0, a=9 still gives 0", y, 4'd0)
+  en = 1; #1 `CHECK("en=1, a=9", y, 4'd9)
+  $finish;
+end
+~~~
+~~~solution
+module pass_or_zero(input  logic       en,
+                    input  logic [3:0] a,
+                    output logic [3:0] y);
+  always_comb
+    if (en) y = a;
+    else    y = 4'b0000;
+endmodule
+~~~
+```
+
 ## Step 6: Building from modules, and testing
 
 **Modules inside modules.** You build a big circuit from smaller chips. In the same way, a module can contain copies of other modules. Each copy is called an **instance**:
@@ -300,6 +573,55 @@ mux2 lo(.d0(a), .d1(b), .s(s[0]), .y(t0));   // named connections: .port(wire)
 This places one `mux2` and names it `lo`. `.d0(a)` means "connect the mux's port `d0` to my wire `a`".
 
 A **parameter** lets one module work at any width. `module mux2 #(parameter W = 8) (...)` is 8 bits wide unless you say otherwise, and `mux2 #(16) m(...)` makes a 16-bit copy.
+
+**Your turn: build a big mux from small ones.** The `mux2` module is given. Write `mux4` underneath it, with no `? :` of your own: place three `mux2` instances. Two of them pick within each pair using `s[0]`, and the third picks between their outputs using `s[1]`. You'll need two inside wires for the middle results: declare them with `logic [3:0] lo_y, hi_y;`.
+
+```code
+title: From scratch: a 4:1 mux from three 2:1 muxes
+lang: sv
+hint: Three lines that each start with `mux2`. The first: `mux2 lo(.d0(d0), .d1(d1), .s(s[0]), .y(lo_y));`
+hint: The second is the same for d2 and d3, into `hi_y`. The third picks between `lo_y` and `hi_y` with `s[1]`, into `y`.
+hint: `mux2 hi(.d0(d2), .d1(d3), .s(s[0]), .y(hi_y));` and `mux2 top(.d0(lo_y), .d1(hi_y), .s(s[1]), .y(y));`
+Write the module `mux4` with the same ports as before: four 4-bit inputs `d0` to `d3`, a 2-bit select `s`, and a 4-bit output `y`.
+
+~~~starter
+module mux2(input  logic [3:0] d0, d1,
+            input  logic       s,
+            output logic [3:0] y);
+  assign y = s ? d1 : d0;
+endmodule
+
+// Write the module mux4 here, using three mux2 instances.
+~~~
+~~~check
+logic [3:0] d0, d1, d2, d3, y; logic [1:0] s;
+mux4 dut(.d0(d0), .d1(d1), .d2(d2), .d3(d3), .s(s), .y(y));
+initial begin
+  d0 = 4'd1; d1 = 4'd4; d2 = 4'd10; d3 = 4'd15;
+  s = 2'b00; #1 `CHECK("s=00 picks d0 (1)", y, 4'd1)
+  s = 2'b01; #1 `CHECK("s=01 picks d1 (4)", y, 4'd4)
+  s = 2'b10; #1 `CHECK("s=10 picks d2 (10)", y, 4'd10)
+  s = 2'b11; #1 `CHECK("s=11 picks d3 (15)", y, 4'd15)
+  $finish;
+end
+~~~
+~~~solution
+module mux2(input  logic [3:0] d0, d1,
+            input  logic       s,
+            output logic [3:0] y);
+  assign y = s ? d1 : d0;
+endmodule
+
+module mux4(input  logic [3:0] d0, d1, d2, d3,
+            input  logic [1:0] s,
+            output logic [3:0] y);
+  logic [3:0] lo_y, hi_y;
+  mux2 lo (.d0(d0),   .d1(d1),   .s(s[0]), .y(lo_y));
+  mux2 hi (.d0(d2),   .d1(d3),   .s(s[0]), .y(hi_y));
+  mux2 top(.d0(lo_y), .d1(hi_y), .s(s[1]), .y(y));
+endmodule
+~~~
+```
 
 **Testbenches: checking your circuit automatically.** You can't look at a circuit and know it's right. A **testbench** is a module that only exists in the simulator. It tries inputs and checks the outputs for you:
 
