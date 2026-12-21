@@ -143,7 +143,17 @@ module majority(input logic a, b, c, output logic y);
 endmodule
 ```
 
-`&` is AND, `|` is OR, `^` is XOR and `~` is NOT. This module's output is 1 when at least two of its three inputs are 1.
+Reading it piece by piece:
+
+- `module majority( ... );` starts a circuit called `majority`. Think of it as one chip. Its pins go inside the brackets, separated by commas.
+- `input logic a, b, c` makes three input pins. `logic` means "a wire that carries 0 or 1".
+- `output logic y` makes one output pin, `y`.
+- `assign y = ...;` connects `y` to the gates on the right. Every line ends with `;`.
+- `&` is AND, `|` is OR, `^` is XOR and `~` is NOT. Brackets group things, as in maths.
+- `//` starts a comment, a note for people that the tool ignores.
+- `endmodule` ends the chip.
+
+So this module's output is 1 when at least two of its three inputs are 1. [Crash 1½](#/m8-crash-sv) teaches the rest of the language one piece at a time. For now these pieces are all you need.
 
 An `assign` is a **permanent wire connection**, not a step in a program. All the `assign` lines in a module work at the same time, all the time, so their order doesn't matter.
 
@@ -238,45 +248,6 @@ endmodule
 ~~~
 ```
 
-**Back to Step 3, in code.** `~x` flips every bit of `x`, and `+ 1` adds one, so negating is one line. `{x[3], x[3], x[3], x[3], x}` glues four copies of the top bit in front of `x`: that's sign extension to 8 bits.
-
-```code
-title: Negate and sign-extend
-lang: sv
-hint: Press Check. `neg` is still just `x`, and `wide` fills the new bits with 0s.
-hint: Negate: flip every bit, then add 1: `~x + 1`. Sign-extend: copy `x[3]` into all four new bits.
-hint: `assign neg = ~x + 4'd1;` and `assign wide = {x[3], x[3], x[3], x[3], x};` (or `{{4{x[3]}}, x}`).
-`x` is a 4-bit two's complement number. Make `neg` equal to −x (4 bits), and `wide` equal to x widened to 8 bits with the same value. Example: x = `1011` (−5) gives neg = `0101` (+5) and wide = `1111_1011` (still −5).
-
-~~~starter
-module negext(input  logic [3:0] x,
-              output logic [3:0] neg,
-              output logic [7:0] wide);
-  assign neg  = x;                   // make this -x
-  assign wide = {4'b0000, x};        // zero extension: wrong for negative x
-endmodule
-~~~
-~~~check
-logic [3:0] x, neg; logic [7:0] wide;
-negext dut(.x(x), .neg(neg), .wide(wide));
-initial begin
-  for (int v = -8; v < 8; v++) begin
-    x = v[3:0]; #1
-    `CHECK($sformatf("neg of %0d", v), neg, 4'(-v))
-    `CHECK($sformatf("wide of %0d", v), wide, 8'(v))
-  end
-  $finish;
-end
-~~~
-~~~solution
-module negext(input  logic [3:0] x,
-              output logic [3:0] neg,
-              output logic [7:0] wide);
-  assign neg  = ~x + 4'd1;
-  assign wide = {{4{x[3]}}, x};
-endmodule
-~~~
-```
 
 ## Step 5: Transistors: how a gate is really built
 
@@ -398,42 +369,6 @@ One counterexample is enough to answer it. Which multiple of six proves **both**
 > 42 = 32 + 8 + 2 = `101010`, which has three 1s. That is not two (Ben is wrong) and not even (Alyssa is wrong). So neither agrees with the numbers. The textbook answer is "both of them are full of it".
 ```
 
-```code
-title: From DDCA Exercise 1.9
-lang: sv
-hint: The largest unsigned number is all 1s. In both signed systems the largest number has sign bit 0.
-hint: For both signed systems, the largest is 0 followed by fifteen 1s. In hex that is `16'h7FFF`.
-hint: `u = 16'hFFFF`, `tc = 16'h7FFF`, `sm = 16'h7FFF`.
-"What is the largest 16-bit binary number that can be represented with (a) unsigned numbers? (b) two's complement numbers? (c) sign/magnitude numbers?"
-
-Write the module `ex1_9` whose 16-bit outputs are those three bit patterns: `u` for (a), `tc` for (b), `sm` for (c). You may write them in binary or hex. (Sign/magnitude: the top bit is only the sign, 0 for + and 1 for −, and the other 15 bits are the size.)
-
-~~~starter
-module ex1_9(output logic [15:0] u, tc, sm);
-  assign u  = 16'h0000;
-  assign tc = 16'h0000;
-  assign sm = 16'h0000;
-endmodule
-~~~
-~~~check
-logic [15:0] u, tc, sm;
-ex1_9 dut(.u(u), .tc(tc), .sm(sm));
-initial begin
-  #1
-  `CHECK("(a) unsigned", u, 16'hFFFF)
-  `CHECK("(b) two's complement", tc, 16'h7FFF)
-  `CHECK("(c) sign/magnitude", sm, 16'h7FFF)
-  $finish;
-end
-~~~
-~~~solution
-module ex1_9(output logic [15:0] u, tc, sm);
-  assign u  = 16'hFFFF;
-  assign tc = 16'h7FFF;
-  assign sm = 16'h7FFF;
-endmodule
-~~~
-```
 
 ```quiz
 From DDCA Exercise 1.21 (b): what is the two's complement number `110110` in decimal?
@@ -445,39 +380,6 @@ hint: −32 + 16 + 4 + 2.
 > The columns weigh −32, 16, 8, 4, 2, 1. The 1s are in −32, 16, 4 and 2: −32 + 16 + 4 + 2 = −10. Or reverse the sign: 001001 + 1 = 001010 = 10, so the number is −10.
 ```
 
-```code
-title: Based on DDCA Exercises 1.53 and 1.55: one adder, two kinds of overflow
-lang: sv
-hint: `{cout, s} = a + b` gives the sum and carry out. For signed overflow, look only at the sign bits, bit 7: the inputs' signs match, but the answer's sign is different.
-hint: `cout` answers Exercise 1.53 (unsigned overflow). `ovf` answers Exercise 1.55 (signed overflow).
-hint: `assign {cout, s} = a + b;` and `assign ovf = ~(a[7] ^ b[7]) & (s[7] ^ a[7]);`
-Write the module `add8f`: the 8-bit sum `s`, the carry out `cout` (1 when the unsigned answer doesn't fit in 8 bits), and `ovf` (1 when the signed two's complement answer doesn't fit). The same adder does both; only the overflow test is different. The checks use the book's two additions, `10011001 + 01000100` and `11010010 + 10110110`.
-
-~~~starter
-module add8f(input logic [7:0] a, b, output logic [7:0] s, output logic cout, ovf);
-  assign {cout, s} = a + b;
-  assign ovf = cout;
-endmodule
-~~~
-~~~check
-logic [7:0] a, b, s;
-logic cout, ovf;
-add8f dut(.a(a), .b(b), .s(s), .cout(cout), .ovf(ovf));
-initial begin
-  a = 8'b1001_1001; b = 8'b0100_0100; #1
-  `CHECK("(a) s", s, 8'b1101_1101) `CHECK("(a) cout", cout, 1'b0) `CHECK("(a) ovf", ovf, 1'b0)
-  a = 8'b1101_0010; b = 8'b1011_0110; #1
-  `CHECK("(b) s", s, 8'b1000_1000) `CHECK("(b) cout", cout, 1'b1) `CHECK("(b) ovf", ovf, 1'b0)
-  $finish;
-end
-~~~
-~~~solution
-module add8f(input logic [7:0] a, b, output logic [7:0] s, output logic cout, ovf);
-  assign {cout, s} = a + b;
-  assign ovf = ~(a[7] ^ b[7]) & (s[7] ^ a[7]);
-endmodule
-~~~
-```
 
 ```code
 title: From DDCA Exercise 1.75: OR-AND-INVERT
@@ -549,6 +451,8 @@ Y = up A&B&C ; down A&B&C
 
 > NOR3 is 0 when any input is 1, so the pull-down is three nMOS in parallel. The rule of conduction complements makes the pull-up three pMOS in series. Six transistors, one stage, as in [Designing bigger CMOS gates](#/m1-cmos-4).
 ```
+
+Three more textbook exercises from this lesson (DDCA 1.9, 1.53 and 1.55, plus negating and sign-extending) are written in SystemVerilog with buses. They are at the end of [Crash 1½](#/m8-crash-sv), right after you learn buses.
 
 ## Recap
 

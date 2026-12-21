@@ -733,9 +733,9 @@ Drag the sliders until it breaks. (tpcq = 50 ps, tsetup = 50 ps)
 
 **Setup constraint:** Tc ≥ tpcq + tpd + tsetup, where Tc is the clock period. The fastest clock is f = 1 / Tc.
 
-Example: tpcq = 50 ps, tpd = 400 ps and tsetup = 50 ps give Tc ≥ 500 ps, so the clock can run at up to 2 GHz. If the circuit fails setup, slow the clock or make the slowest path faster.
+Example: tpcq = 50 ps, tpd = 400 ps and tsetup = 50 ps give Tc ≥ 500 ps, so the clock can run at up to 2 GHz (1 / 500 ps: 2 billion edges a second). If the circuit fails setup, slow the clock or make the slowest path faster.
 
-**Hold constraint:** tccq + tcd > thold. The new value must not race through so fast that it changes register 2's input while register 2 is still taking its photo of the old one. **Tc is not in this rule, so slowing the clock can't fix a hold problem.** The fix is to add delay (buffers) on the fast path.
+**Hold constraint:** tccq + tcd > thold. The new value must not race through so fast that it changes register 2's input while register 2 is still taking its photo of the old one. **Tc is not in this rule, so slowing the clock can't fix a hold problem.** The fix is to add delay on the fast path, for example **buffers**: gates that just copy their input, and so add a little delay.
 
 **Clock skew**, the clock arriving at different flip-flops at slightly different times, makes both rules harder to meet.
 
@@ -980,7 +980,7 @@ endmodule
 
 From DDCA Question 3.2 (no solution in the textbook): "Design a serial (one bit at a time) two's complementer FSM with two inputs, Start and A, and one output, Q. A binary number of arbitrary length is provided to input A, starting with the least significant bit. The corresponding bit of the output appears at Q on the same cycle. Start is asserted for one cycle to initialize the FSM before the least significant bit is provided."
 
-Negating in two's complement means "invert every bit, then add 1". Done one bit at a time from the LSB, that becomes a shortcut: **copy the bits up to and including the first 1, then invert every bit after it.** Example, 12 = 1100: the bits 0, 0 and the first 1 are copied (100), then the 1 above is inverted to 0: 0100 = 4, and 16 − 12 = 4.
+Negating in two's complement means "invert every bit, then add 1". Done one bit at a time from the LSB (the **least significant bit**, the rightmost one), that becomes a shortcut: **copy the bits up to and including the first 1, then invert every bit after it.** Example, 12 = 1100: the bits 0, 0 and the first 1 are copied (100), then the 1 above is inverted to 0: 0100 = 4, and 16 − 12 = 4.
 
 ```quiz
 What does the two's complementer need to remember, and is it Moore or Mealy?

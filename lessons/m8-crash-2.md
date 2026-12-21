@@ -185,7 +185,7 @@ out y
 - enable = 1: it copies its data onto the wire.
 - enable = 0: it lets go of the wire completely, as if unplugged. Its output is then `z`, which means "floating".
 
-As long as only one buffer is enabled at a time, nothing fights. A shared wire like this is called a **bus**. Click the enables, and turn both on with different data to see the fight:
+As long as only one buffer is enabled at a time, nothing fights. A wire shared like this is also called a **bus**. It's the same word as Crash 1½'s group of wires, because in a real computer the shared connection is many wires wide. Click the enables, and turn both on with different data to see the fight:
 
 ```figure
 circuit
@@ -752,21 +752,53 @@ endmodule
 - `mux2 #(32) pc_mux(.d0(p), .d1(q), .s(sel), .y(r));` places a 32-bit copy. The `#(32)` sets `W` = 32 for this copy only.
 - `mux2 small(...);` with no `#` gets the default, `W` = 8.
 
-**Testbenches: checking your circuit automatically.** You can't look at a circuit and know it's right. A **testbench** is a module that only exists in the simulator. It tries inputs and checks the outputs for you:
+**Testbenches: checking your circuit automatically.** You can't look at a circuit and know it's right. A **testbench** is a module that only exists in the simulator. It is never built into gates. It plays the person at the switches: it sets the inputs, waits, and checks the outputs for you. The circuit being tested is called the **DUT** (device under test).
 
-1. It places the circuit being tested, called the **DUT** (device under test).
-2. It sets the inputs.
-3. It waits for the outputs to settle. `#10;` waits 10 time units, because gates take time (Step 4).
-4. It compares the output with the right answer and counts mistakes.
+Here is a complete testbench for a 2-input AND gate, `and2`, checking two of its rows:
 
 ```systemverilog
-a = 1; b = 0; #10;
-if (y !== 1'b1) errors = errors + 1;
+module tb;                              // no pins: nothing is outside the test bench
+  logic a, b, y;                        // wires to plug into the DUT
+  int errors = 0;                       // a counter (a plain number, simulation only)
+
+  and2 dut(.a(a), .b(b), .y(y));        // place the DUT, named dut
+
+  initial begin                         // runs once, top to bottom, from time 0
+    a = 1; b = 1; #10;                  // set a row, then wait 10 time units
+    if (y !== 1'b1) errors = errors + 1;
+    a = 1; b = 0; #10;
+    if (y !== 1'b0) errors = errors + 1;
+    $display("errors = %0d", errors);   // print the count
+  end
+endmodule
 ```
 
-- Use `!==`, not `!=`. A broken wire can be `x` (unknown) or `z` (floating). `x != 1` doesn't give "true", it gives `x`, and `if` treats that as false, so a broken circuit would pass. `!==` compares `x` and `z` exactly.
-- **Test vectors**: instead of writing each check by hand, put the truth table rows in a file, read them with `$readmemb`, and apply one row per clock tick.
-- A testbench is only useful if it *fails* when the circuit is wrong. Try it once on a broken circuit.
+Reading the new pieces:
+
+| Piece | What it means |
+|---|---|
+| `module tb;` | a module with no pins. It *is* the whole test bench |
+| `int errors = 0;` | an `int` is a plain whole number, like in a program. It only exists in simulation |
+| `initial begin ... end` | the one place where lines **do** run in order, top to bottom, once, starting at time 0. `begin` and `end` group the lines |
+| `#10;` | wait 10 time units. Gates take time (Step 4), so let the output settle before you look |
+| `if (y !== 1'b1) ...` | if `y` is not exactly 1, count an error |
+| `$display("...", errors)` | print a line. `%0d` is replaced by the number |
+
+Why `!==` and not `!=`? A broken wire can be `x` (unknown) or `z` (floating). `y != 1` with `y` = `x` gives `x`, not "true", and `if` treats that as false, so a broken circuit would pass. `!==` compares exactly, `x` and `z` included.
+
+**A loop instead of one block per row.** With 3 inputs there are 8 rows. A `for` loop counts `i` = 0, 1, ... 7 and does one row each time round:
+
+```systemverilog
+for (int i = 0; i < 8; i++) begin      // i = 0, then 1, ... up to 7
+  {a, b, c} = i[2:0];                  // the 3 bits of i become the 3 inputs
+  #10;
+  if (y !== (a & b & c)) errors = errors + 1;
+end
+```
+
+`i++` means "add 1 to `i`". With `i` = 5 = `101`, the line `{a, b, c} = i[2:0];` sets a = 1, b = 0, c = 1. So the loop visits every row of the truth table in order.
+
+A testbench is only useful if it *fails* when the circuit is wrong, so try it once on a broken circuit.
 
 ```quiz
 A testbench sets the inputs and checks the output on the very same line, with no `#` delay in between. The circuit has a 3-unit delay. What happens?
@@ -779,12 +811,14 @@ A testbench sets the inputs and checks the output on the very same line, with no
 > Always wait longer than the circuit's tpd before comparing. The page's checks wait `#1` for the same reason.
 ```
 
-**Your turn: write a testbench.** Now you are the checker. The DUT `mux2` is given. Write the testbench module `tb` from scratch, following the 4 steps above:
+**Your turn: write a testbench.** Now you are the checker. The DUT `mux2` is given. Write the testbench module `tb` from scratch, the same way as the `and2` example above:
 
 1. Declare the signals: `logic d0, d1, s, y;` and a counter `int errors = 0;`.
 2. Place the DUT and call the instance `dut`: `mux2 dut(.d0(d0), .d1(d1), .s(s), .y(y));`
 3. In an `initial` block, set the inputs for one row, wait `#10;`, and compare `y` with what it should be, using `!==`. Add 1 to `errors` when it's wrong.
 4. Do that for all 8 rows (3 inputs, so 2³ = 8).
+
+The given `mux2` has two things you haven't seen in a module: `#(parameter BAD = 8)` lets the page make broken copies of it (parameters are explained just after this exercise, and you don't need them here), and `assign #3 y = ...` makes `y` change 3 time units after the inputs, like a real gate's delay. That is why your testbench has to wait.
 
 How the page tests *your* testbench: it runs it on a correct `mux2`, where it must count 0 errors. Then it runs it on 8 broken copies, each wrong on one row, where it must count at least 1. Don't use `$finish`: the page stops the simulation itself.
 
@@ -843,10 +877,19 @@ endmodule
 ~~~
 ```
 
-**Test vectors.** Writing every check by hand gets long. A **test vector** is one row of the truth table packed into one number: the inputs, then the outputs it should give. For the full adder (Crash 4), the row a = 1, b = 0, cin = 1 should give cout = 1 and s = 0, so its vector is `101_10`. The testbench keeps all the vectors in an array and loops over them:
+**Test vectors.** In the loop above, the right answer was a formula (`a & b & c`). Often there is no simple formula, only the truth table. A **test vector** is one row of the truth table packed into one number: the inputs, then the outputs it should give.
 
-- `{a, b, cin, coute, se} = tv[i];` unpacks vector i: the first 3 bits go into the inputs, and the last 2 into `coute` and `se`, the expected outputs.
-- Wait, then compare the real outputs with the expected ones.
+The circuit for this exercise is a **full adder** (Crash 4 builds one): it adds three 1-bit inputs `a`, `b` and `cin`, and gives the answer as a 2-bit number, `cout s`. For example, 1 + 0 + 1 = 2 = `10`, so the row a = 1, b = 0, cin = 1 should give cout = 1 and s = 0. Its vector is the inputs `101` followed by the outputs `10`: `101_10`.
+
+The testbench keeps the 8 vectors in an **array**, a numbered list of values:
+
+| Piece | What it means |
+|---|---|
+| `logic [4:0] tv [0:7]` | a list called `tv` with 8 items, numbered 0 to 7, each 5 bits wide |
+| `'{5'b000_00, 5'b001_01, ...}` | the starting values of the list, item 0 first |
+| `tv[i]` | item number `i` of the list |
+| `{a, b, cin, coute, se} = tv[i];` | splits item `i`: the first 3 bits go into the inputs, the last 2 into `coute` and `se`, the outputs it *should* give |
+| `if (s !== se \|\| cout !== coute)` | `\|\|` means "or" between two conditions: count an error if either output is wrong |
 
 In the labs the vectors live in a file and `$readmemb("fa.tv", tv);` loads them into the array. The page has no files, so here they're written straight into the array. The loop is the same either way.
 
@@ -980,7 +1023,7 @@ endmodule
 ~~~
 ```
 
-A new way to write gates: `and g3(y, t, c);` is one AND gate named `g3`. The output comes first, then the inputs. `or` and `not` work the same way.
+A new way to write gates: `and g3(y, t, c);` is one AND gate named `g3`. The output comes first, then the inputs. `or` and `not` work the same way. Wires driven by gates written this way are declared with `wire` instead of `logic`. For you it means the same thing: a plain connection.
 
 ```code
 title: From DDCA Exercise 2.15(a): a circuit for the simplified equation
