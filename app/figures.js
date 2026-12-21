@@ -122,17 +122,6 @@ Object.assign(FIGS, {
       return { h: 390, svg: rail + s, note };
     } },
 
-  kmap: {
-    init: { c: "Both" }, label: "Karnaugh map with circled groups", ctl: [{ k: "c", opts: ["No circles", "First circle", "Second circle", "Both"] }],
-    draw: ({ c }) => {
-      const on = [[0, 0, 0, 0], [0, 1, 1, 1]], X = 200, Y = 70, W = 80, H = 60, a = c === "First circle" || c === "Both", b = c === "Second circle" || c === "Both";
-      let s = txt(X + 160, 24, "AB") + ["00", "01", "11", "10"].map((t, i) => txt(X + 40 + i * W, 55, t, "mono")).join("") + txt(140, Y + 65, "C") + txt(175, Y + 36, "0", "mono") + txt(175, Y + 96, "1", "mono");
-      on.forEach((r, j) => r.forEach((v, i) => s += `<rect class="cell" x="${X + i * W}" y="${Y + j * H}" width="${W}" height="${H}"/>` + txt(X + 40 + i * W, Y + 36 + j * H, v, v ? "big onT" : "big mut")));
-      if (a) s += `<rect class="ring r1" x="${X + W + 7}" y="${Y + H + 7}" width="${2 * W - 14}" height="${H - 14}" rx="22"/>` + txt(X + 1.5 * W, 218, "BC", "big r1t");
-      if (b) s += `<rect class="ring r2" x="${X + 2 * W + 3}" y="${Y + H + 3}" width="${2 * W - 6}" height="${H - 6}" rx="26"/>` + txt(X + 3.3 * W, 218, "AC", "big r2t");
-      return { h: 235, svg: s, note: { "No circles": "Three 1s in a row. Neighbouring squares differ in exactly one input.", "First circle": "Across this circle AB goes 01 → 11. A changes, so it drops out. B = 1 and C = 1 stay: <b>BC</b>.", "Second circle": "Across this circle AB goes 11 → 10. B changes, so it drops out. A = 1 and C = 1 stay: <b>AC</b>.", Both: "The circles overlap on ABC, which is fine. OR them together: <b>Y = BC + AC</b>." }[c] };
-    } },
-
   mux: {
     init: { d0: 0, d1: 1, s: 1 }, label: "A 2:1 multiplexer as a switch",
     draw: ({ d0, d1, s }) => {

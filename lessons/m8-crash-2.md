@@ -60,7 +60,13 @@ A **K-map** does the simplifying visually. It's the truth table drawn as a grid,
 
 ```figure
 kmap
-The Y from Step 1 as a K-map. Look at one circle at a time.
+The Y from Step 1 as a K-map. Press Next to circle one group at a time.
+cols AB
+rows C
+0 0 0 0
+0 1 1 1
+circle 1 1-2 | BC | Across this circle AB goes 01 → 11. A changes, so it drops out. B = 1 and C = 1 stay.
+circle 1 2-3 | AC | Across this circle AB goes 11 → 10. B changes, so it drops out. A = 1 and C = 1 stay. The circles overlap on ABC, which is fine.
 ```
 
 - Circle groups of neighbouring 1s, in sizes 1, 2, 4, 8 (rectangles only). Make them as big as possible; they may overlap.
@@ -69,7 +75,18 @@ The Y from Step 1 as a K-map. Look at one circle at a time.
 - A **don't care** (X) is a row that can never happen. Circle it only if it makes a circle bigger.
 
 ```quiz
-On a 4-input K-map, the four corner squares are all 1 and everything else is 0. What is the simplest equation? (AB is across the top and CD down the side, both in the order 00, 01, 11, 10.)
+On this 4-input K-map, the four corner squares are 1 and everything else is 0. What is the simplest equation?
+
+~~~figure
+kmap
+-
+cols AB
+rows CD
+1 0 0 1
+0 0 0 0
+0 0 0 0
+1 0 0 1
+~~~
 
 - [ ] Four separate terms, one per corner, because the corners are far apart and no two of them touch. :: The map wraps both left-right and top-bottom, so the four corners are all neighbours: one circle of four.
 - [ ] `A'B'C'D' + AB'CD'`, because only the top-left and bottom-right corners lie on the same diagonal. :: Diagonals never combine on a K-map. And all four corners can join, giving a much shorter answer.

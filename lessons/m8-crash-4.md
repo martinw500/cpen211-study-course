@@ -336,13 +336,17 @@ hint: Sign 1, exponent 4 + 127 = 131 = `10000011`, fraction `11101` then zeros.
 ```
 
 ```quiz
-Extra practice: an 8 x 4 RAM has rising edges at t = 5, 15, 25 and 35. Its inputs are set as follows, and they stay at those values until the next row:
+Extra practice: an 8 x 4 RAM has rising edges at t = 5, 15, 25 and 35. Its inputs change at t = 1, 11, 21 and 31, as drawn:
 
-~~~text
-t = 1:   we = 1, a = 2, wd = 9
-t = 11:  we = 1, a = 5, wd = 3
-t = 21:  we = 0, a = 2, wd = 7
-t = 31:  we = 1, a = 2, wd = 12
+~~~figure
+wave
+-
+axis 0 5
+clk: 0*5 1*5 0*5 1*5 0*5 1*5 0*5 1*5
+we: x*1 1*20 0*10 1*9
+a: [?]1 [2]10 [5]10 [2]19
+wd: [?]1 [9]10 [3]10 [7]10 [12]9
+mark 33 t = 33
 ~~~
 
 The read is `assign rd = RAM[a];`. What does `rd` show at t = 33? Type one decimal number.

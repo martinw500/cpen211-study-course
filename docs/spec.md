@@ -133,6 +133,24 @@ mark 5 edge
 ```
 ````
 
+### kmap: Karnaugh maps
+
+`cols` and `rows` name the inputs (1 or 2 each; the Gray-code order 00, 01, 11, 10 is added). Then one line of `0 1 X` per row, `?` for a blank square. `circle rows cols | term | why` circles a group by row and column position (counting from 0); a range like `3-0` wraps around the edge. Circles come one at a time with Back and Next. In a question, leave the circles out.
+
+````
+```figure
+kmap
+Corners are neighbours too
+cols AB
+rows CD
+1 0 0 1
+0 0 0 0
+0 0 0 0
+1 0 0 1
+circle 3-0 3-0 | B'D' | All four corners: A and C change, B = 0 and D = 0 stay.
+```
+````
+
 ### fields, map, plot, bars
 
 ````
@@ -173,6 +191,6 @@ unit ps
 
 ### Hand-made pictures
 
-If no type fits, add one to `app/figures.js`: `init` (the starting state), `ctl` (buttons and sliders) and `draw(state)`. A lesson uses it by name in the same block. Today: `gates`, `cmos`, `kmap`, `mux`, `dff`, `fsm`, `setup`, `ripple`, `stack`, `memmap`, `mmio`, `datapath`, `pipeline`, `mosfet`, `lab1`, `tgate`, `tmux`, `memarr`, `crossing`, `crossnot`, `crossquiz`, `margin`, `hill`, `sevenseg`.
+If no type fits, add one to `app/figures.js`: `init` (the starting state), `ctl` (buttons and sliders) and `draw(state)`. A lesson uses it by name in the same block. Today: `gates`, `cmos`, `mux`, `dff`, `fsm`, `setup`, `ripple`, `stack`, `memmap`, `mmio`, `datapath`, `pipeline`, `mosfet`, `lab1`, `tgate`, `tmux`, `memarr`, `crossing`, `crossnot`, `crossquiz`, `margin`, `hill`, `sevenseg`.
 
 The engine is `app/draw.js`. Its types are the functions in `DRAW`.

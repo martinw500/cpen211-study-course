@@ -296,7 +296,7 @@ button.flag-btn.on { color: var(--fail); border-color: var(--fail); }
 .figure .bit, .figure .sw, .figure .hit { cursor: pointer; } .figure .hit { fill: transparent; } .figure .hit:hover { fill: #2756a81f; }
 .figure .bit rect { fill: #fff; stroke: var(--ink); stroke-width: 1.5; } .figure .bit.on rect { fill: var(--pencil); stroke: var(--pencil); } .figure .bit text { font-weight: 700; } .figure .bit.on text { fill: #fff; }
 .figure .cur { fill: #dde6f4; } .figure .cell { fill: #fff; stroke: var(--rule); stroke-width: 1.5; } .figure .cell.cur { fill: #dde6f4; stroke: var(--pencil); } .figure .cell.dev { fill: #f7ecd6; stroke: var(--part); }
-.figure .ring { fill: none; stroke-width: 3; } .figure .ring.r1 { stroke: var(--pencil); } .figure .ring.r2 { stroke: var(--fail); }
+.figure .ring { fill: none; stroke-width: 3; } .figure .ring.r1 { stroke: var(--pencil); } .figure .ring.r2 { stroke: var(--fail); } .figure .ring.r3 { stroke: var(--pass); } .figure .ring.r4 { stroke: var(--part); }
 .figure .hi { fill: #eef1ea; } .figure .edge { stroke: var(--muted); stroke-dasharray: 3 4; } .figure .edge.strong { stroke: var(--ink); stroke-width: 2; stroke-dasharray: none; }
 .figure .st { fill: #fff; stroke: var(--ink); stroke-width: 2; } .figure .st.cur { fill: #dde6f4; stroke: var(--pencil); stroke-width: 3.5; }
 .figure .seg { stroke: #fff; } .figure .s1 { fill: #f3dfb8; } .figure .s2 { fill: #c9d8f0; } .figure .s3 { fill: #cfe6d7; } .figure .seg.bad { fill: #efc1bb; }

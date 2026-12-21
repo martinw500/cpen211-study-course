@@ -48,6 +48,10 @@ assert(/never settles/.test(readFigure("circuit\n-\nin a=1\nn = AND a y\ny = NOT
 { const { f, s } = readFigure("fields\n-\n31:25 a, 24:20 b, 19:0 c\nvalue 0x40628533"); assert(f.draw(s).svg.includes("0100000")); }
 assert.equal(readFigure("plot\n-\nx 0 1 a\ny 0 1 b\nline 0,0 1,1\nline 0,1 1,0").f.draw({ v: 0 }).svg.match(/<polyline/g).length, 3);  // axes and both lines
 assert.throws(() => readFigure("plot\n-\nx 0 1 a\ny 0 1 b"));
+{ const { f, s } = readFigure("kmap\n-\ncols AB\nrows CD\n1 0 0 1\n0 0 0 0\n0 0 0 0\n1 0 0 1\ncircle 3-0 3-0 | x"), svg = f.draw({ n: 1 }).svg; assert.equal((svg.match(/class="ring/g) || []).length, 4); assert.equal((svg.match(/big onT/g) || []).length, 4); }  // corners: one ring piece per corner
+assert.throws(() => readFigure("kmap\n-\ncols AB\nrows C\n1 1 0 0\n0 0 0 0\ncircle 0 1-2"));  // covers a 0
+assert.throws(() => readFigure("kmap\n-\ncols AB\nrows C\n1 1 1 0\n0 0 0 0\ncircle 0 0-2"));  // 3 wide
+assert.throws(() => readFigure("kmap\n-\ncols AB\nrows C\n1 1 1 0"));  // wrong number of rows
 for (const k in FIGS) states(FIGS[k], structuredClone(FIGS[k].init));
 
 const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(path.join(root, "lessons")).filter(f => f.endsWith(".md")).map(f => path.join(root, "lessons", f)).concat(path.join(root, "docs", "spec.md"));

@@ -38,12 +38,21 @@ A latch and a flip-flop watching the same D.
 A **register** is several flip-flops sharing one clock: it stores a whole number.
 
 ```quiz
-D changes twice while the clock is high, ending at 0 before the clock falls. What does each element output just before the next rising edge?
+A D latch and a D flip-flop get the same CLK and D below. D is 1 at the rising edge, then wiggles while the clock is high and ends at 0 before the clock falls. What does each one output at the line marked "here", just before the next rising edge?
 
-- [ ] Both output the value D had at the last rising edge, because both of them only look at D at rising edges. :: That's the flip-flop. A latch is transparent the whole time the clock is high, so it follows every change.
-- [x] The latch shows 0 (it followed D, then held); the flip-flop shows D from the last edge.
+~~~figure
+wave
+-
+CLK: 0*4 1*12 0*8 1*2
+D: 0*2 1*5 0*2 1*2 0*15
+mark 4 edge
+mark 23 here
+~~~
+
+- [ ] Both output 1, the value D had at the rising edge, because both of them only look at D at rising edges. :: That's the flip-flop. A latch is transparent the whole time the clock is high, so it follows every change.
+- [x] The latch shows 0 (it followed D, then held); the flip-flop shows 1, the D at the edge.
 - [ ] Both output 0, because both of them follow D while the clock is high and then keep the last value. :: The flip-flop's master latch is shut while the clock is high, so it ignores those changes.
-- [ ] The flip-flop shows 0 and the latch shows the value at the last rising edge, because latches hold and flip-flops follow. :: Backwards. The latch is the transparent one; the flip-flop samples only at the edge.
+- [ ] The flip-flop shows 0 and the latch shows 1, because latches hold their value and flip-flops follow D. :: Backwards. The latch is the transparent one; the flip-flop samples only at the edge.
 
 > A latch is open for the whole high phase, so glitches pass through it. A flip-flop takes one snapshot per rising edge. That's why clocked circuits use flip-flops.
 ```

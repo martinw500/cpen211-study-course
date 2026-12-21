@@ -168,6 +168,12 @@ Bigger gates: switches in **series** (one after another) conduct only if all are
 ```quiz
 Why does a CMOS gate put the pMOS transistors at the top (next to VDD) and the nMOS at the bottom (next to GND), and not the other way round?
 
+~~~figure
+mos static
+A CMOS inverter: one pMOS between VDD and Y, one nMOS between Y and GND.
+Y = up A ; down A
+~~~
+
 - [ ] pMOS transistors are bigger, so they are put at the top of the chip where there is more room for them. :: The order is about the voltages each one passes well, not about size or room on the chip.
 - [ ] It doesn't matter: swapping them gives the same gate, just with the output inverted the other way. :: Swapped, each transistor would be passing the value it passes badly, so the output levels come out weak.
 - [x] pMOS passes a strong 1 and nMOS a strong 0, so each sits by the supply it passes well.
@@ -360,12 +366,37 @@ endmodule
 ```
 
 ```quiz
-From DDCA Exercise 1.85: "Sketch a transistor-level circuit for the following CMOS gates. Use a minimum number of transistors. (a) three-input NOR gate". Which circuit is the answer?
+From DDCA Exercise 1.85: "Sketch a transistor-level circuit for the following CMOS gates. Use a minimum number of transistors. "(a) three-input NOR gate". Which circuit is the answer?
 
-- [ ] Three pMOS in parallel on top, three nMOS in series below. :: That is the three-input NAND. Series nMOS pull down only when all three inputs are 1.
-- [ ] A three-input NAND followed by a CMOS NOT, eight transistors. :: A NAND then a NOT is an AND. And a NOR fits in one stage, so it needs no NOT.
-- [x] Three pMOS in series on top, three nMOS in parallel below.
-- [ ] Three pMOS in series on top, three nMOS in series below. :: With mixed inputs, both chains have an open switch, so the output floats. One network must be the complement of the other.
+~~~figure
+mos static
+Circuit 1
+Y = up A|B|C ; down A&B&C
+~~~
+
+~~~figure
+mos static
+Circuit 2
+X = up A|B|C ; down A&B&C
+Y = up X ; down X
+~~~
+
+~~~figure
+mos static
+Circuit 3
+Y = up A&B&C ; down A|B|C
+~~~
+
+~~~figure
+mos static
+Circuit 4
+Y = up A&B&C ; down A&B&C
+~~~
+
+- [ ] Circuit 1 :: That is the three-input NAND: pMOS in parallel, nMOS in series. Series nMOS pull Y down only when all three inputs are 1.
+- [ ] Circuit 2 :: A NAND then a NOT is an AND, with eight transistors. A NOR fits in one stage, so it needs no NOT.
+- [x] Circuit 3
+- [ ] Circuit 4 :: Both networks are in series. With mixed inputs, both chains have an open switch, so Y floats. One network must be the series/parallel swap of the other.
 
 > NOR3 is 0 when any input is 1, so the pull-down is three nMOS in parallel. The rule of conduction complements makes the pull-up three pMOS in series. Six transistors, one stage, as in [Designing bigger CMOS gates](#/m1-cmos-4).
 ```
