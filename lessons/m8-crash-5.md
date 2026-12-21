@@ -69,6 +69,49 @@ addi t0, t0, -1
 > sub: 7 − 3 = 4. slli by 2: 4 × 2² = 16. addi −1: 15.
 ```
 
+**Your turn.** In these exercises you write a **function**: a label, your instructions, then `ret`. The check puts the inputs in `a0` and `a1`, runs your function, and reads the answer from `a0`. (Step 6 explains functions properly. For now, `ret` just means "done".)
+
+Multiplying by 5 without `mul`: 5 × a = 4 × a + a, and 4 × a is `a` shifted left by 2.
+
+```code
+title: From scratch: 5a + b without mul
+lang: riscv
+hint: `slli t0, a0, 2` puts 4 × a0 in t0.
+hint: Add a0 to that for 5 × a0, then add a1.
+hint: `slli t0, a0, 2`, `add t0, t0, a0`, `add a0, t0, a1`, `ret`.
+Write `times5plus`: return 5 × a0 + a1 in `a0`. Use shifts and adds, not `mul`. Example: a0 = 3, a1 = 4 gives 19.
+
+~~~starter
+times5plus:
+  # your instructions here
+  ret
+~~~
+~~~check
+case: times5plus(3, 4) = 19
+  li a0, 3
+  li a1, 4
+  call times5plus
+expect a0 = 19
+case: times5plus(0, 7) = 7
+  li a0, 0
+  li a1, 7
+  call times5plus
+expect a0 = 7
+case: times5plus(-2, 1) = -9
+  li a0, -2
+  li a1, 1
+  call times5plus
+expect a0 = -9
+~~~
+~~~solution
+times5plus:
+  slli t0, a0, 2
+  add  t0, t0, a0
+  add  a0, t0, a1
+  ret
+~~~
+```
+
 ## Step 3: Memory: loads and stores
 
 **What memory is.** Memory is a long numbered list of **bytes** (8 bits each). The number of a byte is its **address**. A **word** is 4 bytes, so words start at addresses 0, 4, 8, 12, and so on.
@@ -120,6 +163,100 @@ A+3 | 0x11 | highest byte last
 - [ ] `lb t0, 8(s0)`, because 30 is small enough to fit in one byte, so a byte load reads it fastest. :: `lb` happens to work here on little-endian, but `lw` is the right instruction for a word array.
 
 > Elements are 4 bytes apart: 10 at +0, 20 at +4, 30 at +8, 40 at +12. So `lw t0, 8(s0)`.
+```
+
+**Your turn: loads.** The check builds an array of 3 words in memory and puts its address in `a0`. Word i is at offset 4 × i.
+
+```code
+title: Add up three words
+lang: riscv
+hint: Press Check. Only the first word is loaded.
+hint: The second word is `4(a0)` and the third is `8(a0)`. Load each into its own register before adding.
+hint: `lw t1, 4(a0)`, `lw t2, 8(a0)`, then `add t0, t0, t1`, `add t0, t0, t2`, `mv a0, t0`.
+Finish `sum3`: return the sum of the three words starting at the address in `a0`.
+
+~~~starter
+sum3:
+  lw t0, 0(a0)      # word 0
+  mv a0, t0
+  ret
+~~~
+~~~check
+case: 10 + 20 + 30
+  addi sp, sp, -12
+  li t0, 10
+  sw t0, 0(sp)
+  li t0, 20
+  sw t0, 4(sp)
+  li t0, 30
+  sw t0, 8(sp)
+  mv a0, sp
+  call sum3
+  addi sp, sp, 12
+expect a0 = 60
+case: 5 + -7 + 100
+  addi sp, sp, -12
+  li t0, 5
+  sw t0, 0(sp)
+  li t0, -7
+  sw t0, 4(sp)
+  li t0, 100
+  sw t0, 8(sp)
+  mv a0, sp
+  call sum3
+  addi sp, sp, 12
+expect a0 = 98
+~~~
+~~~solution
+sum3:
+  lw  t0, 0(a0)
+  lw  t1, 4(a0)
+  lw  t2, 8(a0)
+  add t0, t0, t1
+  add t0, t0, t2
+  mv  a0, t0
+  ret
+~~~
+```
+
+**Your turn: stores.** Swapping two words in memory: load both into registers, then store each into the other's place.
+
+```code
+title: From scratch: swap two words in memory
+lang: riscv
+hint: Load word 0 into t0 and word 1 into t1, with `lw t0, 0(a0)` and `lw t1, 4(a0)`.
+hint: Then store them back the other way round: t1 into offset 0, t0 into offset 4.
+hint: `lw t0, 0(a0)`, `lw t1, 4(a0)`, `sw t1, 0(a0)`, `sw t0, 4(a0)`, `ret`.
+Write `swap2`: `a0` holds the address of two words. Swap them in memory. It returns nothing.
+
+~~~starter
+swap2:
+  # your instructions here
+  ret
+~~~
+~~~check
+case: 11 and 22 swap
+  addi sp, sp, -8
+  li t0, 11
+  sw t0, 0(sp)
+  li t0, 22
+  sw t0, 4(sp)
+  mv a0, sp
+  call swap2
+  lw a1, 0(sp)
+  lw a2, 4(sp)
+  addi sp, sp, 8
+expect a1 = 22
+expect a2 = 11
+~~~
+~~~solution
+swap2:
+  lw t0, 0(a0)
+  lw t1, 4(a0)
+  sw t1, 0(a0)
+  sw t0, 4(a0)
+  ret
+~~~
 ```
 
 ## Step 4: Branches and loops
@@ -180,6 +317,92 @@ In the loop above, the student changes `bge t0, a0, done` to `blt t0, a0, done`.
 > The exit branch must test the *opposite* of the C loop condition (`i < n` → exit on `i >= n`). Using the same condition makes the loop exit right away.
 ```
 
+Now write both patterns yourself. First an `if`: for the absolute value, the body is "negate", and it should be skipped when the number is already 0 or more. `sub a0, zero, a0` gives 0 − a0.
+
+```code
+title: From scratch: absolute value
+lang: riscv
+hint: Branch over the body when a0 ≥ 0: `bge a0, zero, done`.
+hint: The body is one line: `sub a0, zero, a0`. Put the label `done:` after it.
+hint: `bge a0, zero, done`, `sub a0, zero, a0`, `done:`, `ret`.
+Write `absval`: return the absolute value of `a0`. −5 gives 5, and 8 gives 8.
+
+~~~starter
+absval:
+  # your instructions here
+  ret
+~~~
+~~~check
+case: absval(-5) = 5
+  li a0, -5
+  call absval
+expect a0 = 5
+case: absval(8) = 8
+  li a0, 8
+  call absval
+expect a0 = 8
+case: absval(0) = 0
+  li a0, 0
+  call absval
+expect a0 = 0
+~~~
+~~~solution
+absval:
+  bge a0, zero, done
+  sub a0, zero, a0
+done:
+  ret
+~~~
+```
+
+Now the loop from the example, from an empty editor. Keep the test at the top, so n = 0 runs the body zero times.
+
+```code
+title: From scratch: the sum loop
+lang: riscv
+hint: You need two registers besides a0: one for i and one for sum. Start both at 0 with `li`.
+hint: The shape: `loop: bge t0, a0, done` / `add t1, t1, t0` / `addi t0, t0, 1` / `j loop` / `done:`.
+hint: At `done:`, copy the sum into a0 with `mv a0, t1`, then `ret`.
+Write `sumto`: n is in `a0`. Return 0 + 1 + ... + (n − 1) in `a0`. n = 3 gives 3, n = 10 gives 45, and n = 0 gives 0.
+
+~~~starter
+sumto:
+  # your instructions here
+  ret
+~~~
+~~~check
+case: sumto(3) = 3
+  li a0, 3
+  call sumto
+expect a0 = 3
+case: sumto(10) = 45
+  li a0, 10
+  call sumto
+expect a0 = 45
+case: sumto(0) = 0 (the body must not run)
+  li a0, 0
+  call sumto
+expect a0 = 0
+case: sumto(1) = 0
+  li a0, 1
+  call sumto
+expect a0 = 0
+~~~
+~~~solution
+sumto:
+  li   t0, 0          # i
+  li   t1, 0          # sum
+loop:
+  bge  t0, a0, done
+  add  t1, t1, t0
+  addi t0, t0, 1
+  j    loop
+done:
+  mv   a0, t1
+  ret
+~~~
+```
+
 ## Step 5: Whole programs and printing
 
 **What `ecall` is for.** Your program can't draw on the screen by itself. It asks the operating system (Linux) to do it. `ecall` makes that request, and `a7` says which service you want: 64 means write, 93 means exit.
@@ -205,6 +428,41 @@ msg:    .ascii "Hi\n"        # 3 bytes: 'H', 'i', newline
 - `write` puts its answer, the number of bytes written, **in `a0`**. That wipes out the 1. So set `a0 = 1` again before every print, and copy any value you need out of `a0` first.
 - Without the exit `ecall`, the CPU keeps running whatever bytes come next in memory.
 - To print a digit, add '0' (48) to the number, store that byte in memory, and `write` it. Example: 7 + 48 = 55, the ASCII code of '7'.
+
+**Your turn: a whole program.** This time you write a complete program, not a function: it starts at the top of `.text` and must end with the exit `ecall`. Copy the shape of the example above.
+
+```code
+title: From scratch: print OK
+lang: riscv
+mode: program
+hint: You need a `.data` part with `msg: .ascii "OK\n"`. That's 3 bytes: 'O', 'K' and a newline.
+hint: The write: `li a0, 1`, `la a1, msg`, `li a2, 3`, `li a7, 64`, `ecall`.
+hint: Then exit: `li a0, 0`, `li a7, 93`, `ecall`.
+Write a program that prints `OK` and a newline, then exits with code 0.
+
+~~~starter
+.text
+  # your program here
+~~~
+~~~check
+expect out = OK\n
+expect exited = yes
+expect a0 = 0
+~~~
+~~~solution
+.text
+  li   a0, 1
+  la   a1, msg
+  li   a2, 3
+  li   a7, 64
+  ecall
+  li   a0, 0
+  li   a7, 93
+  ecall
+.data
+msg: .ascii "OK\n"
+~~~
+```
 
 ## Step 6: Functions and the stack
 
@@ -258,6 +516,68 @@ Run `f` one line at a time. Watch `sp`, `ra` and what is in memory.
 > By the calling convention, `t0`–`t6` and `a0`–`a7` belong to whoever is running. Values needed after a call go in `s0`–`s11`, which the callee must restore.
 ```
 
+**Your turn: the ra bug.** `sumsq` calls `square` twice. It looks right, but its first `call` overwrites `ra`, so its own `ret` can't find the way back. Fix it with the stack pattern above. You'll also need to keep a0² safe across the second call: put it in `s0`, and since `s0` must be given back unchanged, save that on the stack too.
+
+```code
+title: Fix sumsq: save ra on the stack
+lang: riscv
+hint: Press Check. The program never comes back from `sumsq`: after the second `call`, `ra` points inside `sumsq`, so `ret` jumps there again and again.
+hint: At the start: `addi sp, sp, -16`, `sw ra, 12(sp)`, `sw s0, 8(sp)`, `sw s1, 4(sp)`. Before `ret`: load them back in the same places and `addi sp, sp, 16`.
+hint: Keep b in `s1` (`mv s1, a1`) before the first call, and a² in `s0` after it. Then `mv a0, s1`, `call square`, `add a0, a0, s0`.
+`sumsq` must return a0² + a1². `square` is given and works. Fix `sumsq`. The check also makes sure `s0` comes back unchanged.
+
+~~~starter
+sumsq:
+  call square        # a0 = a * a
+  mv   t0, a0
+  mv   a0, a1
+  call square        # a0 = b * b
+  add  a0, a0, t0
+  ret
+
+square:
+  mul  a0, a0, a0
+  ret
+~~~
+~~~check
+case: sumsq(3, 4) = 25
+  li a0, 3
+  li a1, 4
+  call sumsq
+expect a0 = 25
+case: sumsq(1, 2) = 5, and s0 comes back unchanged
+  li s0, 99
+  li a0, 1
+  li a1, 2
+  call sumsq
+  mv a1, s0
+expect a0 = 5
+expect a1 = 99
+~~~
+~~~solution
+sumsq:
+  addi sp, sp, -16
+  sw   ra, 12(sp)
+  sw   s0, 8(sp)
+  sw   s1, 4(sp)
+  mv   s1, a1        # keep b safe across the call
+  call square        # a0 = a * a
+  mv   s0, a0        # keep a*a safe across the next call
+  mv   a0, s1
+  call square        # a0 = b * b
+  add  a0, a0, s0
+  lw   s1, 4(sp)
+  lw   s0, 8(sp)
+  lw   ra, 12(sp)
+  addi sp, sp, 16
+  ret
+
+square:
+  mul  a0, a0, a0
+  ret
+~~~
+```
+
 ## Step 7: Machine code
 
 **What machine code is.** The CPU doesn't read text. Every instruction is stored as one **32-bit number**, cut into **fields**, like the boxes on a form. The **opcode** in bits 6–0 says what kind of instruction it is, and so how to read the other fields.
@@ -307,6 +627,17 @@ An instruction word has opcode bits 6–0 = `0010011`, which is the I-type arith
 - [ ] −4095, because the top bit is the sign and the other 11 bits are the size, like sign/magnitude. :: RISC-V doesn't use sign/magnitude. In two's complement, 1111 1111 1111 = −2048 + 2047 = −1.
 
 > 12-bit two's complement: the top bit is worth −2048, the rest add to 2047, so all 1s = −1. Every RISC-V immediate is sign-extended from its top bit, bit 31 of the word.
+```
+
+```quiz
+Encode `add t0, t1, t2` as a 32-bit word in hex. t0 = x5, t1 = x6, t2 = x7. `add` has funct7 = 0, funct3 = 0 and opcode = 0110011. Type it like `0x01248433`.
+
+= 0x007302B3
+= 0x7302B3
+hint: Fill the boxes: funct7 = 0000000, rs2 = 00111 (7), rs1 = 00110 (6), funct3 = 000, rd = 00101 (5), opcode = 0110011.
+hint: Group the 32 bits in fours from the left: 0000 0000 0111 0011 0000 0010 1011 0011.
+
+> 0000000 00111 00110 000 00101 0110011 = 0000 0000 0111 0011 0000 0010 1011 0011 = 0x007302B3. Compare with the worked example: only the register numbers changed.
 ```
 
 ## Step 8: Test yourself with textbook questions
