@@ -7,49 +7,70 @@ wXo5eyeJZcU | Single Cycle, Multi Cycle, and Pipelining · Tahia Tabassum · 8 m
 zuegcg6ZSFQ | DDCA Ch7 - Part 14: Pipelined Processor Data Hazards · Sarah Harris · 14 min
 ```
 
-This lesson covers Module 7, assuming you know none of it: how a RISC-V processor is built out of the parts from Crash 4. That means the single-cycle processor (what Lab 11 builds), its control unit, how to measure speed, the multicycle processor, and pipelining with its hazards.
+This lesson covers Module 7 from zero: how a RISC-V processor is built out of the parts from Crash 4. That means the single-cycle processor (what Lab 11 builds), its control unit, how to measure speed, the multicycle processor, and pipelining with its hazards.
 
 ## Step 1: Architecture vs microarchitecture
 
-- The **architecture** is the contract a programmer sees: the instructions, the 32 registers, memory. (Crash 5.)
-- A **microarchitecture** is one actual circuit that keeps that contract. This course builds three: **single-cycle**, **multicycle**, and **pipelined**. They all run the same programs.
-- The processor's **state** (everything that must be remembered) is the PC, the registers, and memory. It changes only at rising clock edges.
-- The circuit has two halves: the **datapath** (32-bit wires, register file, ALU, memories, muxes: where data flows) and the **control unit** (reads the instruction and sets the mux selects and write enables: steers the data).
+**Two different questions.** "What can the processor do?" and "How is the circuit wired?" have separate answers. It's like a car: the pedals and steering wheel are the same in every car, but the engines underneath differ.
+
+- The **architecture** is the pedals: what a programmer sees. That's the instructions, the 32 registers and memory (Crash 5).
+- A **microarchitecture** is one engine: an actual circuit that does what the architecture promises. This course builds three: **single-cycle**, **multicycle** and **pipelined**. All three run the same programs.
+
+**State** is everything the processor must remember: the PC, the registers and memory. It changes only at rising clock edges.
+
+The circuit has two halves:
+
+- The **datapath** is where the data flows: 32-bit wires, the register file, the ALU, the memories and muxes.
+- The **control unit** reads each instruction and sets the mux selects and write enables. It steers the data.
 
 ## Step 2: The single-cycle datapath
 
-**Single-cycle:** every instruction runs completely in one clock period. Follow `lw x6, 8(x9)` (load the word at address x9 + 8 into x6):
+**Single-cycle** means every instruction runs from start to finish in one clock period.
+
+Example: `lw x6, 8(x9)` loads the word at address x9 + 8 into x6. It needs these parts, in order:
+
+1. The PC gives the instruction's address. The **instruction memory** gives back the instruction.
+2. The **register file** reads x9.
+3. The **extend unit** pulls the 8 out of the instruction's bits.
+4. The **ALU** adds x9 + 8 to make the address.
+5. The **data memory** reads the word at that address.
+6. The register file writes it into x6 at the next clock edge. Meanwhile the PC becomes PC + 4.
+
+Pick `lw` below and press Next to follow it:
 
 ```figure
 datapath
 Pick an instruction, then press Next to follow it. The orange labels are the control signals.
 ```
 
-Other instructions reuse the same parts, with **muxes** choosing paths:
+**Other instructions reuse the same parts.** Muxes choose which path the data takes:
 
-- **`sw`** reads two registers (rs1 for the address, rs2 for the data) and sets **MemWrite = 1**; it writes no register (**RegWrite = 0**).
-- **R-type** (`add`, `sub`, `and`, `or`, `slt`): the ALU's second input is register rs2 instead of the immediate. The **ALUSrc** mux picks: 0 = register, 1 = immediate. The result written back is the ALU's answer, not memory. The **ResultSrc** mux picks: ALU result, memory data, or PC + 4.
-- **`beq`:** the ALU subtracts the two registers; **Zero = 1** means they're equal. A second adder computes the target PC + offset. **PCSrc = Branch AND Zero** decides whether the next PC is the target or PC + 4.
-- **`jal`:** always jumps (Jump = 1) and writes PC + 4 into rd. So **PCSrc = (Branch AND Zero) OR Jump**.
-- The **extend unit** builds the immediate; **ImmSrc** says which format (00 I, 01 S, 10 B, 11 J), because the bits sit in different places in each.
+- **`sw`** reads two registers: rs1 for the address and rs2 for the data. It sets **MemWrite = 1** to write memory, and writes no register (**RegWrite = 0**).
+- **R-type** (`add`, `sub`, `and`, `or`, `slt`): the ALU's second input is register rs2 instead of the immediate. The **ALUSrc** mux picks: 0 = register, 1 = immediate. The value written back is the ALU's answer, not memory. The **ResultSrc** mux picks: the ALU result, memory data, or PC + 4.
+- **`beq`:** the ALU subtracts the two registers. **Zero = 1** means they're equal. A second adder works out the target, PC + offset. **PCSrc = Branch AND Zero** chooses the next PC: the target, or PC + 4.
+- **`jal`:** always jumps (Jump = 1) and writes PC + 4 into rd. So the full rule is **PCSrc = (Branch AND Zero) OR Jump**.
+- The **extend unit** builds the immediate. **ImmSrc** tells it which format (00 I, 01 S, 10 B, 11 J), because the immediate's bits sit in different places in each format.
 
 ## Step 3: The control unit
 
-The control unit is **combinational** logic. Its **main decoder** turns the 7-bit opcode into control signals:
+**What it's for.** The datapath can do every instruction, but only if the mux selects and write enables are set right. The control unit looks at the instruction and sets them. It's **combinational**: no clock, just gates.
 
-```text
-instr   RegWrite ImmSrc ALUSrc MemWrite ResultSrc Branch ALUOp Jump
-lw         1       00     1       0        01       0     00    0
-sw         0       01     1       1        xx       0     00    0
-R-type     1       xx     0       0        00       0     10    0
-beq        0       10     0       0        xx       1     01    0
-addi etc   1       00     1       0        00       0     10    0
-jal        1       11     x       0        10       0     xx    1
-```
+Its **main decoder** turns the 7-bit opcode into these signals:
 
-- **x = don't care**: that signal reaches nothing that matters for this instruction. **Write enables (RegWrite, MemWrite) are never x**, because a wrong write would corrupt state.
-- **ALUOp** is a 2-bit hint to the **ALU decoder**: 00 = add (for addresses), 01 = subtract (for `beq`), 10 = look at funct3/funct7 to pick the operation. The ALU decoder outputs **ALUControl**: 000 add, 001 sub, 010 and, 011 or, 101 slt.
-- Subtract for R-type is funct7 bit 5 AND opcode bit 5, because in an I-type instruction bit 30 is part of the immediate and mustn't be read as "subtract".
+| Instruction | RegWrite | ImmSrc | ALUSrc | MemWrite | ResultSrc | Branch | ALUOp | Jump |
+|---|---|---|---|---|---|---|---|---|
+| `lw` | 1 | 00 | 1 | 0 | 01 | 0 | 00 | 0 |
+| `sw` | 0 | 01 | 1 | 1 | xx | 0 | 00 | 0 |
+| R-type | 1 | xx | 0 | 0 | 00 | 0 | 10 | 0 |
+| `beq` | 0 | 10 | 0 | 0 | xx | 1 | 01 | 0 |
+| `addi` etc. | 1 | 00 | 1 | 0 | 00 | 0 | 10 | 0 |
+| `jal` | 1 | 11 | x | 0 | 10 | 0 | xx | 1 |
+
+Read a row as a recipe. For `sw`: don't write a register (RegWrite 0), use the S-format immediate (ImmSrc 01), add the immediate (ALUSrc 1), write memory (MemWrite 1).
+
+- **x means "don't care"**: that signal only reaches parts this instruction doesn't use. But **write enables (RegWrite and MemWrite) are never x**, because a wrong write would damage the state.
+- **ALUOp** is a 2-bit hint for a second small decoder, the **ALU decoder**. 00 means add (to make addresses), 01 means subtract (for `beq`), and 10 means "look at funct3 and funct7". The ALU decoder outputs **ALUControl**: 000 add, 001 sub, 010 and, 011 or, 101 slt.
+- R-type subtract is detected by funct7 bit 5 AND opcode bit 5. The opcode bit is needed because in an I-type instruction, bit 30 is part of the immediate and mustn't be read as "subtract".
 
 ```quiz
 For `sw x5, 4(x2)` in the single-cycle processor, which control settings are right?
@@ -64,23 +85,38 @@ For `sw x5, 4(x2)` in the single-cycle processor, which control settings are rig
 
 ## Step 4: How fast is it?
 
+**The formula.** A program's run time is three numbers multiplied:
+
 **Execution time = (number of instructions) × CPI × Tc**
 
-- **CPI** = average clock cycles per instruction. **Tc** = clock period. Frequency f = 1/Tc.
-- A higher clock frequency alone proves nothing: a 4 GHz CPU with CPI 2.5 takes 0.625 ns per instruction; a 2.5 GHz CPU with CPI 1.2 takes 0.48 ns and wins.
-- Count the instructions that actually *run* (a loop of 10 passes counts its body 10 times).
+- **CPI** is the average number of clock cycles per instruction. **Tc** is the clock period, and the frequency is f = 1/Tc.
+- A faster clock alone proves nothing. A 4 GHz CPU with CPI 2.5 takes 0.625 ns per instruction. A 2.5 GHz CPU with CPI 1.2 takes 0.48 ns, so it wins.
+- Count the instructions that actually *run*: a loop of 10 passes counts its body 10 times.
 
-**Single-cycle:** CPI = 1, but Tc must fit the slowest instruction, `lw`, which uses every part in a row: PC clock-to-Q → instruction memory → register file read → ALU → data memory → mux → register file setup. With the course's delays: **Tc = 750 ps**. Every instruction gets 750 ps, even fast ones like `add` (580 ps).
+**Single-cycle speed.** CPI is 1, but the clock period must fit the slowest instruction, `lw`, which goes through every part one after another. With the course's delays:
+
+| Part | Delay | Time so far |
+|---|---|---|
+| PC clock-to-Q | 40 ps | 40 ps |
+| instruction memory | 200 ps | 240 ps |
+| register file read | 100 ps | 340 ps |
+| ALU | 120 ps | 460 ps |
+| data memory | 200 ps | 660 ps |
+| result mux | 30 ps | 690 ps |
+| register file setup | 60 ps | 750 ps |
+
+So **Tc = 750 ps**. Every instruction gets 750 ps, even a fast one like `add`, which needs only 580 ps.
 
 ## Step 5: The multicycle processor
 
-Idea: break each instruction into short steps, **one slow part per clock cycle**, and reuse the same hardware in different cycles.
+**The idea.** Cut each instruction into short steps, with **one slow part per clock cycle**. Then the same hardware can be reused in different cycles.
 
-- **One memory** for both instructions and data, and **one ALU** (it also computes PC + 4 and branch targets).
-- Extra registers between steps hold values from one cycle to the next (Instr, A, ALUOut, Data, OldPC).
-- A **control FSM** (a Moore machine, Crash 3) steps through the cycles: every instruction does **Fetch, Decode**, then branches on the opcode.
-- Cycles per instruction: **`beq` 3; R-type, I-type, `sw`, `jal` 4; `lw` 5.**
-- Tc drops to about 375 ps, but the average CPI is about 4.12, so a typical instruction takes 4.12 × 375 ≈ 1545 ps. That's **slower** than single-cycle (750 ps). The win is cheaper hardware: one memory, one ALU.
+- There's **one memory** for both instructions and data, and **one ALU**, which also works out PC + 4 and branch targets.
+- Extra registers between the steps hold values from one cycle to the next (Instr, A, ALUOut, Data, OldPC).
+- A **control FSM** (a Moore machine, Crash 3) steps through the cycles. Every instruction does **Fetch, then Decode**, then goes its own way depending on the opcode.
+- Cycles per instruction: **`beq` 3; R-type, I-type, `sw` and `jal` 4; `lw` 5.**
+
+**Is it faster? No.** Tc drops to about 375 ps, but the average CPI is about 4.12. So a typical instruction takes 4.12 × 375 ≈ 1545 ps, which is **slower** than single-cycle's 750 ps. The win is cheaper hardware: one memory and one ALU.
 
 ```quiz
 A program runs 1000 instructions: 200 `lw`, 100 `sw`, 500 R-type and 200 `beq`. How many cycles does it take on the multicycle processor?
@@ -95,26 +131,36 @@ A program runs 1000 instructions: 200 `lw`, 100 `sw`, 500 R-type and 200 `beq`. 
 
 ## Step 6: Pipelining
 
-Idea: like a laundry line (wash, dry, fold), work on several instructions at once, each in a different stage. Five stages:
+**The idea.** Think of doing laundry: while one load dries, the next one washes. A pipeline works on several instructions at once, each in a different **stage**. There are five stages:
 
-```text
-F  Fetch      read the instruction
-D  Decode     read registers, decode control
-E  Execute    ALU
-M  Memory     data memory read/write
-W  Writeback  write the register file
-```
+| Stage | Name | What it does |
+|---|---|---|
+| F | Fetch | reads the instruction |
+| D | Decode | reads the registers and works out the control signals |
+| E | Execute | the ALU |
+| M | Memory | reads or writes data memory |
+| W | Writeback | writes the register file |
+
+Example: three instructions with nothing in their way. Each starts one cycle after the one before:
+
+| Cycle | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| instruction 1 | F | D | E | M | W | | |
+| instruction 2 | | F | D | E | M | W | |
+| instruction 3 | | | F | D | E | M | W |
+
+All three finish in 7 cycles, not 15.
 
 ```figure
 pipeline
 Press Next to move one clock cycle. Try each kind of hazard (Step 7 explains them).
 ```
 
-- Each stage holds a different instruction every cycle. **Pipeline registers** between stages carry each instruction's values and control signals along with it (names get the stage letter: `RdE`, `ALUResultM`, `RegWriteW`).
-- Tc = the slowest **stage**, not the slowest instruction, so the clock is much faster. Ideally CPI = 1.
-- **n instructions take 5 + (n − 1) = n + 4 cycles** when nothing has to wait.
-- The register write must use **RdW and RegWriteW** (from Writeback): the instruction in Decode at that moment is a different, younger one.
-- The register file is written in the first half of a cycle and read in the second half, so an instruction 3 behind its writer reads the new value.
+- **Pipeline registers** between the stages carry each instruction's values and control signals along with it. Their names get the stage's letter: `RdE`, `ALUResultM`, `RegWriteW`.
+- Tc is set by the slowest **stage**, not the slowest instruction, so the clock is much faster. Ideally CPI = 1.
+- **n instructions take 5 + (n − 1) = n + 4 cycles** when nothing has to wait. Check: 3 instructions take 7.
+- The register write must use **RdW and RegWriteW** from the Writeback stage. The instruction in Decode at that moment is a different, younger one.
+- The register file is written in the first half of a cycle and read in the second half. So an instruction 3 places behind its writer reads the new value.
 
 ## Step 7: Hazards
 
@@ -127,17 +173,24 @@ add s1, s2, s3      # s1 is computed in E (cycle 3) but written in W (cycle 5)
 sub t0, s1, t1      # wants s1 in its E stage (cycle 4)
 ```
 
-- **Forwarding** fixes most: the result is sent straight from the Memory or Writeback stage back to the ALU input, skipping the register file. The add's result exists at the end of its E, just in time for the sub's E. Cost: 0 cycles.
-- **The `lw` stall:** a loaded value only exists at the end of the M stage. The very next instruction needs it at the start of its E stage, one cycle too early. So the pipeline **stalls** one cycle (inserts a **bubble**), then forwards. Cost: 1 cycle.
+The `add` works out s1 in cycle 3 (its E), but writes it back in cycle 5 (its W). The `sub` wants s1 in cycle 4 (its E):
 
-**Control hazard:** a `beq` isn't decided until its E stage. By then two more instructions behind it have been fetched.
+| Cycle | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| add s1, s2, s3 | F | D | E: s1 ready | M | W: s1 written | |
+| sub t0, s1, t1 | | F | D | E: needs s1 | M | W |
 
-- The pipeline guesses "not taken" and keeps going. If the branch *is* taken (or it's a `jal`), those two wrong instructions are **flushed** (turned into bubbles). Cost: 2 cycles.
-- **Branch prediction** guesses better (e.g. a 2-bit counter remembers recent outcomes), so fewer flushes.
+- **Forwarding** fixes most of these. The result is sent straight from the M or W stage back to the ALU's input, skipping the register file. The `add`'s result exists at the end of its E, just in time for the `sub`'s E. Cost: 0 cycles.
+- **The `lw` stall.** A loaded value only exists at the end of the M stage. The very next instruction needs it at the start of its E, one cycle too early. So the pipeline **stalls** for one cycle (it inserts a **bubble**, an empty slot), then forwards. Cost: 1 cycle.
 
-**Total cycles = n + 4 + (1 per used-next `lw`) + (2 per taken branch or jump).**
+**Control hazard:** a `beq` isn't decided until its E stage. By then, two more instructions behind it have already been fetched.
 
-**Comparing the three** (100 billion instructions, course numbers): single-cycle 75 s, multicycle 155 s, pipelined 43 s. Pipelined wins, but not by 5×, because of hazards, unequal stages and per-stage register overhead.
+- The pipeline guesses "not taken" and keeps going. If the branch *is* taken (or it's a `jal`), those two wrong instructions are **flushed**: turned into bubbles. Cost: 2 cycles.
+- **Branch prediction** guesses better, for example with a 2-bit counter that remembers recent outcomes, so there are fewer flushes.
+
+**Total cycles = n + 4, plus 1 for each `lw` whose result is used by the next instruction, plus 2 for each taken branch or jump.**
+
+**Comparing the three** (100 billion instructions, course numbers): single-cycle 75 s, multicycle 155 s, pipelined 43 s. Pipelining wins, but not by 5×, because of hazards, unequal stages, and the extra time the pipeline registers add to each stage.
 
 ```quiz
 This program runs on the pipelined processor with forwarding. How many cycles does it take, from the first fetch to the last writeback?
@@ -485,10 +538,10 @@ From DDCA Question 7.3. Which pairing of a fix and its trade-off is right? Then 
 
 ## Recap
 
-- Architecture = the contract; microarchitecture = a circuit that keeps it. State = PC, registers, memory.
-- Single-cycle: one instruction per clock. lw: PC → instruction memory → registers → ALU → data memory → register write. Muxes ALUSrc, ResultSrc, PCSrc; PCSrc = (Branch & Zero) | Jump.
+- The architecture is what the programmer sees; a microarchitecture is one circuit that does it. State is the PC, registers and memory.
+- Single-cycle: one instruction per clock. `lw` goes PC → instruction memory → registers → ALU → data memory → register write. The muxes are ALUSrc, ResultSrc and PCSrc, with PCSrc = (Branch AND Zero) OR Jump.
 - Main decoder: opcode → RegWrite, ImmSrc, ALUSrc, MemWrite, ResultSrc, Branch, ALUOp, Jump. Write enables are never don't cares.
-- Time = instructions × CPI × Tc. Single-cycle: CPI 1, Tc 750 ps (the lw path).
-- Multicycle: beq 3, R/I/sw/jal 4, lw 5 cycles; shorter Tc but slower overall; cheaper.
-- Pipelined: 5 stages, n + 4 cycles ideally; Tc = slowest stage. Forwarding is free; a used-next lw stalls 1; a taken branch or jal flushes 2.
+- Time = instructions × CPI × Tc. Single-cycle: CPI 1, Tc 750 ps (the `lw` path).
+- Multicycle: `beq` 3, R/I/`sw`/`jal` 4, `lw` 5 cycles. Shorter Tc, but slower overall; cheaper hardware.
+- Pipelined: 5 stages, ideally n + 4 cycles, Tc = the slowest stage. Forwarding is free, a `lw` used next stalls 1, and a taken branch or `jal` flushes 2.
 - You've covered the whole course. To test yourself, try the [Course review](#/m9-big-1).
