@@ -68,12 +68,15 @@ hint: c[5] starts 5 × 80 = 400 bytes in, and `year` is 56 + 16 = 72 bytes furth
 
 ## Step 3: Machine code back to assembly
 
-From the E85 final, Spring 2020: "Translate the following RISC-V instruction from machine code to its corresponding assembly instruction. ... 0x012E1A93". The exam attaches the instruction tables. You need this row:
+From the E85 final, Spring 2020: "Translate the following RISC-V instruction from machine code to its corresponding assembly instruction. ... 0x012E1A93". The exam attaches the instruction tables. You need the I-type format:
 
-```text
-I-type:  imm[11:0]  rs1  funct3  rd  op        op = 0010011: addi (funct3 000), slli (001), xori (100), ...
-         12 bits    5    3       5   7
+```figure
+fields
+An I-type instruction. Click a field to see its bits.
+31:20 imm[11:0], 19:15 rs1, 14:12 funct3, 11:7 rd, 6:0 op
 ```
+
+With op = 0010011, funct3 picks the operation: 000 is `addi`, 001 is `slli`, 100 is `xori`.
 
 ```quiz
 Type the instruction using `x` register numbers, such as `addi x1, x2, 3`.
@@ -384,9 +387,17 @@ same:
 
 From the E85 final, Spring 2023: an analog-to-digital converter (ADC) has two 32-bit registers, starting at address 0x10019000.
 
-```text
-offset 0   ADCCON    bit 0 = ON, bit 1 = START, bit 2 = DONE, bits 31:3 "Reserved - Do Not Modify"
-offset 4   ADCVAL    the result
+```figure
+map
+The two registers in memory
+0x10019000 | ADCCON | control and status
+0x10019004 | ADCVAL | the result
+```
+
+```figure
+fields
+The bits of ADCCON. Click a field.
+31:3 Reserved - Do Not Modify, 2 DONE, 1 START, 0 ON
 ```
 
 "Before using the converter, initialize it by writing a 1 to the ON bit of ADCCON. To take a reading, write a 1 to the START bit. Wait for the DONE bit to become 1, then read the result from ADCVAL."

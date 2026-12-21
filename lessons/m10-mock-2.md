@@ -94,13 +94,12 @@ endmodule
 
 The textbook's single-cycle processor takes a branch when `Branch & Zero`, which is enough for `beq`. Here the ALU also gives you `N`, `C` and `V` after computing rs1 − rs2, so the processor can support more branches:
 
-```text
-funct3   branch   taken when
-000      beq      rs1 = rs2
-001      bne      rs1 ≠ rs2
-100      blt      rs1 < rs2, signed
-110      bltu     rs1 < rs2, unsigned
-```
+| funct3 | branch | taken when |
+|---|---|---|
+| 000 | beq | rs1 = rs2 |
+| 001 | bne | rs1 ≠ rs2 |
+| 100 | blt | rs1 < rs2, signed |
+| 110 | bltu | rs1 < rs2, unsigned |
 
 ```code
 title: The branch decision

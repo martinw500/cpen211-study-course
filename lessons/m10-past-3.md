@@ -42,18 +42,19 @@ hint: The `beq` is in Execute in cycle 9, so the `sw` is fetched in cycle 10. Me
 > `add t5`: Fetch 5, Decode 6 and 7 (the stall), Execute 8, Memory 9, Writeback 10. The `beq` waits behind it: Fetch 6 and 7, Decode 8, Execute 9. It is taken, so the two instructions fetched after it are flushed and the `sw` is fetched in 10: Decode 11, Execute 12, Memory 13 ([flushing](#/m7-haz-4)).
 ```
 
-```text
- cycle:                 1  2  3  4  5  6  7  8  9 10 11 12 13 14
- addi t0, zero, 42      F  D  E  M  W
- addi t1, zero, 12         F  D  E  M  W
- and  t2, t0, t1              F  D  E  M  W
- lw   t4, 0(t1)                  F  D  E  M  W
- add  t5, t4, t4                    F  D  D  E  M  W
- beq  zero, zero, else                 F  F  D  E  M  W
- or   t3, t0, t1                             F  D  -- flushed
- sub  t3, t3, t0                                F  -- flushed
- sw   t2, 0(t1)                                    F  D  E  M  W
-```
+The whole pipeline diagram (F = Fetch, D = Decode, E = Execute, M = Memory, W = Writeback, ✗ = flushed):
+
+| instruction | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `addi t0, zero, 42` | F | D | E | M | W | | | | | | | | | |
+| `addi t1, zero, 12` | | F | D | E | M | W | | | | | | | | |
+| `and t2, t0, t1` | | | F | D | E | M | W | | | | | | | |
+| `lw t4, 0(t1)` | | | | F | D | E | M | W | | | | | | |
+| `add t5, t4, t4` | | | | | F | D | D | E | M | W | | | | |
+| `beq zero, zero, else` | | | | | | F | F | D | E | M | W | | | |
+| `or t3, t0, t1` | | | | | | | | F | D ✗ | | | | | |
+| `sub t3, t3, t0` | | | | | | | | | F ✗ | | | | | |
+| `sw t2, 0(t1)` | | | | | | | | | | F | D | E | M | W |
 
 ## Step 2: A second one, faster
 
@@ -67,10 +68,9 @@ From the E85 final, Spring 2023. The first instruction is fetched on cycle 1.
 else: and  s1, s0, t0
 ```
 
-```text
-memory address     0    4    8   12   16
-initial contents  42   69   47   28   32
-```
+| memory address | 0 | 4 | 8 | 12 | 16 |
+|---|---|---|---|---|---|
+| initial contents | 42 | 69 | 47 | 28 | 32 |
 
 ```quiz
 "What value is written to s1? On which cycle is s1 written?" Type both, with a space between them.
@@ -109,14 +109,13 @@ What is the least new hardware that makes `lbu` work?
 
 The exam defines that block, a Sub-Word Read (SWR) block: "Byte indicates one of the four bytes within the word, specified by Adr[1:0] with byte 00 being Word[7:0] and byte 11 being Word[31:24]. Similarly, Halfword is one of the two 16-bit halfwords within the word, specified by Adr[1]."
 
-```text
-Ctrl   operation   ReadData
-000    lb          SignExt(Byte)
-001    lh          SignExt(Halfword)
-010    lw          RD[31:0]
-100    lbu         ZeroExt(Byte)
-101    lhu         ZeroExt(Halfword)
-```
+| Ctrl | operation | ReadData |
+|---|---|---|
+| 000 | lb | SignExt(Byte) |
+| 001 | lh | SignExt(Halfword) |
+| 010 | lw | RD[31:0] |
+| 100 | lbu | ZeroExt(Byte) |
+| 101 | lhu | ZeroExt(Halfword) |
 
 ```quiz
 "Complete the following table to show the ReadData output in hexadecimal, assuming RD[31:0] = 0xAB0042CD." The first row is given: Ctrl 000 with Adr 11 gives FFFFFFAB. Type ReadData for Ctrl 001 with Adr 00, then for Ctrl 100 with Adr 00, then for Ctrl 101 with Adr 10. Use 8 hex digits each, with spaces between them.

@@ -14,13 +14,13 @@ Nobody has said which topics the final covers or what you may bring. Check Canva
 
 ## Step 2: How this term's tests were asked
 
-```text
-Test 1   build an XOR gate on a breadboard                         hands-on
-Test 2   Canvas questions, some with a typed number                short answers
-Test 3   SystemVerilog on the board: move a lit LED, SW[0] = way   write a module
-Test 4   Canvas questions; read and write short RISC-V fragments   short answers
-Test 5   one assembly program and one C program, in CPUlator       write code
-```
+| test | what it was | kind |
+|---|---|---|
+| Test 1 | build an XOR gate on a breadboard | hands-on |
+| Test 2 | Canvas questions, some with a typed number | short answers |
+| Test 3 | SystemVerilog on the board: move a lit LED, SW[0] = way | write a module |
+| Test 4 | Canvas questions; read and write short RISC-V fragments | short answers |
+| Test 5 | one assembly program and one C program, in CPUlator | write code |
 
 Tests 2 and 5 are still in your Canvas, so redo those first: they are the closest thing to real past papers. Test 4 won't be released. This module practises the same three kinds of question: short answers, SystemVerilog, and assembly or C.
 

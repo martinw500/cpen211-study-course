@@ -33,19 +33,32 @@ Which answer would get full marks?
 
 ## Step 3: A mystery circuit
 
-From the E85 midterm, Spring 2023. An engineer was fired and "left no documentation". The circuit has four resettable flip-flops Q3 to Q0. This is its logic, read off the schematic gate by gate:
+From the E85 midterm, Spring 2023. An engineer was fired and "left no documentation". The circuit has four resettable flip-flops Q3 to Q0 (the reset wire isn't drawn):
 
-```text
-D0 = Q0 XOR 1
-t1 = Q0 AND 1         D1 = Q1 XOR t1
-t2 = Q1 AND t1        D2 = Q2 XOR t2
-t3 = Q2 AND t2        D3 = Q3 XOR t3
-
-component    propagation   contamination
-AND2         35 ps         25 ps
-XOR2         40 ps         30 ps
-flip-flop    32 ps         15 ps          setup 22 ps, hold 28 ps
+```figure
+circuit
+The exam's circuit, redrawn. All four flip-flops share one clock.
+q0 = REG d0 {Q0}
+d0 = XOR q0 "1"
+t1 = AND q0 "1"
+q1 = REG d1 {Q1}
+d1 = XOR q1 t1
+t2 = AND q1 t1
+q2 = REG d2 {Q2}
+d2 = XOR q2 t2
+t3 = AND q2 t2
+q3 = REG d3 {Q3}
+d3 = XOR q3 t3
+out q3@Q3 q2@Q2 q1@Q1 q0@Q0
 ```
+
+As equations: `D0 = Q0 XOR 1`, `t1 = Q0 AND 1`, and for each bit above that, `Dk = Qk XOR tk` and `tk+1 = Qk AND tk`.
+
+| component | propagation | contamination | other |
+|---|---|---|---|
+| AND2 | 35 ps | 25 ps | |
+| XOR2 | 40 ps | 30 ps | |
+| flip-flop | 32 ps | 15 ps | setup 22 ps, hold 28 ps |
 
 ```quiz
 "Describe what the circuit does as clearly and concisely as possible."
@@ -119,14 +132,15 @@ endmodule
 
 ## Step 4: A state machine, from diagram to code
 
-From the E85 midterm, Fall 2019. The diagram has four states, input `a` and output `y`. Reset goes to S0.
+From the E85 midterm, Fall 2019. The diagram has four states, input `a` and output `y` (written under the state name). Reset goes to S0.
 
-```text
-state   y    a = 0    a = 1
-S0      0    S0       S1
-S1      0    S2       S1
-S2      0    S0       S3
-S3      1    S2       S1
+```figure
+states
+The exam's state diagram, redrawn. Press the buttons to follow the arrows.
+S0*/0 : a=0 -> S0, a=1 -> S1
+S1/0 : a=0 -> S2, a=1 -> S1
+S2/0 : a=0 -> S0, a=1 -> S3
+S3/1 : a=0 -> S2, a=1 -> S1
 ```
 
 ```quiz
@@ -204,14 +218,23 @@ endmodule
 
 ## Step 5: From gates back to meaning
 
-From the E85 final, Spring 2020. The FSM is drawn as gates, with input P, output W and flip-flops Q1 and Q0, both 0 after reset. Read off the schematic:
+From the E85 final, Spring 2020. The FSM is drawn as gates, with input P, output W and flip-flops Q1 and Q0, both 0 after reset (the reset wire isn't drawn):
 
-```text
-n  = NOR(Q1, Q0)
-D1 = XNOR(P, n)
-D0 = (NOT n) OR (Q1 AND P)
-W  = Q1 XOR Q0
+```figure
+circuit
+The exam's schematic, redrawn. Both flip-flops share one clock.
+q1 = REG d1 {Q1}
+q0 = REG d0 {Q0}
+n = NOR q1 q0
+d1 = XNOR P n
+x = NOT n
+y = AND q1 P
+d0 = OR x y
+W = XOR q1 q0
+out W
 ```
+
+As equations: `n = NOR(Q1, Q0)`, `D1 = XNOR(P, n)`, `D0 = (NOT n) OR (Q1 AND P)`, `W = Q1 XOR Q0`.
 
 The exam asks for the state diagram first. Fill in a next-state table on paper for all four states, with P = 0 and P = 1.
 
@@ -286,12 +309,25 @@ hint: "At low frequencies" means setup is never the problem, so only hold matter
 
 From the E85 midterm, Fall 2019. A signal-processing circuit sits between two registers. Its longest path goes through one multiplier and then two adders or subtractors. Its shortest path goes through one adder only.
 
-```text
-                 propagation   contamination
-multiplier       250 ps        20 ps
-adder/subtract   100 ps        15 ps
-register         27 ps         22 ps          setup 23 ps, hold 11 ps
+```figure
+circuit
+The exam's figure isn't reproduced here. This layout fits its description: the longest path runs from a or b through all three blocks, the shortest from d through the subtractor alone.
+a = REG "a" {reg}
+b = REG "b" {reg}
+c = REG "c" {reg}
+d = REG "d" {reg}
+m = [×] a@A b@B
+s1 = [+] m@A c@B
+s2 = [−] s1@A d@B
+y = REG s2 {reg}
+out y
 ```
+
+| block | propagation | contamination | other |
+|---|---|---|---|
+| multiplier | 250 ps | 20 ps | |
+| adder/subtract | 100 ps | 15 ps | |
+| register | 27 ps | 22 ps | setup 23 ps, hold 11 ps |
 
 ```quiz
 "If there is no clock skew, find the minimum clock period of the circuit." And "If the clock period is long, how much clock skew can the system tolerate reliably?" Type both numbers in ps, with a space between them.
