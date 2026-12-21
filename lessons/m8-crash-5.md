@@ -1,4 +1,4 @@
-# Crash 5: RISC-V assembly from zero
+# Crash 5: Memory, programs and functions in RISC-V
 
 ```video
 FZGugFqdr60 | The Central Processing Unit (CPU): Crash Course Computer Science #7 · CrashCourse · 12 min
@@ -8,6 +8,8 @@ jv3JZ94E0LM | DDCA Ch6 - Part 15: RISC-V Machine Instructions: R-Type · Sarah H
 ```
 
 This lesson covers Module 5 from zero. First, how a processor runs a program stored in memory. Then RISC-V assembly: registers, arithmetic, memory, branches and loops, printing, functions and the stack, and how each instruction becomes a 32-bit number.
+
+**New to assembly?** Do [Crash 4½: RISC-V assembly from zero](#/m8-crash-asm) first. It teaches the instructions one at a time, with an exercise for each.
 
 ## Step 1: From SimpleCPU to a stored-program computer
 

@@ -558,4 +558,4 @@ Y = up A&B&C ; down A&B&C
 - Gates: AND, OR, XOR, NOT, NAND, NOR. `assign` lines are wires that all work at once.
 - CMOS: pMOS on top (closed at 0, passes 1s), nMOS below (closed at 1, passes 0s). Series acts like AND, parallel like OR. One stage always inverts.
 - Noise margins are the gaps VIL − VOL and VOH − VIH. Delays add along a path. A ring oscillator has T = 2Nt. Power grows with VDD².
-- Next: [Crash 2: Combinational logic and SystemVerilog](#/m8-crash-2).
+- Next: [Crash 1½: SystemVerilog from zero](#/m8-crash-sv), then [Crash 2](#/m8-crash-2).

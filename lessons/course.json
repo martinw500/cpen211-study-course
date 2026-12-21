@@ -1242,6 +1242,10 @@
               "title": "Crash 1: Numbers, gates and transistors from zero"
             },
             {
+              "id": "m8-crash-sv",
+              "title": "Crash 1½: SystemVerilog from zero"
+            },
+            {
               "id": "m8-crash-2",
               "title": "Crash 2: Combinational logic and SystemVerilog from zero"
             },
@@ -1254,8 +1258,12 @@
               "title": "Crash 4: The parts of a computer from zero"
             },
             {
+              "id": "m8-crash-asm",
+              "title": "Crash 4½: RISC-V assembly from zero"
+            },
+            {
               "id": "m8-crash-5",
-              "title": "Crash 5: RISC-V assembly from zero"
+              "title": "Crash 5: Memory, programs and functions in RISC-V"
             },
             {
               "id": "m8-crash-6",

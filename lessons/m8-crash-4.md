@@ -783,4 +783,4 @@ hint: The edge at t = 25 has `we = 0`, so it stores nothing. The write of 12 hap
 - Float: sign, exponent + 127, 23 fraction bits, with a hidden leading 1. −6.5 is 0xC0D00000.
 - Counters: slow things down with a `tick` enable, never a new clock.
 - Memory: 2^(address bits) words. Register file: 2 read ports, 1 write port, register 0 is always 0, writes at the edge. FPGAs are LUTs plus flip-flops.
-- Next: [Crash 5: RISC-V assembly](#/m8-crash-5).
+- Next: [Crash 4½: RISC-V assembly from zero](#/m8-crash-asm), then [Crash 5](#/m8-crash-5).

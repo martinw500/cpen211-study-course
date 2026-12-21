@@ -9,6 +9,8 @@ Hu9V0_ffp30 | How to Write a SystemVerilog TestBench (SystemVerilog Tutorial #3)
 
 This lesson covers Module 2 from zero. You'll learn to turn a description into an equation, make it shorter, build it from gates, use a few standard building blocks, see why gates take time, and write and test it all in SystemVerilog. Take it one step at a time.
 
+**New to SystemVerilog code?** Do [Crash 1½: SystemVerilog from zero](#/m8-crash-sv) first. It teaches every piece of code this lesson uses, one at a time.
+
 ## Step 1: Combinational logic and Boolean equations
 
 **What "combinational" means.** Some circuits just react: the output depends only on what the inputs are *right now*. A light switch and a bulb work like that. Switch up, light on. Switch down, light off. The circuit has no memory of what happened before. A circuit like that is called **combinational**. (Crash 3 adds circuits that remember.)
