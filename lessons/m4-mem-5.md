@@ -17,12 +17,11 @@ A PLA has combinational logic only. In its drawing, a **dot is a connection**: a
 
 Here is the PLA of Lecture 11 (slides 59 and 60). Each row is one AND gate. The two outputs are `X = A'B'C + ABC'` and `Y = AB'`:
 
-```text
-             A  A' B  B' C  C'      X  Y
-A'B'C           ●     ●  ●          ●
-ABC'         ●     ●        ●       ●
-AB'          ●        ●                ●
-```
+| row | A | A' | B | B' | C | C' | X | Y |
+|---|---|---|---|---|---|---|---|---|
+| A'B'C | | ● | | ● | ● | | ● | |
+| ABC' | ● | | ● | | | ● | ● | |
+| AB' | ● | | | ● | | | | ● |
 
 Row `A'B'C` has dots under `A'`, `B'` and `C`, so it is `A'·B'·C`. The `X` column has dots on the first two rows, so `X` is their OR. The row `AB'` is used only by `Y`.
 
@@ -34,12 +33,11 @@ hint: Each row is an AND of the inputs with a dot. Then `x` ORs the rows with a 
 hint: `assign t0 = a & ~b;` `assign t1 = ~a & c;` `assign t2 = a & b & ~c;` `assign x = t0 | t1;` `assign y = t1 | t2;`
 Write `pla3` from the drawing below: three product terms `t0`, `t1`, `t2` (the AND plane), then `x` and `y` as ORs of terms (the OR plane).
 
-~~~text
-             A  A' B  B' C  C'      X  Y
-t0 = AB'     ●        ●             ●
-t1 = A'C        ●        ●          ●  ●
-t2 = ABC'    ●     ●        ●          ●
-~~~
+| row | A | A' | B | B' | C | C' | X | Y |
+|---|---|---|---|---|---|---|---|---|
+| t0 = AB' | ● | | | ● | | | ● | |
+| t1 = A'C | | ● | | | ● | | ● | ● |
+| t2 = ABC' | ● | | ● | | | ● | | ● |
 
 ~~~starter
 module pla3(input logic a, b, c, output logic x, y);
@@ -75,11 +73,10 @@ endmodule
 ```quiz
 A PLA has two product rows: `AB` and `A'B'`. A single output `Y` has a dot on both rows. Which function is `Y`?
 
-~~~text
-        A  A' B  B'     Y
-AB      ●     ●         ●
-A'B'       ●     ●      ●
-~~~
+| row | A | A' | B | B' | Y |
+|---|---|---|---|---|---|
+| AB | ● | | ● | | ● |
+| A'B' | | ● | | ● | ● |
 
 - [ ] XOR, which is 1 when `A` and `B` differ. :: XOR needs the rows `AB'` and `A'B`. Here the rows need both inputs equal.
 - [ ] AND, which is 1 only when both `A` and `B` are 1. :: AND is only the first row. The second row `A'B'` also drives `Y`.
@@ -97,13 +94,16 @@ At the heart of an LE is a **lookup table** (LUT): the memory idea from [Logic f
 
 In SystemVerilog, `cfg[2]` picks bit 2 of a vector. `cfg[{b, a}]` does the same, but the position is worked out from the inputs, so it is a read of one stored bit at address `{b, a}` (address 2b + a).
 
-```text
-{b,a} | y (the stored bit)        AND:  cfg = 4'b1000  (only address 3 stores a 1)
- 00   | cfg[0]                    XOR:  cfg = 4'b0110  (addresses 1 and 2)
- 01   | cfg[1]                    NAND: cfg = 4'b0111  (addresses 0, 1 and 2)
- 10   | cfg[2]
- 11   | cfg[3]
-```
+| {b,a} | y (the stored bit) |
+|---|---|
+| 00 | cfg[0] |
+| 01 | cfg[1] |
+| 10 | cfg[2] |
+| 11 | cfg[3] |
+
+- AND: `cfg = 4'b1000` (only address 3 stores a 1).
+- XOR: `cfg = 4'b0110` (addresses 1 and 2).
+- NAND: `cfg = 4'b0111` (addresses 0, 1 and 2).
 
 To configure a gate, write its truth table output column from address 3 (top bit) down to address 0.
 

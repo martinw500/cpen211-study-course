@@ -104,12 +104,9 @@ Use the array from [Multiplication: shift and add](#/m4-shift-3): 16 AND gates, 
 - the sum out of cell k+1 of the row above, which sits straight above it in the figure. For the left cell (cell 3) there is no cell 4, so it takes the carry out of the left cell above instead (row 1 has no row above: its second input is another AND gate, or 0 for its left cell);
 - the carry out of cell k-1, its right neighbour in the same row (0 for cell 0).
 
-```text
-row 1:           c3 <- c2 <- c1 <- c0 <- 0        carries move left inside a row
-                 |     |     |     |              each sum drops one row
-row 2:     c3 <- c2 <- c1 <- c0 <- 0              and lands one cell number lower
-           |     |     |     |
-row 3: c3 <- c2 <- c1 <- c0 <- 0
+```figure
+arraymul
+The adder cells of the 4 x 4 multiplier (Figure 5.21's adders)
 ```
 
 Cell 0 of rows 1 and 2 also hands its sum straight out as P1 and P2. Row 3 gives P3 to P6 as sums, and P7 is the carry out of its left cell. All the AND gates work at the same time, so every partial-product bit is ready after t_AND. A cell finishes t_FA after its last input arrives.

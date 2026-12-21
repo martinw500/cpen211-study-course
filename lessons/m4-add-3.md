@@ -99,13 +99,19 @@ Often one circuit must do either operation, chosen by a control signal `sub`: `a
 
 In Lecture 10 the instructor used a mux between `b` and `~b`. An XOR gate does the same job with less, because of the masks in [Operators on whole buses](#/m2-gates-4): `x ^ 1` flips a bit, and `x ^ 0` keeps it. So put one XOR on each bit of `b`, with `sub` as the other input, and also wire `sub` into `cin`:
 
-```text
- b[3] --XOR-- bx[3]          sub = 0:  bx = b,  cin = 0   ->  a + b
- b[2] --XOR-- bx[2]          sub = 1:  bx = ~b, cin = 1   ->  a + ~b + 1 = a - b
- b[1] --XOR-- bx[1]
- b[0] --XOR-- bx[0]
-        ^ all four XORs get "sub" as their second input
+```figure
+circuit
+One XOR per bit of b, all sharing sub. Click the inputs.
+in b3 b2=1 b1 b0=1 sub
+x3 = XOR b3 sub
+x2 = XOR b2 sub
+x1 = XOR b1 sub
+x0 = XOR b0 sub
+out x3@bx[3] x2@bx[2] x1@bx[1] x0@bx[0]
 ```
+
+- `sub = 0`: `bx = b` and `cin = 0`, so the adder computes `a + b`.
+- `sub = 1`: `bx = ~b` and `cin = 1`, so it computes `a + ~b + 1 = a - b`.
 
 In SystemVerilog the four XORs are one line, with `{4{sub}}` repeating `sub` four times ([Sign extension and zero extension](#/m1-sign-5)):
 

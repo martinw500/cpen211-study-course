@@ -311,6 +311,22 @@ Object.assign(FIGS, {
     return { h: 240, svg: `<path class="gt" d="M40,70 C80,180 100,190 160,190 C250,190 270,64 340,64 C410,64 430,190 520,190 C580,190 600,180 640,70 V205 H40 z"/><circle class="led ${i === 2 ? "lit" : ""}" cx="${x}" cy="${y}" r="20"/>` + txt(160, 228, "Q = 0, stable") + txt(520, 228, "Q = 1, stable") + txt(340, 228, "in between") + (i === 2 ? arrow("thin", "312,50", "270,82") + arrow("thin", "368,50", "410,82") + txt(340, 14, "metastable", "badT") : ""),
       note: i === 2 ? "The ball is balanced on the top. Any tiny disturbance tips it, but nobody can say which way, or how long that takes." : `The ball is pushed into the ${i ? "right" : "left"} valley and stays there: Q = ${i}.` };
   } },
+  arraymul: { label: "The adder cells of a 4 x 4 array multiplier", init: {}, draw: () => {  // row r, cell k sits in column k + r - 1, counted from the right
+    const W = 78, H = 42, S = 104, X = k => 556 - k * S, Y = r => 34 + (r - 1) * 100, cx = (r, k) => X(k + r - 1);
+    let o = "";
+    for (let r = 1; r <= 3; r++) for (let k = 0; k < 4; k++) {
+      const x = cx(r, k), y = Y(r);
+      o += box(x, y, W, H, "") + txt(x + W / 2, y + 18, "FA", "sm") + txt(x + W / 2, y + 33, `row ${r}, cell ${k}`, "xs");
+      o += k < 3 ? arrow("ink", `${x},${y + H / 2}`, `${cx(r, k + 1) + W},${y + H / 2}`) : "";
+      if (k === 0) o += txt(x + W + 14, y + H / 2 + 4, "0", "sm mut", "start") + line("ink", `${x + W + 10},${y + H / 2}`, `${x + W},${y + H / 2}`);
+      if (r < 3 && k > 0) o += arrow("ink", `${x + W / 2},${y + H}`, `${x + W / 2},${Y(r + 1)}`);
+      if (r < 3 && k === 3) o += arrow("ink", `${x},${y + H / 2 + 10}`, `${x - S + W / 2 + 14},${y + H / 2 + 10}`, `${x - S + W / 2 + 14},${Y(r + 1)}`);
+      if (k === 0 && r < 3) o += arrow("on", `${x + W / 2},${y + H}`, `${x + W / 2},${y + H + 30}`) + txt(x + W / 2 + 8, y + H + 26, "P" + r, "onT", "start");
+      if (r === 3) o += arrow("on", `${x + W / 2},${y + H}`, `${x + W / 2},${y + H + 30}`) + txt(x + W / 2, y + H + 46, "P" + (k + 3), "onT");
+      if (r === 3 && k === 3) o += arrow("on", `${x},${y + H / 2}`, `${x - 18},${y + H / 2}`, `${x - 18},${y + H + 30}`) + txt(x - 18, y + H + 46, "P7", "onT");
+    }
+    return { h: 336, svg: o, note: "Each arrow to the left is a carry. Each arrow down is a sum: it lands in the cell straight below, which is one cell number lower in the next row. The left cell's carry drops into the next row's left cell. Every cell also takes its own AND-gate bit (not drawn)." };
+  } },
   sevenseg: { label: "A 7-segment display", init: { s0: 0, s1: 1, s2: 1, s3: 0, s4: 0, s5: 0, s6: 0 }, draw: s => {
     const on = [0, 1, 2, 3, 4, 5, 6].map(i => s["s" + i]), v = on.reduce((t, b, i) => t + (b << i), 0);
     const P = [[190, 20, 100, 22], [294, 44, 22, 86], [294, 158, 22, 86], [190, 246, 100, 22], [164, 158, 22, 86], [164, 44, 22, 86], [190, 133, 100, 22]];

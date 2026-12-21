@@ -191,6 +191,6 @@ unit ps
 
 ### Hand-made pictures
 
-If no type fits, add one to `app/figures.js`: `init` (the starting state), `ctl` (buttons and sliders) and `draw(state)`. A lesson uses it by name in the same block. Today: `gates`, `cmos`, `mux`, `dff`, `fsm`, `setup`, `ripple`, `stack`, `memmap`, `mmio`, `datapath`, `pipeline`, `mosfet`, `lab1`, `tgate`, `tmux`, `memarr`, `crossing`, `crossnot`, `crossquiz`, `margin`, `hill`, `sevenseg`.
+If no type fits, add one to `app/figures.js`: `init` (the starting state), `ctl` (buttons and sliders) and `draw(state)`. A lesson uses it by name in the same block. Today: `gates`, `cmos`, `mux`, `dff`, `fsm`, `setup`, `ripple`, `stack`, `memmap`, `mmio`, `datapath`, `pipeline`, `mosfet`, `lab1`, `tgate`, `tmux`, `memarr`, `crossing`, `crossnot`, `crossquiz`, `margin`, `hill`, `sevenseg`, `arraymul`.
 
 The engine is `app/draw.js`. Its types are the functions in `DRAW`.

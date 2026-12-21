@@ -12,11 +12,14 @@ The DE10-Lite's clock ticks 50 million times a second. An LED switched at that r
 
 Count up in binary: 000, 001, 010, 011, 100, 101, 110, 111, 000. Look at one column at a time. Bit 0 changes at every edge. Bit 1 changes every 2 edges. Bit 2 changes every 4 edges. In general, **bit k changes every 2^k edges**, because it flips when the lower bits all roll over.
 
-```text
-edge:   0 1 2 3 4 5 6 7 8 9 ...
-q[0]:   _ ‾ _ ‾ _ ‾ _ ‾ _ ‾     period 2 edges
-q[1]:   _ _ ‾ ‾ _ _ ‾ ‾ _ _     period 4 edges
-q[2]:   _ _ _ _ ‾ ‾ ‾ ‾ _ _     period 8 edges
+```figure
+wave
+Each bit changes half as often as the one below it. q[0] repeats every 2 edges, q[1] every 4, q[2] every 8.
+axis 0 1
+clk: 1*.5 0*.5 1*.5 0*.5 1*.5 0*.5 1*.5 0*.5 1*.5 0*.5 1*.5 0*.5 1*.5 0*.5 1*.5 0*.5 1*.5 0*.5 1*.5 0*.5
+q[0]: 0*1 1*1 0*1 1*1 0*1 1*1 0*1 1*1 0*1 1*1
+q[1]: 0*2 1*2 0*2 1*2 0*2
+q[2]: 0*4 1*4 0*2
 ```
 
 A full period is one high stretch plus one low stretch, so `q[0]` has a period of 2 clock cycles, `q[1]` has 4 and `q[2]` has 8. Recall from [Clock signals](#/m1-time-3) that frequency is 1 / period. So `q[0]` is the clock divided by 2, `q[1]` is divided by 4 and `q[2]` by 8.
