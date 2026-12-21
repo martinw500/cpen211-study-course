@@ -212,7 +212,7 @@ lang: sv
 hint: The module line: `module aludec(input logic [1:0] ALUOp, input logic [2:0] funct3, input logic funct7b5, opb5, output logic [2:0] ALUControl);`
 hint: In `always_comb`, a `case (ALUOp)` with `2'b00`, `2'b01`, and a `default:` that holds a second `case (funct3)`. Give every `case` a `default`, so there's no latch.
 hint: The add/sub line: `3'b000: if (funct7b5 & opb5) ALUControl = 3'b001; else ALUControl = 3'b000;`
-Write `aludec` with inputs `ALUOp` (2 bits), `funct3` (3 bits), `funct7b5` and `opb5`, and the 3-bit output `ALUControl`.
+Write `aludec` with inputs `ALUOp` (2 bits), `funct3` (3 bits), `funct7b5` and `opb5`, and the 3-bit output `ALUControl`. `funct7b5` is funct7 bit 5 and `opb5` is opcode bit 5: the two bits that tell subtract from add in the rules above.
 
 ~~~starter
 // Write the module aludec here, from scratch.

@@ -132,7 +132,7 @@ endmodule
 
 - **N** (negative): the result's top bit.
 - **Z** (zero): 1 if the result is all zeros.
-- **C** (carry): the adder's carry out. After a subtraction, **C = 1 means there was no borrow**, so a ≥ b as unsigned numbers.
+- **C** (carry): the adder's carry out. After a subtraction, **C = 1 means there was no borrow**, so a ≥ b as unsigned numbers. (A **borrow** is what happens in school subtraction when a column is too small and takes 1 from the next column. If the top column has to borrow, b was bigger than a.)
 - **V** (overflow): 1 if signed overflow happened (Crash 1, Step 3).
 
 **Comparing two numbers.** Work out a − b and look at the flags:
@@ -312,7 +312,7 @@ Skill drill. A float has sign 0, exponent field `1000 0000` (128), and fraction 
 = 2.5
 hint: Exponent = 128 − 127 = 1. The value is 1.fraction × 2^1, with the fraction bits after the point.
 
-> Exponent 128 − 127 = 1. Mantissa = 1.01 (binary) = 1.25. Value = 1.25 × 2 = 2.5. Sign 0 means positive.
+> Exponent 128 − 127 = 1. The fraction bits are 01, so with the hidden 1 in front the number is 1.01 (binary) = 1.25. Value = 1.25 × 2 = 2.5. Sign 0 means positive.
 ```
 
 ## Step 5: Counters
@@ -430,6 +430,8 @@ endmodule
 
 **What a memory is.** A memory is a grid of storage cells. Each row holds one **word**, and each column is one bit of the word. With 2^N rows, an N-bit **address** says which row you want.
 
+A memory you can both read and write, any word in any order, is a **RAM** (random-access memory). One that is filled once and then only read is a **ROM** (read-only memory).
+
 How a read works: the address goes into a decoder (Crash 2, Step 4), which turns on exactly one row's **wordline**. The cells of that row then drive their values onto the column wires, called **bitlines**, which are the data output. Click the address bits:
 
 ```figure
@@ -497,7 +499,7 @@ endmodule
 
 In SystemVerilog, `logic [7:0] mem [0:255];` is 256 words of 8 bits. Read with `assign rd = mem[a];`. Write at the clock edge with `always_ff @(posedge clk) if (we) mem[a] <= wd;`.
 
-**The register file** is the small, fast memory inside a processor that holds its registers. It has **two read ports** and **one write port**, so in one cycle it can read two numbers and write one result. Register 0 always reads 0. Reads happen at any time, with no clock. The write happens at the clock edge. So if one cycle reads and writes the same register, the read shows the old value until the edge.
+**The register file** is the small, fast memory inside a processor that holds its registers. A **port** is one way in or out: its own address wires plus its own data wires. The register file has **two read ports** and **one write port**, so in one cycle it can read two numbers and write one result. That's what an instruction like add needs: two numbers in, one answer out. Register 0 always reads 0. Reads happen at any time, with no clock. The write happens at the clock edge. So if one cycle reads and writes the same register, the read shows the old value until the edge.
 
 **Your turn: a register file from scratch.** It's the RAM again, with two read addresses instead of one, and register 0 always reading 0.
 
@@ -549,7 +551,7 @@ endmodule
 ~~~
 ```
 
-**Lookup tables (LUTs).** A memory can compute any function: the inputs are the address, and the stored word is the output. An FPGA, like the chip on the DE10-Lite, is a big array of small LUTs (4 inputs, 16 stored bits) plus flip-flops, joined by programmable wiring. That's how your SystemVerilog becomes real hardware on the board.
+**Lookup tables (LUTs).** A memory can compute any function: the inputs are the address, and the stored word is the output. An **FPGA** (field-programmable gate array), like the chip on the DE10-Lite, is a big array of small LUTs (4 inputs, 16 stored bits) plus flip-flops, joined by programmable wiring. That's how your SystemVerilog becomes real hardware on the board.
 
 ```quiz
 A memory has a 10-bit address and stores 32-bit words. How big is it?

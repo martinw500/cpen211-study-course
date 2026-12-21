@@ -292,7 +292,7 @@ The rules inside `always_comb`:
 
 - Use a single `=`.
 - If you need more than one line inside an `if`, wrap them in `begin` and `end`.
-- **Give the output a value on every path**: an `else` for every `if`, and a `default` for every `case`. If some path sets nothing, the tool has to build memory to keep the old value (a latch, Crash 2 Step 5), and the circuit is wrong.
+- **Give the output a value on every path**: an `else` for every `if`, and a `default` for every `case`. If some path sets nothing, the tool has to build memory to keep the old value (a **latch**, a kind of memory you didn't ask for: Crash 2 Step 5 shows it), and the circuit is wrong.
 
 Example: x = 7. Is 7 > 9? No. Is 7 > 4? Yes, so y = 1.
 
@@ -392,11 +392,13 @@ endmodule
 `always_ff @(posedge clk)` means "do this at every rising edge of `clk`". Inside it you use `<=` instead of `=`. Crash 3 explains why. For now:
 
 ```systemverilog
-module dff(input logic clk, d, output logic q);
+module dff(input logic clk, d, output logic q);   // a flip-flop
   always_ff @(posedge clk)     // at every rising edge of clk...
     q <= d;                    // ...q takes the value of d, and holds it until the next edge
 endmodule
 ```
+
+This one-bit memory is called a **flip-flop** (D for data, so `dff`). Crash 3 shows what is inside it.
 
 Example: d is 1 just before an edge, so q becomes 1. Then d changes to 0, but q stays 1 until the next edge:
 

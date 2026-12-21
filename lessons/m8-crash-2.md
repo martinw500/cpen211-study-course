@@ -448,7 +448,7 @@ What are the circuit's tpd (propagation delay) and tcd (contamination delay)?
 - [ ] tpd = 170 ps and tcd = 50 ps: tpd adds up every gate, and tcd takes the quickest path. :: tpd follows one path, the slowest one, not every gate in the circuit. A signal only goes through the gates on its own path.
 - [ ] tpd = 120 ps and tcd = 120 ps: both delays are set by the one slowest path from a. :: tcd asks how *soon* the output can start to change. That's the quickest path, not the slowest.
 
-> List the paths and add the delays on each. a → NOT → AND → NAND → OR = 30 + 30 + 30 + 30 = 120 ps, the slowest, so tpd = 120 ps (the **critical path**). b → AND → NAND → OR = 90 ps. c → NAND → OR = 60 ps. c or d → the 20 ps AND → OR = 20 + 30 = 50 ps, the quickest, so tcd = 50 ps. tpd limits how fast the clock can go (Module 3), and tcd decides whether hold time is met.
+> List the paths and add the delays on each. a → NOT → AND → NAND → OR = 30 + 30 + 30 + 30 = 120 ps, the slowest, so tpd = 120 ps (the **critical path**). b → AND → NAND → OR = 90 ps. c → NAND → OR = 60 ps. c or d → the 20 ps AND → OR = 20 + 30 = 50 ps, the quickest, so tcd = 50 ps. Crash 3 uses both: tpd limits how fast the clock can go, and tcd matters for a timing rule called hold time.
 ```
 
 ## Step 5: Logic in SystemVerilog: always_comb, case, and latches

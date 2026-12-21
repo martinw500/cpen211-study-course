@@ -104,7 +104,7 @@ An 8-bit adder adds `0110 0100` (100) and `0011 0010` (50). What happened?
 - [ ] Nothing went wrong: 150 fits in 8 bits, because 8 bits hold numbers up to 255. :: Up to 255 is true for *unsigned*. Read as signed, 8 bits only go to +127.
 - [ ] Unsigned overflow: the carry out is 1, because 100 + 50 is too big for 8 bits. :: 150 fits as unsigned (it's under 256), so there is no carry out.
 - [x] Signed overflow: two positives gave `1001 0110`, which reads as −106.
-- [ ] Both overflows: the sum is too big as unsigned and as signed, so every flag is set. :: As unsigned, 150 fits fine. Only the signed reading is wrong.
+- [ ] Both overflows: the sum is too big as unsigned and as signed, so both kinds of overflow happened. :: As unsigned, 150 fits fine. Only the signed reading is wrong.
 
 > 100 + 50 = 150 = 1001 0110. Unsigned: 150, correct, no carry out. Signed: top bit 1, so −128 + 16 + 4 + 2 = −106, wrong. Two positives gave a negative, which is the signature of signed overflow.
 ```

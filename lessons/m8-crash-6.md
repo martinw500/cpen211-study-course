@@ -26,6 +26,18 @@ int main(void) {                        // the program starts here
 }
 ```
 
+Reading it piece by piece:
+
+| Piece | What it means |
+|---|---|
+| `#include <stdio.h>` | bring in a library's names (like Java's `import`). `stdio.h` has `printf`, and `stdint.h` has the sized types below |
+| `int square(int x) { return x * x; }` | a function: it takes an `int` called `x` and gives back an `int` |
+| `int main(void)` | where the program starts. `void` here means "takes nothing" |
+| `int n = 5;` | a variable `n` that holds a whole number. Every statement ends with `;` |
+| `printf("%d squared is %d\n", n, square(n));` | print text. Each `%d` is replaced by the next number after the text, and `\n` is a newline. This prints `5 squared is 25` |
+| `return 0;` | end `main`. 0 tells the system "it worked" |
+| `//` | a comment, as in SystemVerilog |
+
 **Types.** A variable's type says how many bytes it uses: `char` is 1 byte, `short` 2, `int` 4. The header `<stdint.h>` gives names that say the size exactly: `uint8_t` is 8 bits unsigned, `int32_t` is 32 bits signed, and so on.
 
 - An unsigned number wraps around past its biggest value. A `uint8_t` holds 0 to 255, so 255 + 1 gives 0.
@@ -235,7 +247,7 @@ The compiler uses exactly the patterns from Crash 5:
 - A local variable normally lives in a register. But if you take its address (`&x`), or it's an array, it must live **in memory** (in the stack frame), because registers have no address.
 
 ```quiz
-A function has three local variables: `int i` (a loop counter), `int buf[4]`, and `int x`, whose address is passed as `scanf("%d", &x)`. Which ones must the compiler keep in memory (the stack frame) rather than in a register?
+A function has three local variables: `int i` (a loop counter), `int buf[4]`, and `int x`, whose address is passed as `scanf("%d", &x)`. (`scanf` reads a number that the user types. It needs x's address so it can store the number into x.) Which ones must the compiler keep in memory (the stack frame) rather than in a register?
 
 - [ ] All three: local variables always live on the stack, and only arguments ever go in registers. :: Plain locals like `i` usually live in registers: that's faster and they need no address.
 - [ ] Only `i`: a loop counter changes every pass and so it must be stored to memory each time. :: Changing often is exactly what registers are good at. `i` stays in a register.
@@ -278,6 +290,16 @@ volatile uint32_t *const SW   = (uint32_t *)0xFF200040;
 
 *LEDR = *SW;          // copy the switches onto the LEDs
 ```
+
+Reading the first line piece by piece, right to left:
+
+| Piece | What it means |
+|---|---|
+| `0xFF200000` | the LEDs' address, a plain number |
+| `(uint32_t *)` | a **cast**: "treat this number as the address of a 32-bit value" |
+| `uint32_t *const LEDR` | `LEDR` is a pointer to a 32-bit value. `const` means the pointer itself never changes: it always points at the LEDs |
+| `volatile` | every read and write really happens (explained just below) |
+| `*LEDR = *SW;` | read 32 bits from the switch address, and write them to the LED address |
 
 The same in assembly: `li t0, 0xFF200040` / `lw t1, 0(t0)` / `li t2, 0xFF200000` / `sw t1, 0(t2)`.
 
@@ -686,7 +708,7 @@ Extra practice: a program waits for KEY0 with `while (*KEY != 1) { }`, where `*K
 
 - [ ] Yes: KEY0 is pressed and so bit 0 of the register is 1, which ends it. :: Bit 0 is 1, but the test compares the *whole* register, which is 0b11 = 3, with 1.
 - [ ] No: pressed keys read 0, so the register `*KEY` is 0 and the test is true. :: The port inverts the pins, so pressed reads as 1 in software. Both keys down is 0b11.
-- [x] No: the register is 3, not 1, so the loop keeps going although KEY0 is down.
+- [x] No: the register reads 3, not 1, so the loop keeps going.
 - [ ] Yes: `!= 1` is false for any number that is not zero, such as 3. :: `!= 1` is false only when the value is exactly 1. 3 is not 1, so the test is true.
 
 > `*KEY != 1` tests the whole register, so it is wrong whenever KEY1 is also down. To test KEY0 alone, mask: `(*KEY & 1u) == 0` keeps waiting while KEY0 is up.
@@ -759,7 +781,7 @@ Extra practice: a game uses deadlines every 10 ms: 10, 20, 30, and so on, with `
 ```
 
 ```quiz
-Based on Lecture 18 (the race between main and an ISR). A shared `volatile int lives` starts at 3. Main gives a bonus life with `lives = lives + 1;`. The ISR sets `lives = 0` when the snake dies.
+Based on Lecture 18 (the race between main and an ISR, an **interrupt service routine**: the handler from Step 6). A shared `volatile int lives` starts at 3. Main gives a bonus life with `lives = lives + 1;`. The ISR sets `lives = 0` when the snake dies.
 
 Main reads `lives` (3). The interrupt is taken. The ISR sets `lives = 0`. Main adds 1 and writes. What is `lives` now? Type a number.
 

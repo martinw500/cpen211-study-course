@@ -13,9 +13,9 @@ This lesson covers Module 5 from zero. First, how a processor runs a program sto
 
 ## Step 1: From SimpleCPU to a stored-program computer
 
-**What you already built.** SimpleCPU (Lab 7) is a register file and an ALU in a loop. At each clock edge it reads two registers, the ALU combines them, and the result is written back into a register.
+**The CPU from Lab 7.** In Lab 7 you build SimpleCPU: a register file and an ALU (both from Crash 4) in a loop. At each clock edge it reads two registers, the ALU combines them, and the result is written back into a register.
 
-An **instruction** is just the set of control bits for one cycle: which registers to read, which ALU operation, and where to write. In Lab 7 you set those bits on the switches and pressed a key for every instruction. *You* were the program.
+An **instruction** is just the set of control bits for one cycle: which registers to read, which ALU operation, and where to write. In Lab 7 you set those bits on the board's switches and press a key for every instruction. *You* are the program.
 
 **Letting the computer do that itself.** A **stored-program computer** keeps its instructions as numbers in memory, and fetches them by itself:
 
@@ -65,7 +65,7 @@ addi t0, t0, -1
 
 - [ ] 13: `slli t0, t0, 2` adds 2 to t0, and then the last line subtracts 1. :: `slli` is a shift left by 2 places, which multiplies by 4, not adds 2.
 - [x] 15: 7 − 3 = 4, then shifted left 2 places is 4 × 4 = 16, then 16 − 1 = 15.
-- [ ] −17: `sub` computes t2 − t1 = −4, the shift makes that −16, and adding −1 gives −17. :: `sub rd, rs1, rs2` is rs1 − rs2: 7 − 3, the first source minus the second.
+- [ ] −17: `sub` computes t2 − t1 = −4, the shift makes that −16, and adding −1 gives −17. :: `sub` takes the first source minus the second: 7 − 3, not 3 − 7.
 - [ ] 7: `addi` with a negative number is not allowed and the CPU skips that instruction. :: Negative immediates are fine: `addi t0, t0, -1` is how RISC-V subtracts a constant.
 
 > sub: 7 − 3 = 4. slli by 2: 4 × 2² = 16. addi −1: 15.
@@ -426,6 +426,7 @@ _start: li   a0, 1           # file 1 = the screen
 msg:    .ascii "Hi\n"        # 3 bytes: 'H', 'i', newline
 ```
 
+- `.text` starts the code and `.data` starts the data (Step 3). `_start:` is the label where the program begins, and `.global _start` makes that label visible to the tool that builds the program, so it knows where to start.
 - `write` needs three things: `a0` = where to write (1 is the screen), `a1` = the address of the bytes, `a2` = how many bytes.
 - `write` puts its answer, the number of bytes written, **in `a0`**. That wipes out the 1. So set `a0 = 1` again before every print, and copy any value you need out of `a0` first.
 - Without the exit `ecall`, the CPU keeps running whatever bytes come next in memory.
@@ -565,6 +566,50 @@ In the rectangle program, someone moves `li t1, 0` up to the very top, next to `
 
 > The inner counter must restart at the start of every row. That's why `li t1, 0` sits inside the outer loop, just before `col:`. Lab 8's triangle does the same, except row number r prints r + 1 characters, so the inner limit changes each row.
 
+**Running it on the lab server, and gdb.**
+
+**What it's for.** On this page, Check runs your code for you. In the labs (from Lab 0 on) you run it yourself on the course's Linux servers, `cpen211-ssh`, which have real RISC-V processors. You connect with `ssh`, write a `.s` file, and turn it into a program in three steps:
+
+| Step | You type | What it does |
+|---|---|---|
+| 1. assemble | `as prog.s -g -o prog.s.o` | turns each line of text into its 32-bit instruction. `-g` keeps your line numbers for gdb |
+| 2. link | `ld prog.s.o --no-relax -o prog.s.exe` | the **linker** (`ld`) gives every label a real address and makes the runnable file |
+| 3. run | `./prog.s.exe` | runs it. Anything it prints appears in the terminal |
+
+**gdb is the testbench for assembly.** In Crash 2 a testbench let you watch the wires of a circuit. gdb lets you watch the registers of a running program, one instruction at a time. Start it with `gdb prog.s.exe`, then (`_start` is the label where the program begins, as in the programs above):
+
+| You type | What it does |
+|---|---|
+| `break _start` (or `break loop`) | stop when the program reaches that label |
+| `run` | start the program. It runs until it hits a break |
+| `si` | "step instruction": run exactly one instruction, then stop again |
+| `info registers` | show every register |
+| `p $t0` | print one register, here `t0` |
+| `continue` | run on to the next break |
+
+A typical session for a loop: `break loop`, `run`, then `si` a few times, with `p $t0` after each one, to watch the counter go 0, 1, 2. If it doesn't change the way you expected, the bug is in the instruction you just stepped over.
+
+```quiz
+Your program's loop never finishes. In gdb you set `break loop`, `run`, and then type `continue` again and again. Each time, `p $t0` prints 0. What does that tell you?
+
+- [ ] The break is in the wrong place, because `continue` should skip the loop entirely and stop at the exit `ecall`. :: `continue` runs to the next break, and the break is at `loop`, so it stops there once per pass.
+- [x] Nothing changes `t0` on the way round, so the loop's exit test can never become true.
+- [ ] `t0` is reset by gdb every time it stops, so the value you print is always 0 whatever the program does. :: gdb only reads registers. It never changes them unless you tell it to.
+- [ ] The program never reached the loop at all, so gdb is showing the starting value of `t0`, which is 0. :: If it never reached `loop`, the break would never fire and `continue` would not stop there.
+
+> Each `continue` is one more trip round the loop, and `t0` is still 0 every time. So the counter never moves: an `addi t0, t0, 1` is missing, or it updates a different register. Step through one pass with `si` to see which.
+```
+
+```quiz
+Why is there a separate link step (`ld`) at all? Why can't `as` make the program by itself?
+
+- [ ] `as` only checks the spelling of the instructions, and `ld` is the tool that actually turns them into machine code. :: `as` does make the machine code: the `.o` file already holds every instruction's 32 bits.
+- [ ] `ld` makes the program faster, by removing the comments and the labels that `as` left in the file. :: Comments never reach the `.o` file at all. And `--no-relax` actually tells `ld` *not* to shorten anything.
+- [x] `as` doesn't know yet where in memory each piece will sit. `ld` picks the addresses, so `la a1, msg` can get a real one.
+- [ ] `as` works only on one line at a time, so `ld` is needed to put the lines back in the right order. :: `as` reads the whole file and keeps every line in order. It is the addresses that are still missing.
+
+> A program can be built from several `.o` files, and `.text` and `.data` each need a place in memory. Only the linker sees all of it, so it picks the final addresses and fills them into instructions like `la`. That's also why `--no-relax` matters in this course: it stops `ld` from rewriting `la` into a shorter form that depends on a helper register these programs never set up.
+
 ## Step 6: Functions and the stack
 
 **What a function call needs.** A function is a piece of code you can run from many places. When it's finished, it must go back to wherever it was called from. So the call saves the way back:
@@ -578,7 +623,7 @@ square: mul  a0, a0, a0     # argument arrived in a0; result goes back in a0
 
 - `jal ra, square` (or `call square`) puts the address of the next line (PC + 4) in `ra`, then jumps to `square`. `ret` jumps back to the address in `ra`.
 - Arguments go in `a0`–`a7`. The answer comes back in `a0`.
-- The **calling convention** is the rule both sides agree on. A function may change `t0`–`t6` and `a0`–`a7` freely. It must give back `s0`–`s11` and `sp` unchanged. So keep a value you need after a call in an `s` register, or save it.
+- The **calling convention** is the rule both sides agree on: the **caller** (the function making the call) and the **callee** (the function being called). A function may change `t0`–`t6` and `a0`–`a7` freely. It must give back `s0`–`s11` and `sp` unchanged. So keep a value you need after a call in an `s` register, or save it.
 
 **What the stack is for.** A function sometimes has to use a register it must give back, or make another call that overwrites `ra`. It needs somewhere to put the old value. That place is the **stack**: an area of memory used like a pile of plates. `sp` points to the top plate, and the stack grows **down**, toward lower addresses.
 
@@ -709,7 +754,7 @@ The other formats, from left to right:
 | Format | Used by | Fields, from bit 31 down |
 |---|---|---|
 | R | `add`, `sub`, `and` | funct7, rs2, rs1, funct3, rd, opcode |
-| I | `addi`, `lw`, `jalr` | imm[11:0], rs1, funct3, rd, opcode |
+| I | `addi`, `lw`, `jalr` (the jump that `ret` uses) | imm[11:0], rs1, funct3, rd, opcode |
 | S | `sw`, `sb` | imm[11:5], rs2, rs1, funct3, imm[4:0], opcode |
 | B | `beq`, `bne` | like S, with the offset bits shuffled |
 | U | `lui` | imm[31:12], rd, opcode |
@@ -1055,7 +1100,7 @@ fibdone:
 ~~~
 ```
 
-The next two questions use DDCA Exercise 6.21. Ben Bitdiddle wants f(a, b) = 2a + 3b for nonnegative b, and writes (in C) `f(a, b)` as `j = a; return j + a + g(b);` and `g(x)` as `k = 3; if (x == 0) return 0; else return k + g(x − 1);`. His assembly, with a `test` that calls f(5, 3):
+The next two questions use DDCA Exercise 6.21. Ben Bitdiddle wants f(a, b) = 2a + 3b for nonnegative b, and writes (in C) `f(a, b)` as `j = a; return j + a + g(b);` and `g(x)` as `k = 3; if (x == 0) return 0; else return k + g(x − 1);`. His assembly, with a `test` that calls f(5, 3): In this code `jr ra` means the same as `ret`: jump to the address in `ra`. The number at the start of each line is that instruction's address.
 
 ~~~asm
 # f: a0 = a, a1 = b, s4 = j;   g: a0 = x, s4 = k
@@ -1101,7 +1146,7 @@ From DDCA Exercise 6.21 (a): "If the code runs starting at test, what value is i
 hint: g(x) adds 3 once per level until x = 0, so g(3) = 9.
 hint: f returns g(b) + a + j, with j = a = 5.
 
-> g(3) = 3 + g(2) = 3 + 3 + g(1) = 3 + 3 + 3 + g(0) = 9. Then f adds a (5, reloaded from the stack into `t0`) and j (5, in `s4`): 9 + 5 + 5 = 19 = 2·5 + 3·3. Each g call saves and restores `s4`, so f's j = 5 survives all the recursive calls that set k = 3. (Checked in RARS.)
+> g(3) = 3 + g(2) = 3 + 3 + g(1) = 3 + 3 + 3 + g(0) = 9. Then f adds a (5, reloaded from the stack into `t0`) and j (5, in `s4`): 9 + 5 + 5 = 19 = 2·5 + 3·3. Each g call saves and restores `s4`, so f's j = 5 survives all the recursive calls that set k = 3. (Checked in RARS, the RISC-V simulator that runs the checks on this page.)
 ```
 
 ```quiz
