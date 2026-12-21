@@ -76,18 +76,20 @@ In the K-map for D, no two 1s are neighbours, so its minimal SOP is all five min
 
 DDCA Exercise 2.28 asks: "Find a minimal Boolean equation for the function in Figure 2.85. Remember to take advantage of the don't care entries." Here is Figure 2.85 as a map, circled (this part is worked for you):
 
-```text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      X      0      1ac    1c
-CD=01      X      X      1a     0
-CD=11      0      X      1ab    1b
-CD=10      X      0      Xabc   Xbc
-
-a: AB
-b: AC
-c: AD'
+```figure
+kmap
+-
+name Y
+cols AB
+rows CD
+X 0 1 1
+X X 1 0
+0 X 1 1
+X 0 X X
+circle 0-3 2 | AB
+circle 2-3 2-3 | AC
+circle 3-0 2-3 | AD'
 ```
-
 So `Y = AB + AC + AD'`. (Other choices are just as short, such as `AB + AC + B'D'`; the X's allow several.) Factoring out A with distributivity gives `Y = A(B + C + D')`: one NOT, one 3-input OR and one 2-input AND.
 
 ```code
@@ -288,14 +290,17 @@ A 4-input map has 1s in its four corners and 0s everywhere else. What is the min
 ```quiz
 This map has an X at `0100`. Should you circle it?
 
-~~~text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      0      X      0      0
-CD=01      0      1      1      0
-CD=11      0      1      1      0
-CD=10      0      0      0      0
+~~~figure
+kmap
+-
+name Y
+cols AB
+rows CD
+0 X 0 0
+0 1 1 0
+0 1 1 0
+0 0 0 0
 ~~~
-
 - [ ] Yes: pair it with `0101` below it, since X's should always be used. :: That pair adds a second product, `A'BC'`, but `0101` is already covered. It costs a gate and covers nothing new.
 - [ ] Yes: it grows the middle block into a block of eight. :: A block of eight holding `0100` would also hold `1100`, `0110` or other 0 squares. No such block is all 1s and X's.
 - [x] No: the block `BD` already covers every 1, so the X can stay 0.
@@ -312,14 +317,17 @@ hint: In that block of eight only B is constant (B=0): it reads `B'`. Then the b
 hint: `assign y = ~b | c & ~d;`
 Minimize this map as the module `eight`. The check compares it with the map on all 16 rows.
 
-~~~text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      1      0      0      1
-CD=01      1      0      0      1
-CD=11      1      0      0      1
-CD=10      1      1      1      1
+~~~figure
+kmap
+-
+name Y
+cols AB
+rows CD
+1 0 0 1
+1 0 0 1
+1 0 0 1
+1 1 1 1
 ~~~
-
 ~~~starter
 module eight(input logic a, b, c, d, output logic y);
   assign y = ~a & ~b | a & ~b;

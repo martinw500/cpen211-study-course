@@ -14,28 +14,32 @@ Now the map wraps both ways. The left and right columns are neighbours, and so a
 
 To see it, roll the map: move the last column to the front and the last row to the top. Each label still differs from the next by one bit, so it is the same map, and the corners meet as an ordinary square:
 
-```text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      1a     0      0      1a
-CD=01      0      0      0      0
-CD=11      0      0      0      0
-CD=10      1a     0      0      1a
-
-a: B'D'
+```figure
+kmap all
+-
+name Y
+cols AB
+rows CD
+1 0 0 1
+0 0 0 0
+0 0 0 0
+1 0 0 1
+circle 3-0 3-0 | B'D'
 ```
-
 Rolled:
 
-```text
-Y       AB=10  AB=00  AB=01  AB=11
-CD=10      1a     1a     0      0
-CD=00      1a     1a     0      0
-CD=01      0      0      0      0
-CD=11      0      0      0      0
-
-a: B'D'
+```figure
+kmap all
+-
+name Y
+cols AB 10 00 01 11
+rows CD 10 00 01 11
+1 1 0 0
+1 1 0 0
+0 0 0 0
+0 0 0 0
+circle 0-1 0-1 | B'D'
 ```
-
 The rules, from Lecture 5 (Sep 24), slide 47, and the textbook:
 
 - Every 1 is inside at least one circle. A 1 may be in several.
@@ -46,16 +50,18 @@ The rules, from Lecture 5 (Sep 24), slide 47, and the textbook:
 
 Each doubling drops one more input: a pair keeps 3 letters, a block of four keeps 2, a block of eight keeps 1. Here the middle block of four is circled:
 
-```text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      0      0      0      0
-CD=01      0      1a     1a     0
-CD=11      0      1a     1a     0
-CD=10      0      0      0      0
-
-a: BD
+```figure
+kmap all
+-
+name Y
+cols AB
+rows CD
+0 0 0 0
+0 1 1 0
+0 1 1 0
+0 0 0 0
+circle 1-2 1-2 | BD
 ```
-
 B=1 and D=1 in all four squares. A and C change, so they drop: `a` reads `BD`.
 
 ```quiz
@@ -79,17 +85,19 @@ hint: Circle `b` is the four corners. Which two inputs are the same in `0000`, `
 hint: `assign g1 = a & ~b;` and `assign g2 = ~b & ~d;`
 Write the product for circle `a` as `g1`, and for circle `b` as `g2`, in the module `two_circles`.
 
-~~~text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      1b     0      0      1ab
-CD=01      0      0      0      1a
-CD=11      0      0      0      1a
-CD=10      1b     0      0      1ab
-
-a: ?
-b: ?
+~~~figure
+kmap all
+-
+name Y
+cols AB
+rows CD
+1 0 0 1
+0 0 0 1
+0 0 0 1
+1 0 0 1
+circle 0-3 3 | ?
+circle 3-0 3-0 | ?
 ~~~
-
 The starter wrote one minterm for each circle instead of reading the whole circle.
 
 ~~~starter
@@ -134,19 +142,21 @@ endmodule
 
 From Lecture 5 (Sep 24), slides 48-49. The 1s are on rows 0, 2, 3, 5, 6, 7, 8, 9 and 10 of the truth table. Copied into the map and circled:
 
-```text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      1d     0      0      1cd
-CD=01      0      1b     0      1c
-CD=11      1a     1ab    0      0
-CD=10      1ad    1a     0      1d
-
-a: A'C
-b: A'BD
-c: AB'C'
-d: B'D'
+```figure
+kmap
+-
+name Y
+cols AB
+rows CD
+1 0 0 1
+0 1 0 1
+1 1 0 0
+1 1 0 1
+circle 2-3 0-1 | A'C
+circle 1-2 1 | A'BD
+circle 0-1 3 | AB'C'
+circle 3-0 3-0 | B'D'
 ```
-
 - `a`: the block of four in columns `00`, `01` and rows `11`, `10`. A=0 and C=1 throughout, so `A'C`.
 - `b`: the 1 at `0101` has 0s above, to the left and to the right. Its only neighbouring 1 is `0111` below it, so it gets a pair: `A'BD`. It can't grow to four: every block of four holding both squares also takes in a 0 (`0100`, `0001` or `1101`).
 - `c`: `1001` pairs with `1000` above it: `AB'C'`.
@@ -162,14 +172,17 @@ hint: That leaves `1101`. The biggest circle holding it is the block of four in 
 hint: `assign y = ~a & b | b & ~c | ~c & ~d;`
 Minimize this map and write the result as the module `row_col`. With 16 rows, the check counts the rows that don't match and shows you the first one.
 
-~~~text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      1      1      1      1
-CD=01      0      1      1      0
-CD=11      0      1      0      0
-CD=10      0      1      0      0
+~~~figure
+kmap
+-
+name Y
+cols AB
+rows CD
+1 1 1 1
+0 1 1 0
+0 1 0 0
+0 1 0 0
 ~~~
-
 ~~~starter
 module row_col(input logic a, b, c, d, output logic y);
   assign y = ~a & b | ~c & ~d;
@@ -244,16 +257,18 @@ hint: The whole row `CD=11` is 1s. A row of four keeps only the two inputs that 
 hint: `assign g = c & d;`
 Someone circled the pair `a` (`ACD`) in this map. It is not prime. Write the prime implicant it grows into as the module `grow`.
 
-~~~text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      0      0      0      0
-CD=01      0      0      0      0
-CD=11      1      1      1a     1a
-CD=10      1      1      0      1
-
-a: ACD
+~~~figure
+kmap all
+-
+name Y
+cols AB
+rows CD
+0 0 0 0
+0 0 0 0
+1 1 1 1
+1 1 0 1
+circle 2 2-3 | ACD
 ~~~
-
 ~~~starter
 module grow(input logic a, b, c, d, output logic g);
   assign g = a & c & d;
@@ -291,19 +306,21 @@ From DDCA Exercise 2.21: "Alyssa P. Hacker says that any Boolean function can be
 
 The textbook's solution uses this map. It has four prime implicants:
 
-```text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      1ad    0      1bc    1cd
-CD=01      0      0      1b     0
-CD=11      0      0      0      0
-CD=10      1a     0      0      0
-
-a: A'B'D'
-b: ABC'
-c: AC'D'
-d: B'C'D'
+```figure
+kmap
+-
+name Y
+cols AB
+rows CD
+1 0 1 1
+0 0 1 0
+0 0 0 0
+1 0 0 0
+circle 3-0 0 | A'B'D'
+circle 0-1 2 | ABC'
+circle 0 2-3 | AC'D'
+circle 0 3-0 | B'C'D'
 ```
-
 Start with the 1s that only one prime covers. `0010` is only in `a`, and `1101` is only in `b`, so both are needed. Together they cover `0000`, `0010`, `1100` and `1101`. Only `1000` is left, and **either** `c` or `d` covers it. Take one. The other is a prime implicant whose 1s are all covered already, so it would add a gate for nothing.
 
 ```code

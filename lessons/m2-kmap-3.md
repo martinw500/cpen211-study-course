@@ -16,14 +16,16 @@ Lecture 5 (Sep 24) gives two more: a car's brake and accelerator are built so th
 
 Worked: `refill` is 1 when the water is below the middle switch. Let A = `s3`, B = `s2`, C = `s1`:
 
-```text
-Y      AB=00  AB=01  AB=11  AB=10
-C=0      1a     X      X      Xa
-C=1      1a     0      0      Xa
-
-a: B'
+```figure
+kmap all
+-
+name Y
+cols AB
+rows C
+1 X X X
+1 0 0 X
+circle 0-1 3-0 | B'
 ```
-
 Circling the two X's in column `AB=10` along with the two 1s makes a block of four, which wraps: `B'`. So `refill = s2'`. That makes physical sense: if the middle switch is dry, the water is below it.
 
 ```quiz
@@ -74,18 +76,20 @@ Lecture 5 (slide 51) adds one rule to the K-map rules from [Minimizing with K-ma
 
 From Lecture 5 (Sep 24), slides 52-53. The 1s are rows 0, 2, 3, 6, 7, 8 and 9; rows 5 and 10 to 15 are don't cares:
 
-```text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      1c     0      Xb     1bc
-CD=01      0      X      Xb     1b
-CD=11      1a     1a     Xab    Xab
-CD=10      1ac    1a     Xab    Xabc
-
-a: C
-b: A
-c: B'D'
+```figure
+kmap
+-
+name Y
+cols AB
+rows CD
+1 0 X 1
+0 X X 1
+1 1 X X
+1 1 X X
+circle 2-3 0-3 | C
+circle 0-3 2-3 | A
+circle 3-0 3-0 | B'D'
 ```
-
 - `a`: treating the four X's in the bottom two rows as 1s makes a block of **eight**: both rows where C=1. It reads `C`.
 - `b`: the 1s at `1000` and `1001` join the six X's in columns `11` and `10`: another block of eight, `A`.
 - `c`: the 1 at `0000` is still uncovered. The corners give `B'D'`.
@@ -111,14 +115,17 @@ hint: `1001` joins the X's at `1101`, `1111` and `1011` in a block of four: A=1 
 hint: `assign p = a & d;`, `assign q = c & ~d;` and `assign y = p | q;`
 Minimize this map using its don't cares, as the module `dc_col`. Write each circle as its own signal: `p` is the circle holding the 1 at `1001`, `q` is the circle holding the 1 at `0010`, and `y = p | q`.
 
-~~~text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      0      0      0      0
-CD=01      0      0      X      1
-CD=11      0      0      X      X
-CD=10      1      1      X      1
+~~~figure
+kmap
+-
+name Y
+cols AB
+rows CD
+0 0 0 0
+0 0 X 1
+0 0 X X
+1 1 X 1
 ~~~
-
 The check tests `y` only on the care rows (the 0s and 1s). It tests `p` and `q` on all 16 rows: once you pick a circle, it is a fixed product, so its value on every row is set. That is how the check sees whether your circles are as big as the X's allow. The starter's `y` is right on every care row, but its `p` ignores the X's.
 
 ~~~starter
@@ -233,19 +240,21 @@ A **seven-segment decoder** takes a BCD digit `D[3:0]` and has one output per se
 
 Worked: DDCA Example 2.11, segment `Sa` (the top bar), with inputs 10 to 15 as don't cares. Here A, B, C, D stand for `D[3]`, `D[2]`, `D[1]`, `D[0]`. `Sa` is lit for digits 0, 2, 3, 5, 6, 7, 8 and 9:
 
-```text
-Sa      AB=00  AB=01  AB=11  AB=10
-CD=00      1c     0      Xb     1bc
-CD=01      0      1d     Xbd    1b
-CD=11      1a     1ad    Xabd   Xab
-CD=10      1ac    1a     Xab    Xabc
-
-a: C
-b: A
-c: B'D'
-d: BD
+```figure
+kmap
+-
+name Sa
+cols AB
+rows CD
+1 0 X 1
+0 1 X 1
+1 1 X X
+1 1 X X
+circle 2-3 0-3 | C
+circle 0-3 2-3 | A
+circle 3-0 3-0 | B'D'
+circle 1-2 1-2 | BD
 ```
-
 So `Sa = A + B'D' + BD + C`, in the textbook's names `Sa = D3 + D2'D0' + D2D0 + D1`. The corner block `c` is the wrap-around circle the textbook points out.
 
 Segment `f` (the top-left bar) is lit for digits 0, 4, 5, 6, 8 and 9:
@@ -311,14 +320,17 @@ You move `seg_f` to the DE10-Lite, whose segments are active-low. Digit 1 should
 
 From DDCA Exercise 2.31: "Find a minimal Boolean equation for the function in Figure 2.86. Remember to take advantage of the don't care entries." Here is Figure 2.86 as a map:
 
-```text
-Y       AB=00  AB=01  AB=11  AB=10
-CD=00      0      0      0      1
-CD=01      1      X      1      0
-CD=11      X      X      1      1
-CD=10      X      X      X      0
+```figure
+kmap
+-
+name Y
+cols AB
+rows CD
+0 0 0 1
+1 X 1 0
+X X 1 1
+X X X 0
 ```
-
 ```code
 title: From DDCA Exercise 2.31
 lang: sv

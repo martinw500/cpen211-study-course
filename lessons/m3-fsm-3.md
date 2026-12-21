@@ -14,22 +14,25 @@ Step 7 of the 8 turns the encoded table into equations. Every next-state bit and
 
 Take the 2-bit saturating up/down counter from [State tables and state encoding](#/m3-fsm-2) (A = 00, B = 01, C = 10, D = 11). Here is its encoded table, already in Gray row order:
 
-```text
- y1 y0 |  u=0: Y1 Y0  |  u=1: Y1 Y0
-  0  0 |       0  0   |       0  1
-  0  1 |       0  0   |       1  0
-  1  1 |       1  0   |       1  1
-  1  0 |       0  1   |       1  1
-```
+| y1 y0 | u=0: Y1 Y0 | u=1: Y1 Y0 |
+|---|---|---|
+| 0 0 | 0 0 | 0 1 |
+| 0 1 | 0 0 | 1 0 |
+| 1 1 | 1 0 | 1 1 |
+| 1 0 | 0 1 | 1 1 |
 
 The map for `Y1` takes only the `Y1` digit from each cell:
 
-```text
-Y1         u=0  u=1
-y1y0=00     0    0
-y1y0=01     0    1
-y1y0=11     1    1
-y1y0=10     0    1
+```figure
+kmap
+-
+name Y1
+cols u
+rows y1,y0
+0 0
+0 1
+1 1
+0 1
 ```
 
 In Lecture 8 (Oct 6) the instructor called this "the part most people screw up". The two usual slips:
@@ -51,13 +54,40 @@ hint: The `u=0` cells are 00, 00, 10, 01, so their `Y0` digits are 0, 0, 0, 1.
 ```quiz
 Three students drew the `Y0` map for the counter:
 
-~~~text
-P (rows 00 01 10 11)   Q (rows 00 01 11 10)   R (rows 00 01 11 10)
-     u=0  u=1               u=0  u=1               u=0  u=1
-00    0    1           00    0    0           00    0    1
-01    0    0           01    0    1           01    0    0
-10    1    1           11    1    1           11    0    1
-11    0    1           10    0    1           10    1    1
+~~~figure
+kmap
+Map P
+name Y0
+cols u
+rows y1,y0 00 01 10 11
+0 1
+0 0
+1 1
+0 1
+~~~
+
+~~~figure
+kmap
+Map Q
+name Y0
+cols u
+rows y1,y0
+0 0
+0 1
+1 1
+0 1
+~~~
+
+~~~figure
+kmap
+Map R
+name Y0
+cols u
+rows y1,y0
+0 1
+0 0
+0 1
+1 1
 ~~~
 
 Which one can you circle to get `Y0`?
@@ -74,16 +104,19 @@ Which one can you circle to get `Y0`?
 
 Now circle as in Module 2. For `Y1` there is no block of four, but three pairs cover all the 1s, and each is needed:
 
-```text
-Y1         u=0  u=1
-y1y0=00     0    0
-y1y0=01     0    1a
-y1y0=11     1c   1abc
-y1y0=10     0    1b
-
-a: u·y0     (rows 01 and 11, column u=1)
-b: u·y1     (rows 11 and 10, column u=1)
-c: y1·y0    (row 11, both columns)
+```figure
+kmap
+-
+name Y1
+cols u
+rows y1,y0
+0 0
+0 1
+1 1
+0 1
+circle 1-2 1 | u·y0 | Rows 01 and 11, column u = 1.
+circle 2-3 1 | u·y1 | Rows 11 and 10, column u = 1.
+circle 2 0-1 | y1·y0 | Row 11, both columns.
 ```
 
 So `Y1 = u·y0 + u·y1 + y1·y0`. In words: the high bit becomes 1 when counting up from 1 or more, or when sitting at 3. That is the instructor's answer in Lecture 8 too.
@@ -154,13 +187,12 @@ C/1 : w=0 -> A, w=1 -> C
 
 Three states need 2 bits. The class chose A = 00, B = 01, C = 11. Code 10 is never used: no arrow leads to it, and reset starts at 00. A code that never happens is a **don't care** (`x`), as in [Don't cares](#/m2-kmap-3): you may treat it as 0 or 1, whichever makes bigger circles.
 
-```text
- y1 y0 |  w=0: Y1 Y0  |  w=1: Y1 Y0  | z
-  0  0 |       0  0   |       0  1   | 0    A
-  0  1 |       0  0   |       1  1   | 0    B
-  1  1 |       0  0   |       1  1   | 1    C
-  1  0 |       x  x   |       x  x   | x    unused
-```
+| y1 y0 | w=0: Y1 Y0 | w=1: Y1 Y0 | z | state |
+|---|---|---|---|---|
+| 0 0 | 0 0 | 0 1 | 0 | A |
+| 0 1 | 0 0 | 1 1 | 0 | B |
+| 1 1 | 0 0 | 1 1 | 1 | C |
+| 1 0 | x x | x x | x | unused |
 
 The `Y1` map has 1s only at rows 01 and 11 of the `w=1` column: one pair, `Y1 = w·y0`. The other two maps are yours, and the don't care helps both. Without it, `Y0` would need two terms (`w·y1' + w·y0`) and `z` would be `y1·y0`.
 

@@ -167,20 +167,36 @@ Suppose the OR gate in `glitchy` had a delay of 4 instead of 1. The glitch at th
 
 You can see the risk without a trace. Draw `Y = A'B' + BC` on a K-map (rows `A`, columns `BC`; the columns are in the K-map order 00, 01, 11, 10):
 
-```text
-        BC
- A    00  01  11  10
- 0     1   1   1   0      circle 1: A'B'  (000, 001)
- 1     0   0   1   0      circle 2: BC    (011, 111)
+```figure
+kmap
+-
+name Y
+cols BC
+rows A
+1 1 1 0
+0 0 1 0
+circle 0 0-1 | A'B' | Squares 000 and 001.
+circle 0-1 2 | BC | Squares 011 and 111.
 ```
 
 The two circles touch: the square `001` is in circle 1 and the next square `011` is in circle 2. The glitch case, `A = 0, C = 1` with `B` moving, is the step from `001` to `011`. The output has to hand over from one circle to the other, and that hand-over is where it can dip.
 
 The fix is a third circle over the two squares that are next to each other: `001` and `011`, which is `A'C`. It stays on during the whole step, so the OR always sees a 1:
 
-```text
-Y = A'B' + BC + A'C
+```figure
+kmap
+The consensus circle (third) bridges the gap. Press Next.
+name Y
+cols BC
+rows A
+1 1 1 0
+0 0 1 0
+circle 0 0-1 | A'B'
+circle 0-1 2 | BC
+circle 0 1-2 | A'C | It covers 001 and 011, the step where the other two hand over.
 ```
+
+`Y = A'B' + BC + A'C`
 
 `A'C` is the **consensus** term of the other two. [Simplifying an equation](#/m2-bool-5) showed it is *logically* redundant, since it never changes the truth table. Here it is *physically* useful, because it covers the gap. Redundant for the function, useful for the timing.
 

@@ -378,36 +378,39 @@ const DRAW = {
         note: `${nx} = ${s.v}${ux ? " " + ux : ""} gives ${ny} = <b>${+y.toFixed(2)}${uy ? " " + uy : ""}</b>.` }; } };
   },
 
-  // kmap: `cols AB`, `rows CD` (Gray-code order is added), then one line of 0 1 X ? per row, then optional
-  // `circle rows cols | term | why` with display positions, e.g. `circle 0-1 3-0` (a range may wrap). Circles get Back/Next.
-  kmap(lines) {
-    const names = l => (l.includes(" ") ? l.split(/\s+/) : [...l]), gray = n => n === 1 ? ["0", "1"] : n === 2 ? ["00", "01", "11", "10"] : null;
-    let cv, rv; const G = [], C = [];
-    for (const l of lines) { let m; if ((m = l.match(/^cols\s+(.+)/))) cv = names(m[1]); else if ((m = l.match(/^rows\s+(.+)/))) rv = names(m[1]);
-      else if ((m = l.match(/^circle\s+(\d)(?:-(\d))?\s+(\d)(?:-(\d))?\s*(?:\|\s*([^|]*?)\s*(?:\|\s*(.*))?)?$/))) C.push({ r: [+m[1], +(m[2] ?? m[1])], c: [+m[3], +(m[4] ?? m[3])], t: m[5] || "", why: m[6] || "" });
-      else if (/^[01Xx?-](\s+[01Xx?-])*$/.test(l)) G.push(l.split(/\s+/).map(v => v === "-" ? "X" : v.toUpperCase())); else throw Error("can't read: " + l); }
-    const ch = cv && gray(cv.length), rh = rv && gray(rv.length);
+  // kmap: `cols AB`, `rows CD` or `rows y1,y0` (Gray order 00 01 11 10 is added; or list your own: `cols AB 10 00 01 11`), optional `name Y`,
+  // then one line per row: 0 1 X, ? for blank, or any word. `circle rows cols | term | why` uses display positions
+  // (`circle 0-1 3-0`, a range may wrap). Circles come one at a time with Back/Next; `kmap all` starts with all of them drawn.
+  kmap(lines, opts = []) {
+    const names = l => (l.includes(",") ? l.split(",") : [...l]), gray = n => n === 1 ? ["0", "1"] : n === 2 ? ["00", "01", "11", "10"] : null;
+    let cv, rv, ch, rh, name = ""; const G = [], C = [];
+    const axis = l => { const [v, ...o] = l.trim().split(/\s+/), vs = names(v), h = o.length ? o : gray(vs.length); if (!h || h.length !== 2 ** vs.length || h.some(x => x.length !== vs.length)) throw Error("can't read: " + l); return [vs, h]; };
+    for (const l of lines) { let m; if ((m = l.match(/^cols\s+(.+)/))) [cv, ch] = axis(m[1]); else if ((m = l.match(/^rows\s+(.+)/))) [rv, rh] = axis(m[1]); else if ((m = l.match(/^name\s+(.+)/))) name = m[1];
+      else if ((m = l.match(/^circle\s+(\d)(?:-(\d))?\s+(\d)(?:-(\d))?\s*(?:\|\s*([^|]*?)\s*(?:\|\s*(.*))?)?$/))) C.push({ r: [+m[1], +(m[2] ?? m[1])], c: [+m[3], +(m[4] ?? m[3])], t: m[5] === "?" ? "" : m[5] || "", why: m[6] || "" });
+      else G.push(l.split(/\s+/).map(v => v === "-" ? "X" : /^[01x?]$/i.test(v) ? v.toUpperCase() : v)); }
     if (!ch || !rh) throw Error("needs cols and rows with 1 or 2 inputs each");
     if (G.length !== rh.length || G.some(r => r.length !== ch.length)) throw Error(`needs ${rh.length} rows of ${ch.length} values`);
     const span = ([a, b], n) => { if (a >= n || b >= n) throw Error("circle outside the map"); const o = []; for (let i = a; ; i = (i + 1) % n) { o.push(i); if (i === b) break; } return o; };
     C.forEach(q => { q.rs = span(q.r, rh.length); q.cs = span(q.c, ch.length); if (![1, 2, 4].includes(q.rs.length) || ![1, 2, 4].includes(q.cs.length)) throw Error("a circle must be 1, 2 or 4 squares on each side");
       q.rs.forEach(r => q.cs.forEach(c => { if (G[r][c] === "0") throw Error(`circle ${q.t} covers a 0`); })); });
-    const W = 74, H = 52, X = Math.max(150, (FW - ch.length * W) / 2), Y = 64, runs = ix => ix.reduce((o, i) => (o.length && o.at(-1).at(-1) === i - 1 ? o.at(-1).push(i) : o.push([i]), o), []);
+    const word = G.flat().some(v => !/^[01X?]$/.test(v)), W = word ? Math.max(74, ...G.flat().map(v => tw(v, 9) + 16)) : 74, H = 52, X = Math.max(150, (FW - ch.length * W) / 2), Y = 64;
+    const runs = ix => ix.reduce((o, i) => (o.length && o.at(-1).at(-1) === i - 1 ? o.at(-1).push(i) : o.push([i]), o), []);
     const ring = (q, k) => { const cls = "r" + (k % 4 + 1), p = 4 + k % 4 * 3; let o = "";
       for (const rr of runs([...q.rs].sort((a, b) => a - b))) for (const cc of runs([...q.cs].sort((a, b) => a - b))) {
         const open = (run, all, n) => [run[0] === 0 && all.length < n && all.includes(n - 1) ? 18 : 0, run.at(-1) === n - 1 && all.length < n && all.includes(0) ? 18 : 0];
         const [ct, cb] = open(cc, q.cs, ch.length), [rt, rb] = open(rr, q.rs, rh.length);
         o += `<rect class="ring ${cls}" x="${X + cc[0] * W + p - ct}" y="${Y + rr[0] * H + p - rt}" width="${cc.length * W - 2 * p + ct + cb}" height="${rr.length * H - 2 * p + rt + rb}" rx="20"/>`; }
       return o; };
+    const cell = v => v === "?" ? "" : v, cls = v => v === "1" ? "big onT" : v === "X" ? "big r2t" : v === "0" ? "big mut" : "mono";
     const base = txt(X + ch.length * W / 2, 22, esc2(cv.join(""))) + ch.map((t, i) => txt(X + (i + .5) * W, 52, t, "mono")).join("") + txt(X - 66, Y + rh.length * H / 2 + 5, esc2(rv.join("")))
-      + rh.map((t, j) => txt(X - 22, Y + (j + .5) * H + 5, t, "mono")).join("")
-      + `<line class="grid" x1="${X - 44}" y1="${Y - 30}" x2="${X}" y2="${Y}"/>`
-      + G.map((r, j) => r.map((v, i) => `<rect class="cell" x="${X + i * W}" y="${Y + j * H}" width="${W}" height="${H}"/>` + txt(X + (i + .5) * W, Y + (j + .5) * H + 7, v === "?" ? "" : v, v === "1" ? "big onT" : v === "X" ? "big r2t" : "big mut")).join("")).join("");
+      + rh.map((t, j) => txt(X - 22, Y + (j + .5) * H + 5, t, "mono")).join("") + `<line class="grid" x1="${X - 44}" y1="${Y - 30}" x2="${X}" y2="${Y}"/>` + (name ? txt(X - 40, Y - 12, esc2(name), "big", "end") : "")
+      + G.map((r, j) => r.map((v, i) => `<rect class="cell" x="${X + i * W}" y="${Y + j * H}" width="${W}" height="${H}"/>` + txt(X + (i + .5) * W, Y + (j + .5) * H + (word && !/^[01X?]$/.test(v) ? 5 : 7), esc2(cell(v)), cls(v))).join("")).join("");
     const h = Y + rh.length * H + 22, sum = C.map(q => q.t).filter(Boolean).join(" + ");
-    return { label: "Karnaugh map", init: { n: 0 }, ctl: C.length ? [{ k: "n", step: C.length, text: "Circle" }] : [],
+    return { label: "Karnaugh map", init: { n: opts.includes("all") ? C.length : 0 }, ctl: C.length ? [{ k: "n", step: C.length, text: "Circle" }] : [],
       draw: ({ n }) => ({ h, svg: base + C.slice(0, n).map(ring).join(""), note: !C.length ? "" : n === 0 ? "Press Next to circle the groups one at a time."
-        : `${C[n - 1].t ? `This circle gives <b>${esc2(C[n - 1].t)}</b>. ` : ""}${esc2(C[n - 1].why)}${n === C.length && sum && C.length > 1 ? ` All together: <b>${esc2(sum)}</b>.` : ""}` }) };
+        : `${C[n - 1].t ? `This circle gives <b>${esc2(C[n - 1].t)}</b>. ` : ""}${esc2(C[n - 1].why)}${n === C.length && sum && C.length > 1 && C.every(q => q.t) ? ` All together: <b>${esc2(sum)}</b>.` : ""}` }) };
   },
+
   // bars: one row per line, `tpcq 0-50; tpd 50-450`, marks `at 500 next edge`, `unit ps`.
   bars(lines) {
     const R = [], M = []; let unit = "";

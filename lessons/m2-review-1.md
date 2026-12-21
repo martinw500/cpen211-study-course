@@ -71,14 +71,17 @@ hint: Row 7 is Sunday. It can happen, so it is a real 0, not an X.
 
 A K-map puts the rows on a grid in Gray-code order, so that neighbouring squares differ by one bit ([Karnaugh maps](#/m2-kmap-1)). Here `A B C D` are the bits of `day`, `A` first. The columns are `AB = 00, 01, 11, 10`, and the rows are `CD = 00, 01, 11, 10`. So row `CD = 01` in column `AB = 01` is `ABCD = 0101`, day 5. One row is left blank:
 
-```text
-L       AB=00  AB=01  AB=11  AB=10
-CD=00     X      0      X      X
-CD=01     1      1      X      X
-CD=11     ?      ?      ?      ?
-CD=10     0      0      X      X
+```figure
+kmap
+-
+name L
+cols AB
+rows CD
+X 0 X X
+1 1 X X
+? ? ? ?
+0 0 X X
 ```
-
 ```quiz
 This question is new. Fill in the blank row `CD = 11` from left to right, in the column order AB = 00, 01, 11, 10. Use 1, 0 and X.
 

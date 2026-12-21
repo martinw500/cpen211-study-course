@@ -16,18 +16,24 @@ A **Karnaugh map** (K-map) is the truth table redrawn as a grid, so that the pai
 
 From Lecture 5 (Sep 24), slide 42. Y is 1 only on rows `000` and `001`:
 
-```text
-Y      AB=00  AB=01  AB=11  AB=10
-C=0      1      0      0      0
-C=1      1      0      0      0
+```figure
+kmap
+-
+name Y
+cols AB
+rows C
+1 0 0 0
+1 0 0 0
 ```
-
 Look at the column order: 00, 01, 11, 10, not 00, 01, 10, 11. From each column to the next, only **one** bit changes: 00→01 flips B, 01→11 flips A, 11→10 flips B. In counting order, 01→10 would flip both. An order where each step changes one bit is called a **Gray code**. Here is the minterm in each square:
 
-```text
-        AB=00    AB=01    AB=11    AB=10
-C=0     A'B'C'   A'BC'    ABC'     AB'C'
-C=1     A'B'C    A'BC     ABC      AB'C
+```figure
+kmap
+The minterm in each square
+cols AB
+rows C
+A'B'C' A'BC' ABC' AB'C'
+A'B'C A'BC ABC AB'C
 ```
 
 Any two squares side by side (or one above the other) share every literal but one. That is exactly the pair that combining needs.
@@ -51,12 +57,15 @@ hint: The squares are rows `110` and `101` of the truth table. Their minterms ar
 hint: `assign y = a & b & ~c | a & ~b & c;`
 Here is a K-map. Write `y` as a sum of minterms, one per 1, in the module `read_map`.
 
-~~~text
-Y      AB=00  AB=01  AB=11  AB=10
-C=0      0      0      1      0
-C=1      0      0      0      1
+~~~figure
+kmap
+-
+name Y
+cols AB
+rows C
+0 0 1 0
+0 0 0 1
 ~~~
-
 The starter read the columns in counting order (00, 01, 10, 11). Press Check to see which rows that breaks.
 
 ~~~starter
@@ -86,15 +95,17 @@ endmodule
 
 Now circle the two 1s from slide 42. They are one above the other, in column `AB=00`:
 
-```text
-Y      AB=00  AB=01  AB=11  AB=10
-C=0      1a     0      0      0
-C=1      1a     0      0      0
-
-a: A'B'
+```figure
+kmap all
+-
+name Y
+cols AB
+rows C
+1 0 0 0
+1 0 0 0
+circle 0-1 0 | A'B'
 ```
-
-The letter `a` marks the squares inside the circle. To read a circle, look at each input across its squares:
+The circle goes around both squares. To read a circle, look at each input across its squares:
 
 - A is 0 in both squares. It stays, as `A'`.
 - B is 0 in both. It stays, as `B'`.
@@ -123,14 +134,16 @@ hint: A is 0 in both, C is 1 in both, and B changes. So keep `A'` and `C`, and d
 hint: `assign g = ~a & c;`
 Write the product for the circle `a` as the module `circle_g`.
 
-~~~text
-Y      AB=00  AB=01  AB=11  AB=10
-C=0      0      0      0      0
-C=1      1a     1a     0      0
-
-a: ?
+~~~figure
+kmap all
+-
+name Y
+cols AB
+rows C
+0 0 0 0
+1 1 0 0
+circle 1 0-1 | ?
 ~~~
-
 The starter wrote the minterm of one square only, so it misses the other.
 
 ~~~starter
@@ -160,29 +173,33 @@ endmodule
 
 A whole function needs every 1 inside some circle. Each circle is one product, and you OR the products. From Lecture 5 (Sep 24), slide 45. Y is 1 on rows `010`, `011` and `111`:
 
-```text
-Y      AB=00  AB=01  AB=11  AB=10
-C=0      0      1a     0      0
-C=1      0      1ab    1b     0
-
-a: A'B
-b: BC
+```figure
+kmap
+-
+name Y
+cols AB
+rows C
+0 1 0 0
+0 1 1 0
+circle 0-1 1 | A'B
+circle 1 1-2 | BC
 ```
-
 Circle `a` is the column `AB=01`: A=0 and B=1 in both squares, C changes, so it reads `A'B`. Circle `b` is the pair in row C=1: B=1 and C=1 in both, A changes, so it reads `BC`. So `Y = A'B + BC`.
 
 The square `011` is in both circles. That is allowed. It is the same as copying a term with idempotency (T3') before combining twice, as you did in [Simplifying an equation](#/m2-bool-5).
 
 A circle can also hold **four** squares. Then **two** inputs change inside it, and both drop out. In this map, the four 1s fill columns `AB=01` and `AB=11`:
 
-```text
-Y      AB=00  AB=01  AB=11  AB=10
-C=0      0      1a     1a     0
-C=1      0      1a     1a     0
-
-a: B
+```figure
+kmap all
+-
+name Y
+cols AB
+rows C
+0 1 1 0
+0 1 1 0
+circle 0-1 1-2 | B
 ```
-
 Only B is the same (1) in all four squares, so `Y = B`. The bigger the circle, the fewer letters it keeps, and the smaller its AND gate. A circle holds 1, 2 or 4 squares (a power of two). Three is never allowed, because no single product is 1 on exactly three rows.
 
 ```code
@@ -193,12 +210,15 @@ hint: The 1 at `AB=11, C=0` still needs a circle. Pair it with the square below 
 hint: `assign y = c | a & b;`
 Circle this map and write the result as the module `four_pair`. The check compares your `y` with the map on all 8 rows.
 
-~~~text
-Y      AB=00  AB=01  AB=11  AB=10
-C=0      0      0      1      0
-C=1      1      1      1      1
+~~~figure
+kmap
+-
+name Y
+cols AB
+rows C
+0 0 1 0
+1 1 1 1
 ~~~
-
 ~~~starter
 module four_pair(input logic a, b, c, output logic y);
   assign y = c;
@@ -241,26 +261,33 @@ The column after `AB=10` would be `AB=00` again, and `10` → `00` flips only A.
 
 From DDCA Example 2.9: minimize the function with this K-map.
 
-```text
-Y      AB=00  AB=01  AB=11  AB=10
-C=0      1b     0      1a     1ab
-C=1      1b     0      0      1b
-
-a: AC'
-b: B'
+```figure
+kmap
+-
+name Y
+cols AB
+rows C
+1 0 1 1
+1 0 0 1
+circle 0 2-3 | AC'
+circle 0-1 3-0 | B'
 ```
-
 - Circle `b` is a square of four that wraps: columns `AB=10` and `AB=00`, both rows. B is 0 in all four squares. A and C change. So it reads `B'`.
 - Circle `a` covers the last 1, at `AB=11, C=0`. The biggest circle that fits is a pair with `AB=10`: A=1 and C=0 in both, B changes. It reads `AC'`.
 
 To see the wrap, roll the map: move the last column (`AB=10`) to the front. Each column still differs from the next by one bit, so it is the same map, and circle `b` is now an ordinary square of four:
 
-```text
-Y      AB=10  AB=00  AB=01  AB=11
-C=0      1ab    1b     0      1a
-C=1      1b     1b     0      0
+```figure
+kmap all
+-
+name Y
+cols AB 10 00 01 11
+rows C
+1 1 0 1
+1 1 0 0
+circle 0 3-0 | ?
+circle 0-1 0-1 | ?
 ```
-
 So `Y = AC' + B'`. The top-right square is in both circles, so `AC'` could be as big as possible. Without the wrap, you would need two separate pairs for the `B'` squares.
 
 ```quiz
@@ -282,12 +309,15 @@ hint: The wrapping pair is `AB=00` and `AB=10` in the top row. B=0 and C=0 in bo
 hint: `assign w = ~b & ~c;` and `assign y = a & ~c | w;`
 Minimize this map in the module `wrap_pair`. Write the circle that holds the 1 at `AB=00` as its own signal `w`, then `y` as the OR of your circles. The check tests `w` and `y` on all 8 rows.
 
-~~~text
-Y      AB=00  AB=01  AB=11  AB=10
-C=0      1      0      1      1
-C=1      0      0      0      0
+~~~figure
+kmap
+-
+name Y
+cols AB
+rows C
+1 0 1 1
+0 0 0 0
 ~~~
-
 The starter's `y` gives the right outputs, but it circled the 1 at `AB=00` as a single square, as if the map had hard edges. A single square keeps all three letters, so it is not as big as it can be. Press Check to see which rows the full circle covers.
 
 ~~~starter
