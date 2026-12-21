@@ -19,6 +19,15 @@ Y is 1 exactly when A and B **differ**: that is XOR. If Y were 1 when they were 
 ```quiz
 This question is new. A circuit puts a NOT on each input and then feeds both into an AND gate: `y = ~a & ~b`. Which single two-input gate has the same truth table? Type its name.
 
+~~~figure
+circuit
+-
+na = NOT a
+nb = NOT b
+y = AND na nb
+out y
+~~~
+
 = NOR
 hint: Write the four rows. For `a = 0, b = 0`, both NOTs give 1, and the AND gives 1. Now try the other three rows.
 hint: Y is 1 only in the row 00. Which gate is the opposite of OR?
@@ -136,6 +145,12 @@ endmodule
 
 ```quiz
 This question is new. In a 2-input CMOS NAND gate (pMOS P1 and P2 in parallel to VDD, nMOS N1 and N2 in series to GND), the transistor N2 breaks open and never conducts. With A = 1 and B = 1, what does the output `y` show?
+
+~~~figure
+mos static
+The NAND before N2 broke
+y = up A#P1|B#P2 ; down A#N1&B#N2
+~~~
 
 - [ ] 0, because both inputs are 1 and a NAND gives 0 for that row. :: The truth table assumes the path to GND is complete. With N2 gone, the series path is cut.
 - [ ] 1, because the broken transistor leaves the pull-up in charge. :: With A = B = 1 both pMOS are open, so the pull-up has no path to VDD either.

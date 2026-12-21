@@ -218,6 +218,12 @@ endmodule
 ```quiz
 Now a different mistake: both networks in **series** (pMOS in series on top, nMOS in series below). Which rows go wrong, and what does the check show for them?
 
+~~~figure
+mos static
+The broken NAND: both networks in series
+Y = up A&B ; down A&B
+~~~
+
 - [x] A=0 B=1 and A=1 B=0 float, so the check shows `z`.
 - [ ] A=0 B=1 and A=1 B=0 short, so the check shows `x`. :: A short needs both networks closed. With one input 0 and the other 1, each series chain has one open switch.
 - [ ] Only A=1 B=1 goes wrong, and it shows `x`. :: With A = B = 1, both pMOS are open, so the pull-up is broken and only the pull-down conducts: a correct 0.

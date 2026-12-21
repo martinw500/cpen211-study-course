@@ -369,6 +369,12 @@ endmodule
 ```quiz
 A closed transistor is not a perfect wire: it has some resistance, and resistances in series add up. In the four-input NOR, which output change is the **slowest**?
 
+~~~figure
+mos static
+A four-input NOR
+Y = up A&B&C&D ; down A|B|C|D
+~~~
+
 - [ ] `Y` falling, because four nMOS must all close to reach GND. :: The nMOS are in parallel. One closed nMOS is a full path to GND, and more closed ones only help.
 - [ ] Both are equally fast, because the gate is complementary. :: Complementary means exactly one network conducts. It says nothing about how strong each path is.
 - [x] `Y` rising, because current must pass four pMOS in a row.

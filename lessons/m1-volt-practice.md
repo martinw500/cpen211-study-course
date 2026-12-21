@@ -6,13 +6,12 @@ Questions on everything in this unit: logic levels, noise margins, compatibility
 
 **From DDCA Exercise 1.83** (figure redrawn): "Repeat Exercise 1.82 for Figure 1.50." Exercise 1.82 asks: "(a) What kind of logic gate did he find? (b) What are the approximate high and low logic levels?" The figure is a 3D surface of the output Y against inputs A and B. Its four corners, with the inputs held at 0 V or 3 V, are:
 
-```text
- A (V)   B (V)   Y (V)
-  0       0       0
-  0       3       3
-  3       0       3
-  3       3       0
-```
+| A (V) | B (V) | Y (V) |
+|---|---|---|
+| 0 | 0 | 0 |
+| 0 | 3 | 3 |
+| 3 | 0 | 3 |
+| 3 | 3 | 0 |
 
 Y changes from one level to the other in a steep ramp whenever A or B crosses the middle, as in the one-input curves.
 

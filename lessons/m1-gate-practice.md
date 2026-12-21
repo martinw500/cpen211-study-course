@@ -100,6 +100,15 @@ endmodule
 ```quiz
 From Lab 1, Step 3. The circuit is a NOT gate on each of two switches, SW3 and SW4, followed by a NAND gate that drives the LED. The lab asks: "Complete the truth table to indicate the output by observing when the LED is ON or OFF. Remember that an OPEN switch provides the logic gate with a 0 input, but a CLOSED switch provides the logic gate with a 1 input."
 
+~~~figure
+circuit
+Lab 1, Step 3. A closed switch is a 1.
+n3 = NOT SW3
+n4 = NOT SW4
+led = NAND n3 n4
+out led@LED
+~~~
+
 Predict the LED output (1 = on, 0 = off) for the four settings in this order: SW3 open / SW4 open, SW3 open / SW4 closed, SW3 closed / SW4 open, SW3 closed / SW4 closed. Type the four bits with no spaces.
 
 = 0111

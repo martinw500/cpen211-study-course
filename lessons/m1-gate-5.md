@@ -239,7 +239,17 @@ Why does `~(n1 & n1)` give back `n1` flipped, rather than something else?
 
 ## Step 4: OR from two NOTs and a NAND
 
-Lab 1 builds an OR gate from pieces you now have: a NOT gate on each input, then a NAND. The lab says you should be able to explain why this is an OR. Trace it. Each switch is a bit: open = 0, closed = 1.
+Lab 1 builds an OR gate from pieces you now have: a NOT gate on each input, then a NAND. The lab says you should be able to explain why this is an OR. Trace it. Each switch is a bit: open = 0, closed = 1. Click A or B.
+
+```figure
+circuit
+OR from two NOTs and a NAND
+in A B
+nA = NOT A
+nB = NOT B
+Y = NAND nA nB
+out Y
+```
 
 ```text
 A B | nA nB | NAND(nA, nB) = Y

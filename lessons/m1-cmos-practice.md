@@ -9,10 +9,35 @@ Every code block here is at transistor level: `supply1 vdd; supply0 gnd;`, `pmos
 ```quiz
 From DDCA Exercise 1.85: "Sketch a transistor-level circuit for the following CMOS gates. Use a minimum number of transistors. (a) three-input NOR gate". Which circuit is the answer?
 
-- [ ] Three pMOS in parallel on top, three nMOS in series below. :: That is the three-input NAND. Series nMOS pull down only when all three inputs are 1.
-- [ ] A three-input NAND followed by a CMOS NOT, eight transistors. :: A NAND then a NOT is an AND. And a NOR fits in one stage, so it needs no NOT.
-- [x] Three pMOS in series on top, three nMOS in parallel below.
-- [ ] Three pMOS in series on top, three nMOS in series below. :: With mixed inputs, both chains have an open switch, so the output floats. One network must be the complement of the other.
+~~~figure
+mos static
+Circuit 1
+Y = up A|B|C ; down A&B&C
+~~~
+
+~~~figure
+mos static
+Circuit 2
+X = up A|B|C ; down A&B&C
+Y = up X ; down X
+~~~
+
+~~~figure
+mos static
+Circuit 3
+Y = up A&B&C ; down A|B|C
+~~~
+
+~~~figure
+mos static
+Circuit 4
+Y = up A&B&C ; down A&B&C
+~~~
+
+- [ ] Circuit 1 :: That is the three-input NAND: pMOS in parallel, nMOS in series. Series nMOS pull Y down only when all three inputs are 1.
+- [ ] Circuit 2 :: A NAND then a NOT is an AND, with eight transistors. A NOR fits in one stage, so it needs no NOT.
+- [x] Circuit 3
+- [ ] Circuit 4 :: Both networks are in series. With mixed inputs, both chains have an open switch, so Y floats. One network must be the series/parallel swap of the other.
 
 > NOR3 is 0 when any input is 1, so the pull-down is three nMOS in parallel. The rule of conduction complements makes the pull-up three pMOS in series. Six transistors, one stage, as in [Designing bigger CMOS gates](#/m1-cmos-4).
 ```
@@ -141,6 +166,12 @@ endmodule
 ```quiz
 From Lecture 2 (Sep 15), slide 83: the NAND gate has P1 and P2 in parallel (gates A and B) and N1 and N2 in series (gates A and B). Type the **P2** column of the trace table for AB = 00, 01, 10, 11, with 1 for closed and 0 for open.
 
+~~~figure
+mos static
+The NAND from slide 83
+Y = up A#P1|B#P2 ; down A#N1&B#N2
+~~~
+
 = 1010
 hint: P2 is a pMOS whose gate is B. A pMOS closes when its gate is 0.
 hint: B is 0 in rows 00 and 10, and 1 in rows 01 and 11.
@@ -151,6 +182,16 @@ hint: B is 0 in rows 00 and 10, and 1 in rows 01 and 11.
 ## From Lab 1
 
 Lab 1 Step 4 turns the OR gate (two NOTs from the 7404 and a NAND from the 7400) into a NOR by adding an inverter made from the CD4007's transistors. The LED hangs off the inverter's output.
+
+```figure
+circuit
+Lab 1, Step 4. A closed switch is a 1.
+nA = NOT A {7404}
+nB = NOT B {7404}
+n1 = NAND nA nB {7400}
+led = NOT n1 {CD4007}
+out led@LED
+```
 
 ```quiz
 From Lab 1, Step 4: type the LED column (1 = on) for the switch settings AB = 00, 01, 10, 11. A closed switch is a 1.
