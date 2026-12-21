@@ -6,40 +6,45 @@ gI-qXk7XojA | Boolean Logic & Logic Gates: Crash Course Computer Science #3 · C
 4qH4unVtJkE | Twos complement: Negative numbers in binary · Ben Eater · 14 min
 ```
 
-This crash course teaches the whole of CPEN 211 in seven lessons, assuming you know none of it. Each idea starts from what is physically on the wire, then gives one worked example with real numbers, then a test-style question. This lesson covers Module 1: what a bit is, binary and hex, negative numbers, gates, transistors, voltages and timing.
+This crash course teaches the whole of CPEN 211 in seven lessons, assuming you know none of it. Each idea starts with what it's for and what is physically on the wire, then one example with real numbers, then a question. This lesson covers Module 1: what a bit is, binary and hex, negative numbers, gates, transistors, voltages and timing.
 
 ## Step 1: What a bit physically is
 
-A computer is wires. Each wire is at a voltage. The course's boards use a supply of about 3.3 V, called **VDD**, and ground, 0 V, called **GND**.
+A computer is made of wires, and every wire is at some voltage. The course's boards use two voltages: about 3.3 V, called **VDD** (the supply), and 0 V, called **GND** (ground).
 
 - A wire near 0 V means **0**.
 - A wire near VDD means **1**.
 
-That one wire is a **bit**. Everything else in this course (numbers, letters, instructions, pixels) is a group of wires, each one at 0 or 1.
+The value on one wire is called a **bit**. Everything else in this course, whether numbers, letters, instructions or pixels, is a group of wires, each at 0 or 1.
 
-A wire that nothing drives is **floating**: its voltage drifts and could read as anything. Lab 1 adds a **pull-down resistor** (a weak connection to GND) so an undriven wire rests at 0.
+What if nothing drives a wire? Then it is **floating**: its voltage drifts, and it could read as 0 or 1. That's why Lab 1 adds a **pull-down resistor**, a weak connection to GND. When nothing else drives the wire, the resistor gently holds it at 0.
 
 ## Step 2: Binary and hex numbers
 
-A group of wires holds a number in **binary**. Each position is worth a power of two, starting from the right:
+**What it's for.** One wire can only say 0 or 1. To hold a bigger number, use several wires side by side. This is **binary**: each position is worth a power of two, starting from 1 on the right.
 
-```text
-position:   3    2    1    0
-worth:      8    4    2    1
-bits:       1    0    1    1      → 8 + 2 + 1 = 11
-```
+| position | 3 | 2 | 1 | 0 |
+|---|---|---|---|---|
+| worth | 8 | 4 | 2 | 1 |
+| bits | 1 | 0 | 1 | 1 |
 
-- **N bits** can hold 2^N different values: 0 up to 2^N − 1. 4 bits: 0 to 15. 8 bits: 0 to 255.
-- Decimal to binary: take the biggest power of two that fits, subtract, repeat. 13 = 8 + 4 + 1 = `1101`.
-- **Hexadecimal** (base 16) is shorthand for binary: each hex digit is exactly 4 bits. Digits are 0–9 then A=10, B=11, C=12, D=13, E=14, F=15.
+So `1011` is 8 + 2 + 1 = 11. It's the same as decimal, where positions are worth 1, 10, 100, except here they double.
 
-```text
-binary   1010 0101     group in fours from the right
-hex         A    5     → 0xA5 = 10×16 + 5 = 165
-```
+**How many values?** With **N bits** you can make 2^N different patterns, so you can count from 0 up to 2^N − 1. 4 bits give 0 to 15. 8 bits give 0 to 255.
 
-- Sizes: a **byte** is 8 bits (2 hex digits). A **word** is 32 bits (8 hex digits) in this course. 2^10 ≈ 1 thousand (K), 2^20 ≈ 1 million (M), 2^30 ≈ 1 billion (G).
-- Adding binary works like decimal, but 1 + 1 = 10 (write 0, carry 1). If the answer needs one more bit than you have, the extra **carry out** is lost: for unsigned numbers, that means **overflow**.
+**Decimal to binary.** Take the biggest power of two that fits, subtract it, and repeat. 13 = 8 + 4 + 1, so 13 is `1101`.
+
+**Hex: a shorthand.** Long rows of bits are hard to read, so we write them in **hexadecimal** (base 16). Each hex digit stands for exactly 4 bits. The digits are 0 to 9, then A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. To convert, group the bits in fours from the right:
+
+| binary | 1010 | 0101 |
+|---|---|---|
+| hex digit | A | 5 |
+
+So `1010 0101` is `0xA5` (the `0x` means "this is hex"), which is 10 × 16 + 5 = 165.
+
+**Sizes.** A **byte** is 8 bits, which is 2 hex digits. A **word** is 32 bits (8 hex digits) in this course. For big numbers: 2^10 is about a thousand (K), 2^20 about a million (M), 2^30 about a billion (G).
+
+**Adding.** Binary addition works like decimal, but 1 + 1 = 10: write 0 and carry 1. If the answer needs one more bit than you have, that extra **carry out** has nowhere to go and is lost. For unsigned numbers this is called **overflow**: the answer is wrong.
 
 ```quiz
 Skill drill. What is `0x3C` in decimal? Type the number.
@@ -63,22 +68,26 @@ How many bits do you need to give a different code to each of 200 students?
 
 ## Step 3: Negative numbers: two's complement
 
-The wires only hold 0s and 1s, so there's no minus sign. The trick computers use is **two's complement**: the top bit's weight becomes **negative**.
+**The problem.** Wires only hold 0s and 1s, so there's no wire for a minus sign. The trick computers use is called **two's complement**: the top bit's weight is made **negative**. In 4 bits, the top bit is worth −8 instead of +8:
 
-```text
-4 bits:     −8    4    2    1
-1011    =   −8      + 2 + 1   = −5
-0101    =        4      + 1   = +5
-```
+| bits | −8 | 4 | 2 | 1 | value |
+|---|---|---|---|---|---|
+| 1011 | 1 | 0 | 1 | 1 | −8 + 2 + 1 = −5 |
+| 0101 | 0 | 1 | 0 | 1 | 4 + 1 = +5 |
 
-- If the top bit is 0, the number is positive (read it normally). If it's 1, the number is negative.
-- 4 bits hold −8 to +7. 8 bits hold −128 to +127. In general −2^(N−1) to 2^(N−1) − 1.
-- **To negate:** flip every bit, then add 1. +5 = `0101` → flip → `1010` → add 1 → `1011` = −5. Check: −8 + 2 + 1 = −5. ✓
-- So **subtraction is addition**: a − b = a + (flipped b) + 1. One adder does both.
-- **Signed overflow:** the true answer doesn't fit, so the sign comes out wrong. It can only happen when you add two numbers with the **same sign** and get the other sign. Example: 0111 (7) + 0001 (1) = 1000, which reads as −8.
-- **Sign extension:** to give a number more bits, copy its top bit into the new bits. `1011` (−5) → `1111 1011` (still −5). Filling with zeros (zero extension) is only right for unsigned numbers.
+- If the top bit is 0, the number is positive. Read it normally.
+- If the top bit is 1, the number is negative.
+- 4 bits hold −8 to +7. 8 bits hold −128 to +127.
 
-The same bits can mean different things: `1011` is 11 unsigned and −5 signed. The circuit or instruction reading them decides.
+**To negate a number:** flip every bit, then add 1. Example: +5 is `0101`. Flip it: `1010`. Add 1: `1011`. Check: −8 + 2 + 1 = −5. ✓
+
+**Why it's useful:** subtraction becomes addition. a − b = a + (b with every bit flipped) + 1. So one adder circuit does both.
+
+**Signed overflow.** Sometimes the true answer doesn't fit, and the sign comes out wrong. Example: 7 + 1 in 4 bits is `0111 + 0001 = 1000`, which reads as −8. This can only happen when you add two numbers with the **same sign** and the answer has the other sign.
+
+**Giving a number more bits.** To widen a number, copy its top bit into every new bit. This is **sign extension**: `1011` (−5) becomes `1111 1011`, still −5. Filling with zeros instead (**zero extension**) is only right for unsigned numbers.
+
+The same bits can mean different things. `1011` is 11 if you read it as unsigned, and −5 if you read it as two's complement. The circuit or instruction reading the bits decides which.
 
 ```quiz
 Skill drill. Write −6 as a 4-bit two's complement number. Type the 4 bits.
@@ -102,26 +111,31 @@ An 8-bit adder adds `0110 0100` (100) and `0011 0010` (50). What happened?
 
 ## Step 4: Logic gates
 
-A **gate** is a tiny circuit that computes one output bit from its input bits. A **truth table** lists the output for every input combination (N inputs → 2^N rows).
+**What a gate is.** A **gate** is a tiny circuit that looks at its input wires and drives one output wire. Each kind of gate follows one rule. A **truth table** lists the output for every input combination. N inputs give 2^N rows.
 
-```text
- A B | AND OR  XOR  NAND NOR
- 0 0 |  0   0   0    1    1
- 0 1 |  0   1   1    1    0
- 1 0 |  0   1   1    1    0
- 1 1 |  1   1   0    0    0
-```
+| A | B | AND | OR | XOR | NAND | NOR |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| 0 | 1 | 0 | 1 | 1 | 1 | 0 |
+| 1 | 0 | 0 | 1 | 1 | 1 | 0 |
+| 1 | 1 | 1 | 1 | 0 | 0 | 0 |
+
+In words:
+
+- **NOT** flips its input. A small circle (a **bubble**) on a gate symbol means NOT.
+- **AND** is 1 only if all inputs are 1.
+- **OR** is 1 if at least one input is 1.
+- **XOR** is 1 if the inputs differ.
+- **NAND** is NOT of AND, and **NOR** is NOT of OR. NAND gates alone can build every other gate, which is why chips use them so much.
+
+Try each gate:
 
 ```figure
 gates
 Click A or B to flip it. Blue wires carry a 1.
 ```
 
-- **NOT** flips its input. A small circle (a **bubble**) on a gate symbol means NOT.
-- **AND** is 1 only if all inputs are 1. **OR** is 1 if any input is 1. **XOR** is 1 if the inputs differ (for many inputs: if an odd number are 1).
-- **NAND** = NOT of AND. **NOR** = NOT of OR. NAND alone can build every other gate, which is why chips are often made of NANDs.
-
-In **SystemVerilog** (the hardware language of this course), a circuit is a **module** with input and output wires:
+**Writing gates in code.** In **SystemVerilog**, the hardware language of this course, a circuit is a **module** with input and output wires:
 
 ```systemverilog
 module majority(input logic a, b, c, output logic y);
@@ -129,7 +143,9 @@ module majority(input logic a, b, c, output logic y);
 endmodule
 ```
 
-`&` is AND, `|` is OR, `^` is XOR, `~` is NOT. An `assign` is a **permanent wire connection**, not a step in a program: all `assign` lines in a module work at the same time, all the time, and their order doesn't matter.
+`&` is AND, `|` is OR, `^` is XOR and `~` is NOT. This module's output is 1 when at least two of its three inputs are 1.
+
+An `assign` is a **permanent wire connection**, not a step in a program. All the `assign` lines in a module work at the same time, all the time, so their order doesn't matter.
 
 ```quiz
 What does `assign y = ~(a & b);` build, and what is `y` when `a = 1`, `b = 0`?
@@ -144,26 +160,32 @@ What does `assign y = ~(a & b);` build, and what is `y` when `a = 1`, `b = 0`?
 
 ## Step 5: Transistors: how a gate is really built
 
-A **transistor** is a switch controlled by a voltage. It has three terminals: the **gate** (the control) and two ends of a channel. The voltage on the gate opens or closes the channel between the other two.
+**What a transistor is.** A **transistor** is a switch that a voltage controls. It has a control terminal called the **gate**, and a channel between two other terminals. The voltage on the gate opens or closes that channel, like a finger on a light switch. There are two kinds:
 
-- **nMOS:** closed (conducting) when its gate is **1**. It passes a good 0, so it connects the output down to **GND**.
-- **pMOS:** closed when its gate is **0** (drawn with a bubble). It passes a good 1, so it connects the output up to **VDD**.
+- **nMOS** closes (conducts) when its gate is **1**. It passes a strong 0, so it is used to join the output to **GND**.
+- **pMOS** closes when its gate is **0**, and is drawn with a bubble. It passes a strong 1, so it is used to join the output to **VDD**.
 
-**CMOS** gates use both. The **CMOS NOT gate**:
+**The CMOS NOT gate.** **CMOS** gates use both kinds. A NOT gate has one pMOS between VDD and the output Y, and one nMOS between Y and GND. Both gates are wired to the input A:
+
+- A = 0: the pMOS closes and the nMOS opens. Y is joined to VDD, so Y = 1.
+- A = 1: the pMOS opens and the nMOS closes. Y is joined to GND, so Y = 0.
+
+Click A and watch which switch closes:
 
 ```figure
 cmos
 Click A to flip the input and watch which switch closes. Then try NAND and NOR.
 ```
 
-For every input, exactly one path is closed. So Y is never floating (no path) and never shorted (paths to both).
+For every input, exactly one path is closed. So Y never floats (no path) and is never shorted (paths to both VDD and GND).
 
-Bigger gates: switches in **series** (one after another) conduct only if all are closed, like AND. Switches in **parallel** (side by side) conduct if any is closed, like OR.
+**Bigger gates.** Switches in **series**, one after another, only conduct if all of them are closed. That acts like AND. Switches in **parallel**, side by side, conduct if any one is closed. That acts like OR.
 
-- **NAND:** two nMOS in series to GND (Y goes to 0 only if A AND B are 1), two pMOS in parallel to VDD.
-- **NOR:** two nMOS in parallel, two pMOS in series.
+- **NAND:** two nMOS in series down to GND, so Y goes to 0 only if A AND B are both 1. Two pMOS in parallel up to VDD.
+- **NOR:** two nMOS in parallel, and two pMOS in series.
 - The rule: the pMOS network is the nMOS network with series and parallel swapped.
-- One CMOS stage always **inverts** (rising inputs can only pull the output down). So an AND gate is a NAND followed by a NOT: 6 transistors.
+
+One CMOS stage always **inverts**, because a 1 on an input can only close an nMOS and pull the output down. So an AND gate is built as a NAND followed by a NOT, 6 transistors in all.
 
 ```quiz
 Why does a CMOS gate put the pMOS transistors at the top (next to VDD) and the nMOS at the bottom (next to GND), and not the other way round?
@@ -184,20 +206,27 @@ Y = up A ; down A
 
 ## Step 6: Voltages, delay and power
 
-**Logic levels.** Real voltages aren't exactly 0 V or 3.3 V. So chips agree on thresholds:
+**Logic levels.** Real voltages are never exactly 0 V or 3.3 V, so chips agree on thresholds:
 
-- A receiver reads any input ≤ **VIL** as 0 and ≥ **VIH** as 1. Between them is the **forbidden zone**: no promise.
-- A driver promises its output is ≤ **VOL** for 0 and ≥ **VOH** for 1.
-- **Noise margins:** NML = VIL − VOL, NMH = VOH − VIH. They say how much noise a wire can pick up and still be read right. Example: VOH = 3.2 V, VIH = 2.3 V → NMH = 0.9 V.
-- Gates clean up signals: a slightly noisy input gives a clean output, so noise doesn't build up through a chain of gates.
+- A receiver reads any input at or below **VIL** as 0, and at or above **VIH** as 1. Between them is the **forbidden zone**, where nothing is promised.
+- A driver promises its output is at or below **VOL** for a 0, and at or above **VOH** for a 1.
 
-**Delay.** A gate's output changes a short **propagation delay** after its input (a few nanoseconds for lab chips). Along a path, delays add: three gates of 2 ns each give 6 ns.
+**Noise margins: room for error.** A wire picks up noise on its way. The **noise margin** is how much noise it can take and still be read right:
 
-**Ring oscillator.** An odd number N of NOT gates in a loop can never settle, so it oscillates. One period is two trips round the loop: **T = 2 × N × t**. 5 gates × 2 ns: T = 20 ns, f = 1/T = 50 MHz.
+- NMH = VOH − VIH (for a 1).
+- NML = VIL − VOL (for a 0).
 
-**Clocks.** A **clock** is a wire that flips 0, 1, 0, 1 at a steady rate. Its **period** T is the time between rising edges, and its **frequency** is f = 1/T. A pushbutton makes a bad clock because it **bounces**: one press makes several quick edges.
+Example: a 1 leaves the driver at least at VOH = 3.2 V, and the receiver needs at least VIH = 2.3 V. Noise can take off 3.2 − 2.3 = 0.9 V before the 1 is in danger, so NMH = 0.9 V.
 
-**Power.** Dynamic power (from switching): P = ½ × a × C × VDD² × f, where a is how often signals switch, C the capacitance, f the clock frequency. VDD is squared, so halving VDD cuts it to a quarter. Static power (leakage, even when idle): P = I × VDD.
+Gates also clean up signals. A slightly noisy input still gives a clean output, so noise doesn't build up along a chain of gates.
+
+**Delay.** A gate's output changes a short time after its input, called the **propagation delay**: a few nanoseconds for lab chips. Along a path the delays add up. Three gates of 2 ns each take 6 ns.
+
+**Ring oscillator.** Put an odd number N of NOT gates in a loop. The loop can never settle, so the signal keeps flipping around it. One full period is two trips around the loop: **T = 2 × N × t**, where t is one gate's delay. Example: 5 gates of 2 ns give T = 20 ns, so f = 1/T = 50 MHz.
+
+**Clocks.** A **clock** is a wire that flips 0, 1, 0, 1 at a steady rate, like a metronome for the circuit. Its **period** T is the time from one rising edge (0 to 1) to the next, and its **frequency** is f = 1/T. A pushbutton makes a bad clock because it **bounces**: one press makes several quick edges.
+
+**Power.** Switching wires uses power: P = ½ × a × C × VDD² × f. Here a is how often the signals switch, C is the capacitance of the wires and f is the clock frequency. VDD is squared, so halving VDD cuts this power to a quarter. Chips also leak a little current even when idle (static power, P = I × VDD).
 
 ```quiz
 A driver has VOL = 0.4 V and VOH = 2.9 V. The receiver has VIL = 1.0 V and VIH = 2.3 V. What are the noise margins?
@@ -405,8 +434,8 @@ Y = up A&B&C ; down A&B&C
 
 - A bit is a voltage on a wire: near 0 V is 0, near VDD is 1.
 - N bits give 2^N values. One hex digit is 4 bits.
-- Two's complement: the top bit is negative. Negate = flip and add 1. Signed overflow = same-sign inputs, other-sign answer.
+- Two's complement: the top bit counts as negative. To negate, flip every bit and add 1. Signed overflow means two same-sign inputs gave an answer with the other sign.
 - Gates: AND, OR, XOR, NOT, NAND, NOR. `assign` lines are wires that all work at once.
-- CMOS: pMOS on top (closed at 0, passes 1s), nMOS below (closed at 1, passes 0s). Series = AND, parallel = OR. One stage inverts.
-- Noise margins are gaps: VIL − VOL and VOH − VIH. Delays add along a path. Ring oscillator T = 2Nt. Power grows with VDD².
+- CMOS: pMOS on top (closed at 0, passes 1s), nMOS below (closed at 1, passes 0s). Series acts like AND, parallel like OR. One stage always inverts.
+- Noise margins are the gaps VIL − VOL and VOH − VIH. Delays add along a path. A ring oscillator has T = 2Nt. Power grows with VDD².
 - Next: [Crash 2: Combinational logic and SystemVerilog](#/m8-crash-2).
