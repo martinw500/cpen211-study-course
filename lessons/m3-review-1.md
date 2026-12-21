@@ -11,8 +11,32 @@ Here is one trace to keep in mind. The clock is high from t = 5 to 10, low from 
 ```quiz
 Two circuits get the same `din` and the same clock (high from t = 5 to 10, low from 10 to 15, high from 15 to 20). `din` is 0 until t = 7 and 1 from then on. Ignore gate delays.
 
+~~~figure
+wave
+-
+axis 0 5
+clock: 0*5 1*5 0*5 1*5 0*5
+din: 0*7 1*18
+~~~
+
 - Circuit X: two D latches in a row, both open while the clock is high.
 - Circuit Y: two D latches in a row, the first open while the clock is low and the second open while the clock is high.
+
+~~~figure
+circuit
+Circuit X
+l1 = [D latch / open: clock high] din@D
+l2 = [D latch / open: clock high] l1@D
+out l2@X
+~~~
+
+~~~figure
+circuit
+Circuit Y
+l1 = [D latch / open: clock low] din@D
+l2 = [D latch / open: clock high] l1@D
+out l2@Y
+~~~
 
 At what time does each circuit's final output first read 1?
 

@@ -78,6 +78,15 @@ endmodule
 ```quiz
 A flip-flop has rising edges at t = 5, 15 and 25. D is 0 until t = 8, goes to 1 at t = 8, and goes back to 0 at t = 12. What is Q at t = 20?
 
+~~~figure
+wave
+-
+axis 0 5
+CLK: 0*5 1*5 0*5 1*5 0*5 1*5
+D: 0*8 1*4 0*18
+mark 20 t = 20
+~~~
+
 - [ ] 1, because D was 1 during the cycle before. :: Q does not remember what D did during a cycle. It only looks at D at the rising edge.
 - [x] 0, because D was 0 at the edge at t = 15.
 - [ ] `x`, because D changed twice in one cycle. :: Q got a value at t = 5 and keeps a value from then on. Two changes on D between edges are simply never seen.

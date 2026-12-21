@@ -476,7 +476,35 @@ From Lecture 6 (Sep 29): same circuit, the shortest path has one gate. Does the 
 
 From DDCA Exercise 3.33 (solution in the book): "Ben Bitdiddle has designed the circuit in Figure 3.74 to compute a registered four-input XOR function. Each two-input XOR gate has a propagation delay of 100 ps and a contamination delay of 55 ps. Each flip-flop has a setup time of 60 ps, a hold time of 20 ps, a clock-to-Q maximum delay of 70 ps, and a clock-to-Q minimum delay of 50 ps. (a) If there is no clock skew, what is the maximum operating frequency of the circuit?" Part (d): "Alyssa P. Hacker points out that she can redesign the combinational logic between the registers to be faster ... Her improved circuit also uses three two-input XORs, but they are arranged differently. What is her circuit? What is its maximum frequency if there is no clock skew?"
 
-The "clock-to-Q maximum delay" is `tpcq`, and the minimum is `tccq`. Figure 3.74 (not shown) chains the XORs: `((a ^ b) ^ c) ^ d`. The critical path goes through three XORs. Alyssa pairs them: `(a ^ b) ^ (c ^ d)`.
+The "clock-to-Q maximum delay" is `tpcq`, and the minimum is `tccq`. Figure 3.74 chains the XORs: `((a ^ b) ^ c) ^ d`. The critical path goes through three XORs. Alyssa pairs them: `(a ^ b) ^ (c ^ d)`.
+
+```figure
+circuit
+Ben's circuit (Figure 3.74, redrawn): the XORs in a chain
+ra = REG "a" {reg}
+rb = REG "b" {reg}
+rc = REG "c" {reg}
+rd = REG "d" {reg}
+x1 = XOR ra rb
+x2 = XOR x1 rc
+x3 = XOR x2 rd
+y = REG x3 {reg}
+out y
+```
+
+```figure
+circuit
+Alyssa's circuit: the same three XORs, paired
+ra = REG "a" {reg}
+rb = REG "b" {reg}
+rc = REG "c" {reg}
+rd = REG "d" {reg}
+x1 = XOR ra rb
+x2 = XOR rc rd
+x3 = XOR x1 x2
+y = REG x3 {reg}
+out y
+```
 
 ```quiz
 Why is Alyssa's arrangement faster, even though both circuits have three XOR gates?
