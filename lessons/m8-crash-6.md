@@ -49,6 +49,42 @@ x ^ (1u << n)       // flip bit n
 
 Note the difference: `&` works on every bit, while `&&` asks "are both nonzero?" and gives 0 or 1.
 
+**Your turn.** `get_bit` is done. Write the other three, each one line, using the patterns above. `1u << n` is a 1 moved to bit n (the `u` makes it unsigned).
+
+```code
+title: Set, clear and flip one bit
+lang: c
+hint: Press Check. Three functions still return `x` unchanged.
+hint: Set: OR with the mask. Clear: AND with the flipped mask. Flip: XOR with the mask.
+hint: `return x | (1u << n);`, `return x & ~(1u << n);`, `return x ^ (1u << n);`
+Each function returns `x` with bit `n` changed, and every other bit kept. Example: x = 0b0101 (5): set_bit(x, 1) = 0b0111 (7), clear_bit(x, 2) = 0b0001 (1), flip_bit(x, 0) = 0b0100 (4).
+
+~~~starter
+#include <stdint.h>
+uint32_t get_bit(uint32_t x, int n)   { return (x >> n) & 1u; }   /* done */
+uint32_t set_bit(uint32_t x, int n)   { return x; }
+uint32_t clear_bit(uint32_t x, int n) { return x; }
+uint32_t flip_bit(uint32_t x, int n)  { return x; }
+~~~
+~~~check
+CHECK("get_bit(5, 2)", 1, get_bit(5, 2));
+CHECK("set_bit(5, 1)", 7, set_bit(5, 1));
+CHECK("set_bit(5, 0): already set, stays 5", 5, set_bit(5, 0));
+CHECK("clear_bit(5, 2)", 1, clear_bit(5, 2));
+CHECK("clear_bit(5, 1): already clear, stays 5", 5, clear_bit(5, 1));
+CHECK("flip_bit(5, 0)", 4, flip_bit(5, 0));
+CHECK("flip_bit(5, 3)", 13, flip_bit(5, 3));
+CHECK("set_bit(0, 31)", 0x80000000u, set_bit(0, 31));
+~~~
+~~~solution
+#include <stdint.h>
+uint32_t get_bit(uint32_t x, int n)   { return (x >> n) & 1u; }
+uint32_t set_bit(uint32_t x, int n)   { return x | (1u << n); }
+uint32_t clear_bit(uint32_t x, int n) { return x & ~(1u << n); }
+uint32_t flip_bit(uint32_t x, int n)  { return x ^ (1u << n); }
+~~~
+```
+
 **Arguments are copies.** When you pass a variable to a function, the function gets a copy. Changing the copy doesn't change the caller's variable.
 
 ```quiz
@@ -91,6 +127,38 @@ bump(&n);          // n goes up by 1
 
 - So `swap(int a, int b)` can't swap the caller's variables: it swaps copies. `swap(int *a, int *b)` can.
 
+**Your turn: the classic swap.** Write it from an empty editor. Inside, `*a` is the caller's first variable and `*b` the second. You need one plain `int` to hold a value while you move things.
+
+```code
+title: From scratch: swap through pointers
+lang: c
+hint: The first line: `void swap(int *a, int *b) {`
+hint: Save one value first: `int t = *a;`. Then `*a = *b;` and `*b = t;`.
+hint: `void swap(int *a, int *b) { int t = *a; *a = *b; *b = t; }`
+Write `void swap(int *a, int *b)`: after `swap(&x, &y)`, x and y have traded values.
+
+~~~starter
+/* Write swap here, from scratch. */
+~~~
+~~~check
+int x = 3, y = 8;
+swap(&x, &y);
+CHECK("x after the swap", 8, x);
+CHECK("y after the swap", 3, y);
+int p = -1, q = 42;
+swap(&p, &q);
+CHECK("p after the swap", 42, p);
+CHECK("q after the swap", -1, q);
+~~~
+~~~solution
+void swap(int *a, int *b) {
+  int t = *a;
+  *a = *b;
+  *b = t;
+}
+~~~
+```
+
 **Arrays.** `int a[5];` is five `int`s side by side in memory. Each `int` is 4 bytes, so if `a[0]` is at 0x2000, then `a[i]` is at 0x2000 + 4 × i:
 
 ```figure
@@ -130,6 +198,33 @@ p = &b;
 > `p` and `q` both hold a's address, so `*q = 5` sets a = 5. Then `p = &b` points p at b, and `*p = *p + a` sets b = 2 + 5 = 7.
 ```
 
+**Your turn: walk a string.** A string ends at the 0 byte, so a loop can walk along it until it finds that 0. `s[i]` is the character at position i.
+
+```code
+title: From scratch: the length of a string
+lang: c
+hint: Start a counter at 0: `int n = 0;`. Keep going while `s[n]` isn't 0.
+hint: `while (s[n] != 0) n++;` then `return n;`.
+hint: `int my_strlen(const char *s) { int n = 0; while (s[n] != 0) n++; return n; }`
+Write `int my_strlen(const char *s)`: the number of characters before the 0 byte. `"CAT"` gives 3, and `""` gives 0.
+
+~~~starter
+/* Write my_strlen here, from scratch. */
+~~~
+~~~check
+CHECK("\"CAT\"", 3, my_strlen("CAT"));
+CHECK("empty string", 0, my_strlen(""));
+CHECK("\"hello there\"", 11, my_strlen("hello there"));
+~~~
+~~~solution
+int my_strlen(const char *s) {
+  int n = 0;
+  while (s[n] != 0) n++;
+  return n;
+}
+~~~
+```
+
 ## Step 3: How C becomes RISC-V
 
 The compiler uses exactly the patterns from Crash 5:
@@ -138,6 +233,17 @@ The compiler uses exactly the patterns from Crash 5:
 - `x = *p;` is an `lw` from the address in p's register. `*p = v;` is an `sw`.
 - A function that calls others saves `ra`, and any `s` registers it uses, on the stack.
 - A local variable normally lives in a register. But if you take its address (`&x`), or it's an array, it must live **in memory** (in the stack frame), because registers have no address.
+
+```quiz
+A function has three local variables: `int i` (a loop counter), `int buf[4]`, and `int x`, whose address is passed as `scanf("%d", &x)`. Which ones must the compiler keep in memory (the stack frame) rather than in a register?
+
+- [ ] All three, because local variables always live on the stack, and only arguments ever go in registers. :: Plain locals like `i` usually live in registers: that's faster and they need no address.
+- [ ] Only `i`, because a loop counter changes every pass and so it must be stored to memory each time. :: Changing often is exactly what registers are good at. `i` stays in a register.
+- [x] `buf` and `x`: an array needs consecutive addresses, and `&x` needs x to have an address at all.
+- [ ] None of them, because a compiler is always able to fit three small variables into its spare registers. :: Fitting isn't the problem. A register has no address, so `&x` and `buf[i]` can't point into one.
+
+> Registers have no addresses. Anything whose address is taken (`&x`) or that is indexed (`buf[i]` means "address of buf + 4i") must live in memory.
+```
 
 **The memory map** shows where everything lives:
 
@@ -191,6 +297,45 @@ To turn on LED 3 without changing the other LEDs, which line is right?
 > Read-modify-write: read the register, OR in the bit you want set, write it back. AND with `~mask` clears a bit; XOR flips it.
 ```
 
+**Your turn: read, modify, write.** On a laptop there are no LEDs, so an array stands in for the device registers, exactly like the address would on the board.
+
+```code
+title: Turn on one LED without touching the others
+lang: c
+hint: Press Check. The function does nothing, so LED n never turns on.
+hint: Read the register, OR in bit n, and write the result back.
+hint: `*LEDR = *LEDR | (1u << n);` (or `*LEDR |= 1u << n;`).
+Write the body of `led_on(n)`: turn on LED number `n`, and leave every other LED as it was.
+
+~~~starter
+#include <stdint.h>
+uint32_t fake_io[0x60];                             /* stands in for the device registers */
+volatile uint32_t *const LEDR = &fake_io[0];        /* 0xFF200000 on the board */
+
+void led_on(int n) {
+  /* your line here */
+}
+~~~
+~~~check
+fake_io[0] = 0x9;               /* LEDs 0 and 3 are on */
+led_on(1);
+CHECK("LED 1 on, 0 and 3 still on", 0xB, fake_io[0]);
+led_on(3);
+CHECK("LED 3 was already on: no change", 0xB, fake_io[0]);
+led_on(9);
+CHECK("LED 9 on too", 0x20B, fake_io[0]);
+~~~
+~~~solution
+#include <stdint.h>
+uint32_t fake_io[0x60];
+volatile uint32_t *const LEDR = &fake_io[0];
+
+void led_on(int n) {
+  *LEDR = *LEDR | (1u << n);
+}
+~~~
+```
+
 ## Step 5: Timers
 
 **What a timer is for.** A game should move every 100 ms of real time, whatever the CPU is doing.
@@ -219,6 +364,16 @@ Example with a 10 ms period, where the work takes 3, then 5, then 2 ms:
 
 The deadline version stays on the beat because each deadline is the old deadline plus 10, not "now" plus 10.
 
+```quiz
+A game uses "do the work, then wait 20 ms". Each step's work takes 5 ms. The first step starts at time 0. At what time, in ms, does the 4th step end? Type a number.
+
+= 100
+hint: Each step takes the work plus the wait.
+hint: 4 steps × (5 + 20) ms.
+
+> Each step lasts 5 + 20 = 25 ms, so the 4th ends at 100 ms. With deadlines every 20 ms it would end at 80 ms, on the beat, no matter how long the work took (as long as it's under 20 ms).
+```
+
 An **interval timer** is a different kind: it counts down from a start value and sets a TO ("timeout") flag when it reaches 0. Software must clear the flag.
 
 ## Step 6: Exceptions and interrupts
@@ -234,6 +389,35 @@ An **exception** is the general name: either an interrupt from a device, or a **
 3. It jumps to the handler, whose address is stored in **`mtvec`**.
 
 The handler ends with **`mret`**, which jumps back to the address in `mepc`.
+
+**Your turn: read `mcause`.** Its top bit (bit 31) says interrupt (1) or trap (0). The other 31 bits are the code: 7 for the timer, 18 for the keys.
+
+```code
+title: From scratch: decode mcause
+lang: c
+hint: The top bit: `(m >> 31) & 1`. The code: everything except the top bit, so AND with `0x7FFFFFFF`.
+hint: `int is_interrupt(uint32_t m) { return (m >> 31) & 1; }`
+hint: `int cause_code(uint32_t m) { return m & 0x7FFFFFFF; }` (and `#include <stdint.h>` at the top).
+Write two functions. `int is_interrupt(uint32_t m)` returns 1 if `m` is an interrupt, 0 if it's a trap. `int cause_code(uint32_t m)` returns the code. Example: the timer gives m = 0x80000007, which is an interrupt with code 7.
+
+~~~starter
+#include <stdint.h>
+/* Write is_interrupt and cause_code here, from scratch. */
+~~~
+~~~check
+CHECK("timer 0x80000007: interrupt", 1, is_interrupt(0x80000007u));
+CHECK("timer 0x80000007: code 7", 7, cause_code(0x80000007u));
+CHECK("keys 0x80000012: interrupt", 1, is_interrupt(0x80000012u));
+CHECK("keys 0x80000012: code 18", 18, cause_code(0x80000012u));
+CHECK("ecall 0x0000000B: a trap", 0, is_interrupt(0x0000000Bu));
+CHECK("ecall 0x0000000B: code 11", 11, cause_code(0x0000000Bu));
+~~~
+~~~solution
+#include <stdint.h>
+int is_interrupt(uint32_t m) { return (m >> 31) & 1; }
+int cause_code(uint32_t m)   { return m & 0x7FFFFFFF; }
+~~~
+```
 
 **Turning interrupts on.** Three conditions must all be true, like three switches in a row. Click them:
 
