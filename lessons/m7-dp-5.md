@@ -127,13 +127,12 @@ PCSrc must be 1 only for a branch that is taken, so it needs both facts. **Branc
 
 Why not just use Zero? Because any instruction can produce a result of 0. `sub x1, x2, x2` makes Zero = 1, but must not jump. Branch = 0 blocks it. And why not just Branch? A `beq` whose registers differ has Branch = 1 and Zero = 0. It must fall through. Both are needed.
 
-```text
- Branch  Zero   PCSrc   PCNext
-   0      0       0     PC + 4          (an ordinary instruction)
-   0      1       0     PC + 4          (a sub that happened to give 0)
-   1      0       0     PC + 4          (beq, registers differ: not taken)
-   1      1       1     PCTarget        (beq, registers equal: taken)
-```
+| Branch | Zero | PCSrc | PCNext |  |
+|---|---|---|---|---|
+| 0 | 0 | 0 | PC + 4 | (an ordinary instruction) |
+| 0 | 1 | 0 | PC + 4 | (a sub that happened to give 0) |
+| 1 | 0 | 0 | PC + 4 | (beq, registers differ: not taken) |
+| 1 | 1 | 1 | PCTarget | (beq, registers equal: taken) |
 
 ```code
 title: When to take the branch

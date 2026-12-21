@@ -6,17 +6,16 @@ By the end of this lesson you can write gates with three or more inputs, and bui
 
 Gates are not limited to two inputs. [AND, OR and the truth table](#/m1-gate-2) showed that a table has 2^N rows for N inputs, so three inputs give 8 rows, still in binary order:
 
-```text
-A B C | AND3 NOR3
-0 0 0 |  0    1
-0 0 1 |  0    0
-0 1 0 |  0    0
-0 1 1 |  0    0
-1 0 0 |  0    0
-1 0 1 |  0    0
-1 1 0 |  0    0
-1 1 1 |  1    0
-```
+| A | B | C | AND3 | NOR3 |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 1 |
+| 0 | 0 | 1 | 0 | 0 |
+| 0 | 1 | 0 | 0 | 0 |
+| 0 | 1 | 1 | 0 | 0 |
+| 1 | 0 | 0 | 0 | 0 |
+| 1 | 0 | 1 | 0 | 0 |
+| 1 | 1 | 0 | 0 | 0 |
+| 1 | 1 | 1 | 1 | 0 |
 
 The idea does not change:
 
@@ -113,17 +112,16 @@ A 2-input XOR is 1 when the inputs **differ**. That reading does not stretch to 
 
 Check it on two inputs: `0 1` has one 1 (odd), so XOR is 1. `1 1` has two (even), so XOR is 0. Now three inputs:
 
-```text
-A B C | ones | XOR3
-0 0 0 |  0   |  0
-0 0 1 |  1   |  1
-0 1 0 |  1   |  1
-0 1 1 |  2   |  0
-1 0 0 |  1   |  1
-1 0 1 |  2   |  0
-1 1 0 |  2   |  0
-1 1 1 |  3   |  1
-```
+| A | B | C | ones | XOR3 |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 |
+| 0 | 0 | 1 | 1 | 1 |
+| 0 | 1 | 0 | 1 | 1 |
+| 0 | 1 | 1 | 2 | 0 |
+| 1 | 0 | 0 | 1 | 1 |
+| 1 | 0 | 1 | 2 | 0 |
+| 1 | 1 | 0 | 2 | 0 |
+| 1 | 1 | 1 | 3 | 1 |
 
 Notice the last row: `1 1 1` gives 1, because three is odd. In SystemVerilog, chain `^`:
 

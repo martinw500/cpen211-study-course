@@ -12,12 +12,11 @@ The [last lesson](#/m7-ctrl-5) said a single-cycle processor's time is instructi
 
 There is one clock, and every instruction gets exactly one period of it. So the period must be long enough for the *slowest* instruction. [How fast can the clock go?](#/m3-time-2) gave the rule for one register-to-register path: Tc is at least tpcq + tpd + tsetup (clock-to-Q of the first register, the logic in between, and the setup time of the next register). The whole processor is one such path: it starts at the PC register and ends at a register that is written at the next edge, the register file (or the PC itself).
 
-```text
- instruction   path it needs                                 length (found in the next steps)
- lw            PC > IMem > RF > ALU > DMem > mux > RF              750 ps
- R-type        PC > IMem > RF > SrcB mux > ALU > mux > RF          580 ps
- beq           PC > IMem > RF > SrcB mux > ALU > AND-OR > mux > PC  shorter than lw (you add it up in the practice)
-```
+| instruction | path it needs | length (found in the next steps) |
+|---|---|---|
+| lw | PC > IMem > RF > ALU > DMem > mux > RF | 750 ps |
+| R-type | PC > IMem > RF > SrcB mux > ALU > mux > RF | 580 ps |
+| beq | PC > IMem > RF > SrcB mux > ALU > AND-OR > mux > PC | shorter than lw (you add it up in the practice) |
 
 If the clock used 580 ps, a `lw` would not have finished when the edge came, and the register file would store a value that was still changing. So Tc = 750 ps for all of them: the longest path.
 
@@ -63,19 +62,18 @@ Why can't the clock period be short for an R-type instruction and long for a `lw
 
 Here are the delays the lecture uses (Table 7.7):
 
-```text
- part                          symbol     delay
- register clock-to-Q (PC)      tpcq        40 ps
- memory read                   tmem       200 ps
- register file read            tRFread    100 ps
- register file setup           tRFsetup    60 ps
- ALU                           tALU       120 ps
- multiplexer                   tmux        30 ps
- decoder (control unit)        tdec        25 ps
- extend unit                   text        35 ps
- AND-OR gate                   tAND-OR     20 ps
- register setup                tsetup      50 ps
-```
+| part | symbol | delay |
+|---|---|---|
+| register clock-to-Q (PC) | tpcq | 40 ps |
+| memory read | tmem | 200 ps |
+| register file read | tRFread | 100 ps |
+| register file setup | tRFsetup | 60 ps |
+| ALU | tALU | 120 ps |
+| multiplexer | tmux | 30 ps |
+| decoder (control unit) | tdec | 25 ps |
+| extend unit | text | 35 ps |
+| AND-OR gate | tAND-OR | 20 ps |
+| register setup | tsetup | 50 ps |
 
 Follow a `lw` from the clock edge, adding as it goes:
 

@@ -31,13 +31,12 @@ out f.rest@enables_and_muxes d@ALUControl i@ImmSrc p@PCWrite
 - The **ALU decoder** is the very same `alu_dec` as in the single-cycle processor ([The ALU decoder](#/m7-ctrl-2)). The FSM drives its ALUOp: 00 add, 01 subtract, 10 "look at funct3".
 - The **instruction decoder** gives ImmSrc for the extend unit. ImmSrc depends only on the opcode, not on the cycle: the immediate of a `sw` is in S format in every cycle. So it's a small combinational table, and it doesn't need to be part of the FSM (slide 20):
 
-```text
- op         instruction   ImmSrc
- 0000011    lw            00  (I)
- 0100011    sw            01  (S)
- 0110011    R-type        xx  (no immediate)
- 1100011    beq           10  (B)
-```
+| op | instruction | ImmSrc |
+|---|---|---|
+| 0000011 | lw | 00  (I) |
+| 0100011 | sw | 01  (S) |
+| 0110011 | R-type | xx  (no immediate) |
+| 1100011 | beq | 10  (B) |
 
 ```quiz
 Why is ImmSrc made by a separate combinational decoder instead of being an output of the FSM like ALUSrcA?
@@ -451,12 +450,11 @@ The whole control unit: the FSM, the ALU decoder (the single-cycle `alu_dec`), t
 
 Trace `beq x4, x4, L7` (0xFE420AE3) through it, with Zero coming back from the ALU:
 
-```text
- cycle  state    ALUOp  ALUControl  ImmSrc  Branch  PCUpdate  Zero        PCWrite
- 1      Fetch    00     000 (add)   (old)   0       1         -           1   PC <- PC + 4
- 2      Decode   00     000 (add)   10      0       0         -           0   ALUOut <- target
- 3      BEQ      01     001 (sub)   10      1       0         1 (equal)   1   PC <- target
-```
+| cycle | state | ALUOp | ALUControl | ImmSrc | Branch | PCUpdate | Zero | PCWrite |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Fetch | 00 | 000 (add) | (old) | 0 | 1 | - | 1   PC <- PC + 4 |
+| 2 | Decode | 00 | 000 (add) | 10 | 0 | 0 | - | 0   ALUOut <- target |
+| 3 | BEQ | 01 | 001 (sub) | 10 | 1 | 0 | 1 (equal) | 1   PC <- target |
 
 In Decode Zero might be 1 by accident (whatever the ALU's sum is), but Branch is 0 there, so PCWrite stays 0. Zero only matters in the one state where Branch = 1.
 

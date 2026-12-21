@@ -267,13 +267,12 @@ A selector knob on a machine has three positions, sent as a 2-bit number `knob`.
 
 The idea: keep a copy of last cycle's `knob` (`prev`). Each edge, if `knob != prev`, restart a counter at 0. If they are equal, count up, but stop at 6 (a **saturating** counter: it holds instead of wrapping). `stable` is `count == 6`. A change must restart the count even when the counter has already stopped, so test the change first. (Lab 6 gives you a module, `kb_db`, that cleans up a keypad with a counter built the same way.)
 
-```text
-edge       1  2  3  4  5  6  7  8  9
-knob      00 00 00 00 00 11 11 11 11
-prev       ?  00 00 00 00 00 11 11 11     (prev is knob from one edge earlier)
-change     -  0  0  0  0  1  0  0  0
-count      0  1  2  3  4  0  1  2  3
-```
+| edge | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |  |
+|---|---|---|---|---|---|---|---|---|---|---|
+| knob | 00 | 00 | 00 | 00 | 00 | 11 | 11 | 11 | 11 |  |
+| prev | ? | 00 | 00 | 00 | 00 | 00 | 11 | 11 | 11 | (prev is knob from one edge earlier) |
+| change | - | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |  |
+| count | 0 | 1 | 2 | 3 | 4 | 0 | 1 | 2 | 3 |  |
 
 ```code
 title: A knob that has settled

@@ -77,11 +77,10 @@ When `a` = 0, nothing at all connects to `y`. It **floats**. The simulator shows
 
 This is not the `x` you saw in [A bit on a wire](#/m1-gate-1). There, the output was a `logic` with no `assign`, and a `logic` that is never given a value starts out `x`, unknown. A `wire` that no transistor touches shows `z` instead. For transistor wires, `x` means something else, which Step 5 shows.
 
-```text
-a | n1     | y
-0 | open   | z  (floating)
-1 | closed | 0
-```
+| a | n1 | y |  |
+|---|---|---|---|
+| 0 | open | z | (floating) |
+| 1 | closed | 0 |  |
 
 ```code
 title: A pull-down switch

@@ -287,13 +287,12 @@ Why is `jalr rd, imm(rs1)` an I-type instruction and not J-type?
 
 The extend unit from [the last lesson](#/m5-enc-3) has `00` for I and `01` for S. Add B and J. The textbook's Exercise 6.47 (c) and (d): "(c) Expand the sign-extension unit from part (b) to also sign-extend the 13-bit immediate found in B-type instructions. (d) Expand the sign-extension unit from part (c) to also sign-extend the 21-bit immediate found in J-type instructions."
 
-```text
- immsrc   format   immext
- 00       I        {{20{instr[31]}}, instr[31:20]}
- 01       S        {{20{instr[31]}}, instr[31:25], instr[11:7]}
- 10       B        {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0}
- 11       J        {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0}
-```
+| immsrc | format | immext |
+|---|---|---|
+| 00 | I | {{20{instr[31]}}, instr[31:20]} |
+| 01 | S | {{20{instr[31]}}, instr[31:25], instr[11:7]} |
+| 10 | B | {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0} |
+| 11 | J | {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0} |
 
 The final `1'b0` puts back the bit 0 that the word does not store. (In the textbook's part (c) solution B had code `11`. Part (d) moves it to `10` and gives `11` to J. We use the part (d) codes from the start.) This module is the one a single-cycle CPU uses, with `immsrc` driven by its control unit.
 

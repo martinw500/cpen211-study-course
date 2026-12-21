@@ -22,13 +22,12 @@ Here is the program from Lecture 21 (Nov 24). The lecture gave no register value
 
 In [Overlapping instructions](#/m7-pipe-1) a new instruction entered the pipeline every cycle. Two stages touch the register file: Decode (D) reads rs1 and rs2, and Writeback (W) writes rd. They are four cycles apart:
 
-```text
- cycle:            1   2   3   4   5   6   7   8
- add s8, s4, s5    F   D   E   M   W                  writes s8 (x24) in cycle 5
- sub s2, s8, s3        F   D   E   M   W              reads  s8 in cycle 3   too early
- or  s9, t6, s8            F   D   E   M   W          reads  s8 in cycle 4   too early
- and s7, s8, t2                F   D   E   M   W      reads  s8 in cycle 5   the same cycle as the write
-```
+| cycle: | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |  |
+|---|---|---|---|---|---|---|---|---|---|
+| add s8, s4, s5 | F | D | E | M | W |  |  |  | writes s8 (x24) in cycle 5 |
+| sub s2, s8, s3 |  | F | D | E | M | W |  |  | reads  s8 in cycle 3   too early |
+| or  s9, t6, s8 |  |  | F | D | E | M | W |  | reads  s8 in cycle 4   too early |
+| and s7, s8, t2 |  |  |  | F | D | E | M | W | reads  s8 in cycle 5   the same cycle as the write |
 
 What is on the wires in cycle 3? `sub` is in D, so its rs1 field, 11000 (24), sits on the register file's read address `asel` (A1). The flip-flops of x24 still hold 1, so `qa` (RD1) shows 1. At that very moment `add` is in Execute, and the ALU is only now working out 5 + 7 = 12. At the edge that ends cycle 3, `sub` carries the 1 into the next pipeline register. Nothing later corrects it, so `sub` computes 1 - 2 = -1.
 
@@ -160,14 +159,13 @@ int reads_old(int dist) {
 
 The simplest fix is to push `sub` later until it reads in cycle 5. A **nop** ("no operation") is an instruction that changes nothing. In RISC-V it is the pseudoinstruction `nop`, which is really `addi x0, x0, 0` ([What the assembler really emits: pseudoinstructions](#/m5-enc-1)). Two nops after `add` move `sub` from distance 1 to distance 3:
 
-```text
- cycle:            1   2   3   4   5   6   7   8   9  10
- add s8, s4, s5    F   D   E   M   W                       writes s8 in cycle 5
- nop                   F   D   E   M   W
- nop                       F   D   E   M   W
- sub s2, s8, s3                F   D   E   M   W           reads s8 in cycle 5: 12
- or  s9, t6, s8                    F   D   E   M   W       reads s8 in cycle 6: 12
-```
+| cycle: | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |  |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| add s8, s4, s5 | F | D | E | M | W |  |  |  |  |  | writes s8 in cycle 5 |
+| nop |  | F | D | E | M | W |  |  |  |  |  |
+| nop |  |  | F | D | E | M | W |  |  |  |  |
+| sub s2, s8, s3 |  |  |  | F | D | E | M | W |  |  | reads s8 in cycle 5: 12 |
+| or  s9, t6, s8 |  |  |  |  | F | D | E | M | W |  | reads s8 in cycle 6: 12 |
 
 `or` and `and` are now at distances 4 and 5, so they are fixed too. The cost: the program takes two extra cycles. The compiler, or the person writing assembly, has to count. The slides call this a fix "at compile time". 
 
@@ -351,14 +349,13 @@ A compiler that inserts nops must count them for a whole program. It can't just 
 
 One way to count: give each instruction the cycle in which it reads its registers (its Decode cycle). Each instruction goes at least one cycle after the one before it. It must also go at least 3 cycles after any earlier instruction whose register it reads. The nops are the cycles left empty.
 
-```text
- instruction        reads    earliest Decode cycle            nops before it
- add s8, s4, s5     s4, s5   2                                0
- sub s2, s8, s3     s8       max(2 + 1, 2 + 3 for add) = 5    2
- or  s9, t6, s8     t6, s8   max(5 + 1, 2 + 3 for add) = 6    0
- and s7, s8, t2     s8, t2   max(6 + 1, 2 + 3 for add) = 7    0
-                                                       total  2
-```
+| instruction | reads | earliest Decode cycle | nops before it |
+|---|---|---|---|
+| add s8, s4, s5 | s4, s5 | 2 | 0 |
+| sub s2, s8, s3 | s8 | max(2 + 1, 2 + 3 for add) = 5 | 2 |
+| or  s9, t6, s8 | t6, s8 | max(5 + 1, 2 + 3 for add) = 6 | 0 |
+| and s7, s8, t2 | s8, t2 | max(6 + 1, 2 + 3 for add) = 7 | 0 |
+|  |  | total | 2 |
 
 ```quiz
 Count the nops this program needs, with no hardware help. Type a number.

@@ -272,11 +272,10 @@ From DDCA Exercise 3.29 (a) (the textbook has a solution). The machine is the on
 
 Figure 3.71 as a table. Each value is the input at the end of the cycle, just before the next edge, and `A` was 0 before cycle 1. (In the figure, `A` rises late in cycle 6, so the Mealy `Z` rises mid-cycle there too.)
 
-```text
-cycle  1  2  3  4  5  6  7  8
-A      0  1  1  0  0  1  1  0
-B      0  0  0  0  1  1  1  1
-```
+| cycle | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| A | 0 | 1 | 1 | 0 | 0 | 1 | 1 | 0 |
+| B | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 1 |
 
 ```quiz
 Type `Z` for cycles 1 to 8 (8 bits).

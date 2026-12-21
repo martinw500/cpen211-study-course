@@ -6,11 +6,10 @@ Questions from the course's own material, plus new ones, on everything in this u
 
 The first two are from Lecture 7 (Oct 1), where the instructor added two 4-bit numbers column by column on the board, carries in red. The values are the ones he used: 5 + 6.
 
-```text
-column      3    2    1    0
-a           0    1    0    1        (5)
-b           0    1    1    0        (6)
-```
+| column | 3 | 2 | 1 | 0 |  |
+|---|---|---|---|---|---|
+| a | 0 | 1 | 0 | 1 | (5) |
+| b | 0 | 1 | 1 | 0 | (6) |
 
 ```quiz
 From Lecture 7 (Oct 1): add the two numbers above column by column. Type the carry out of each column as four bits, column 3 first.

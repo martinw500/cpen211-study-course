@@ -8,13 +8,12 @@ Questions from Lecture 19 and the textbook, plus new ones, on everything in this
 
 The program on slides 11-12 of Lecture 19 (Nov 17) starts at PC = 0x1000. It is run with x9 = 0x2004, the word at byte address 0x2000 holding 10, and x5 = 6:
 
-```text
- PC       word         instruction
- 0x1000   0xFFC4A303   lw  x6, -4(x9)
- 0x1004   0x0064A423   sw  x6, 8(x9)
- 0x1008   0x0062E233   or  x4, x5, x6
- 0x100C   0xFE420AE3   beq x4, x4, L7        (L7 is the lw at 0x1000)
-```
+| PC | word | instruction |  |
+|---|---|---|---|
+| 0x1000 | 0xFFC4A303 | lw  x6, -4(x9) |  |
+| 0x1004 | 0x0064A423 | sw  x6, 8(x9) |  |
+| 0x1008 | 0x0062E233 | or  x4, x5, x6 |  |
+| 0x100C | 0xFE420AE3 | beq x4, x4, L7 | (L7 is the lw at 0x1000) |
 
 ```quiz
 From Lecture 19 (Nov 17), the example program above. Look only at the low seven bits (the opcode) of each of the four words, in program order. Type the four opcodes in decimal, separated by spaces.

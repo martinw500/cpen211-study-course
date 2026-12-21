@@ -210,11 +210,10 @@ la t0, buf
 sb t1, 1(t0)       # byte 1 becomes AB
 ```
 
-```text
- address:      buf+3  buf+2  buf+1  buf+0
- before:       0x11   0x22   0x33   0x44      word = 0x11223344
- after sb:     0x11   0x22   0xAB   0x44      word = 0x1122AB44
-```
+| address: | buf+3 | buf+2 | buf+1 | buf+0 |  |
+|---|---|---|---|---|---|
+| before: | 0x11 | 0x22 | 0x33 | 0x44 | word = 0x11223344 |
+| after sb: | 0x11 | 0x22 | 0xAB | 0x44 | word = 0x1122AB44 |
 
 On a big-endian machine, `buf + 1` holds 0x22 (the second byte from the left of 0x11223344), so the same `sb` would give 0x11AB3344. Same instruction, different word: that is why byte order matters as soon as you touch single bytes.
 

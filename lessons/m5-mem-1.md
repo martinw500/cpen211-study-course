@@ -60,13 +60,12 @@ lw rd, offset(base)    # rd = the word at address (base + offset)
 
 The textbook picture (Lecture 13, Oct 22) has a memory with these words:
 
-```text
- byte address   word
-  12            0x40F30788
-   8            0x01EE2842
-   4            0xF2F1AC07
-   0            0xABCDEF78
-```
+| byte address | word |
+|---|---|
+| 12 | 0x40F30788 |
+| 8 | 0x01EE2842 |
+| 4 | 0xF2F1AC07 |
+| 0 | 0xABCDEF78 |
 
 `lw s3, 8(zero)` uses the register `zero` as the base, so the address is 0 + 8 = 8, and `s3` becomes 0x01EE2842. (In the code boxes, address 8 is not real memory, so `8(zero)` would stop with an error. Step 3 shows how a program gets real addresses.)
 

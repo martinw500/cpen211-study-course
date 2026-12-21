@@ -12,16 +12,15 @@ Last lesson you turned binary into decimal. Now go the other way. The first meth
 
 Example: write 53 in binary. The powers of two are 1, 2, 4, 8, 16, 32, 64, and so on.
 
-```text
-left to do   column   fits?        bit
-   53         32      yes (53-32)   1
-   21         16      yes (21-16)   1
-    5          8      no            0
-    5          4      yes (5-4)     1
-    1          2      no            0
-    1          1      yes (1-1)     1
-    0                              -> 110101
-```
+| left to do | column | fits? | bit |
+|---|---|---|---|
+| 53 | 32 | yes (53-32) | 1 |
+| 21 | 16 | yes (21-16) | 1 |
+| 5 | 8 | no | 0 |
+| 5 | 4 | yes (5-4) | 1 |
+| 1 | 2 | no | 0 |
+| 1 | 1 | yes (1-1) | 1 |
+| 0 |  |  | -> 110101 |
 
 Check: 32 + 16 + 4 + 1 = 53. The first column to use is the **largest power of two that is not more than the number**. Here 64 is too big and 32 fits. A column that fits gets a 1 and its value is taken off. A column that doesn't fit gets a 0 and nothing is taken off.
 
@@ -174,15 +173,14 @@ With N decimal digits you can write 10^N numbers, from 0 up to 10^N − 1. Three
 
 Why 2^N? Each extra bit has two choices, 0 or 1, so each extra bit **doubles** the count:
 
-```text
-bits   values        largest
- 1       2            1
- 2       4            3
- 3       8            7
- 4      16           15
- 8     256          255
-10    1024         1023
-```
+| bits | values | largest |
+|---|---|---|
+| 1 | 2 | 1 |
+| 2 | 4 | 3 |
+| 3 | 8 | 7 |
+| 4 | 16 | 15 |
+| 8 | 256 | 255 |
+| 10 | 1024 | 1023 |
 
 The largest value is always one less than the count, because counting starts at 0. And it is all 1s: 4 bits of 1s is `1111` = 8 + 4 + 2 + 1 = 15 = 2⁴ − 1.
 

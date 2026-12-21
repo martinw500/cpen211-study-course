@@ -30,22 +30,21 @@ ALARM@0,1 : ~under -> IDLE
 
 Every state needs an arrow for every combination of the three inputs, 8 in all, and each combination must have exactly one arrow. A state that waits uses a self-loop for "nothing happens". Here is the whole table. `lift` is 1 in `RAISED` and `PASSING`, and `alarm` is 1 in `ALARM`.
 
-```text
-state     condition (car paid under)       next      lift alarm
-IDLE      under                            ALARM       0    0
-IDLE      ~under & car                     WAIT        0    0
-IDLE      ~under & ~car                    IDLE        0    0
-WAIT      under                            ALARM       0    0
-WAIT      ~under & paid                    RAISED      0    0
-WAIT      ~under & ~paid & ~car            IDLE        0    0
-WAIT      ~under & ~paid & car             WAIT        0    0
-RAISED    under                            PASSING     1    0
-RAISED    ~under                           RAISED      1    0
-PASSING   under                            PASSING     1    0
-PASSING   ~under                           IDLE        1    0
-ALARM     under                            ALARM       0    1
-ALARM     ~under                           IDLE        0    1
-```
+| state | condition (car paid under) | next | lift | alarm |
+|---|---|---|---|---|
+| IDLE | under | ALARM | 0 | 0 |
+| IDLE | ~under & car | WAIT | 0 | 0 |
+| IDLE | ~under & ~car | IDLE | 0 | 0 |
+| WAIT | under | ALARM | 0 | 0 |
+| WAIT | ~under & paid | RAISED | 0 | 0 |
+| WAIT | ~under & ~paid & ~car | IDLE | 0 | 0 |
+| WAIT | ~under & ~paid & car | WAIT | 0 | 0 |
+| RAISED | under | PASSING | 1 | 0 |
+| RAISED | ~under | RAISED | 1 | 0 |
+| PASSING | under | PASSING | 1 | 0 |
+| PASSING | ~under | IDLE | 1 | 0 |
+| ALARM | under | ALARM | 0 | 1 |
+| ALARM | ~under | IDLE | 0 | 1 |
 
 That is 13 arrows. The condition of one arrow can cover several of the 8 input combinations. In `IDLE`, `under` covers 4 of them.
 

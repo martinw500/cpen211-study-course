@@ -8,11 +8,10 @@ The last lesson counted cycles with a CSR. The DE10-Lite's processor also has a 
 
 Recall the counter `q <= q + 1` from [Shift registers and counters](#/m3-reg-5). `mtime` is exactly that: a register that adds 1 on every tick of a 100 MHz clock, from the moment of power-on. It is 64 bits wide. It lives in the CPU's interrupt hardware, and the manual puts its two halves at consecutive words:
 
-```text
-address        what you read
-0xFF202100     mtime low half  (bits 31..0)
-0xFF202104     mtime high half (bits 63..32)
-```
+| address | what you read |
+|---|---|
+| 0xFF202100 | mtime low half  (bits 31..0) |
+| 0xFF202104 | mtime high half (bits 63..32) |
 
 One tick is 10 ns (the period of 100 MHz). So a tick count converts to time by dividing: 100,000,000 ticks per second, 100,000 ticks per millisecond.
 
@@ -146,13 +145,12 @@ A load fetches one 32-bit word, so reading `mtime` takes two loads, and `mtime` 
 
 Trace with the high half 0, the low half 0xFFFFFFFF, reading high first:
 
-```text
-step                          mtime now                 you hold
-read high                     0x00000000_FFFFFFFF       hi = 0
-(one tick passes)             0x00000001_00000000
-read low                      0x00000001_00000000       lo = 0
-joined                                                  0x00000000_00000000
-```
+| step | mtime now | you hold |
+|---|---|---|
+| read high | 0x00000000_FFFFFFFF | hi = 0 |
+| (one tick passes) | 0x00000001_00000000 |  |
+| read low | 0x00000001_00000000 | lo = 0 |
+| joined |  | 0x00000000_00000000 |
 
 You got 0. The real time is about 0x1_0000_0000, so the answer is about 43 seconds wrong, and it is an old time, not even one that mtime ever showed. The read was "torn": the two halves came from two different moments.
 

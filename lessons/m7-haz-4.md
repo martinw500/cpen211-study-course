@@ -22,13 +22,12 @@ The example is the textbook's (Figure 7.59). The registers are picked so the bra
 
 The pipeline fetches one instruction per cycle, so in cycle 2 it must fetch *something* after the `beq`. It fetches the next address, 0x24. But the `beq` compares s1 and s2 only in Execute, in cycle 3: the ALU computes 3 - 3 = 0, so ZeroE = 1. In the same cycle an adder computes PCTargetE = 0x20 + 0x38 = 0x58. By then two wrong instructions are already inside.
 
-```text
- cycle:                1   2   3   4   5   6   7   8
- 0x20 beq s1, s2, L1   F   D   E   M   W               cycle 3: ZeroE = 1, PCSrcE = 1, PCTargetE = 0x58
- 0x24 sub s8, t1, s3       F   D   --  --  --          flushed out of Decode at the end of cycle 3
- 0x28 or  s9, t6, s5           F   --  --  --  --      flushed out of Fetch at the end of cycle 3
- 0x58 add s7, s3, s4               F   D   E   M   W   fetched in cycle 4
-```
+| cycle: | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |  |
+|---|---|---|---|---|---|---|---|---|---|
+| 0x20 beq s1, s2, L1 | F | D | E | M | W |  |  |  | cycle 3: ZeroE = 1, PCSrcE = 1, PCTargetE = 0x58 |
+| 0x24 sub s8, t1, s3 |  | F | D | -- | -- | -- |  |  | flushed out of Decode at the end of cycle 3 |
+| 0x28 or  s9, t6, s5 |  |  | F | -- | -- | -- | -- |  | flushed out of Fetch at the end of cycle 3 |
+| 0x58 add s7, s3, s4 |  |  |  | F | D | E | M | W | fetched in cycle 4 |
 
 The PC register loads 0x58 at the edge that ends cycle 3. The signal that chooses it is the single-cycle rule from [Running a program: riscvtest](#/m7-ctrl-4), now with E on every name because it is computed in Execute: `PCSrcE = (BranchE & ZeroE) | JumpE`. The textbook: "The PC is not written until cycle 3, by which point the sub and or instructions at addresses 0x24 and 0x28 have already been fetched."
 

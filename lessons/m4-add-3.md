@@ -16,15 +16,14 @@ It does not. Our ripple-carry adder ([Full adders and the ripple-carry adder](#/
 
 Trace for `0110 − 0011` (6 − 3):
 
-```text
-column      3    2    1    0
-a           0    1    1    0
-~b          1    1    0    0       ~0011 = 1100
-Cin         1    0    0    1       column 0's Cin is the extra "+ 1"
-ones        2    2    1    1
-S           0    0    1    1
-Cout        1    1    0    0       Cout of a column becomes Cin of the next
-```
+| column | 3 | 2 | 1 | 0 |  |
+|---|---|---|---|---|---|
+| a | 0 | 1 | 1 | 0 |  |
+| ~b | 1 | 1 | 0 | 0 | ~0011 = 1100 |
+| Cin | 1 | 0 | 0 | 1 | column 0's Cin is the extra "+ 1" |
+| ones | 2 | 2 | 1 | 1 |  |
+| S | 0 | 0 | 1 | 1 |  |
+| Cout | 1 | 1 | 0 | 0 | Cout of a column becomes Cin of the next |
 
 Column by column, from the right: column 0 has one 1, so S = 1 and Cout = 0. Column 1 has one 1, so S = 1 and Cout = 0. Column 2 has two 1s, so S = 0 and Cout = 1, which becomes column 3's Cin. Column 3 has two 1s, so S = 0 and Cout = 1.
 

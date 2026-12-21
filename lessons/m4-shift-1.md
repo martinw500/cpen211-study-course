@@ -348,13 +348,12 @@ hint: The result is `1100`. Read it as a negative four-bit number.
 
 Real hardware often has one shifter that can do all of these, and a control input chooses which. Write that now, with a 2-bit `op` input:
 
-```text
-op   operation (all by 1 place)
-00   a << 1
-01   a >> 1
-10   a >>> 1
-11   rotate right by 1
-```
+| op | operation (all by 1 place) |
+|---|---|
+| 00 | a << 1 |
+| 01 | a >> 1 |
+| 10 | a >>> 1 |
+| 11 | rotate right by 1 |
 
 Use `case` ([case statements](#/m2-proc-2)) or nested `?:` ([Multiplexers](#/m2-block-1)); the four results are four wirings, and `op` picks one.
 

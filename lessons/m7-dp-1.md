@@ -225,12 +225,11 @@ The **datapath** is the values: the wires, registers and units that carry 32-bit
 
 The **control** is the steering: a few wires, one to three bits each, that carry no data. They are the selects of muxes, the write enables and the ALU's operation code. `MemWrite` is one wire. `ALUControl` is three. One control bit can steer 32 data bits at once.
 
-```text
- 32-bit wires  (datapath)         1-3 bit wires  (control)
- PC, Instr, ImmExt                RegWrite, MemWrite
- SrcA, SrcB, ALUResult            ALUSrc, ImmSrc
- ReadData, WriteData, Result      ALUControl[2:0]
-```
+| 32-bit wires  (datapath) | 1-3 bit wires  (control) |
+|---|---|
+| PC, Instr, ImmExt | RegWrite, MemWrite |
+| SrcA, SrcB, ALUResult | ALUSrc, ImmSrc |
+| ReadData, WriteData, Result | ALUControl[2:0] |
 
 The tell is what a wire does. If it carries a number the program works with, it's datapath. If it tells a part what to do with the number, it's control. The lecture's other rule: control signals are computed from the instruction by the control unit, while the datapath follows what they say.
 
@@ -282,13 +281,12 @@ Which of these wires are control signals, not datapath? Select all.
 
 SimpleCPU's control bits came straight from the switches. Suppose its words were compressed the RISC-V way. Then it would need a small control unit: a **decoder** that takes a short **opcode**, a code for the operation, and produces the SimpleCPU control bits. There are four operations, so the opcode has two bits:
 
-```text
- opcode  operation      wA   aluOp   selR
-  00     ADD rA, rB     1    00      01     the ALU's answer (add)
-  01     SUB rA, rB     1    01      01     the ALU's answer (subtract)
-  10     MOV rA, rB     1    xx      10     dataB passes straight through
-  11     STORE rA,[rB]  0    xx      xx     writes memory, no register
-```
+| opcode | operation | wA | aluOp | selR |  |
+|---|---|---|---|---|---|
+| 00 | ADD rA, rB | 1 | 00 | 01 | the ALU's answer (add) |
+| 01 | SUB rA, rB | 1 | 01 | 01 | the ALU's answer (subtract) |
+| 10 | MOV rA, rB | 1 | xx | 10 | dataB passes straight through |
+| 11 | STORE rA,[rB] | 0 | xx | xx | writes memory, no register |
 
 The aluOp numbering is SimpleCPU's own (Lab 7's): 00 adds and 01 subtracts. It has nothing to do with the 3-bit `ALUControl` of the RISC-V datapath. An `x` is a **don't care**, as in [More instructions from one mux](#/m5-cpu-2): a bit that no part will use. The check below tests only the bits that matter for each row.
 

@@ -6,13 +6,12 @@ By the end of this lesson you can pick the right gate for a truth table, build a
 
 A truth table lists every input case ([AND, OR and the truth table](#/m1-gate-2)). To name a gate from its table, look at the rows where the output is 1. Worked example:
 
-```text
-A B | Y
-0 0 | 0
-0 1 | 1
-1 0 | 1
-1 1 | 0
-```
+| A | B | Y |
+|---|---|---|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
 
 Y is 1 exactly when A and B **differ**: that is XOR. If Y were 1 when they were **equal**, it would be XNOR.
 

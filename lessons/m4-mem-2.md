@@ -81,12 +81,11 @@ always_ff @(posedge clk)
 
 Trace (rising edges at t = 5, 15, 25):
 
-```text
-time    we  a  wd    what happens
-t = 1   1   7  101   inputs set, nothing stored yet
-t = 5   1   7  101   edge: RAM[7] gets 101
-t = 6   0   7  --    rd = RAM[7] = 101  (read, no clock needed)
-```
+| time | we | a | wd | what happens |
+|---|---|---|---|---|
+| t = 1 | 1 | 7 | 101 | inputs set, nothing stored yet |
+| t = 5 | 1 | 7 | 101 | edge: RAM[7] gets 101 |
+| t = 6 | 0 | 7 | -- | rd = RAM[7] = 101  (read, no clock needed) |
 
 ```code
 title: A 16 x 4 RAM

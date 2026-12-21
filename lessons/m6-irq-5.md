@@ -16,12 +16,11 @@ So the KEY port has two more registers (DE10-Lite manual, section 3.3.1):
 
 Each edgecapture bit is a flip-flop. The instructor: "Oh, the edge bits. Those are just flip flops. And they just tell you that it saw a 0 to 1 transition." When the key's value goes from 0 to 1, the flip-flop is set. After that it holds its 1 ([The D flip-flop](#/m3-mem-3)) whatever the key does, until software clears it. A tap is remembered:
 
-```text
-time (ticks)    0     10    20    30    40   ...  1000
-KEY1 (data)     0     1     1     0     0          0      tapped from 10 to 30
-edge bit 1      0     1     1     1     1          1      set at 10, held
-                                                         ^ ISR runs here: data says 0, edge says 1
-```
+| time (ticks) | 0 | 10 | 20 | 30 | 40 | ... | 1000 |  |
+|---|---|---|---|---|---|---|---|---|
+| KEY1 (data) | 0 | 1 | 1 | 0 | 0 |  | 0 | tapped from 10 to 30 |
+| edge bit 1 | 0 | 1 | 1 | 1 | 1 |  | 1 | set at 10, held |
+|  |  |  |  |  |  |  |  | ^ ISR runs here: data says 0, edge says 1 |
 
 The page models the edge flip-flops in C. `edge_tick(keys)` is called once per tick with the data bits of that tick. The hardware sets an edge bit where the key is 1 now *and* was 0 on the previous tick.
 

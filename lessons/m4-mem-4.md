@@ -14,13 +14,12 @@ The reason is physical. Recall from [Memory arrays](#/m4-mem-1) that a bitline i
 
 Here is the ROM from Lecture 11 (slide 46): a 2:4 decoder on the left makes one wordline for each address, and the dots sit where a bit is 1.
 
-```text
-               Data2  Data1  Data0
-address 11            ●
-address 10     ●
-address 01     ●      ●
-address 00            ●      ●
-```
+|  | Data2 | Data1 | Data0 |
+|---|---|---|---|
+| address 11 |  | ● |  |
+| address 10 | ● |  |  |
+| address 01 | ● | ● |  |
+| address 00 |  | ● | ● |
 
 Read each row left to right, a dot as 1 and a gap as 0: address 11 holds 010, address 10 holds 100, address 01 holds 110, address 00 holds 011. These are the same four words as the array in the first lesson of this unit.
 
@@ -32,13 +31,12 @@ hint: Row by row, a dot is 1 and a gap is 0. Address 11 has dots under Data2 and
 hint: `ROM[3] = 3'b101; ROM[2] = 3'b001; ROM[1] = 3'b111; ROM[0] = 3'b010;`
 Write `dotrom`, the ROM drawn below, by filling the array in an `initial` block. Address 3 is the top row (11), address 0 the bottom row (00).
 
-~~~text
-               Data2  Data1  Data0
-address 11     ●             ●
-address 10                   ●
-address 01     ●      ●      ●
-address 00            ●
-~~~
+|  | Data2 | Data1 | Data0 |
+|---|---|---|---|
+| address 11 | ● |  | ● |
+| address 10 |  |  | ● |
+| address 01 | ● | ● | ● |
+| address 00 |  | ● |  |
 
 ~~~starter
 module dotrom(input logic [1:0] a, output logic [2:0] rd);
@@ -86,13 +84,12 @@ hint: Dots at addresses 11, 01 and 00; a gap at address 10.
 
 Here is what makes a ROM useful for logic. Look at the slide-46 ROM again, with the address as the *input* of a function and each column as an *output*:
 
-```text
-A1 A0 | Data2 Data1 Data0
- 0  0 |   0     1     1
- 0  1 |   1     1     0
- 1  0 |   1     0     0
- 1  1 |   0     1     0
-```
+| A1 | A0 | Data2 | Data1 | Data0 |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 1 | 1 |
+| 0 | 1 | 1 | 1 | 0 |
+| 1 | 0 | 1 | 0 | 0 |
+| 1 | 1 | 0 | 1 | 0 |
 
 It is a truth table. Column Data2 is 1 when `A1` and `A0` differ, so Data2 = A1 ⊕ A0. Column Data1 is 0 only for `10`, so Data1 = A1' + A0. Column Data0 is 1 only for `00`, so Data0 = A1'A0'.
 
@@ -318,17 +315,16 @@ A ROM for a 16-bit adder with carry-in has 33 address bits. Where do the 33 bits
 
 Fill a 16-word ROM for a function of one 4-bit number `n`, by writing every word yourself. It has three outputs: `prime` (n is 2, 3, 5, 7, 11 or 13), `mult3` (n is a multiple of 3, counting 0) and `pow2` (n is 1, 2, 4 or 8). The word is `{prime, mult3, pow2}`:
 
-```text
-n  | prime mult3 pow2     n  | prime mult3 pow2
- 0 |   0     1     0       8 |   0     0     1
- 1 |   0     0     1       9 |   0     1     0
- 2 |   1     0     1      10 |   0     0     0
- 3 |   1     1     0      11 |   1     0     0
- 4 |   0     0     1      12 |   0     1     0
- 5 |   1     0     0      13 |   1     0     0
- 6 |   0     1     0      14 |   0     0     0
- 7 |   1     0     0      15 |   0     1     0
-```
+| n | prime | mult3 | pow2 | n | prime | mult3 | pow2 |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 | 1 | 0 | 8 | 0 | 0 | 1 |
+| 1 | 0 | 0 | 1 | 9 | 0 | 1 | 0 |
+| 2 | 1 | 0 | 1 | 10 | 0 | 0 | 0 |
+| 3 | 1 | 1 | 0 | 11 | 1 | 0 | 0 |
+| 4 | 0 | 0 | 1 | 12 | 0 | 1 | 0 |
+| 5 | 1 | 0 | 0 | 13 | 1 | 0 | 0 |
+| 6 | 0 | 1 | 0 | 14 | 0 | 0 | 0 |
+| 7 | 1 | 0 | 0 | 15 | 0 | 1 | 0 |
 
 No Boolean algebra is needed. Doing this with gates would mean a K-map for each column. Here the truth table is the circuit.
 

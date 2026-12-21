@@ -12,22 +12,20 @@ Lecture 20 skipped this part ("I'm not going to add the I type and I'm not going
 
 `addi x7, x3, -9` (0xFF718393, from the Lab 11 test program) is R-type's twin: same ALU, same write-back, but the second operand is the immediate instead of rs2. DDCA Example 7.5 adds one state, **ExecuteI** (S8), that is ExecuteR with one signal changed:
 
-```text
- S6 ExecuteR       S8 ExecuteI
- ALUSrcA = 10      ALUSrcA = 10       (A)
- ALUSrcB = 00      ALUSrcB = 01       (ImmExt instead of WriteData)
- ALUOp   = 10      ALUOp   = 10       (look at funct3: addi, andi, ori, slti)
-```
+| S6 ExecuteR | S8 ExecuteI |  |
+|---|---|---|
+| ALUSrcA = 10 | ALUSrcA = 10 | (A) |
+| ALUSrcB = 00 | ALUSrcB = 01 | (ImmExt instead of WriteData) |
+| ALUOp   = 10 | ALUOp   = 10 | (look at funct3: addi, andi, ori, slti) |
 
 After ExecuteI comes the same **ALUWB** state as R-type: ResultSrc = 00, RegWrite. So `addi` takes 4 cycles. With x3 = 12:
 
-```text
- after edge   state      A     ImmExt (wires)   ALUOut        x7
- 1            Fetch      -     -                0x0000000C    old
- 2            Decode     12    0xFFFFFFF7 (-9)  -             old
- 3            ExecuteI   12    0xFFFFFFF7       3 (12 + -9)   old
- 4            ALUWB      12    0xFFFFFFF7       -             3
-```
+| after edge | state | A | ImmExt (wires) | ALUOut | x7 |
+|---|---|---|---|---|---|
+| 1 | Fetch | - | - | 0x0000000C | old |
+| 2 | Decode | 12 | 0xFFFFFFF7 (-9) | - | old |
+| 3 | ExecuteI | 12 | 0xFFFFFFF7 | 3 (12 + -9) | old |
+| 4 | ALUWB | 12 | 0xFFFFFFF7 | - | 3 |
 
 ```quiz
 Why does `addi` get its own state, ExecuteI, instead of ExecuteR choosing ALUSrcB from the opcode?
@@ -211,13 +209,12 @@ Decode already does half the work. With ImmSrc = 11 from the instruction decoder
 
 Then **ALUWB**, shared with R-type and I-type, writes ALUOut into rd. Cycle by cycle:
 
-```text
- after edge   state     PC          OldPC       ALUOut        x3
- 1            Fetch     0x00000044  0x00000040  0x00000044    old
- 2            Decode    0x00000044  0x00000040  0x00000048    old    (target = OldPC + 8)
- 3            JAL       0x00000048  0x00000040  0x00000044    old    (PC <- old ALUOut, ALUOut <- OldPC + 4)
- 4            ALUWB     0x00000048  0x00000040  -             0x00000044
-```
+| after edge | state | PC | OldPC | ALUOut | x3 |
+|---|---|---|---|---|---|
+| 1 | Fetch | 0x00000044 | 0x00000040 | 0x00000044 | old |
+| 2 | Decode | 0x00000044 | 0x00000040 | 0x00000048 | old    (target = OldPC + 8) |
+| 3 | JAL | 0x00000048 | 0x00000040 | 0x00000044 | old    (PC <- old ALUOut, ALUOut <- OldPC + 4) |
+| 4 | ALUWB | 0x00000048 | 0x00000040 | - | 0x00000044 |
 
 Edge 3 is the clever part. During JAL, ALUOut shows the target (caught at edge 2), and it flows through Result to the PC's input. At the same time the ALU computes OldPC + 4. At edge 3 the PC takes the target and ALUOut takes the return address, at the same instant. One register, read and rewritten in one cycle.
 

@@ -176,15 +176,14 @@ void timer_isr(void) {
 
 `count++` looks like one step, but the CPU does it in three: load `count` into a register, add 1, store it back. An interrupt can land between any two. Lecture 18, slide 38, traced with real values:
 
-```text
-step  who    what                                       count in memory   main's register
-1     main   starts count++                             5
-2     main   lw: reads count                            5                 5
-3     IRQ    the interrupt is taken
-4     ISR    count = 0  (a message to main)              0                 5
-5     main   addi, sw: writes register + 1              6                 6
-6     main   the ISR's 0 is gone, overwritten            6
-```
+| step | who | what | count in memory | main's register |
+|---|---|---|---|---|
+| 1 | main | starts count++ | 5 |  |
+| 2 | main | lw: reads count | 5 | 5 |
+| 3 | IRQ | the interrupt is taken |  |  |
+| 4 | ISR | count = 0  (a message to main) | 0 | 5 |
+| 5 | main | addi, sw: writes register + 1 | 6 | 6 |
+| 6 | main | the ISR's 0 is gone, overwritten | 6 |  |
 
 This is a **race**: the result depends on exactly when the interrupt arrives. Most of the time it doesn't hit those few instructions, so the bug shows up rarely and is hard to find.
 

@@ -108,15 +108,14 @@ done:
 
 A **label** is a name, then a colon, written in front of an instruction: `target:`. It stands for that instruction's address. You never work out the number. The assembler counts the bytes for you and puts the number into the branch.
 
-```text
- offset   code
-   0      j    target
-   4      srai s1, s1, 2         never runs
-   8      addi s1, s1, 1         never runs
-  12      sub  s1, s1, s0        never runs
-  16 ->   target:                the label is 16, the offset of the next instruction
-  16      add  s1, s1, s0
-```
+| offset | code |  |
+|---|---|---|
+| 0 | j    target |  |
+| 4 | srai s1, s1, 2 | never runs |
+| 8 | addi s1, s1, 1 | never runs |
+| 12 | sub  s1, s1, s0 | never runs |
+| 16 -> | target: | the label is 16, the offset of the next instruction |
+| 16 | add  s1, s1, s0 |  |
 
 So `target` is just the number 16 here. (The real numbers on a machine are bigger, because the program sits somewhere in memory, but the idea is the same.) Label rules: a label ends with a colon, it can't be an instruction name like `add`, and each label name can be used once in a program.
 
@@ -172,13 +171,12 @@ after:
 
 Here is the catch. A branch can only **skip** code. It cannot say "run the next line only if". So an `if` is written the other way round: you jump *over* the body when the condition is **false**. From Lecture 13 (Oct 22): "Assembly tests opposite case".
 
-```text
- C                          RISC-V
- if (i == j)                  bne i, j, L1      if i != j, skip the body
-   f = g + h;                 add f, g, h       the body
- f = f - i;                 L1:
-                              sub f, f, i       runs either way
-```
+| C | RISC-V |  |
+|---|---|---|
+| if (i == j) | bne i, j, L1 | if i != j, skip the body |
+| f = g + h; | add f, g, h | the body |
+| f = f - i; | L1: |  |
+|  | sub f, f, i | runs either way |
 
 The condition in C is `==`, so the branch tests `!=`. You already did this in `bonus`: C would say "if `a0 != a1`, add 10", and the code branched on `==`.
 
@@ -312,15 +310,14 @@ What went wrong?
 
 An `if/else` has two bodies, and exactly one must run. From Lecture 13 (Oct 22), with `f` in `s0`, `g` in `s1`, `h` in `s2`, `i` in `s3` and `j` in `s4`:
 
-```text
- C                          RISC-V
- if (i == j)                  bne s3, s4, L1    not equal: go to the else part
-   f = g + h;                 add s0, s1, s2    then part
-                              j   done          skip the else part
- else                       L1:
-   f = f - i;                 sub s0, s0, s3    else part
-                            done:
-```
+| C | RISC-V |  |
+|---|---|---|
+| if (i == j) | bne s3, s4, L1 | not equal: go to the else part |
+| f = g + h; | add s0, s1, s2 | then part |
+|  | j   done | skip the else part |
+| else | L1: |  |
+| f = f - i; | sub s0, s0, s3 | else part |
+|  | done: |  |
 
 The `j done` is the line people forget. The then part sits right above the else part in memory. With no `j`, when the then part finishes, the PC adds 4 and walks straight into the else part, so **both** run.
 

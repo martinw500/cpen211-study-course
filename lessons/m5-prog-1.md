@@ -341,13 +341,12 @@ On the page, Check runs your program in RARS. On `cpen211-ssh` (the lab servers)
 
 Differences between this page and the servers:
 
-```text
- RARS (this page)                       cpen211-ssh
- registers are 32 bits                  registers are 64 bits
- starts at the first .text instruction  starts at _start
- a program with no exit just stops      a program with no exit crashes
- check reads registers after the run    you read the output and gdb
-```
+| RARS (this page) | cpen211-ssh |
+|---|---|
+| registers are 32 bits | registers are 64 bits |
+| starts at the first .text instruction | starts at _start |
+| a program with no exit just stops | a program with no exit crashes |
+| check reads registers after the run | you read the output and gdb |
 
 ```quiz
 Your program prints correctly in RARS but on the server it prints and then crashes with a "segmentation fault". Which is the most likely cause?

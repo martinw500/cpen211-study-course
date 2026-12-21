@@ -10,12 +10,11 @@ The CPU is driven by a clock ([Clock signals, and why a button is a bad clock](#
 
 From Lecture 14 (Oct 27), slide 11, a `nop` ("do nothing", about 1 clock cycle) takes about:
 
-```text
-machine            clock speed    one instruction
-DE10-Lite          100 MHz        10 ns
-CPUlator           (simulated)    50 ns   (about 20 million instructions a second)
-cpen211-ssh        1.4 GHz        0.7 ns
-```
+| machine | clock speed | one instruction |
+|---|---|---|
+| DE10-Lite | 100 MHz | 10 ns |
+| CPUlator | (simulated) | 50 ns   (about 20 million instructions a second) |
+| cpen211-ssh | 1.4 GHz | 0.7 ns |
 
 To waste time, repeat instructions. The slide's delay loop runs 10,000,000 passes of three instructions:
 

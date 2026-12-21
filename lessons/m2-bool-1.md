@@ -208,12 +208,11 @@ In `assign e = m | (c & t & ~x);`, are the parentheses needed? That depends on *
 
 You already know `~` binds tightest: it flips only what is right next to it ([NAND, NOR, XOR and XNOR](#/m1-gate-3)). The new part is the rest of the order:
 
-```text
-first   ~    NOT
-        &    AND
-        ^    XOR
-last    |    OR
-```
+| first | ~ | NOT |
+|---|---|---|
+|  | & | AND |
+|  | ^ | XOR |
+| last | \| | OR |
 
 So `m | c & t & ~x` means `m | (c & t & (~x))`. The ANDs are done before the OR, exactly like `M + CTX'` on paper, where you multiply before you add. That is why AND-then-OR equations need no parentheses.
 
@@ -291,13 +290,12 @@ Sometimes a long sentence means something short. From Lecture 4 (Sep 22):
 
 Fill in the truth table for both:
 
-```text
-H S | HS  HS'  HS + H  HS + HS'
-0 0 |  0   0     0        0
-0 1 |  0   0     0        0
-1 0 |  0   1     1        1
-1 1 |  1   0     1        1
-```
+| H | S | HS | HS' | HS + H | HS + HS' |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 0 | 0 | 0 |
+| 1 | 0 | 0 | 1 | 1 | 1 |
+| 1 | 1 | 1 | 0 | 1 | 1 |
 
 Both output columns read `0011`, which is the column of `H` alone. In both rules, the shoes don't matter: having a hat is enough. So `E = H`, and the circuit is one wire. Two equations are **equal** when they give the same output on every row. The rest of this unit is about getting from a long equation to its shortest equal form without writing the table.
 

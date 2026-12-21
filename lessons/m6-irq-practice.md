@@ -140,12 +140,11 @@ The timer ISR applies the pending turn but forgets to clear it. The player press
 
 The same split in a different setting (new, not a piece of the lab): a crosswalk button. The KEY ISR (not shown) only records a press by setting `walk_req = 1`. The timer ISR, once a second, acts on it: it starts a WALK sign that stays on for 3 ticks, and clears the request so that one press gives one WALK.
 
-```text
-tick          1     2     3     4     5
-walk_req      1->0  0     0     0     0      (pressed before tick 1)
-walk_left     3     2     1     0     0
-LEDR bit 0    1     1     1     0     0      WALK sign
-```
+| tick | 1 | 2 | 3 | 4 | 5 |  |
+|---|---|---|---|---|---|---|
+| walk_req | 1->0 | 0 | 0 | 0 | 0 | (pressed before tick 1) |
+| walk_left | 3 | 2 | 1 | 0 | 0 |  |
+| LEDR bit 0 | 1 | 1 | 1 | 0 | 0 | WALK sign |
 
 ```code
 title: One press, one WALK

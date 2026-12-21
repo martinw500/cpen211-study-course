@@ -12,13 +12,12 @@ A gate has no memory, so its output depends only on its inputs right now. That m
 
 Each input is one bit, so it has 2 values. Two inputs make 4 combinations. Write the rows in **binary order**, counting up with the last input changing fastest:
 
-```text
-A B | Y
-0 0 | ?
-0 1 | ?
-1 0 | ?
-1 1 | ?
-```
+| A | B | Y |
+|---|---|---|
+| 0 | 0 | ? |
+| 0 | 1 | ? |
+| 1 | 0 | ? |
+| 1 | 1 | ? |
 
 Each extra input doubles the rows, because every old row now comes twice: once with the new input at 0 and once at 1. One input gives 2 rows, two give 4, and three give 8.
 
@@ -82,13 +81,12 @@ endmodule
 
 Picture a hallway light with two switches wired **in series**, one after the other in the same wire. Current reaches the lamp only if the first switch is closed **and** the second is closed. If either is open, the wire is cut. That is an **AND** gate: the output is 1 only when every input is 1.
 
-```text
-A B | Y = A AND B
-0 0 | 0
-0 1 | 0
-1 0 | 0
-1 1 | 1
-```
+| A | B | Y = A AND B |
+|---|---|---|
+| 0 | 0 | 0 |
+| 0 | 1 | 0 |
+| 1 | 0 | 0 |
+| 1 | 1 | 1 |
 
 In Boolean algebra, AND is written like multiplication: `Y = AB`. That fits, because 1 × 1 = 1 and anything times 0 is 0. In SystemVerilog the operator is `&`:
 
@@ -177,13 +175,12 @@ Two switches in series light a lamp, and the lamp is **off**. Which statement mu
 
 Now wire the two switches **in parallel**: side by side, each making its own path to the lamp. Current gets through if the first switch is closed **or** the second is closed (or both). That is an **OR** gate: the output is 1 if any input is 1.
 
-```text
-A B | Y = A OR B
-0 0 | 0
-0 1 | 1
-1 0 | 1
-1 1 | 1
-```
+| A | B | Y = A OR B |
+|---|---|---|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 1 |
 
 Boolean algebra writes OR as `Y = A + B`. Here `+` means OR, not addition, so `1 + 1 = 1`: a lamp with two closed switches in parallel is just on, not "twice on". In SystemVerilog the OR operator is `|` (a vertical bar). Do not write `+` there: in SystemVerilog, `+` is real addition, which a later lesson uses for adding numbers.
 
@@ -251,13 +248,12 @@ Two switches in parallel light a lamp, and the lamp is **off**. What do you know
 
 AND and OR look at the same inputs and answer different questions. Compare the two columns for the same rows:
 
-```text
-A B | AND OR
-0 0 |  0   0
-0 1 |  0   1
-1 0 |  0   1
-1 1 |  1   1
-```
+| A | B | AND | OR |
+|---|---|---|---|
+| 0 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 1 |
+| 1 | 0 | 0 | 1 |
+| 1 | 1 | 1 | 1 |
 
 Read down a column and you get its four-bit pattern in row order: AND is `0001` and OR is `0111`. A module can hold both gates, since two `assign` lines work side by side from the same two inputs.
 

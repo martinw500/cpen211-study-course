@@ -100,13 +100,12 @@ How many logic gates does a fixed shift left by 2 of a 32-bit number need?
 
 Now let the shift amount be an input, `shamt` (2 bits here, so 0 to 3). Each output bit now has several possible sources, and `shamt` picks one. Left shift on four bits:
 
-```text
-shamt   y3  y2  y1  y0
-  0     a3  a2  a1  a0
-  1     a2  a1  a0  0
-  2     a1  a0  0   0
-  3     a0  0   0   0
-```
+| shamt | y3 | y2 | y1 | y0 |
+|---|---|---|---|---|
+| 0 | a3 | a2 | a1 | a0 |
+| 1 | a2 | a1 | a0 | 0 |
+| 2 | a1 | a0 | 0 | 0 |
+| 3 | a0 | 0 | 0 | 0 |
 
 Read down one column. `y3` is `a3`, `a2`, `a1` or `a0` for shamt 0, 1, 2, 3. That is a 4:1 mux ([Multiplexers](#/m2-block-1)) with the four input bits as data and `shamt` as the select. Each output bit has its own mux. In other words, a variable shift is a **mux that chooses between the fixed shifts** of step 1, each of which is only wires.
 

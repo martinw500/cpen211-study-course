@@ -20,13 +20,12 @@ The same program and values as last lesson:
 
 Look at where 12 is during each cycle. The ALU computes 5 + 7 = 12 during cycle 3, while `add` is in Execute. At the edge ending cycle 3, 12 is copied into the pipeline register after Execute. During cycle 4 it sits on that register's output wire, called `ALUResultM` (the M is for the Memory stage). During cycle 5, `add` is in Writeback and 12 is on the wire `ResultW`, which runs back to the register file.
 
-```text
- cycle:            1   2   3   4   5   6   7   8
- add s8, s4, s5    F   D   E   M   W
- sub s2, s8, s3        F   D   E   M   W         cycle 4: needs s8 in E; 12 is on ALUResultM (add in M)
- or  s9, t6, s8            F   D   E   M   W     cycle 5: needs s8 in E; 12 is on ResultW    (add in W)
- and s7, s8, t2                F   D   E   M   W cycle 5: reads x24 = 12 in D (half-cycle trick)
-```
+| cycle: | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| add s8, s4, s5 | F | D | E | M | W |  |  |  |
+| sub s2, s8, s3 |  | F | D | E | M | W |  | cycle 4: needs s8 in E; 12 is on ALUResultM (add in M) |
+| or  s9, t6, s8 |  |  | F | D | E | M | W | cycle 5: needs s8 in E; 12 is on ResultW    (add in W) |
+| and s7, s8, t2 |  |  |  | F | D | E | M | W cycle 5: reads x24 = 12 in D (half-cycle trick) |
 
 `sub` still reads the stale 1 in Decode, in cycle 3. That's fine: it doesn't *use* s8 until its ALU runs, in cycle 4. In cycle 4 the right value is on `ALUResultM`, a wire a few millimetres away on the same chip. The lecture asks: "Am I violating causality?" No. Both wires exist in cycle 4. They just need connecting through a mux. "The actual value we want is just sitting there on some wires."
 

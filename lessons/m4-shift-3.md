@@ -72,13 +72,12 @@ endmodule
 
 When the multiplier is not a fixed constant, each row must switch between "A" and "zero" by itself, depending on a bit of `B`. Look at one bit times one bit:
 
-```text
-a  b | a x b
-0  0 |   0
-0  1 |   0
-1  0 |   0
-1  1 |   1
-```
+| a | b | a x b |
+|---|---|---|
+| 0 | 0 | 0 |
+| 0 | 1 | 0 |
+| 1 | 0 | 0 |
+| 1 | 1 | 1 |
 
 That is the truth table of AND. So a partial-product bit is `a[i] & b[j]`, and one row is four AND gates sharing a single `b[j]`. The row for bit `B1` is `A3&B1  A2&B1  A1&B1  A0&B1`.
 

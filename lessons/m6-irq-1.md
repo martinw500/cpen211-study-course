@@ -220,13 +220,12 @@ Both `ecall` and a store to `msip` come from an instruction in your own program.
 
 The page's simulator, RARS, cannot run machine mode. It has the same machinery one level down, in **user mode**, and its registers are named with `u` instead of `m`:
 
-```text
-DE10-Lite (machine mode)       RARS (user-mode copies)
-mtvec, mepc, mcause            utvec, uepc, ucause
-mstatus bit 3 (MIE)            ustatus bit 0 (UIE)
-mret                           uret
-ecall: trap 11                 ecall: trap 8 (a user program)
-```
+| DE10-Lite (machine mode) | RARS (user-mode copies) |
+|---|---|
+| mtvec, mepc, mcause | utvec, uepc, ucause |
+| mstatus bit 3 (MIE) | ustatus bit 0 (UIE) |
+| mret | uret |
+| ecall: trap 11 | ecall: trap 8 (a user program) |
 
 Rule of thumb for the rest of this unit: prose and the board use the `m` names; code that runs on this page uses the `u` names. MIE and UIE are the **master switch** for interrupts, which [the next lesson](#/m6-irq-2) explains.
 

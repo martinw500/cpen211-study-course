@@ -8,12 +8,11 @@ Remember that a code block's check shows every bit pattern as an unsigned number
 
 From Lecture 1 (Sep 10), slide 45, the number-system comparison for N bits:
 
-```text
-system              range
-unsigned            [0, 2^N - 1]
-sign/magnitude      [-(2^(N-1) - 1), 2^(N-1) - 1]
-two's complement    [-2^(N-1), 2^(N-1) - 1]
-```
+| system | range |
+|---|---|
+| unsigned | [0, 2^N - 1] |
+| sign/magnitude | [-(2^(N-1) - 1), 2^(N-1) - 1] |
+| two's complement | [-2^(N-1), 2^(N-1) - 1] |
 
 ```code
 title: From DDCA Exercise 1.9
@@ -168,12 +167,11 @@ hint: Sign bit 1. The magnitude is the other seven bits, 001 1111.
 
 Figure 1.11 puts each bit pattern above its value on a line of numbers. Here is the line for this exercise, with one row filled in:
 
-```text
-value:              -2    -1     0     1     2     3
-unsigned:                       00    01    10    11
-two's complement:    ?     ?     ?     ?
-sign/magnitude:            ?     ?     ?
-```
+| value: | -2 | -1 | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|---|---|
+| unsigned: |  |  | 00 | 01 | 10 | 11 |
+| two's complement: | ? | ? | ? | ? |  |  |
+| sign/magnitude: |  | ? | ? | ? |  |  |
 
 ```quiz
 On the 2-bit **two's complement** line, which pattern sits at −2?

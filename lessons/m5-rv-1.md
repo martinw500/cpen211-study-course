@@ -59,18 +59,17 @@ Before the instruction, X[1] = 5, X[12] = 7 and X[3] = 100. After `add x3, x12, 
 
 Writing `x12` for everything gets hard to read. Assemblers also accept **names**. The names are just different words for the same 32 registers:
 
-```text
- register   name        used for (by convention)
- x0         zero        always 0
- x1         ra          return address
- x2         sp          stack pointer
- x3, x4     gp, tp      set up by the system, leave alone
- x5-x7      t0-t2       temporaries
- x8, x9     s0, s1      saved registers
- x10-x17    a0-a7       function arguments and results
- x18-x27    s2-s11      saved registers
- x28-x31    t3-t6       temporaries
-```
+| register | name | used for (by convention) |
+|---|---|---|
+| x0 | zero | always 0 |
+| x1 | ra | return address |
+| x2 | sp | stack pointer |
+| x3, x4 | gp, tp | set up by the system, leave alone |
+| x5-x7 | t0-t2 | temporaries |
+| x8, x9 | s0, s1 | saved registers |
+| x10-x17 | a0-a7 | function arguments and results |
+| x18-x27 | s2-s11 | saved registers |
+| x28-x31 | t3-t6 | temporaries |
 
 Only one of these is a hardware rule: **`x0` is always 0** and ignores writes. It is the `(a1 != 0) ? rf[a1] : 0` trick from [Register files](#/m4-mem-3): the read port returns 0 for address 0. A write to it may land in the flip-flops, but nothing can ever read it back. Every other name is a **convention**: a promise between programmers about what each register is for. The hardware treats `t0` and `s0` identically. The lessons on [calling functions](#/m5-fn-1) explain why the promises exist.
 

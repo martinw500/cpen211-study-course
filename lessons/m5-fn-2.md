@@ -98,12 +98,11 @@ diffofsums:
 
 RISC-V programmers agree on a split. It is a **convention**, a promise, not a hardware rule (the hardware treats every register except `x0` the same). From Lecture 15 (Oct 29):
 
-```text
- preserved (callee-saved)          not preserved (caller-saved)
- s0 - s11                          t0 - t6
- sp                                a0 - a7
- ra
-```
+| preserved (callee-saved) | not preserved (caller-saved) |
+|---|---|
+| s0 - s11 | t0 - t6 |
+| sp | a0 - a7 |
+| ra |  |
 
 - **Preserved** means: when the function returns, these hold what they held when it was called. The callee may use them only if it puts the old values back (the [next lesson](#/m5-fn-3) shows how). For `ra` it means the function must get back to the right place; [Functions that call functions](#/m5-fn-4) makes that concrete. `sp` is also next lesson.
 - **Not preserved** means: the function may change these freely. `a0` comes back holding the result, and the arguments in `a1` to `a7` may be gone too.

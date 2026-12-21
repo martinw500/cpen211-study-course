@@ -18,25 +18,23 @@ The plan from [Why break an instruction into steps?](#/m7-multi-1) was short cyc
 
 Each instruction takes one cycle per FSM state it visits, from Fetch until the FSM is back at Fetch. From the complete FSM in [Adding I-type and jal to the FSM](#/m7-multi-5):
 
-```text
- instruction        states                                      cycles
- beq                Fetch Decode BEQ                             3
- R-type (add, or)   Fetch Decode ExecuteR ALUWB                  4
- I-type (addi)      Fetch Decode ExecuteI ALUWB                  4
- sw                 Fetch Decode MemAdr MemWr                    4
- jal                Fetch Decode JAL ALUWB                       4
- lw                 Fetch Decode MemAdr MemRead MemWB            5
-```
+| instruction | states | cycles |
+|---|---|---|
+| beq | Fetch Decode BEQ | 3 |
+| R-type (add, or) | Fetch Decode ExecuteR ALUWB | 4 |
+| I-type (addi) | Fetch Decode ExecuteI ALUWB | 4 |
+| sw | Fetch Decode MemAdr MemWr | 4 |
+| jal | Fetch Decode JAL ALUWB | 4 |
+| lw | Fetch Decode MemAdr MemRead MemWB | 5 |
 
 A program's total time in cycles is the sum over every instruction it *runs*. Here is the first pass through Lecture 19's example program, cycle numbers counted from the `lw`'s Fetch:
 
-```text
- PC       instruction          cycles   runs in cycles
- 0x1000   lw  x6, -4(x9)       5        1-5
- 0x1004   sw  x6, 8(x9)        4        6-9
- 0x1008   or  x4, x5, x6       4        10-13
- 0x100C   beq x4, x4, L7       3        14-16
-```
+| PC | instruction | cycles | runs in cycles |
+|---|---|---|---|
+| 0x1000 | lw  x6, -4(x9) | 5 | 1-5 |
+| 0x1004 | sw  x6, 8(x9) | 4 | 6-9 |
+| 0x1008 | or  x4, x5, x6 | 4 | 10-13 |
+| 0x100C | beq x4, x4, L7 | 3 | 14-16 |
 
 The edge at the end of cycle 16 loads 0x1000 into the PC (the `beq` is taken), so cycle 17 is the `lw`'s Fetch again.
 
@@ -72,15 +70,13 @@ int multicycles(int lw, int sw, int alu, int beq, int jal) {
 
 Total cycles divided by instructions run gives the CPI. For a big program, nobody counts instructions one by one. They measure the **mix**: what fraction of the instructions are loads, stores, branches and so on. The slides use the SPECINT2000 benchmark, a set of real integer programs:
 
-```text
- type        fraction   cycles   contribution
- lw          0.25       5        1.25
- sw          0.10       4        0.40
- beq         0.13       3        0.39
- R-type      0.52       4        2.08
-                                 ----
-                        CPI  =   4.12
-```
+| type | fraction | cycles | contribution |
+|---|---|---|---|
+| lw | 0.25 | 5 | 1.25 |
+| sw | 0.10 | 4 | 0.40 |
+| beq | 0.13 | 3 | 0.39 |
+| R-type | 0.52 | 4 | 2.08 |
+|  |  | CPI  = | 4.12 |
 
 Each type adds (its fraction) × (its cycles). That is an average where each cycle count counts as much as the instruction is used: a **weighted average**. The plain average of 3, 4 and 5 would be 4, but this mix runs more 4- and 5-cycle instructions than 3-cycle ones, so the CPI is a little above 4. (The textbook's Example 7.7 splits the same programs into 11% branches and 2% jumps, which gives 4.14. Both round to the same execution time below.)
 
@@ -144,16 +140,15 @@ Two notes before counting. `j L1` is a pseudoinstruction for `jal x0, L1`: a `ja
 
 Now trace the dynamic instruction stream. The `bge` runs once for each value of s0 that is tested: 5, 4, 3, 2, 1 (not taken) and 0 (taken, exit).
 
-```text
- s0 tested   instructions run           cycles
- (start)     addi                        4
- 5           bge (not taken) addi j      3 + 4 + 4 = 11
- 4           bge addi j                  11
- 3           bge addi j                  11
- 2           bge addi j                  11
- 1           bge addi j                  11
- 0           bge (taken, to Done)        3
-```
+| s0 tested | instructions run | cycles |
+|---|---|---|
+| (start) | addi | 4 |
+| 5 | bge (not taken) addi j | 3 + 4 + 4 = 11 |
+| 4 | bge addi j | 11 |
+| 3 | bge addi j | 11 |
+| 2 | bge addi j | 11 |
+| 1 | bge addi j | 11 |
+| 0 | bge (taken, to Done) | 3 |
 
 ```quiz
 How many clock cycles does the Exercise 7.23 program take, from the first `addi`'s Fetch to the last cycle of the final `bge`? Type a number.

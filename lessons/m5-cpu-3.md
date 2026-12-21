@@ -51,12 +51,11 @@ To put a value *into* memory, SimpleCPU reuses the same wires. The address still
 
 Next, the **output register** (Lab 7 calls it OutReg): eight more flip-flops, wired to two digits of the HEX display. A program writes a number there to show it, and the display holds it until the next write. It is written by a STORE too. The address has 8 bits, but memory uses only the low 7. Bit 7 picks the target:
 
-```text
-             wA   dataB[7]   what the edge writes
- LOAD/ADD..   1      -        register rA
- STORE        0      0        Mem[dataB[6:0]]
- STORE        0      1        the output register
-```
+|  | wA | dataB[7] | what the edge writes |
+|---|---|---|---|
+| LOAD/ADD.. | 1 | - | register rA |
+| STORE | 0 | 0 | Mem[dataB[6:0]] |
+| STORE | 0 | 1 | the output register |
 
 Two AND gates do it: memory's enable is `~wA & ~dataB[7]`, the output register's is `~wA & dataB[7]`. Choosing a device by its address is called **address decoding**. Every address from 128 to 255 reaches the same output register (the instructor called this **aliasing**). [Module 6](#/m6-io-1) shows that real computers reach their devices the same way.
 
@@ -200,14 +199,13 @@ endmodule
 
 Lecture 12's example program shows 2 on the display. Every register starts at 0. Trace it one edge at a time:
 
-```text
-instruction       word               R1   R2   outReg   what the edge does
-(after reset)                         0    0     00
-MOV R1, +1        1 01 xx xx 0 11     1    0     00     R1 = +1
-ADD R1, R1        1 01 01 00 x 01     2    0     00     R1 = 1 + 1
-MOV R2, -1        1 10 xx xx 1 11     2   FF     00     R2 = -1 = 0xFF
-STORE R1, [R2]    0 01 10 xx x xx     2   FF     02     dataB = FF, bit 7 = 1: outReg = R1
-```
+| instruction | word | R1 | R2 | outReg | what the edge does |
+|---|---|---|---|---|---|
+| (after reset) |  | 0 | 0 | 00 |  |
+| MOV R1, +1 | 1 01 xx xx 0 11 | 1 | 0 | 00 | R1 = +1 |
+| ADD R1, R1 | 1 01 01 00 x 01 | 2 | 0 | 00 | R1 = 1 + 1 |
+| MOV R2, -1 | 1 10 xx xx 1 11 | 2 | FF | 00 | R2 = -1 = 0xFF |
+| STORE R1, [R2] | 0 01 10 xx x xx | 2 | FF | 02 | dataB = FF, bit 7 = 1: outReg = R1 |
 
 Why `MOV R2, -1`? The STORE needs an address with bit 7 set, and 0xFF is the only such number one instruction can make. `MOV R2, +1` would give address 1, and the 2 would go into Mem[1], invisible.
 

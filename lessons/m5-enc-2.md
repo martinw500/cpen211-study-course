@@ -191,13 +191,12 @@ hint: The groups are 0000 0000 0111 0011 0000 0010 1011 0011.
 
 The R-type operations you know all use `op = 51`:
 
-```text
- name   funct3   funct7
- add    000      0000000   (0)
- sub    000      0100000   (32)
- and    111      0000000   (0)
- or     110      0000000   (0)
-```
+| name | funct3 | funct7 |  |
+|---|---|---|---|
+| add | 000 | 0000000 | (0) |
+| sub | 000 | 0100000 | (32) |
+| and | 111 | 0000000 | (0) |
+| or | 110 | 0000000 | (0) |
 
 So the hardware tells `add` from `and` by `funct3`, and `add` from `sub` by `funct7`. (`op` is the same in all four.) The control unit in a CPU is mostly this table turned into a `case` ([case statements](#/m2-proc-2)).
 

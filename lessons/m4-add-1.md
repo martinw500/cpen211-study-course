@@ -15,13 +15,12 @@ The right-most column has two bits, A and B, and nothing coming in from the righ
 - **S**, the sum bit that stays in this column;
 - **Cout**, the carry that goes to the next column.
 
-```text
- A  B | Cout S
- 0  0 |  0   0     0 + 0 = 00
- 0  1 |  0   1     0 + 1 = 01
- 1  0 |  0   1     1 + 0 = 01
- 1  1 |  1   0     1 + 1 = 10
-```
+| A | B | Cout | S |  |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 + 0 = 00 |
+| 0 | 1 | 0 | 1 | 0 + 1 = 01 |
+| 1 | 0 | 0 | 1 | 1 + 0 = 01 |
+| 1 | 1 | 1 | 0 | 1 + 1 = 10 |
 
 Read the two output columns as gates you know. S is 1 when exactly one input is 1, which is XOR. Cout is 1 only when both are 1, which is AND. This two-gate circuit is called a **half adder**. It is "half" because it has no input for a carry coming from the right.
 
@@ -79,17 +78,16 @@ Why does a half adder need two output wires, `s` and `cout`, and not one?
 
 Every column except the right-most one also receives a carry from the column on its right. Call it **Cin**. Now a column adds *three* bits: A, B and Cin. That is 0, 1, 2 or 3 ones, and 3 is `11`, so two output wires are still enough. A circuit with three inputs and the outputs S and Cout is a **full adder**.
 
-```text
- A  B  Cin | Cout S
- 0  0  0   |  0   0     zero ones
- 0  0  1   |  0   1     one one
- 0  1  0   |  0   1
- 1  0  0   |  0   1
- 0  1  1   |  1   0     two ones: 10
- 1  0  1   |  1   0
- 1  1  0   |  1   0
- 1  1  1   |  1   1     three ones: 11
-```
+| A | B | Cin | Cout | S |  |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | zero ones |
+| 0 | 0 | 1 | 0 | 1 | one one |
+| 0 | 1 | 0 | 0 | 1 |  |
+| 1 | 0 | 0 | 0 | 1 |  |
+| 0 | 1 | 1 | 1 | 0 | two ones: 10 |
+| 1 | 0 | 1 | 1 | 0 |  |
+| 1 | 1 | 0 | 1 | 0 |  |
+| 1 | 1 | 1 | 1 | 1 | three ones: 11 |
 
 You have met both columns already, in [Gates with three or more inputs](#/m1-gate-4). S is 1 when an odd number of inputs are 1, so S is the 3-input XOR. Cout is 1 when at least two inputs are 1, so Cout is the majority gate:
 
@@ -190,15 +188,14 @@ Column 0 gets a full adder too, even though nothing is to its right. Its Cin is 
 
 Trace for `0011 + 0111` (3 + 7), one column at a time from the right:
 
-```text
-column      3    2    1    0
-a           0    0    1    1
-b           0    1    1    1
-Cin         1    1    1    0     <- Cin of a column = Cout of the one on its right
-ones        1    2    3    2
-S           1    0    1    0
-Cout        0    1    1    1
-```
+| column | 3 | 2 | 1 | 0 |  |
+|---|---|---|---|---|---|
+| a | 0 | 0 | 1 | 1 |  |
+| b | 0 | 1 | 1 | 1 |  |
+| Cin | 1 | 1 | 1 | 0 | <- Cin of a column = Cout of the one on its right |
+| ones | 1 | 2 | 3 | 2 |  |
+| S | 1 | 0 | 1 | 0 |  |
+| Cout | 0 | 1 | 1 | 1 |  |
 
 Read the result from the S row: `1010`, which is 10. The carry out of column 3 is 0, so the answer fits in 4 bits.
 

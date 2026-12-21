@@ -262,13 +262,12 @@ Every clock cycle, the computer does the same three things. They have names:
 
 A trace of the Lecture 12 program, with the edge at the end of each cycle:
 
-```text
-cycle  PC   fetch (word)       decode              execute, stored at the edge
-  1    0    1 01 00 00 0 11    write R1, mux = 11  R1 = +1        PC = 1
-  2    1    1 01 01 00 0 01    write R1, ALU add   R1 = 1 + 1     PC = 2
-  3    2    1 10 00 00 1 11    write R2, mux = 11  R2 = -1 = FF   PC = 3
-  4    3    0 01 10 00 0 00    wA = 0: a store     outReg = 2     PC = 4
-```
+| cycle | PC | fetch (word) | decode | execute, stored at the edge |
+|---|---|---|---|---|
+| 1 | 0 | 1 01 00 00 0 11 | write R1, mux = 11 | R1 = +1        PC = 1 |
+| 2 | 1 | 1 01 01 00 0 01 | write R1, ALU add | R1 = 1 + 1     PC = 2 |
+| 3 | 2 | 1 10 00 00 1 11 | write R2, mux = 11 | R2 = -1 = FF   PC = 3 |
+| 4 | 3 | 0 01 10 00 0 00 | wA = 0: a store | outReg = 2     PC = 4 |
 
 ```quiz
 Which list gives what happens in one clock cycle, in order?

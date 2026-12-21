@@ -219,14 +219,13 @@ ALUOut only has to keep a value for one cycle, so it loads at every edge. The in
 
 But the memory's output keeps changing. Follow `lw x6, -4(x9)` at PC 0x1000. After the first edge the PC has moved to 0x1004, so the memory shows the *next* instruction. In cycle 4 it shows the loaded data.
 
-```text
- cycle      memory address       ReadData                IRWrite   Instr after the edge
- 1 Fetch    PC     = 0x1000      0xFFC4A303 (the lw)     1         0xFFC4A303
- 2 Decode   PC     = 0x1004      0x0064A423 (next one)   0         0xFFC4A303 (holds)
- 3 MemAdr   PC     = 0x1004      0x0064A423              0         0xFFC4A303 (holds)
- 4 MemRead  ALUOut = 0x2000      10 (the data)           0         0xFFC4A303 (holds)
- 5 MemWB    PC     = 0x1004      0x0064A423              0         0xFFC4A303 (holds)
-```
+| cycle | memory address | ReadData | IRWrite | Instr after the edge |
+|---|---|---|---|---|
+| 1 Fetch | PC     = 0x1000 | 0xFFC4A303 (the lw) | 1 | 0xFFC4A303 |
+| 2 Decode | PC     = 0x1004 | 0x0064A423 (next one) | 0 | 0xFFC4A303 (holds) |
+| 3 MemAdr | PC     = 0x1004 | 0x0064A423 | 0 | 0xFFC4A303 (holds) |
+| 4 MemRead | ALUOut = 0x2000 | 10 (the data) | 0 | 0xFFC4A303 (holds) |
+| 5 MemWB | PC     = 0x1004 | 0x0064A423 | 0 | 0xFFC4A303 (holds) |
 
 So `Instr` is a register with an enable, the `flopen` idea from [Enable and reset](#/m3-reg-3), here written inline. The control signal is **IRWrite**, which is 1 only in Fetch:
 
@@ -302,12 +301,11 @@ One more register loads at the same edge as `Instr`. During Fetch the ALU also c
 
 Does `OldPC` get the old PC or the new one, when both change at the same edge? The old one. At a rising edge every flip-flop copies the value its input had *just before* the edge. The PC's new value appears on its output a clock-to-Q delay later, too late for this edge. The same is true of `Instr`: it gets the word at 0x1000, not at 0x1004.
 
-```text
-                  before edge 1     after edge 1
- PC               0x00000000        0x00000004   (PCWrite = 1, PCNext = PC + 4)
- OldPC            leftover          0x00000000   (IRWrite = 1, copies PC)
- Instr            leftover          0x00500113   (IRWrite = 1, copies memory[0])
-```
+|  | before edge 1 | after edge 1 |
+|---|---|---|
+| PC | 0x00000000 | 0x00000004   (PCWrite = 1, PCNext = PC + 4) |
+| OldPC | leftover | 0x00000000   (IRWrite = 1, copies PC) |
+| Instr | leftover | 0x00500113   (IRWrite = 1, copies memory[0]) |
 
 The PC loads when **PCWrite** is 1. In Fetch that is always true. A taken branch will also set it in a later cycle, with IRWrite = 0.
 

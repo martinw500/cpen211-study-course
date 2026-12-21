@@ -12,30 +12,29 @@ A processor that runs one instruction correctly may still be broken. So designer
 
 Each line is: address, machine code, instruction. (From Lab 11, the textbook's `riscvtest.s`.)
 
-```text
- addr  word       instruction                 meaning
- 0x00  00500113   addi x2, x0, 5              x2 = 5
- 0x04  00C00193   addi x3, x0, 12             x3 = 12
- 0x08  FF718393   addi x7, x3, -9             x7 = 12 - 9 = 3
- 0x0C  0023E233   or   x4, x7, x2             x4 = 3 | 5 = 7
- 0x10  0041F2B3   and  x5, x3, x4             x5 = 12 & 7 = 4
- 0x14  004282B3   add  x5, x5, x4             x5 = 4 + 7 = 11
- 0x18  02728863   beq  x5, x7, end            shouldn't be taken
- 0x1C  0041A233   slt  x4, x3, x4             x4 = (12 < 7) = 0
- 0x20  00020463   beq  x4, x0, around         should be taken
- 0x24  00000293   addi x5, x0, 0              shouldn't execute
- 0x28  0023A233   slt  x4, x7, x2   (around)  x4 = (3 < 5) = 1
- 0x2C  005203B3   add  x7, x4, x5             x7 = 1 + 11 = 12
- 0x30  402383B3   sub  x7, x7, x2             x7 = 12 - 5 = 7
- 0x34  0471AA23   sw   x7, 84(x3)             memory[96] = 7
- 0x38  06002103   lw   x2, 96(x0)             x2 = memory[96] = 7
- 0x3C  005104B3   add  x9, x2, x5             x9 = 7 + 11 = 18
- 0x40  008001EF   jal  x3, end                x3 = 0x44, jump to 0x48
- 0x44  00100113   addi x2, x0, 1              shouldn't execute
- 0x48  00910133   add  x2, x2, x9   (end)     x2 = 7 + 18 = 25
- 0x4C  0221A023   sw   x2, 0x20(x3)           memory[100] = 25
- 0x50  00210063   beq  x2, x2, done  (done)   an endless loop
-```
+| addr | word | instruction | meaning |
+|---|---|---|---|
+| 0x00 | 00500113 | addi x2, x0, 5 | x2 = 5 |
+| 0x04 | 00C00193 | addi x3, x0, 12 | x3 = 12 |
+| 0x08 | FF718393 | addi x7, x3, -9 | x7 = 12 - 9 = 3 |
+| 0x0C | 0023E233 | or   x4, x7, x2 | x4 = 3 \| 5 = 7 |
+| 0x10 | 0041F2B3 | and  x5, x3, x4 | x5 = 12 & 7 = 4 |
+| 0x14 | 004282B3 | add  x5, x5, x4 | x5 = 4 + 7 = 11 |
+| 0x18 | 02728863 | beq  x5, x7, end | shouldn't be taken |
+| 0x1C | 0041A233 | slt  x4, x3, x4 | x4 = (12 < 7) = 0 |
+| 0x20 | 00020463 | beq  x4, x0, around | should be taken |
+| 0x24 | 00000293 | addi x5, x0, 0 | shouldn't execute |
+| 0x28 | 0023A233 | slt  x4, x7, x2   (around) | x4 = (3 < 5) = 1 |
+| 0x2C | 005203B3 | add  x7, x4, x5 | x7 = 1 + 11 = 12 |
+| 0x30 | 402383B3 | sub  x7, x7, x2 | x7 = 12 - 5 = 7 |
+| 0x34 | 0471AA23 | sw   x7, 84(x3) | memory[96] = 7 |
+| 0x38 | 06002103 | lw   x2, 96(x0) | x2 = memory[96] = 7 |
+| 0x3C | 005104B3 | add  x9, x2, x5 | x9 = 7 + 11 = 18 |
+| 0x40 | 008001EF | jal  x3, end | x3 = 0x44, jump to 0x48 |
+| 0x44 | 00100113 | addi x2, x0, 1 | shouldn't execute |
+| 0x48 | 00910133 | add  x2, x2, x9   (end) | x2 = 7 + 18 = 25 |
+| 0x4C | 0221A023 | sw   x2, 0x20(x3) | memory[100] = 25 |
+| 0x50 | 00210063 | beq  x2, x2, done  (done) | an endless loop |
 
 It uses only the 13 instructions the processor supports. Two instructions are traps. The `beq` at 0x18 must *not* jump, and the `beq` at 0x20 must jump over the `addi` at 0x24. If the processor got either wrong, x5 or x7 would end up different, and 25 would never be stored.
 
@@ -54,15 +53,14 @@ The `beq x5, x7, end` at 0x18 should not be taken. What values do x5 and x7 hold
 
 For each instruction the control unit makes the signals, the datapath computes `Result`, and at the edge one register is written. The table shows what changes:
 
-```text
- PC     word       instruction        rd   Result   PCNext
- 0x00   00500113   addi x2, x0, 5     x2     5      0x04
- 0x04   00C00193   addi x3, x0, 12    x3    12      0x08
- 0x08   FF718393   addi x7, x3, -9    x7     3      0x0C   (12 + (-9), ALUControl 000)
- 0x0C   0023E233   or x4, x7, x2      x4     7      0x10   (3 | 5, ALUControl 011)
- 0x10   0041F2B3   and x5, x3, x4     x5     4      0x14   (12 & 7 = 1100 & 0111, ALUControl 010)
- 0x14   004282B3   add x5, x5, x4     x5    ...     0x18
-```
+| PC | word | instruction | rd | Result | PCNext |  |
+|---|---|---|---|---|---|---|
+| 0x00 | 00500113 | addi x2, x0, 5 | x2 | 5 | 0x04 |  |
+| 0x04 | 00C00193 | addi x3, x0, 12 | x3 | 12 | 0x08 |  |
+| 0x08 | FF718393 | addi x7, x3, -9 | x7 | 3 | 0x0C   (12 | + (-9), ALUControl 000) |
+| 0x0C | 0023E233 | or x4, x7, x2 | x4 | 7 | 0x10   (3 | 5, ALUControl 011) |
+| 0x10 | 0041F2B3 | and x5, x3, x4 | x5 | 4 | 0x14   (12 | & 7 = 1100 & 0111, ALUControl 010) |
+| 0x14 | 004282B3 | add x5, x5, x4 | x5 | ... | 0x18 |  |
 
 One thing to be careful with is *which* register an instruction writes. The register file's write address is always bits 11:7 of the word, whatever the instruction is. For `addi`, `or` and `and` those bits really are rd. For a `sw` they are the low bits of the offset. Only RegWrite stops the write. The code below finds the register that is actually written: the rd field when RegWrite is 1, and 0 (meaning none) otherwise.
 
@@ -246,11 +244,10 @@ The `beq` at 0x18 reads x5 = 11 and x7 = 3. The ALU subtracts: ALUResult = 8, Ze
 
 The `beq x4, x0, around` at 0x20 reads x4 = 0 and x0 = 0. The subtraction gives 0, Zero = 1, Branch = 1, so PCSrc = 1. The offset is +8, so PCNext = PCTarget = 0x20 + 8 = 0x28. The `addi` at 0x24 is skipped.
 
-```text
- PC     instruction            RD1  RD2  ALUResult  Zero  Branch  PCSrc  PCNext
- 0x18   beq x5, x7, end        11    3       8       0      1       0     0x1C  (PC + 4)
- 0x20   beq x4, x0, around      0    0       0       1      1       1     0x28  (PC + 8)
-```
+| PC | instruction | RD1 | RD2 | ALUResult | Zero | Branch | PCSrc | PCNext |
+|---|---|---|---|---|---|---|---|---|
+| 0x18 | beq x5, x7, end | 11 | 3 | 8 | 0 | 1 | 0 | 0x1C  (PC + 4) |
+| 0x20 | beq x4, x0, around | 0 | 0 | 0 | 1 | 1 | 1 | 0x28  (PC + 8) |
 
 Now build the piece of the processor that decides this. `branch_unit` takes the word and the two register values, and has the `control_unit` and the `alu` from [Comparing with flags, and SLT](#/m4-alu-4) (both given). It must pick SrcB with ALUSrc, run the ALU with the ALUControl from the control unit, make Zero, and output PCSrc.
 

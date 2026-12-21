@@ -343,14 +343,13 @@ The 7-segment display on the DE10-Lite board (used in Lab 4) is **active-low**, 
 
 Lab 4 notes that the display can show some letters too. This decoder spells HELP:
 
-```text
- sel   letter   lit segments   segments (gfe_dcba, 0 = lit)
-  0      H      b c e f g      000_1001
-  1      E      a d e f g      000_0110
-  2      L      d e f          100_0111
-  3      P      a b e f g      000_1100
- 4-7   blank    none           111_1111
-```
+| sel | letter | lit segments | segments (gfe_dcba, 0 = lit) |
+|---|---|---|---|
+| 0 | H | b c e f g | 000_1001 |
+| 1 | E | a d e f g | 000_0110 |
+| 2 | L | d e f | 100_0111 |
+| 3 | P | a b e f g | 000_1100 |
+| 4-7 | blank | none | 111_1111 |
 
 The board also has a decimal point, `dp`, active-low too. A footnote in Lab 4 says, "for fun, make the dot turn ON when the input is ODD." That is one line, and an `assign` is the shortest way to write it (Lecture 7's advice from [always_comb and if](#/m2-proc-1)).
 

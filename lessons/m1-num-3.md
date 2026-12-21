@@ -12,17 +12,16 @@ A 32-bit number in binary is 32 digits long. `11010000101001110000111110100101` 
 
 Base 16 needs sixteen digits. We have 0 to 9, and borrow the letters A to F for ten to fifteen:
 
-```text
-hex  binary  decimal      hex  binary  decimal
- 0    0000      0          8    1000      8
- 1    0001      1          9    1001      9
- 2    0010      2          A    1010     10
- 3    0011      3          B    1011     11
- 4    0100      4          C    1100     12
- 5    0101      5          D    1101     13
- 6    0110      6          E    1110     14
- 7    0111      7          F    1111     15
-```
+| hex | binary | decimal | hex | binary | decimal |
+|---|---|---|---|---|---|
+| 0 | 0000 | 0 | 8 | 1000 | 8 |
+| 1 | 0001 | 1 | 9 | 1001 | 9 |
+| 2 | 0010 | 2 | A | 1010 | 10 |
+| 3 | 0011 | 3 | B | 1011 | 11 |
+| 4 | 0100 | 4 | C | 1100 | 12 |
+| 5 | 0101 | 5 | D | 1101 | 13 |
+| 6 | 0110 | 6 | E | 1110 | 14 |
+| 7 | 0111 | 7 | F | 1111 | 15 |
 
 Four bits can make exactly 16 different patterns (2⁴ = 16), and there are exactly 16 hex digits. That is why hex fits binary so well: **one hex digit = one nibble** (a group of four bits). Hex is not a different kind of number. It is the same number with a shorter name.
 

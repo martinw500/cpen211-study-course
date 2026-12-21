@@ -35,13 +35,12 @@ out y4@y
 
 Here are all four, with each output column read top to bottom in row order:
 
-```text
-A B | AND NAND | OR NOR
-0 0 |  0   1   |  0  1
-0 1 |  0   1   |  1  0
-1 0 |  0   1   |  1  0
-1 1 |  1   0   |  1  0
-```
+| A | B | AND | NAND | OR | NOR |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | 1 | 0 | 1 |
+| 0 | 1 | 0 | 1 | 1 | 0 |
+| 1 | 0 | 0 | 1 | 1 | 0 |
+| 1 | 1 | 1 | 0 | 1 | 0 |
 
 NAND's column is `1110`: it is 0 only when every input is 1. NOR's column is `1000`: it is 1 only when every input is 0.
 
@@ -132,13 +131,12 @@ A student writes NAND as `assign y = ~a & b;`. In which input rows does the stud
 
 **XOR** (exclusive OR) is 1 when the inputs are different: "one or the other, but **not both**". Compare it with OR, which is also 1 for `1 1`:
 
-```text
-A B | OR XOR
-0 0 |  0   0
-0 1 |  1   1
-1 0 |  1   1
-1 1 |  1   0
-```
+| A | B | OR | XOR |
+|---|---|---|---|
+| 0 | 0 | 0 | 0 |
+| 0 | 1 | 1 | 1 |
+| 1 | 0 | 1 | 1 |
+| 1 | 1 | 1 | 0 |
 
 XOR's column is `0110`. The hallway light you would really want works this way. Put a switch at each end of the hallway. Flipping **either** switch flips the light, whatever state the other is in. Both switches down: light off. Flip one: on. Flip the other too: off again. That is XOR.
 
@@ -231,13 +229,12 @@ The hallway light has a switch at each end. Both are down and the light is off. 
 
 Put a bubble on XOR's output and you get **XNOR** ("not XOR"). Flip XOR's column `0110` and you get `1001`: XNOR is 1 when the inputs are **equal**.
 
-```text
-A B | XOR XNOR
-0 0 |  0    1
-0 1 |  1    0
-1 0 |  1    0
-1 1 |  0    1
-```
+| A | B | XOR | XNOR |
+|---|---|---|---|
+| 0 | 0 | 0 | 1 |
+| 0 | 1 | 1 | 0 |
+| 1 | 0 | 1 | 0 |
+| 1 | 1 | 0 | 1 |
 
 That makes XNOR a one-bit **equality tester**: the output says "these two bits match". In SystemVerilog it is the NOT of XOR, written the same way as NAND and NOR: parentheses, then `~`.
 
@@ -326,15 +323,14 @@ Which gate tells you that two input bits are the same?
 
 You now know all six two-input gates. Here are their output columns, in row order (`00`, `01`, `10`, `11`):
 
-```text
-gate  column
-AND   0001
-OR    0111
-NAND  1110
-NOR   1000
-XOR   0110
-XNOR  1001
-```
+| gate | column |
+|---|---|
+| AND | 0001 |
+| OR | 0111 |
+| NAND | 1110 |
+| NOR | 1000 |
+| XOR | 0110 |
+| XNOR | 1001 |
 
 Write all six in one module. Each gate is one `assign`, and all six work at once on the same two inputs.
 

@@ -340,13 +340,12 @@ This question is new. The module `mux2 #(parameter width = 8)(input logic [width
 
 Last, `casez` ([casez and priority](#/m2-proc-3)): the first matching label wins, so when labels overlap, their order decides. In this memory map the address `addr` picks one of four blocks:
 
-```text
-addr     sel   block
-1 1 1 1   3    reset register
-1 1 ? ?   2    video
-1 ? ? ?   1    input/output
-else      0    memory
-```
+| addr | sel | block |
+|---|---|---|
+| 1 1 1 1 | 3 | reset register |
+| 1 1 ? ? | 2 | video |
+| 1 ? ? ? | 1 | input/output |
+| else | 0 | memory |
 
 Trace `addr = 1110` through the starter below. Its first line, `1???`, matches, so `sel = 1`. But `1110` is video, `sel = 2`: the wider label took an address that a narrower one should have.
 

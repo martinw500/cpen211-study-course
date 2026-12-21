@@ -215,14 +215,13 @@ int count_words(const char *s) {
 
 The compiler turns `n`, `in_word` and `*s` into registers, the `while` into a branch at the top, and `s++` into `addi a0, a0, 1` for a `char` pointer ([Compiled loops and pointers](#/m6-asm-1)). A `char` is one byte, so the load is `lbu`.
 
-```text
-C                        register
-s  (the pointer)         a0, moved on by 1 each pass
-*s (the character)       t2    lbu t2, 0(a0)
-n                        t0
-in_word                  t1
-' ' (32)                 t3
-```
+| C | register |
+|---|---|
+| s  (the pointer) | a0, moved on by 1 each pass |
+| *s (the character) | t2    lbu t2, 0(a0) |
+| n | t0 |
+| in_word | t1 |
+| ' ' (32) | t3 |
 
 ```code
 title: count_words in assembly

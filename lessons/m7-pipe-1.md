@@ -101,14 +101,13 @@ An `add` has nothing to do in the data-memory step. Why does the pipeline still 
 
 The classic pipeline has five **stages**. A stage is one step of the instruction's path, with its own hardware. They are the single-cycle datapath from [lw through the datapath](#/m7-dp-2), cut into five pieces:
 
-```text
- stage          letter   what it does                            hardware
- Fetch            F      read the instruction at the PC          PC, instruction memory
- Decode           D      work out the control, read rs1 and rs2  control unit, register file (read)
- Execute          E      ALU: add, subtract, address, compare    ALU
- Memory           M      load or store                           data memory
- Writeback        W      write the result into rd                register file (write)
-```
+| stage | letter | what it does | hardware |
+|---|---|---|---|
+| Fetch | F | read the instruction at the PC | PC, instruction memory |
+| Decode | D | work out the control, read rs1 and rs2 | control unit, register file (read) |
+| Execute | E | ALU: add, subtract, address, compare | ALU |
+| Memory | M | load or store | data memory |
+| Writeback | W | write the result into rd | register file (write) |
 
 Every instruction goes through all five. An `add` does its sum in E, does nothing in M, and is written in W. The lecture: the result "was available earlier... But we just carried the value forward." A `sw` writes its memory in M and does nothing in W.
 
@@ -258,12 +257,11 @@ For a long program the pipeline's speedup over the single-cycle processor is 680
 
 A **pipeline diagram** has one row per instruction and one column per clock cycle. Each cell holds the stage that instruction is in during that cycle. This program of three instructions has no dependencies between them:
 
-```text
- cycle:             1  2  3  4  5  6  7
- lw  x5, 0(x10)     F  D  E  M  W
- add x6, x11, x12      F  D  E  M  W
- sub x7, x13, x14         F  D  E  M  W
-```
+| cycle: | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| lw  x5, 0(x10) | F | D | E | M | W |  |  |
+| add x6, x11, x12 |  | F | D | E | M | W |  |
+| sub x7, x13, x14 |  |  | F | D | E | M | W |
 
 Read across a row to follow one instruction. Instruction 2 (`add`) is fetched in cycle 2 and executes in cycle 4. Read down a column to see what the whole pipeline is doing. In cycle 3, `lw` is executing, `add` is decoding and `sub` is being fetched. In cycle 5, `lw` is in W, `add` is in M and `sub` is in E. Once the pipeline is full, one instruction finishes every cycle.
 

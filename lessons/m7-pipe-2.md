@@ -44,12 +44,11 @@ There is no register after Writeback. The PC is the register before Fetch, and t
 
 Here are the first three instructions of Lecture 19's program, one fetch per cycle. The `F|D` register (its output is `InstrD`) always holds the instruction one fetch behind:
 
-```text
- cycle   PCF          InstrF (memory output)               InstrD (the F|D register)
-   1     0x00001000   0xFFC4A303  lw x6, -4(x9)            (nothing fetched before it)
-   2     0x00001004   0x0064A423  sw x6, 8(x9)             0xFFC4A303  (loaded at the edge before cycle 2)
-   3     0x00001008   0x0062E233  or x4, x5, x6            0x0064A423
-```
+| cycle | PCF | InstrF (memory output) | InstrD (the F\|D register) |
+|---|---|---|---|
+| 1 | 0x00001000 | 0xFFC4A303  lw x6, -4(x9) | (nothing fetched before it) |
+| 2 | 0x00001004 | 0x0064A423  sw x6, 8(x9) | 0xFFC4A303  (loaded at the edge before cycle 2) |
+| 3 | 0x00001008 | 0x0062E233  or x4, x5, x6 | 0x0064A423 |
 
 The suffix says where a signal lives: PCF is the PC in Fetch, InstrD is the instruction in Decode, and so on. The same instruction gets a different name in each stage. Decode needs three things from Fetch: the instruction, its PC (for the branch target), and PC + 4 (which `jal` writes into rd, as in [Adding addi and jal](#/m7-ctrl-3)).
 
@@ -324,14 +323,13 @@ One more mismatch remains. Suppose an instruction in Decode reads a register tha
 
 The textbook's fix is a trick: write in the *first half* of the cycle and read in the *second half*. It is done by clocking the register file's write on the **falling** edge, which is in the middle of the cycle:
 
-```text
- time in cycle 5       what happens
- rising edge           the M|W register loads: RdW = 6, ResultW = 10
- first half            x6 still holds 3
- falling edge          x6 <- 10  (RegWriteW = 1, address RdW)
- second half           the instruction in D reads x6 and sees 10
- next rising edge      the D|E register keeps that 10
-```
+| time in cycle 5 | what happens |
+|---|---|
+| rising edge | the M\|W register loads: RdW = 6, ResultW = 10 |
+| first half | x6 still holds 3 |
+| falling edge | x6 <- 10  (RegWriteW = 1, address RdW) |
+| second half | the instruction in D reads x6 and sees 10 |
+| next rising edge | the D\|E register keeps that 10 |
 
 This is the one exception to the rule from [Flip-flops in SystemVerilog](#/m3-reg-1): "never `negedge`". Lecture 21 says it plainly: "I don't like that solution, but that's one way of making the register file work that way." The instructor calls it "not a good trick in general, but it happens to work here". Everywhere else in this course, every flip-flop uses the rising edge. The module below is named `regfile_neg` so that nobody mistakes it for the normal one.
 
@@ -418,15 +416,14 @@ The general register is `flopenrc`, with `reset`, `en` (enable) and `clear`. The
 
 A clear takes effect at the next rising edge and **only when `en` is 1**. With `en` = 0 the register holds, even if `clear` = 1. This is how the textbook's `flopenrc` behaves. In the next unit the register is never told to stall and flush in the same cycle, so this order never changes what the processor does, but the register must still have one exact rule.
 
-```text
- edge   reset en clear   d      q after
-  1      1    1   0     0xAB    0x00     reset wins
-  2      0    1   0     0xAB    0xAB     loads d
-  3      0    0   0     0xCD    0xAB     en = 0: holds (a stall)
-  4      0    0   1     0xCD    0xAB     en = 0: still holds, the clear is ignored
-  5      0    1   1     0xCD    0x00     en = 1, clear = 1: flushed
-  6      0    1   0     0xCD    0xCD     loads d again
-```
+| edge | reset | en | clear | d | q after |  |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 1 | 0 | 0xAB | 0x00 | reset wins |
+| 2 | 0 | 1 | 0 | 0xAB | 0xAB | loads d |
+| 3 | 0 | 0 | 0 | 0xCD | 0xAB | en = 0: holds (a stall) |
+| 4 | 0 | 0 | 1 | 0xCD | 0xAB | en = 0: still holds, the clear is ignored |
+| 5 | 0 | 1 | 1 | 0xCD | 0x00 | en = 1, clear = 1: flushed |
+| 6 | 0 | 1 | 0 | 0xCD | 0xCD | loads d again |
 
 ```code
 title: One register with load, hold and clear

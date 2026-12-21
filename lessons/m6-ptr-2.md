@@ -60,11 +60,10 @@ int c = 14;
 int *pc = &c;      // pc holds the address of c
 ```
 
-```text
-address   value   name
-   4        14     c
-   8         4     pc      pc's own box holds the number 4
-```
+| address | value | name |  |
+|---|---|---|---|
+| 4 | 14 | c |  |
+| 8 | 4 | pc | pc's own box holds the number 4 |
 
 Read `int *pc` as "`pc` is a **pointer to int**". The `int *` part is the *type*, like `int` or `uint8_t`. It says that the number inside `pc` is the address of an `int`.
 
@@ -140,13 +139,12 @@ int *pb = pc;      // copy the number in pc: pb = 4 too
 int b = *pc;       // value at address 4
 ```
 
-```text
-address   value   name
-   4        14     c
-   8         4     pc
-  12         4     pb
-  16         ?     b
-```
+| address | value | name |
+|---|---|---|
+| 4 | 14 | c |
+| 8 | 4 | pc |
+| 12 | 4 | pb |
+| 16 | ? | b |
 
 `int *pb = pc;` copies the number 4, so `pb` points at `c` too. As the instructor put it: "PB is just 2075, just like PC. And they both point to Nashwan."
 

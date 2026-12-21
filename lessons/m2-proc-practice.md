@@ -99,15 +99,14 @@ Based on a point from Lecture 7 (Oct 1): in simulation, the `data` input of `sev
 
 This decoder is based on the Lab 2 ALU Decoder idea, with a new, smaller table. A 2-bit `op` and a 1-bit `f` choose a 3-bit control code `ctl` for an arithmetic unit:
 
-```text
-op f | ctl | operation
-00 x | 000 | add
-01 x | 001 | subtract
-10 0 | 011 | OR
-10 1 | 010 | AND
-11 0 | 101 | set if less than
-11 1 | 000 | (unused)
-```
+| op | f | ctl | operation |
+|---|---|---|---|
+| 00 | x | 000 | add |
+| 01 | x | 001 | subtract |
+| 10 | 0 | 011 | OR |
+| 10 | 1 | 010 | AND |
+| 11 | 0 | 101 | set if less than |
+| 11 | 1 | 000 | (unused) |
 
 ```code
 title: The operation decoder as a case
@@ -244,13 +243,12 @@ hint: In mode 1, the code sets `speed` but never `light`. Give `light` a value t
 hint: `1: begin speed = 2'd1; light = 1'b0; end`
 A fan controller has a 2-bit `mode`. Write `fan` so that:
 
-~~~text
-mode | speed | light
-  0  |   0   |   0
-  1  |   1   |   0
-  2  |   3   |   1
-  3  |   3   |   1
-~~~
+| mode | speed | light |
+|---|---|---|
+| 0 | 0 | 0 |
+| 1 | 1 | 0 |
+| 2 | 3 | 1 |
+| 3 | 3 | 1 |
 
 The starter forgets `light` in one branch. Fix it. The check visits modes 1 and 0 right after a mode that turns the light on.
 

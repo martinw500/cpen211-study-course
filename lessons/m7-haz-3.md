@@ -22,13 +22,12 @@ The video may use MIPS, an older cousin of RISC-V with different register names;
 
 `lw` computes its address in Execute (0x2000 + 40 = 0x2028) and reads the data memory in Memory. The memory needs most of a cycle (200 ps in the slides' numbers) before the 9 is on `ReadDataM`. So the 9 first exists near the **end** of cycle 4.
 
-```text
- cycle:            1   2   3   4   5   6   7   8
- lw  s7, 40(s5)    F   D   E   M   W                 9 appears at the END of cycle 4
- and s8, s7, t3        F   D   E   M   W             needs s7 at the START of cycle 4   trouble
- or  t2, s6, s7            F   D   E   M   W         cycle 5: lw in W, forward 01: fine
- sub s3, s7, s2                F   D   E   M   W     cycle 5: reads x23 = 9 (half-cycle): fine
-```
+| cycle: | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |  |
+|---|---|---|---|---|---|---|---|---|---|
+| lw  s7, 40(s5) | F | D | E | M | W |  |  |  | 9 appears at the END of cycle 4 |
+| and s8, s7, t3 |  | F | D | E | M | W |  |  | needs s7 at the START of cycle 4   trouble |
+| or  t2, s6, s7 |  |  | F | D | E | M | W |  | cycle 5: lw in W, forward 01: fine |
+| sub s3, s7, s2 |  |  |  | F | D | E | M | W | cycle 5: reads x23 = 9 (half-cycle): fine |
 
 `and`'s ALU runs during cycle 4, at the same time as the memory read. A forward from Memory would hand it `ALUResultM`, which for a `lw` is the address 0x2028, not the data. The lecture: "there's just no way to forward it. It would have to go back in time." The textbook says `lw` has a two-cycle latency: a dependent instruction can use its result only two instructions later.
 
@@ -87,14 +86,13 @@ int wait_cycles(int forwarding, int is_load, int dist) {
 
 The fix is a **stall**: keep `and` in Decode for one extra cycle. Then it starts Execute in cycle 5, when `lw` is in Writeback and the 9 is on `ResultW`, and forwarding (ForwardAE = 01) delivers it.
 
-```text
- cycle:            1   2   3   4   5   6   7   8   9
- lw  s7, 40(s5)    F   D   E   M   W
- and s8, s7, t3        F   D   D   E   M   W            stalled in D; cycle 5: s7 = 9 from W (01)
- or  t2, s6, s7            F   F   D   E   M   W        stalled in F; cycle 5: reads x23 = 9 in D (half-cycle)
- sub s3, s7, s2                    F   D   E   M   W
- (bubble)                      E   M   W            cycle 4: Execute holds a "nop"
-```
+| cycle: | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| lw  s7, 40(s5) | F | D | E | M | W |  |  |  |  |
+| and s8, s7, t3 |  | F | D | D | E | M | W |  | stalled in D; cycle 5: s7 = 9 from W (01) |
+| or  t2, s6, s7 |  |  | F | F | D | E | M | W | stalled in F; cycle 5: reads x23 = 9 in D (half-cycle) |
+| sub s3, s7, s2 |  |  |  |  | F | D | E | M | W |
+| (bubble) |  |  |  | E | M | W |  |  | cycle 4: Execute holds a "nop" |
 
 Three pipeline registers do three different things at the edge that ends cycle 3:
 
@@ -290,15 +288,14 @@ xor  s2, s0, s3        # s2 = s0 ^ s3
 or   s2, s2, s3        # s2 = s2 | s3
 ```
 
-```text
- cycle:              1   2   3   4   5   6   7   8   9  10  11
- addi s1, zero, 52   F   D   E   M   W
- addi s0, s1, -4         F   D   E   M   W                         s1 from M (ForwardAE 10)
- lw   s3, 16(s0)             F   D   E   M   W                     s0 from M (ForwardAE 10)
- sw   s3, 20(s0)                 F   D   D   E   M   W             stall; s3 from W (ForwardBE 01)
- xor  s2, s0, s3                     F   F   D   E   M   W
- or   s2, s2, s3                             F   D   E   M   W     s2 from M (ForwardAE 10)
-```
+| cycle: | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |  |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| addi s1, zero, 52 | F | D | E | M | W |  |  |  |  |  |  |  |
+| addi s0, s1, -4 |  | F | D | E | M | W |  |  |  |  |  | s1 from M (ForwardAE 10) |
+| lw   s3, 16(s0) |  |  | F | D | E | M | W |  |  |  |  | s0 from M (ForwardAE 10) |
+| sw   s3, 20(s0) |  |  |  | F | D | D | E | M | W |  |  | stall; s3 from W (ForwardBE 01) |
+| xor  s2, s0, s3 |  |  |  |  | F | F | D | E | M | W |  |  |
+| or   s2, s2, s3 |  |  |  |  |  |  | F | D | E | M | W | s2 from M (ForwardAE 10) |
 
 The `sw` needs s3 as the data to store, its rs2, so `Rs2D == RdE` triggers the stall. Every other dependency is covered by forwarding or by the register file.
 

@@ -12,10 +12,13 @@ Lecture 19 (Nov 17) says that in the end the goal of a processor design is perfo
 
 Run time comes from three factors multiplied together:
 
-```text
- execution time  =  (number of instructions)  x  (cycles / instruction)  x  (seconds / cycle)
-                         instructions               CPI                      clock period, Tc
-```
+**Execution time = (number of instructions) × (cycles / instruction) × (seconds / cycle)**
+
+| Factor | Unit | Name |
+|---|---|---|
+| number of instructions | instructions | |
+| cycles / instruction | cycles per instruction | CPI |
+| seconds / cycle | seconds | clock period, Tc |
 
 Check the units: instructions cancel instructions, cycles cancel cycles, and seconds are left. **CPI** is the average number of clock cycles one instruction takes. **IPC** = 1/CPI is the same thing upside down, like period and frequency are inverses: Tc = 1 / f, so a 750 ps period is f = 1 / 750 ps = 1.33 GHz (as in [How fast can the clock go?](#/m3-time-2), f in MHz is 1,000,000 divided by Tc in ps). In [Delay loops and counting cycles](#/m6-time-1) you used "one instruction takes about one clock period": that was CPI = 1 without the name.
 

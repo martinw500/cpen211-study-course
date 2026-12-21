@@ -14,11 +14,10 @@ The video uses an Arduino. Its "compare match" register is the same idea as `mti
 
 Next to `mtime` sits a second 64-bit register, **`mtimecmp`** (machine time compare), at 0xFF202108 (low half) and 0xFF20210C (high half). A comparator circuit looks at both on every tick. From the DE10-Lite manual: "A Nios V timer interrupt will be pending whenever the value of mtime reaches or exceeds the value of mtimecmp." That pending signal is `mip` bit 7 ([Control registers and how to set them](#/m6-irq-2)). With `mie` bit 7 and the master switch on, the CPU takes interrupt 7.
 
-```text
-mtime      297  298  299  300  301  302  ...
-mtimecmp   300  300  300  300  300  300
-pending      0    0    0    1    1    1      stays 1 while mtime >= mtimecmp
-```
+| mtime | 297 | 298 | 299 | 300 | 301 | 302 | ... |
+|---|---|---|---|---|---|---|---|
+| mtimecmp | 300 | 300 | 300 | 300 | 300 | 300 |  |
+| pending | 0 | 0 | 0 | 1 | 1 | 1 | stays 1 while mtime >= mtimecmp |
 
 So the program writes the deadline into `mtimecmp` and goes on with other work. At the deadline, the CPU is interrupted. Note "stays 1": the request does not go away by itself. The only way to stop it is to make `mtimecmp` bigger than `mtime` again. (Lecture 18's slide 17 says "when mtime equals this value". The manual's "reaches or exceeds" is the exact rule, and it is why the request stays up.)
 
@@ -275,11 +274,10 @@ void run(uint64_t until) {          /* the page's stand-in for time passing */
 
 An ISR does not have to use the same period every time. It picks the next deadline each time it runs, so it can choose a different gap each time. A "heartbeat" LED shows this: it is on for 20 ticks, then off for 80, over and over. Each interrupt flips the LED and then schedules the next flip: 20 ticks later if the LED just came on, 80 ticks later if it just went off. It still adds to the old deadline, so the beat never drifts.
 
-```text
-deadline   100   120   200   220   300   320 ...
-LED after   on   off    on   off    on   off
-next gap   +20   +80   +20   +80   +20   +80
-```
+| deadline | 100 | 120 | 200 | 220 | 300 | 320 ... |
+|---|---|---|---|---|---|---|
+| LED after | on | off | on | off | on | off |
+| next gap | +20 | +80 | +20 | +80 | +20 | +80 |
 
 ```code
 title: A heartbeat LED

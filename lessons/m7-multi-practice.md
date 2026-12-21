@@ -144,13 +144,12 @@ From Lecture 21 (Nov 24), Ch7C slide 8. Suppose two instructions were each in a 
 
 `sw x5, 12(x7)` is the word 0x0053A623, at address 0x2000. Before it starts, x7 = 0x3000 and x5 = 42. Fill in this table on paper first (values are hex unless marked):
 
-```text
- cycle  state    ALU computes            Adr       after the edge
- 1      Fetch    PC + 4      = 0x2004    0x2000    PC = 0x2004, Instr = 0x0053A623, OldPC = 0x2000
- 2      Decode   OldPC + 12  = ?         0x2004    A = ?, WriteData = ?, ALUOut = ?
- 3      MemAdr   A + 12      = ?         0x2004    ALUOut = ?
- 4      MemWr    (unused)                ?         memory gets WriteData at the address
-```
+| cycle | state | ALU computes | Adr | after the edge |
+|---|---|---|---|---|
+| 1 | Fetch | PC + 4      = 0x2004 | 0x2000 | PC = 0x2004, Instr = 0x0053A623, OldPC = 0x2000 |
+| 2 | Decode | OldPC + 12  = ? | 0x2004 | A = ?, WriteData = ?, ALUOut = ? |
+| 3 | MemAdr | A + 12      = ? | 0x2004 | ALUOut = ? |
+| 4 | MemWr | (unused) | ? | memory gets WriteData at the address |
 
 ```quiz
 In cycle 3 (MemAdr), the ALU computes the store's address. What does the ALUOut *register* hold during cycle 3? Type it in hex, like 0x00001234.

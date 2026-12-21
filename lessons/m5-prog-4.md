@@ -26,18 +26,17 @@ done:
 
 Trace for w = 3 and h = 2:
 
-```text
- rows left  cells left   what happens
-    2          3         cell
-    2          2         cell
-    2          1         cell
-    2          0         inner loop ends; rows left becomes 1; reset cells left to 3
-    1          3         cell
-    1          2         cell
-    1          1         cell
-    1          0         inner loop ends; rows left becomes 0
-    0                    outer loop ends
-```
+| rows left | cells left | what happens |
+|---|---|---|
+| 2 | 3 | cell |
+| 2 | 2 | cell |
+| 2 | 1 | cell |
+| 2 | 0 | inner loop ends; rows left becomes 1; reset cells left to 3 |
+| 1 | 3 | cell |
+| 1 | 2 | cell |
+| 1 | 1 | cell |
+| 1 | 0 | inner loop ends; rows left becomes 0 |
+| 0 |  | outer loop ends |
 
 The inner body ran 3 times in each of 2 rows: 6 times.
 
@@ -236,12 +235,11 @@ nl:  .ascii "\n"
 
 The most common mistake is to set the inner counter once, **before** the outer loop. The first row works. Then the column counter is left at 4 (one past the width), and it stays 4, because nothing puts it back:
 
-```text
- rows left  column
-    2          1, 2, 3   prints 1, 2, 3          <- row 1 fine
-    2          4         4 > 3: end of row 1, new line
-    1          4         4 > 3 at once: only a new line   <- row 2 empty
-```
+| rows left | column |  |
+|---|---|---|
+| 2 | 1, 2, 3 | prints 1, 2, 3          <- row 1 fine |
+| 2 | 4 | 4 > 3: end of row 1, new line |
+| 1 | 4 | 4 > 3 at once: only a new line   <- row 2 empty |
 
 ```quiz
 In this `grid(3, 2)` the line `li t1, 1` was put just before the label `rows:` instead of just after it. What is printed?

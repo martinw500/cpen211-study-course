@@ -21,13 +21,12 @@ In Decode, the second register port reads rs2 = x6 (`Instr[24:20]` = 6), and **W
 
 The fourth cycle, **MemWrite**, sets ResultSrc = 00 and AdrSrc = 1 so the address goes from ALUOut through Result to Adr, exactly as in MemRead. WriteData is wired to the memory's write-data input WD. The control signal **MemWrite = 1** tells the memory to store. Like a register file, the memory writes only at a rising edge: memory[0x200C] becomes 10 at edge 4.
 
-```text
- after edge   state      PC          OldPC       A           WriteData   ALUOut      memory[0x200C]
- 1            Fetch      0x00001008  0x00001004  -           -           0x00001008  old
- 2            Decode     0x00001008  0x00001004  0x00002004  10          0x0000100C  old
- 3            MemAdr     0x00001008  0x00001004  0x00002004  10          0x0000200C  old
- 4            MemWrite   0x00001008  0x00001004  0x00002004  10          -           10
-```
+| after edge | state | PC | OldPC | A | WriteData | ALUOut | memory[0x200C] |
+|---|---|---|---|---|---|---|---|
+| 1 | Fetch | 0x00001008 | 0x00001004 | - | - | 0x00001008 | old |
+| 2 | Decode | 0x00001008 | 0x00001004 | 0x00002004 | 10 | 0x0000100C | old |
+| 3 | MemAdr | 0x00001008 | 0x00001004 | 0x00002004 | 10 | 0x0000200C | old |
+| 4 | MemWrite | 0x00001008 | 0x00001004 | 0x00002004 | 10 | - | 10 |
 
 `sw` writes no register, so it needs no fifth cycle: after edge 4 the next Fetch starts.
 
@@ -106,13 +105,12 @@ endmodule
 - **ExecuteR** (cycle 3): **ALUSrcA = 10** (A), **ALUSrcB = 00** (WriteData), ALUOp = 10, so the ALU decoder from [The ALU decoder](#/m7-ctrl-2) looks at funct3 and picks OR (ALUControl = 011). 6 | 10 = 0110 | 1010 = 1110 = 14, and ALUOut catches 14 at edge 3.
 - **ALUWB** (cycle 4): **ResultSrc = 00** puts ALUOut on Result, A3 = rd = 4 and **RegWrite = 1**. x4 becomes 14 at edge 4.
 
-```text
- after edge   state      PC          A    WriteData   ALUOut       x4
- 1            Fetch      0x0000100C  -    -           0x0000100C   old
- 2            Decode     0x0000100C  6    10          -            old
- 3            ExecuteR   0x0000100C  6    10          14           old
- 4            ALUWB      0x0000100C  6    10          -            14
-```
+| after edge | state | PC | A | WriteData | ALUOut | x4 |
+|---|---|---|---|---|---|---|
+| 1 | Fetch | 0x0000100C | - | - | 0x0000100C | old |
+| 2 | Decode | 0x0000100C | 6 | 10 | - | old |
+| 3 | ExecuteR | 0x0000100C | 6 | 10 | 14 | old |
+| 4 | ALUWB | 0x0000100C | 6 | 10 | - | 14 |
 
 Decode still computed OldPC + ImmExt into ALUOut, but an R-type has no immediate, so that sum is meaningless. ExecuteR overwrites it.
 
@@ -334,12 +332,11 @@ assign PCWrite = PCUpdate | (Branch & Zero);
 
 PCUpdate is the FSM's "always write the PC" (Fetch). Branch & Zero is "write it only if equal". Zero goes straight into that gate, not into the FSM. If the registers differ, PCWrite = 0 and the PC keeps the PC + 4 it got at edge 1. Both outcomes are ready: the lecture says "both sides of the branch address are ready".
 
-```text
- after edge   state     PC          OldPC       A    WriteData   ALUOut
- 1            Fetch     0x00001010  0x0000100C  -    -           0x00001010
- 2            Decode    0x00001010  0x0000100C  14   14          0x00001000   (the target)
- 3            BEQ       0x00001000  0x0000100C  14   14          0x00000000   (14 - 14)
-```
+| after edge | state | PC | OldPC | A | WriteData | ALUOut |  |
+|---|---|---|---|---|---|---|---|
+| 1 | Fetch | 0x00001010 | 0x0000100C | - | - | 0x00001010 |  |
+| 2 | Decode | 0x00001010 | 0x0000100C | 14 | 14 | 0x00001000 | (the target) |
+| 3 | BEQ | 0x00001000 | 0x0000100C | 14 | 14 | 0x00000000 | (14 - 14) |
 
 Look at cycle 3: ALUOut is *read* (its 0x1000 goes to the PC) and *written* (it catches 14 − 14 = 0) in the same cycle. There's no conflict. All cycle long ALUOut shows what it caught at edge 2, and at edge 3 the PC and ALUOut both load at the same instant.
 

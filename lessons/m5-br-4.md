@@ -24,15 +24,14 @@ lw   t3, 0(t2)        # t3 = A[i]
 
 A worked pass over the array 5, 3, -6, 19, 8, 12, where a function gets the base in `a0` and the count in `a1` (the checks put the array in `.data` and pass its address with `la`):
 
-```text
-  i   offset   A[i]   running total
-  0      0       5          5
-  1      4       3          8
-  2      8      -6          2
-  3     12      19         21
-  4     16       8         29
-  5     20      12         41
-```
+| i | offset | A[i] | running total |
+|---|---|---|---|
+| 0 | 0 | 5 | 5 |
+| 1 | 4 | 3 | 8 |
+| 2 | 8 | -6 | 2 |
+| 3 | 12 | 19 | 21 |
+| 4 | 16 | 8 | 29 |
+| 5 | 20 | 12 | 41 |
 
 ```quiz
 A loop reads element i with `add t2, a0, t1` and `lw t3, 0(t2)`, where `t1` is i, but the `slli` by 2 is missing. What happens on the pass where i = 1?

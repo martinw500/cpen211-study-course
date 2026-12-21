@@ -14,13 +14,12 @@ It keeps the unsigned columns, with one change: **the top column's weight is neg
 
 To read a number, add up the weights of the columns that hold a 1, as you did for unsigned:
 
-```text
-weights:  -8   4   2   1
-  1011:    1   0   1   1    -8 + 2 + 1     = -5
-  0101:    0   1   0   1         4 + 1     =  5
-  1111:    1   1   1   1    -8 + 4 + 2 + 1 = -1
-  1000:    1   0   0   0    -8             = -8
-```
+| weights: | -8 | 4 | 2 | 1 |  |
+|---|---|---|---|---|---|
+| 1011: | 1 | 0 | 1 | 1 | -8 + 2 + 1     = -5 |
+| 0101: | 0 | 1 | 0 | 1 | 4 + 1     =  5 |
+| 1111: | 1 | 1 | 1 | 1 | -8 + 4 + 2 + 1 = -1 |
+| 1000: | 1 | 0 | 0 | 0 | -8             = -8 |
 
 When the top bit is 0, the number reads exactly as unsigned. When it is 1, you start at −8 and add the rest. The top bit still tells you the sign: 1 means negative.
 

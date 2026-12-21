@@ -14,13 +14,12 @@ From [Floating point: sign, exponent, fraction](#/m4-num-3), every float means �
 
 IEEE 754 fixes this by giving up a few codes. The two extreme exponent fields, all 0s and all 1s, are **reserved**: they don't mean 2^−127 or 2^128.
 
-```text
-value     sign   exponent    fraction
- 0        0/1    00000000    000...0     (+0 and -0)
- +inf     0      11111111    000...0
- -inf     1      11111111    000...0
- NaN      0/1    11111111    anything but 0
-```
+| value | sign | exponent | fraction |
+|---|---|---|---|
+| 0 | 0/1 | 00000000 | 000...0     (+0 and -0) |
+| +inf | 0 | 11111111 | 000...0 |
+| -inf | 1 | 11111111 | 000...0 |
+| NaN | 0/1 | 11111111 | anything but 0 |
 
 - **Zero** has every exponent and fraction bit 0. The sign bit can be either, so there is a +0 (`0x00000000`) and a −0 (`0x80000000`). They compare as equal.
 - **Infinity** (∞) is what an overflow gives, instead of wrapping. In Lecture 11 the instructor added that 1 / 0 also gives ∞.
@@ -118,11 +117,10 @@ Part **(c)**: why give ±∞ and NaN their own codes instead of using those 2^24
 
 The 32-bit format is called **single precision**. A 64-bit **double precision** format follows the same rules with wider fields:
 
-```text
-format   bits   sign   exponent   fraction   bias
-single   32     1      8          23         127
-double   64     1      11         52         1023
-```
+| format | bits | sign | exponent | fraction | bias |
+|---|---|---|---|---|---|
+| single | 32 | 1 | 8 | 23 | 127 |
+| double | 64 | 1 | 11 | 52 | 1023 |
 
 The bias is always 2^(k−1) − 1 for k exponent bits: 2^7 − 1 = 127, and 2^10 − 1 = 1023. As the instructor said, you never choose it; the format fixes it.
 
@@ -201,13 +199,12 @@ Adding or multiplying floats makes more fraction bits than the format holds. The
 
 The slides list four rounding modes. Their example rounds 1.100101 (1.578125) to 3 fraction bits. The two candidates are 1.100 (1.5) and 1.101 (1.625):
 
-```text
-mode            rule                                  1.100101 ->
-to nearest      pick the closer one                   1.101  (0.047 away vs 0.078)
-toward zero     drop the extra bits                   1.100
-down            toward minus infinity                 1.100
-up              toward plus infinity                  1.101
-```
+| mode | rule | 1.100101 -> |
+|---|---|---|
+| to nearest | pick the closer one | 1.101  (0.047 away vs 0.078) |
+| toward zero | drop the extra bits | 1.100 |
+| down | toward minus infinity | 1.100 |
+| up | toward plus infinity | 1.101 |
 
 For a positive number, "toward zero" and "down" agree. For a negative number they differ: down moves *away* from zero. −1.100101 rounds down to −1.101 but toward zero to −1.100.
 

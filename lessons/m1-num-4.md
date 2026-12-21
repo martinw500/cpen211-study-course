@@ -10,13 +10,12 @@ By the end of this lesson you can use the names for groups of bits, join and spl
 
 Groups of bits have standard names:
 
-```text
-name      bits   what it is
-bit         1    one binary digit
-nibble      4    one hex digit
-byte        8    two hex digits, 256 values (0 to 255)
-word       32    the natural size of data in the CPU you will study (a 32-bit word)
-```
+| name | bits | what it is |
+|---|---|---|
+| bit | 1 | one binary digit |
+| nibble | 4 | one hex digit |
+| byte | 8 | two hex digits, 256 values (0 to 255) |
+| word | 32 | the natural size of data in the CPU you will study (a 32-bit word) |
 
 A word is whatever size a given processor handles in one go. In this course it is 32 bits, which is 4 bytes or 8 nibbles. Inside any number, the leftmost bit is the **most significant bit** (msb), because it has the biggest column value. The rightmost bit is the **least significant bit** (lsb). The same names apply to bytes: the leftmost byte of a word is its most significant byte.
 
@@ -189,11 +188,10 @@ endmodule
 
 Computers count in powers of two, so the prefixes mean powers of two too:
 
-```text
-2^10 = 1,024              about a thousand      kilo  (K)
-2^20 = 1,048,576          about a million       mega  (M)
-2^30 = 1,073,741,824      about a billion       giga  (G)
-```
+| 2^10 = 1,024 | about a thousand | kilo | (K) |
+|---|---|---|---|
+| 2^20 = 1,048,576 | about a million | mega | (M) |
+| 2^30 = 1,073,741,824 | about a billion | giga | (G) |
 
 2^10 is 1024, which is close to 1000. That is why the prefixes are borrowed. It also gives you a way to **estimate** a big power of two with no calculator: split the exponent into a multiple of 10 and a small remainder, and multiply.
 

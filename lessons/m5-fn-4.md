@@ -224,15 +224,14 @@ sq:              # a stand-in for any function: it wipes every t register and a1
 
 Lecture 15's summary, as two lists:
 
-```text
- caller (before and after each call)        callee (start and end)
- 1. save what you need after the call       1. save the s registers you will write
-    (ra, maybe t / a registers)                (and ra, if you call anything)
- 2. put arguments in a0-a7                  2. do the work
- 3. jal callee                              3. put the result in a0 (and a1)
- 4. find the result in a0                   4. restore what you saved
- 5. restore what you saved                  5. jr ra
-```
+| caller (before and after each call) | callee (start and end) |
+|---|---|
+| 1. save what you need after the call | 1. save the s registers you will write |
+| (ra, maybe t / a registers) | (and ra, if you call anything) |
+| 2. put arguments in a0-a7 | 2. do the work |
+| 3. jal callee | 3. put the result in a0 (and a1) |
+| 4. find the result in a0 | 4. restore what you saved |
+| 5. restore what you saved | 5. jr ra |
 
 A non-leaf function plays both parts. A tidy way to keep values across calls is an `s` register: copy the value into `s0` once, and it survives every call (because each callee promises to keep it). The price is that you must save the caller's `s0` at the start and restore it at the end.
 

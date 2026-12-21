@@ -8,12 +8,11 @@ By the end of this lesson you can work out the pipelined processor's CPI from it
 
 [How long does a program take?](#/m7-ctrl-5) gave the formula: time = instructions × CPI × Tc. [Multicycle performance](#/m7-multi-6) used it to show the multicycle processor is about twice as *slow* as the single-cycle one: 154.5 s against 75 s for 100 billion instructions. Now the pipeline:
 
-```text
-                  CPI      Tc        100 billion instructions
- single-cycle     1        750 ps    75 s
- multicycle       4.12     375 ps    154.5 s
- pipelined        1.23     350 ps    43.05 s     <- this lesson
-```
+|  | CPI | Tc | 100 billion instructions |
+|---|---|---|---|
+| single-cycle | 1 | 750 ps | 75 s |
+| multicycle | 4.12 | 375 ps | 154.5 s |
+| pipelined | 1.23 | 350 ps | 43.05 s     <- this lesson |
 
 ## Step 1: CPI from stalls and flushes
 
@@ -79,14 +78,13 @@ hint: 0.30 × 1.4 + 0.20 × 1.6 + 0.50 × 1.
 
 Every stage gets the same clock period, so Tc is the delay of the *slowest* stage, plus its register overhead ([How fast can the clock go?](#/m3-time-2)). Slide 40 lists the five stages:
 
-```text
- stage       path                                     with the slides' delays            ps
- Fetch       tpcq + tmem + tsetup                     40 + 200 + 50                     290
- Decode      2 (tRFread + tsetup)                     2 (100 + 50)                      300
- Execute     tpcq + 4 tmux + tALU + tAND-OR + tsetup  40 + 4(30) + 120 + 20 + 50        350   <- slowest
- Memory      tpcq + tmem + tsetup                     40 + 200 + 50                     290
- Writeback   2 (tpcq + tmux + tRFsetup)               2 (40 + 30 + 60)                  260
-```
+| stage | path | with the slides' delays | ps |  |
+|---|---|---|---|---|
+| Fetch | tpcq + tmem + tsetup | 40 + 200 + 50 | 290 |  |
+| Decode | 2 (tRFread + tsetup) | 2 (100 + 50) | 300 |  |
+| Execute | tpcq + 4 tmux + tALU + tAND-OR + tsetup | 40 + 4(30) + 120 + 20 + 50 | 350 | <- slowest |
+| Memory | tpcq + tmem + tsetup | 40 + 200 + 50 | 290 |  |
+| Writeback | 2 (tpcq + tmux + tRFsetup) | 2 (40 + 30 + 60) | 260 |  |
 
 So Tc = 350 ps. Two stages are doubled. The register file is written in the first half of each cycle and read in the second ([Data hazards](#/m7-haz-1)), so a register-file read in Decode and a write in Writeback each get only half the period: their work must fit twice into Tc. Execute's four muxes are the Result mux (inside Writeback, feeding a forward), the forwarding mux, the SrcB mux and the PC mux; the textbook's worst case is a branch that needs a value forwarded from Writeback.
 

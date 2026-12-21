@@ -293,11 +293,10 @@ setlow:
 
 A CPU needs the immediate as a 32-bit number to add it. The **extend unit** rebuilds it from the word. Its input is the upper bits `instr[31:7]` (the part that can hold an immediate), and a control `immsrc` says which format to read:
 
-```text
- immsrc   format   immext
- 00       I        {{20{instr[31]}}, instr[31:20]}
- 01       S        {{20{instr[31]}}, instr[31:25], instr[11:7]}
-```
+| immsrc | format | immext |
+|---|---|---|
+| 00 | I | {{20{instr[31]}}, instr[31:20]} |
+| 01 | S | {{20{instr[31]}}, instr[31:25], instr[11:7]} |
 
 Replication `{20{instr[31]}}` copies bit 31 twenty times ([Sign extension and zero extension](#/m1-sign-5)). The sign bit is at bit 31 in both formats, so the extension needs no decoding. (The textbook's Exercise 6.47 builds this unit step by step. Its part (b) uses a 1-bit control. We use 2 bits from the start because the next lesson adds two more formats, with codes `10` for B and `11` for J.)
 

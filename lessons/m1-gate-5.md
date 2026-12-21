@@ -152,11 +152,10 @@ endmodule
 
 **NOT from NAND.** Tie both inputs of a NAND together and treat them as one input. NAND is 0 only when all its inputs are 1. With both inputs equal to `a`, the output is 0 when `a = 1` and 1 when `a = 0`: that is NOT. (The lecture shows a second way: tie one input to 1 for good. Then the NAND is 0 only when the other input is 1, which is also a NOT.)
 
-```text
-a | NAND(a, a)
-0 |  1
-1 |  0
-```
+| a | NAND(a, a) |
+|---|---|
+| 0 | 1 |
+| 1 | 0 |
 
 **AND from NAND.** NAND is AND with a NOT on the end, so a NAND followed by a NOT (made from a second NAND) gives the plain AND back.
 
@@ -251,13 +250,12 @@ Y = NAND nA nB
 out Y
 ```
 
-```text
-A B | nA nB | NAND(nA, nB) = Y
-0 0 |  1  1 |  0
-0 1 |  1  0 |  1
-1 0 |  0  1 |  1
-1 1 |  0  0 |  1
-```
+| A | B | nA | nB | NAND(nA, nB) = Y |
+|---|---|---|---|---|
+| 0 | 0 | 1 | 1 | 0 |
+| 0 | 1 | 1 | 0 | 1 |
+| 1 | 0 | 0 | 1 | 1 |
+| 1 | 1 | 0 | 0 | 1 |
 
 Here is the reason. A NAND is 0 only when **both** its inputs are 1. Its inputs are the **NOTs** of `A` and `B`, so they are both 1 only when `A` and `B` are both 0. In every other row, at least one NOT output is 0, and the NAND gives 1. So `Y` is 0 only when both inputs are 0. That is OR.
 

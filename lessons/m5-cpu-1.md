@@ -27,13 +27,12 @@ What is physically on the wires: between clock edges, the flip-flops in R0-R3 ho
 
 The ALU is the one from [The ALU: one box, four operations](#/m4-alu-2): every operation is computed all the time, and a mux picks one. SimpleCPU numbers its operations its own way, with a 2-bit **aluOp**. This is Lab 7's numbering, not Module 4's ALUControl, so don't mix the two:
 
-```text
-aluOp   result        a = 7, b = 3       a = 3, b = 7
- 00     a + b         10 (0x0A)          10 (0x0A)
- 01     a - b          4 (0x04)          -4 = 0xFC
- 10     a * b         21 (0x15)          21 (0x15)
- 11     a & b          3 (0x03)           3 (0x03)
-```
+| aluOp | result | a = 7, b = 3 | a = 3, b = 7 |
+|---|---|---|---|
+| 00 | a + b | 10 (0x0A) | 10 (0x0A) |
+| 01 | a - b | 4 (0x04) | -4 = 0xFC |
+| 10 | a * b | 21 (0x15) | 21 (0x15) |
+| 11 | a & b | 3 (0x03) | 3 (0x03) |
 
 Everything is 8 bits, so `3 - 7` wraps to `0xFC` (−4 in two's complement), and a product keeps only its low 8 bits ([Multiplication: shift and add](#/m4-shift-3) showed a full product needs 16).
 
@@ -108,11 +107,10 @@ Physically, the two `asel` wires go to two places: the read mux for `qa`, and th
 
 What that costs: an add can name only two registers, so the destination must also be a source. "Add R3 and R2" can only mean R3 = R3 + R2, and the old R3 is lost. Trace it with R3 = 5, R2 = 3, `asel` = 3, `bsel` = 2, `wen` = 1:
 
-```text
-                  qa (R3)   qb (R2)   din (sum)   R3
-before the edge      5         3          8        5
-after the edge       8         3         11        8   (11 waits; no edge yet)
-```
+|  | qa (R3) | qb (R2) | din (sum) | R3 |  |
+|---|---|---|---|---|---|
+| before the edge | 5 | 3 | 8 | 5 |  |
+| after the edge | 8 | 3 | 11 | 8 | (11 waits; no edge yet) |
 
 The `reset` below loads test values (R0 = 2, R1 = 7, R2 = 3, R3 = 5) so the checks have numbers to work with. That is for this lesson only. The real CPU resets its registers to 0, and [Programming SimpleCPU](#/m5-cpu-4) builds numbers from scratch.
 

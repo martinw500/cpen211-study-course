@@ -19,11 +19,10 @@ The maxterm is `(A + B')`. Check it: on row `01`, it is `0 + 0 = 0`. On any othe
 
 This is the **opposite** of the minterm rule:
 
-```text
-row has   minterm uses   maxterm uses
-  0          A'              A
-  1          A               A'
-```
+| row has | minterm uses | maxterm uses |
+|---|---|---|
+| 0 | A' | A |
+| 1 | A | A' |
 
 ```quiz
 Inputs are A, B, C. Which maxterm is 0 only on the row `A=1, B=0, C=1`?
@@ -71,13 +70,12 @@ endmodule
 
 **Product-of-sums** (**POS**) covers the zeros: AND together the maxterm of every row where Y is 0. Here is the table from the last lesson again, with each row's maxterm:
 
-```text
-A B | Y | maxterm
-0 0 | 0 | A + B     M0
-0 1 | 1 | A + B'    M1
-1 0 | 0 | A' + B    M2
-1 1 | 1 | A' + B'   M3
-```
+| A | B | Y | maxterm |  |
+|---|---|---|---|---|
+| 0 | 0 | 0 | A + B | M0 |
+| 0 | 1 | 1 | A + B' | M1 |
+| 1 | 0 | 0 | A' + B | M2 |
+| 1 | 1 | 1 | A' + B' | M3 |
 
 Y is 0 on rows 0 and 2, so `Y = (A + B)(A' + B)`. The short way is the list of 0-rows: `Y = Π(0, 2)`, read "the product of maxterms 0 and 2". It is the same function as the SOP `A'B + AB = Σ(1, 3)`, just built from the zeros.
 
@@ -108,13 +106,12 @@ hint: Row `01` is `(A + B')`. Row `10` is `(A' + B)`. AND them, with parentheses
 hint: `assign y = (a | ~b) & (~a | b);`
 Write the canonical POS for this table as the module `same2_pos`:
 
-~~~text
-A B | Y
-0 0 | 1
-0 1 | 0
-1 0 | 0
-1 1 | 1
-~~~
+| A | B | Y |
+|---|---|---|
+| 0 | 0 | 1 |
+| 0 | 1 | 0 |
+| 1 | 0 | 0 |
+| 1 | 1 | 1 |
 
 ~~~starter
 module same2_pos(input logic a, b, output logic y);
@@ -145,13 +142,12 @@ That is XNOR again, the same table you wrote as an SOP last lesson. Both forms a
 
 From Lecture 4 (Sep 22), the cafeteria rule both ways. Lunch `E` is 1 only when it is clean and not meatloaf:
 
-```text
-C M | E | minterm   maxterm
-0 0 | 0 | C'M'      C + M
-0 1 | 0 | C'M       C + M'
-1 0 | 1 | CM'       C' + M
-1 1 | 0 | CM        C' + M'
-```
+| C | M | E | minterm | maxterm |
+|---|---|---|---|---|
+| 0 | 0 | 0 | C'M' | C + M |
+| 0 | 1 | 0 | C'M | C + M' |
+| 1 | 0 | 1 | CM' | C' + M |
+| 1 | 1 | 0 | CM | C' + M' |
 
 - SOP covers the single 1: `E = CM' = Σ(2)`. One AND gate.
 - POS covers the three 0s: `E = (C + M)(C + M')(C' + M') = Π(0, 1, 3)`. Three OR gates and an AND.

@@ -12,10 +12,9 @@ The control unit so far runs `lw`, `sw`, R-type and `beq`. Lab 11's processor al
 
 `addi x7, x3, -9` is like an R-type instruction, except its second input is a constant. Every mux and wire it needs already exists. It reads rs1, so the register file's A1 is already wired. The constant comes from `extend`'s I-type row, ImmSrc = 00, as for `lw`. ALUSrc = 1 sends it to the ALU. The ALU result goes straight to the register file (ResultSrc = 0), with RegWrite = 1. And ALUOp = 10 lets the [ALU decoder](#/m7-ctrl-2) pick the operation from funct3, so the same row works for `addi`, `slti`, `andi` and `ori`.
 
-```text
- op   instr    RegWrite ImmSrc ALUSrc MemWrite ResultSrc Branch ALUOp
- 19   addi        1       00      1       0        0        0     10
-```
+| op | instr | RegWrite | ImmSrc | ALUSrc | MemWrite | ResultSrc | Branch | ALUOp |
+|---|---|---|---|---|---|---|---|---|
+| 19 | addi | 1 | 00 | 1 | 0 | 0 | 0 | 10 |
 
 Notice that nothing in the datapath changes. Only a row is added to the decoder's table.
 
@@ -121,12 +120,11 @@ Adding `addi` needed a new row in the main decoder and no change at all to the d
 
 First, the jump is always taken, so PCSrc must be 1 whatever Zero says. A new control signal, **Jump**, will force it. Second, the offset has a different format, the J-type, so ImmSrc = **11**, the last row of `extend` from [Branches, jumps and lui](#/m5-enc-4). The existing PCTarget adder (PC + ImmExt) then gives 0x40 + 8 = 0x48. Third, `jal` writes PC + 4 into rd. That value is a third thing the register file might receive, besides ALUResult and ReadData. So the result mux needs three inputs, and ResultSrc grows from one bit to two:
 
-```text
- ResultSrc   Result
-    00       ALUResult    (R-type, addi)
-    01       ReadData     (lw)
-    10       PCPlus4      (jal: 0x40 + 4 = 0x44, written to x3)
-```
+| ResultSrc | Result |  |
+|---|---|---|
+| 00 | ALUResult | (R-type, addi) |
+| 01 | ReadData | (lw) |
+| 10 | PCPlus4 | (jal: 0x40 + 4 = 0x44, written to x3) |
 
 Why PC + 4 and not the PC? That is what [Calling a function and coming back](#/m5-fn-1) showed: `ra` holds the address of the instruction after the call, so `ret` lands on the next line. The `lw` row changes from ResultSrc = 1 to 01, the same value in two bits.
 

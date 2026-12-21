@@ -89,13 +89,12 @@ Y = up A#P1|B#P2 ; down A#N1&B#N2^mid
 
 From Lecture 2 (Sep 15), slide 83, the trace:
 
-```text
-A B | P1     P2     | N1     N2     | Y
-0 0 | closed closed | open   open   | 1
-0 1 | closed open   | open   closed | 1
-1 0 | open   closed | closed open   | 1
-1 1 | open   open   | closed closed | 0
-```
+| A | B | P1 | P2 | N1 | N2 | Y |
+|---|---|---|---|---|---|---|
+| 0 | 0 | closed | closed | open | open | 1 |
+| 0 | 1 | closed | open | open | closed | 1 |
+| 1 | 0 | open | closed | closed | open | 1 |
+| 1 | 1 | open | open | closed | closed | 0 |
 
 In the 0 0 row, both pMOS join `Y` to VDD. Is that a problem? No. As the lecture puts it, "it's like having two wires to the power supply instead of one".
 

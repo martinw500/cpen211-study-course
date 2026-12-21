@@ -378,17 +378,16 @@ So who is right in DDCA Exercise 2.21?
 
 From DDCA Exercise 2.5 (d): "Minimize each of the Boolean equations from Exercise 2.1." In the [Unit 1 practice](#/m2-bool-practice) you did table (d) by algebra. Now do it with a K-map. Here is table (d), in two halves (A=0 on the left, A=1 on the right):
 
-```text
-A B C D | Y        A B C D | Y
-0 0 0 0 | 1        1 0 0 0 | 1
-0 0 0 1 | 1        1 0 0 1 | 0
-0 0 1 0 | 1        1 0 1 0 | 1
-0 0 1 1 | 1        1 0 1 1 | 0
-0 1 0 0 | 0        1 1 0 0 | 0
-0 1 0 1 | 0        1 1 0 1 | 0
-0 1 1 0 | 0        1 1 1 0 | 1
-0 1 1 1 | 0        1 1 1 1 | 0
-```
+| A | B | C | D | Y | A | B | C | D | Y |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
+| 0 | 0 | 0 | 1 | 1 | 1 | 0 | 0 | 1 | 0 |
+| 0 | 0 | 1 | 0 | 1 | 1 | 0 | 1 | 0 | 1 |
+| 0 | 0 | 1 | 1 | 1 | 1 | 0 | 1 | 1 | 0 |
+| 0 | 1 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 1 | 0 | 1 | 1 | 0 | 1 | 0 |
+| 0 | 1 | 1 | 0 | 0 | 1 | 1 | 1 | 0 | 1 |
+| 0 | 1 | 1 | 1 | 0 | 1 | 1 | 1 | 1 | 0 |
 
 On paper: draw the 4 × 4 map with both sides in Gray order, copy the 1s, then circle. Watch for a circle that wraps.
 

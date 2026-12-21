@@ -13,13 +13,12 @@ A [multiplexer](#/m2-block-1) picks the data input numbered by its select. So pu
 
 Take `Y = AB'`. Its truth table has one 1, on the row `A=1, B=0`. Use a 4:1 mux with `S1 = A` and `S0 = B`. Row 10 is data input `D2`, so `D2 = 1` and the rest are 0:
 
-```text
-A B | Y        mux input   wired to
-0 0 | 0        D0 (00)     0
-0 1 | 0        D1 (01)     0
-1 0 | 1        D2 (10)     1
-1 1 | 0        D3 (11)     0
-```
+| A | B | Y | mux | input | wired to |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | D0 | (00) | 0 |
+| 0 | 1 | 0 | D1 | (01) | 0 |
+| 1 | 0 | 1 | D2 | (10) | 1 |
+| 1 | 1 | 0 | D3 | (11) | 0 |
 
 No gates at all: just a mux and the constants 0 and 1. Written with the nested `? :` from [Multiplexers](#/m2-block-1), `A` is the outer choice and `B` the inner one:
 
@@ -38,13 +37,12 @@ hint: `a` is the outer choice and `b` the inner. The four constants are 1, 0, 1,
 hint: `assign y = a ? (b ? 1'b1 : 1'b1) : (b ? 1'b0 : 1'b1);`
 Write `lookup`: the output column of the table below is the data inputs of a 4:1 mux, with `a` and `b` as the select. Use only constants on the data inputs.
 
-~~~text
-A B | Y
-0 0 | 1
-0 1 | 0
-1 0 | 1
-1 1 | 1
-~~~
+| A | B | Y |
+|---|---|---|
+| 0 | 0 | 1 |
+| 0 | 1 | 0 |
+| 1 | 0 | 1 |
+| 1 | 1 | 1 |
 
 ~~~starter
 module lookup(input logic a, b, output logic y);
@@ -219,17 +217,16 @@ From DDCA Exercise 2.41: *Implement the function from Figure 2.80(b) using (a) a
 
 Figure 2.80(b) is this truth table. `Y` is 1 only on the rows `000` and `111`, so `Y = A'B'C' + ABC`:
 
-```text
-A B C | Y
-0 0 0 | 1
-0 0 1 | 0
-0 1 0 | 0
-0 1 1 | 0
-1 0 0 | 0
-1 0 1 | 0
-1 1 0 | 0
-1 1 1 | 1
-```
+| A | B | C | Y |
+|---|---|---|---|
+| 0 | 0 | 0 | 1 |
+| 0 | 0 | 1 | 0 |
+| 0 | 1 | 0 | 0 |
+| 0 | 1 | 1 | 0 |
+| 1 | 0 | 0 | 0 |
+| 1 | 0 | 1 | 0 |
+| 1 | 1 | 0 | 0 |
+| 1 | 1 | 1 | 1 |
 
 The three parts use Steps 1 and 2. Each is a mux made from `? :`. The check compares every row with the table.
 

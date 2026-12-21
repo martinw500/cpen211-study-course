@@ -90,11 +90,10 @@ The mux's last input, `11`, is a constant chosen by the one-bit field **imm**: `
 
 In 8 bits, −1 is `1111 1111` = 0xFF ([Two's complement: the top bit is negative](#/m1-sign-2)). Read as unsigned, that is 255, the biggest 8-bit number. Lecture 12 uses exactly that: `MOV R2, -1` to make the address 255.
 
-```text
-imm   constant   bits
- 0       +1      0000 0001  (0x01)
- 1       -1      1111 1111  (0xFF)
-```
+| imm | constant | bits |  |
+|---|---|---|---|
+| 0 | +1 | 0000 0001 | (0x01) |
+| 1 | -1 | 1111 1111 | (0xFF) |
 
 Why only +1 and −1? One switch has two settings, so it can pick between two constants. A field of 8 switches could give any constant, but Lab 7 has only 10 switches for the whole instruction. Every other number has to be *computed* from these two.
 
@@ -164,13 +163,12 @@ hint: wA = 1, rA = 11, rB and aluOp don't matter (00), imm = 1 for -1, selR = 11
 
 After reset every register is 0, and the only constants are ±1. Any other number is built with the ALU. The trick from Lecture 12 is doubling: add a register to itself.
 
-```text
-instruction     R0  R1  R2  R3
-(after reset)    0   0   0   0
-MOV R1, +1       0   1   0   0
-ADD R1, R1       0   2   0   0
-ADD R1, R1       0   4   0   0
-```
+| instruction | R0 | R1 | R2 | R3 |
+|---|---|---|---|---|
+| (after reset) | 0 | 0 | 0 | 0 |
+| MOV R1, +1 | 0 | 1 | 0 | 0 |
+| ADD R1, R1 | 0 | 2 | 0 | 0 |
+| ADD R1, R1 | 0 | 4 | 0 | 0 |
 
 Odd numbers need a +1 kept in a *second* register, because `ADD rA, rB` adds two registers. And −1 is useful too: `ADD R1, R3` with R3 = 0xFF subtracts 1 (0x04 + 0xFF = 0x103, which keeps its low 8 bits, 0x03).
 

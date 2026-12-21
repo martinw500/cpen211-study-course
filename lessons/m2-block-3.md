@@ -12,13 +12,12 @@ A [multiplexer](#/m2-block-1) sends one of many inputs to one output. A **decode
 
 A **2:4 decoder** has two inputs `A1 A0` and four outputs `Y3 Y2 Y1 Y0`:
 
-```text
-A1 A0 | Y3 Y2 Y1 Y0
- 0  0 |  0  0  0  1
- 0  1 |  0  0  1  0
- 1  0 |  0  1  0  0
- 1  1 |  1  0  0  0
-```
+| A1 | A0 | Y3 | Y2 | Y1 | Y0 |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | 1 |
+| 0 | 1 | 0 | 0 | 1 | 0 |
+| 1 | 0 | 0 | 1 | 0 | 0 |
+| 1 | 1 | 1 | 0 | 0 | 0 |
 
 Read the row `A1 A0 = 10`: that is the number 2, and output `Y2` is the one that is 1. Every other output is 0.
 

@@ -244,12 +244,11 @@ You already followed the second rule in [FSMs that drive registers and counters]
 
 To find the cycle where `ready` is *first* seen, keep last cycle's value in one more flip-flop, `rprev <= s2[4];`. Then `~rprev & s2[4]` is 1 only when `ready` is 1 now and was 0 one edge ago. This is a **rising-edge detector**, the Mealy machine from [Moore and Mealy machines](#/m3-fsm-4) and the `btn & ~prev` shortcut from [Buttons: waiting for the release](#/m3-hdl-3). A trace, after each edge:
 
-```text
-edge              1  2  3  4  5
-s2[4] (ready)     0  0  1  1  1
-rprev             0  0  0  1  1
-~rprev & s2[4]    0  0  1  0  0
-```
+| edge | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| s2[4] (ready) | 0 | 0 | 1 | 1 | 1 |
+| rprev | 0 | 0 | 0 | 1 | 1 |
+| ~rprev & s2[4] | 0 | 0 | 1 | 0 | 0 |
 
 It is 1 for exactly one cycle, however long `ready` stays high.
 

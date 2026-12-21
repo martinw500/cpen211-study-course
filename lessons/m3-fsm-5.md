@@ -256,15 +256,14 @@ Each arrow asks: add the new bit to the end; what is the longest ending now that
 - From `01`, a 1 makes `011`. None of its endings (`1`, `11`, `011`) starts 01010, so go back to R.
 - From `01010`, a 1 makes `...0101`, which is 4 bits of a new match. Go to `0101`, not R. This is an **overlap**: one input can count for two detections.
 
-```text
-current  | next on 0 | next on 1 | z
-R*       |    0      |    R      | 0
-0        |    0      |    01     | 0
-01       |    010    |    R      | 0
-010      |    0      |    0101   | 0
-0101     |    01010  |    R      | 0
-01010    |    0      |    0101   | 1
-```
+| current | next on 0 | next on 1 | z |
+|---|---|---|---|
+| R* | 0 | R | 0 |
+| 0 | 0 | 01 | 0 |
+| 01 | 010 | R | 0 |
+| 010 | 0 | 0101 | 0 |
+| 0101 | 01010 | R | 0 |
+| 01010 | 0 | 0101 | 1 |
 
 The question doesn't say whether detections may overlap. The textbook's solution starts over after a detection (from `01010`, a 1 goes to its reset state); this page lets them overlap, like the "two 1s in a row" detector that stays in C. Both are fair readings; say which one you built.
 

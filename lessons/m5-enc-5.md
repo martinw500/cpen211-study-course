@@ -156,13 +156,12 @@ endmodule
 
 Where does an instruction get the numbers it works on? The course names four ways, the **addressing modes**:
 
-```text
- mode           where the operand is                          example
- register       in registers named by the word                add s2, s3, s4
- immediate      inside the word itself                        addi s0, s1, -12
- base           in memory at (register + constant)            lw s4, 72(s2)   sw t2, -25(t1)
- PC-relative    at (the PC + a constant)                      beq s0, t5, L1  jal ra, f   auipc
-```
+| mode | where the operand is | example |
+|---|---|---|
+| register | in registers named by the word | add s2, s3, s4 |
+| immediate | inside the word itself | addi s0, s1, -12 |
+| base | in memory at (register + constant) | lw s4, 72(s2)   sw t2, -25(t1) |
+| PC-relative | at (the PC + a constant) | beq s0, t5, L1  jal ra, f   auipc |
 
 Base addressing is the form you used for arrays and the stack: the register holds a base address and the constant is the offset from it. In **PC-relative** addressing the base is the PC. That is why branch and jump words store a distance instead of an address ([branches](#/m5-enc-4)).
 

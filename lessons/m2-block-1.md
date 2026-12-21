@@ -18,17 +18,16 @@ A **2:1 mux** has two data inputs, `D0` and `D1`, one select `S`, and one output
 
 Here is the full truth table, with the select first:
 
-```text
-S D1 D0 | Y
-0  0  0 | 0
-0  0  1 | 1     S=0: Y = D0
-0  1  0 | 0
-0  1  1 | 1
-1  0  0 | 0
-1  0  1 | 0     S=1: Y = D1
-1  1  0 | 1
-1  1  1 | 1
-```
+| S | D1 | D0 | Y |  |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 |  |
+| 0 | 0 | 1 | 1 | S=0: Y = D0 |
+| 0 | 1 | 0 | 0 |  |
+| 0 | 1 | 1 | 1 |  |
+| 1 | 0 | 0 | 0 |  |
+| 1 | 0 | 1 | 0 | S=1: Y = D1 |
+| 1 | 1 | 0 | 1 |  |
+| 1 | 1 | 1 | 1 |  |
 
 Now read the four rows with `Y = 1` as products: `S'D1'D0 + S'D1D0 + SD1D0' + SD1D0`. Group the first two. They share `S'D0` and differ only in `D1`, so the combining rule from [Simplifying an equation](#/m2-bool-5) (`PA + PA' = P`) removes `D1`. The last two give `SD1` the same way.
 
@@ -254,13 +253,12 @@ endmodule
 
 With four data inputs, one select bit is not enough. You need to name four choices, so you need **two** select bits. In general, `N` data inputs need `log2(N)` select bits. A **4:1 mux** has `D0` to `D3` and a 2-bit select bus `S[1:0]`:
 
-```text
-S1 S0 | Y
-0  0  | D0
-0  1  | D1
-1  0  | D2
-1  1  | D3
-```
+| S1 | S0 | Y |
+|---|---|---|
+| 0 | 0 | D0 |
+| 0 | 1 | D1 |
+| 1 | 0 | D2 |
+| 1 | 1 | D3 |
 
 As a sum of products, each row gives a product with the data input: `Y = S1'S0'D0 + S1'S0D1 + S1S0'D2 + S1S0D3`. Only one product is alive for each select value.
 

@@ -18,11 +18,10 @@ Y = up A#P1 ; down A#N1
 
 This is the **CMOS NOT gate**, also called an **inverter**. CMOS stands for complementary MOS: it uses both kinds of transistor, and they always do opposite things. Trace it, as in Lecture 2 (Sep 15), slide 82:
 
-```text
-A | P1     | N1     | Y
-0 | closed | open   | 1   VDD reaches Y, GND does not
-1 | open   | closed | 0   GND reaches Y, VDD does not
-```
+| A | P1 | N1 | Y |  |
+|---|---|---|---|---|
+| 0 | closed | open | 1 | VDD reaches Y, GND does not |
+| 1 | open | closed | 0 | GND reaches Y, VDD does not |
 
 For each input, exactly one switch is closed. And each transistor works in its good mode: P1 passes a good 1 from VDD, and N1 passes a good 0 from GND.
 

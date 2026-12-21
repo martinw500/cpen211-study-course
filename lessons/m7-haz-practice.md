@@ -65,15 +65,14 @@ hint: Yes, so cycle 5 holds: bubble in E, `lw s2` in M, `addi` in W, and `lw s5`
 
 From DDCA Exercise 7.34: "How many cycles are required for the pipelined RISC-V processor to issue all of the instructions for the program in Exercise 7.30? What is the CPI of the processor on this program?" (No official solution: the answer below is this course's own, checked with a script.)
 
-```text
- cycle:              1   2   3   4   5   6   7   8   9  10  11  12
- addi s1, zero, 11   F   D   E   M   W
- lw   s2, 25(s1)         F   D   E   M   W                             s1 from M (10)
- lw   s5, 16(s2)             F   D   D   E   M   W                     stall; s2 from W (01)
- add  s3, s2, s5                 F   F   D   D   E   M   W             stall; s5 from W (01)
- or   s4, s3, t4                         F   F   D   E   M   W         s3 from M (10)
- and  s2, s3, s4                                 F   D   E   M   W     s3 from W (01), s4 from M (10)
-```
+| cycle: | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |  |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| addi s1, zero, 11 | F | D | E | M | W |  |  |  |  |  |  |  |  |
+| lw   s2, 25(s1) |  | F | D | E | M | W |  |  |  |  |  |  | s1 from M (10) |
+| lw   s5, 16(s2) |  |  | F | D | D | E | M | W |  |  |  |  | stall; s2 from W (01) |
+| add  s3, s2, s5 |  |  |  | F | F | D | D | E | M | W |  |  | stall; s5 from W (01) |
+| or   s4, s3, t4 |  |  |  |  |  | F | F | D | E | M | W |  | s3 from M (10) |
+| and  s2, s3, s4 |  |  |  |  |  |  |  | F | D | E | M | W | s3 from W (01), s4 from M (10) |
 
 ```quiz
 From DDCA Exercise 7.34. How many cycles does it take to issue all six instructions, and what is the CPI? Type the cycles, then the CPI to two decimals, with a space between them.

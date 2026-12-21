@@ -344,13 +344,12 @@ Your testbench for `hall` checks only the rows `00` and `01`, and it reports `er
 
 A testbench is how you trust a circuit before it goes on a board. Here is the HELP display from [case statements and inferred latches](#/m2-proc-2), cut down to a 2-bit `sel` with no blank rows. It uses the same patterns: the DE10-Lite display is active-low ([Don't cares](#/m2-kmap-3)), so a segment lights when its bit is 0, and the bits are in `gfe_dcba` order (bit 6 is `g`, bit 0 is `a`). You wrote the decoder there. Here you only test it.
 
-```text
-sel   letter   lit segments   seg (gfe_dcba, 0 = lit)
-00    H        b c e f g      000_1001
-01    E        a d e f g      000_0110
-10    L        d e f          100_0111
-11    P        a b e f g      000_1100
-```
+| sel | letter | lit segments | seg (gfe_dcba, 0 = lit) |
+|---|---|---|---|
+| 00 | H | b c e f g | 000_1001 |
+| 01 | E | a d e f g | 000_0110 |
+| 10 | L | d e f | 100_0111 |
+| 11 | P | a b e f g | 000_1100 |
 
 Trace `sel = 2'b10`: the letter is L, which lights segments d, e and f. Those are bits 3, 4 and 5, so they are 0 and the other four bits are 1: `seg = 7'b100_0111`.
 

@@ -169,13 +169,12 @@ hint: Every bit that was 1 is cleared, and the bits that were 0 stay 0.
 
 Bit `k` of `mie` (and of `mip`) belongs to IRQ number `k`, the same number that shows up in `mcause`. On the DE10-Lite (manual, section 3.5):
 
-```text
-device              IRQ   mie bit   mask
-software (msip)      3      3       0x00000008
-machine timer        7      7       0x00000080
-interval timer      16     16       0x00010000
-pushbutton KEY      18     18       0x00040000
-```
+| device | IRQ | mie bit | mask |
+|---|---|---|---|
+| software (msip) | 3 | 3 | 0x00000008 |
+| machine timer | 7 | 7 | 0x00000080 |
+| interval timer | 16 | 16 | 0x00010000 |
+| pushbutton KEY | 18 | 18 | 0x00040000 |
 
 So the timer alone is `mie` = 0x80, which is the `li a0, 0x00080` in Lecture 18's main program. The manual's own example enables all four: 0x8 + 0x80 + 0x10000 + 0x40000 = 0x50088.
 

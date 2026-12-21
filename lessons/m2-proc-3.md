@@ -6,14 +6,13 @@ By the end of this lesson you can write a priority circuit in a few lines with `
 
 Recall the priority circuit from [From an equation to a schematic](#/m2-gates-1): four requests `a[3:0]`, and the output lights the highest one that is 1.
 
-```text
-a3 a2 a1 a0 | y
- 1  x  x  x | 1000     x = 0 or 1, it does not matter
- 0  1  x  x | 0100
- 0  0  1  x | 0010
- 0  0  0  1 | 0001
- 0  0  0  0 | 0000
-```
+| a3 | a2 | a1 | a0 | y |  |
+|---|---|---|---|---|---|
+| 1 | x | x | x | 1000 | x = 0 or 1, it does not matter |
+| 0 | 1 | x | x | 0100 |  |
+| 0 | 0 | 1 | x | 0010 |  |
+| 0 | 0 | 0 | 1 | 0001 |  |
+| 0 | 0 | 0 | 0 | 0000 |  |
 
 A plain `case` needs one label per input value: 16 lines, 8 of them giving `1000`. But the table has only five rows, because an `x` row covers many inputs at once. **`casez`** lets you write those rows directly. In its labels, a **`?`** means "this bit can be 0 or 1". Lecture 7's version:
 
@@ -112,14 +111,13 @@ A `?` never leaves an output undecided. Every input still gets one definite outp
 
 `casez` is how real decoders read machine instructions: a few bits say what kind of instruction it is, and the other bits do not matter yet. Here is a toy one:
 
-```text
-op      | kind
-0 ? ? ? | 1   (arithmetic)
-1 0 ? ? | 2   (load)
-1 1 0 ? | 3   (store)
-1 1 1 0 | 4   (branch)
-1 1 1 1 | 0   (not an instruction)
-```
+| op | kind |
+|---|---|
+| 0 ? ? ? | 1   (arithmetic) |
+| 1 0 ? ? | 2   (load) |
+| 1 1 0 ? | 3   (store) |
+| 1 1 1 0 | 4   (branch) |
+| 1 1 1 1 | 0   (not an instruction) |
 
 The rows cover 8 + 4 + 2 + 1 + 1 = 16 values, so every `op` has exactly one kind.
 

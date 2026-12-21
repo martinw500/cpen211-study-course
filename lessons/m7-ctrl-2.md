@@ -73,13 +73,12 @@ A `lw` word has funct3 = 010. The same bits mean `slt` in an R-type instruction.
 
 With ALUOp = 10, funct3 picks the operation. The table (Table 7.3 in the book, with `add` and `sub` sharing a row for now):
 
-```text
- funct3   instruction    ALUControl
-  000     add            000  add
-  010     slt            101  set less than
-  110     or             011  or
-  111     and            010  and
-```
+| funct3 | instruction | ALUControl |
+|---|---|---|
+| 000 | add | 000  add |
+| 010 | slt | 101  set less than |
+| 110 | or | 011  or |
+| 111 | and | 010  and |
 
 Take `slt x4, x3, x4`, the word 0x0041A233. Its funct3 is bits 14:12. In binary the word is 0000 0000 0100 0001 1010 0010 0011 0011, and bits 14:12 are 010. The table gives ALUControl = 101. The ALU then subtracts and reports the sign, which is what [Comparing with flags, and SLT](#/m4-alu-4) built.
 

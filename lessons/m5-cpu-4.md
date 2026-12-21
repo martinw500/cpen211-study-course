@@ -14,13 +14,12 @@ So *you* are the instruction memory: you hold the list and feed one word per clo
 
 Plan on paper first, one row per clock, with the register values *after* that row's edge. Lab 7's worksheet has the columns `wA | rA | rB | aluOp | Imm | selR`. Worked example, starting from reset (all registers 0), making R1 = 2 and R2 = 4:
 
-```text
-#  instruction   wA rA rB aluOp imm selR    R0  R1  R2  R3
-0  MOV R1, +1     1 01 00  00    0   11      0   1   0   0
-1  ADD R1, R1     1 01 01  00    0   01      0   2   0   0
-2  MOV R2, R1     1 10 01  00    0   10      0   2   2   0
-3  ADD R2, R2     1 10 10  00    0   01      0   2   4   0
-```
+| # | instruction | wA | rA | rB | aluOp | imm | selR | R0 | R1 | R2 | R3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | MOV R1, +1 | 1 | 01 | 00 | 00 | 0 | 11 | 0 | 1 | 0 | 0 |
+| 1 | ADD R1, R1 | 1 | 01 | 01 | 00 | 0 | 01 | 0 | 2 | 0 | 0 |
+| 2 | MOV R2, R1 | 1 | 10 | 01 | 00 | 0 | 10 | 0 | 2 | 2 | 0 |
+| 3 | ADD R2, R2 | 1 | 10 | 10 | 00 | 0 | 01 | 0 | 2 | 4 | 0 |
 
 Don't-care bits are written as 0 here, which is what you would actually set the switches to.
 
@@ -185,14 +184,13 @@ To show a result, end with the output pattern from Lecture 12: `MOV Rx, -1` to m
 
 Worked example: show 2 × 2 = 4 using MUL. R0 holds the value, R3 the address:
 
-```text
-#  instruction      R0  R3  display
-0  MOV R0, +1        1   0    00
-1  ADD R0, R0        2   0    00
-2  MUL R0, R0        4   0    00     4 = 2 x 2
-3  MOV R3, -1        4  FF    00     the address
-4  STORE R0, [R3]    4  FF    04     FF has bit 7 set: the display
-```
+| # | instruction | R0 | R3 | display |  |
+|---|---|---|---|---|---|
+| 0 | MOV R0, +1 | 1 | 0 | 00 |  |
+| 1 | ADD R0, R0 | 2 | 0 | 00 |  |
+| 2 | MUL R0, R0 | 4 | 0 | 00 | 4 = 2 x 2 |
+| 3 | MOV R3, -1 | 4 | FF | 00 | the address |
+| 4 | STORE R0, [R3] | 4 | FF | 04 | FF has bit 7 set: the display |
 
 ```quiz
 Write the 10 bits of `MUL R1, R2` (R1 = R1 × R2). Type 0 for every don't-care bit.

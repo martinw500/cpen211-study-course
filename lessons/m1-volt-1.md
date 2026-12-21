@@ -155,14 +155,13 @@ endmodule
 
 Why does a gate that runs at 3.3 V have these particular numbers? Because each chip design has its own. A set of chips built so that they work together, with agreed limits, is a **logic family**. The limits come in four numbers. Two are for what a gate **receives**: VIL and VIH. Two are for what it **sends**: VOL, the highest voltage its output has for a 0, and VOH, the lowest it has for a 1. The next lesson uses the output pair. From Lecture 2 (Sep 15), slide 71:
 
-```text
-Family       VDD (V)          VIL    VIH    VOL    VOH
-TTL          5 (4.75-5.25)    0.8    2.0    0.4    2.4
-CMOS         5 (4.5-6)        1.35   3.15   0.33   3.84
-HCMOS        3.3 (2-6)        1.0    2.3    0.1    3.2     <- this course
-LVTTL        3.3 (3-3.6)      0.8    2.0    0.4    2.4
-LVCMOS       3.3 (3-3.6)      0.9    1.8    0.36   2.7
-```
+| Family | VDD (V) | VIL | VIH | VOL | VOH |  |
+|---|---|---|---|---|---|---|
+| TTL | 5 (4.75-5.25) | 0.8 | 2.0 | 0.4 | 2.4 |  |
+| CMOS | 5 (4.5-6) | 1.35 | 3.15 | 0.33 | 3.84 |  |
+| HCMOS | 3.3 (2-6) | 1.0 | 2.3 | 0.1 | 3.2 | <- this course |
+| LVTTL | 3.3 (3-3.6) | 0.8 | 2.0 | 0.4 | 2.4 |  |
+| LVCMOS | 3.3 (3-3.6) | 0.9 | 1.8 | 0.36 | 2.7 |  |
 
 In the 1970s and 1980s chips ran at 5 V. Since then VDD has fallen: 3.3 V, 2.5 V, 1.8 V, 1.5 V, 1.2 V, and about 1.0 V in today's processors. Smaller transistors can be damaged by a high voltage, and a lower voltage saves power. The same voltage can mean different bits in different families. 2.1 V is above LVTTL's VIH of 2.0 V, so it reads 1. In HCMOS it is below 2.3 V, so it is forbidden. This is why the lecture warns: be careful connecting chips with different supply voltages.
 

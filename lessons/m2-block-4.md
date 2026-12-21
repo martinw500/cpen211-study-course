@@ -256,11 +256,10 @@ Two facts about `#` that [Gates take time](#/m1-time-1) did not need yet.
 
 **Delays are inertial.** An input pulse shorter than the gate's delay is swallowed: it never reaches the output. A real gate also cannot respond to a spike that is shorter than it takes to switch. With `assign #3 y = a;`:
 
-```text
-time   10  11  12  13  14  15  16  17
-a       1   1   0   0   0   0   0   0     a is 1 for only 2 units
-y       0   0   0   0   0   0   0   0     the pulse never shows up
-```
+| time | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 |  |
+|---|---|---|---|---|---|---|---|---|---|
+| a | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | a is 1 for only 2 units |
+| y | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | the pulse never shows up |
 
 If `a` stayed 1 for 5 units instead, `y` would pulse high, 3 units late.
 

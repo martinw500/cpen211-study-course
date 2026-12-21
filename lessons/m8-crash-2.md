@@ -650,6 +650,151 @@ A testbench sets the inputs and checks the output on the very same line, with no
 > Always wait longer than the circuit's tpd before comparing. The page's checks wait `#1` for the same reason.
 ```
 
+**Your turn: write a testbench.** Now you are the checker. The DUT `mux2` is given. Write the testbench module `tb` from scratch, following the 4 steps above:
+
+1. Declare the signals: `logic d0, d1, s, y;` and a counter `int errors = 0;`.
+2. Place the DUT and call the instance `dut`: `mux2 dut(.d0(d0), .d1(d1), .s(s), .y(y));`
+3. In an `initial` block, set the inputs for one row, wait `#10;`, and compare `y` with what it should be, using `!==`. Add 1 to `errors` when it's wrong.
+4. Do that for all 8 rows (3 inputs, so 2³ = 8).
+
+How the page tests *your* testbench: it runs it on a correct `mux2`, where it must count 0 errors. Then it runs it on 8 broken copies, each wrong on one row, where it must count at least 1. Don't use `$finish`: the page stops the simulation itself.
+
+```code
+title: From scratch: a self-checking testbench
+lang: sv
+hint: Press Check once with the empty `tb`. The message says what the page couldn't find.
+hint: One row looks like `s = 0; d1 = 0; d0 = 1; #10; if (y !== 1'b1) errors = errors + 1;`. When s = 0, y should be d0; when s = 1, y should be d1.
+hint: A loop saves typing: `for (int i = 0; i < 8; i++) begin {s, d1, d0} = i[2:0]; #10; if (y !== (s ? d1 : d0)) errors = errors + 1; end`
+Write `tb`: it checks every row of `mux2` and counts the wrong ones in `errors`.
+
+~~~starter
+module mux2 #(parameter BAD = 8)(input logic d0, d1, s, output logic y);
+  logic good;
+  assign good = s ? d1 : d0;
+  assign #3 y = (BAD == {s, d1, d0}) ? ~good : good;   // BAD picks one row to get wrong
+endmodule
+
+module tb;
+  // your testbench
+endmodule
+~~~
+~~~check
+tb t_ok();
+wire dut_found = t_ok.dut.y;  // no such wire if the DUT instance is not called dut
+for (genvar i = 0; i < 8; i++) begin : g
+  tb t();
+  defparam t.dut.BAD = i;
+  final `CHECK_TRUE($sformatf("catches a wrong y at s=%b d1=%b d0=%b", i[2], i[1], i[0]), t.errors > 0, "your testbench reported no error when y was wrong on this row. Does it check this row?")
+end
+initial #10000 $finish;
+final `CHECK_TRUE("your testbench runs until the page stops it", $time >= 10000, "your testbench ended the simulation early. Delete $finish (or $stop) from it: the page stops the simulation itself.")
+final `CHECK_TRUE("a correct mux gives no errors", t_ok.errors == 0, "your testbench reported errors for a correct mux. Is each expected value right, and do you wait #10 after setting the inputs?")
+~~~
+~~~solution
+module mux2 #(parameter BAD = 8)(input logic d0, d1, s, output logic y);
+  logic good;
+  assign good = s ? d1 : d0;
+  assign #3 y = (BAD == {s, d1, d0}) ? ~good : good;
+endmodule
+
+module tb;
+  logic d0, d1, s, y;
+  int errors = 0;
+  mux2 dut(.d0(d0), .d1(d1), .s(s), .y(y));
+  initial
+    for (int i = 0; i < 8; i++) begin
+      {s, d1, d0} = i[2:0];
+      #10;
+      if (y !== (s ? d1 : d0)) begin
+        $display("row s=%b d1=%b d0=%b failed: y=%b", s, d1, d0, y);
+        errors = errors + 1;
+      end
+    end
+endmodule
+~~~
+```
+
+**Test vectors.** Writing every check by hand gets long. A **test vector** is one row of the truth table packed into one number: the inputs, then the outputs it should give. For the full adder (Crash 4), the row a = 1, b = 0, cin = 1 should give cout = 1 and s = 0, so its vector is `101_10`. The testbench keeps all the vectors in an array and loops over them:
+
+- `{a, b, cin, coute, se} = tv[i];` unpacks vector i: the first 3 bits go into the inputs, and the last 2 into `coute` and `se`, the expected outputs.
+- Wait, then compare the real outputs with the expected ones.
+
+In the labs the vectors live in a file and `$readmemb("fa.tv", tv);` loads them into the array. The page has no files, so here they're written straight into the array. The loop is the same either way.
+
+```code
+title: A test vector testbench for a full adder
+lang: sv
+hint: Work out each row's expected `cout s`: the sum a + b + cin as a 2-bit number. 0 ones gives `00`, 1 one gives `01`, 2 ones give `10`, 3 ones give `11`.
+hint: So the 8 vectors are `000_00`, `001_01`, `010_01`, `011_10`, `100_01`, `101_10`, `110_10`, `111_11`.
+hint: The loop: `for (int i = 0; i < 8; i++) begin {a, b, cin, coute, se} = tv[i]; #10; if (s !== se || cout !== coute) errors = errors + 1; end`
+Complete `tb`. Fill in the expected `cout s` pairs (the starter has `00` everywhere), and write the loop that checks both outputs. The page runs it on a correct full adder and on 16 broken ones: for each row, one with a wrong `s` and one with a wrong `cout`.
+
+~~~starter
+module fulladder #(parameter BADS = 8, BADC = 8)(input logic a, b, cin, output logic s, cout);
+  logic gs, gc;
+  assign gs = a ^ b ^ cin;
+  assign gc = (a & b) | (a & cin) | (b & cin);
+  assign s    = (BADS == {a, b, cin}) ? ~gs : gs;
+  assign cout = (BADC == {a, b, cin}) ? ~gc : gc;
+endmodule
+
+module tb;
+  logic a, b, cin, s, cout, se, coute;
+  logic [4:0] tv [0:7] = '{5'b000_00, 5'b001_00, 5'b010_00, 5'b011_00,
+                           5'b100_00, 5'b101_00, 5'b110_00, 5'b111_00};
+  int errors = 0;
+  fulladder dut(.a(a), .b(b), .cin(cin), .s(s), .cout(cout));
+  initial begin
+    // loop over the 8 vectors
+  end
+endmodule
+~~~
+~~~check
+tb t_ok();
+wire dut_found = t_ok.dut.s;  // no such wire if the DUT instance is not called dut
+wire [7:0] caught_s, caught_c;
+for (genvar i = 0; i < 8; i++) begin : g
+  tb ts();
+  defparam ts.dut.BADS = i;
+  assign caught_s[i] = ts.errors > 0;
+  tb tc();
+  defparam tc.dut.BADC = i;
+  assign caught_c[i] = tc.errors > 0;
+end
+initial #10000 $finish;
+final `CHECK_TRUE("your testbench runs until the page stops it", $time >= 10000, "your testbench ended the simulation early. Delete $finish (or $stop) from it: the page stops the simulation itself.")
+final begin
+  `CHECK_TRUE("a correct full adder gives no errors", t_ok.errors == 0, "your testbench reported errors for a correct full adder. Check the 8 expected pairs.")
+  `CHECK_TRUE("catches a wrong s on every row", caught_s === 8'hFF, $sformatf("rows where a wrong s went unnoticed (1 = missed, row 111 on the left): %b", ~caught_s))
+  `CHECK_TRUE("catches a wrong cout on every row", caught_c === 8'hFF, $sformatf("rows where a wrong cout went unnoticed (1 = missed, row 111 on the left): %b. Does your loop compare cout too?", ~caught_c))
+end
+~~~
+~~~solution
+module fulladder #(parameter BADS = 8, BADC = 8)(input logic a, b, cin, output logic s, cout);
+  logic gs, gc;
+  assign gs = a ^ b ^ cin;
+  assign gc = (a & b) | (a & cin) | (b & cin);
+  assign s    = (BADS == {a, b, cin}) ? ~gs : gs;
+  assign cout = (BADC == {a, b, cin}) ? ~gc : gc;
+endmodule
+
+module tb;
+  logic a, b, cin, s, cout, se, coute;
+  logic [4:0] tv [0:7] = '{5'b000_00, 5'b001_01, 5'b010_01, 5'b011_10,
+                           5'b100_01, 5'b101_10, 5'b110_10, 5'b111_11};
+  int errors = 0;
+  fulladder dut(.a(a), .b(b), .cin(cin), .s(s), .cout(cout));
+  initial begin
+    for (int i = 0; i < 8; i++) begin
+      {a, b, cin, coute, se} = tv[i];
+      #10;
+      if (s !== se || cout !== coute) errors = errors + 1;
+    end
+  end
+endmodule
+~~~
+```
+
 ## Step 7: Test yourself with textbook questions
 
 These come from your textbook (DDCA) unless the label says otherwise. Try each one before you open a hint. If you get most of them, move on to the next Crash lesson.

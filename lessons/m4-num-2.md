@@ -69,11 +69,10 @@ Every format has a smallest and a largest value. Work them out from the column w
 
 **Qa.b:** the top column weighs −2^(a−1). The most negative value is that column alone: −2^(a−1). The most positive is everything except that column: 2^(a−1) − 2^−b. Q4.4: −8 up to 8 − 1/16 = 7.9375.
 
-```text
-format   smallest   largest          bits
-U4.4     0          15.9375          1111.1111
-Q4.4     -8         7.9375           0111.1111   (smallest is 1000.0000)
-```
+| format | smallest | largest | bits |  |
+|---|---|---|---|---|
+| U4.4 | 0 | 15.9375 | 1111.1111 |  |
+| Q4.4 | -8 | 7.9375 | 0111.1111 | (smallest is 1000.0000) |
 
 ```quiz
 **From DDCA Exercise 5.32:** "What is the range of numbers that can be represented by the following number systems? (a) U12.12 format (24-bit unsigned fixed-point numbers with 12 integer bits and 12 fraction bits) ... (c) Q12.12 format (24-bit two's complement fixed-point numbers with 12 integer bits and 12 fraction bits)"

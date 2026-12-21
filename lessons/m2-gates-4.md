@@ -292,13 +292,12 @@ assign w = 42;     // 42 is 101010, but w has only 4 wires, so w = 1010 (10)
 
 So give a size whenever the width matters: `8'd42`.
 
-```text
-Written    | Bits         | Base    | Decimal | Stored
-3'b101     |  3           | binary  |   5     | 101
-6'o42      |  6           | octal   |  34     | 100010
-8'hAB      |  8           | hex     | 171     | 10101011
-42         | unsized (32) | decimal |  42     | 00...00101010
-```
+| Written | Bits | Base | Decimal | Stored |
+|---|---|---|---|---|
+| 3'b101 | 3 | binary | 5 | 101 |
+| 6'o42 | 6 | octal | 34 | 100010 |
+| 8'hAB | 8 | hex | 171 | 10101011 |
+| 42 | unsized (32) | decimal | 42 | 00...00101010 |
 
 ```quiz
 What bits are stored for `6'o17`? Type the six bits.

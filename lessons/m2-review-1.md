@@ -8,18 +8,17 @@ Here is the problem. A small clock shows the day of the week as a 4-bit number `
 
 The rows `0000` and `1000` to `1111` can never happen, so they are **don't cares** ([Don't cares](#/m2-kmap-3)): nobody will ever see what the circuit does there. Sunday (`0111`) is different. It can happen, and `lecture` must be 0 on it.
 
-```text
-day (ABCD)   lecture
-0000         X          never happens
-0001         1          Monday
-0010         0          Tuesday
-0011         1          Wednesday
-0100         0          Thursday
-0101         1          Friday
-0110         0          Saturday
-0111         0          Sunday
-1000-1111    X          never happen
-```
+| day (ABCD) | lecture |  |
+|---|---|---|
+| 0000 | X | never happens |
+| 0001 | 1 | Monday |
+| 0010 | 0 | Tuesday |
+| 0011 | 1 | Wednesday |
+| 0100 | 0 | Thursday |
+| 0101 | 1 | Friday |
+| 0110 | 0 | Saturday |
+| 0111 | 0 | Sunday |
+| 1000-1111 | X | never happen |
 
 The first job is to say, in hardware, which rows are impossible. Write a circuit whose output `bad` is 1 exactly on those nine rows. The row `0000` is one case. For the others, look at one bit of `day`: all of `1000` to `1111` share it.
 

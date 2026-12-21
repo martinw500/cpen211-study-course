@@ -93,13 +93,12 @@ The control unit could be one table with 12 inputs. Why does the course split it
 
 The main decoder's table has one row per instruction. Each column is a wire. Every 1 or 0 in it is a setting you already met in Unit 1. Here is the table for the four instructions. An **X** is a don't care, as in [Don't cares](#/m2-kmap-3):
 
-```text
- op   instr    RegWrite ImmSrc ALUSrc MemWrite ResultSrc Branch ALUOp
-  3   lw          1       00      1       0        1        0     00
- 35   sw          0       01      1       1        X        0     00
- 51   R-type      1       XX      0       0        0        0     10
- 99   beq         0       10      0       0        X        1     01
-```
+| op | instr | RegWrite | ImmSrc | ALUSrc | MemWrite | ResultSrc | Branch | ALUOp |
+|---|---|---|---|---|---|---|---|---|
+| 3 | lw | 1 | 00 | 1 | 0 | 1 | 0 | 00 |
+| 35 | sw | 0 | 01 | 1 | 1 | X | 0 | 00 |
+| 51 | R-type | 1 | XX | 0 | 0 | 0 | 0 | 10 |
+| 99 | beq | 0 | 10 | 0 | 0 | X | 1 | 01 |
 
 Read the `lw` row as wires. RegWrite = 1: the register file writes at the edge. ImmSrc = 00: `extend` uses its I-type row. ALUSrc = 1: SrcB is the immediate, so the ALU adds rs1 and the offset. MemWrite = 0: the data memory is only read. ResultSrc = 1: the value written back is ReadData. Branch = 0: the PC just steps. **ALUOp** is new. It is not for the ALU itself. It is a 2-bit message to `alu_dec` saying what kind of instruction this is: 00 means "add" (`lw`, `sw`: the address), 01 means "subtract" (`beq`: compare) and 10 means "look at funct3" (R-type). The next lesson reads it.
 

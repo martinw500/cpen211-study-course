@@ -19,14 +19,13 @@ int a[5] = {3, 1, 4, 1, 5};    // five ints, filled in order
 
 `a[0]` is the first element and `a[4]` is the last. There is no `a[5]`. Indexing works as in Java. The difference is what you can see underneath: the five `int`s sit 4 bytes apart, so `a[i]` is at the address of `a[0]` plus 4 × i. (Module 5's [Walking through arrays](#/m5-br-4) walks an array this way in assembly.) Say the array starts at address 0x100:
 
-```text
-address   value   name
-0x100       3     a[0]
-0x104       1     a[1]
-0x108       4     a[2]      0x100 + 4*2
-0x10C       1     a[3]
-0x110       5     a[4]
-```
+| address | value | name |  |
+|---|---|---|---|
+| 0x100 | 3 | a[0] |  |
+| 0x104 | 1 | a[1] |  |
+| 0x108 | 4 | a[2] | 0x100 + 4*2 |
+| 0x10C | 1 | a[3] |  |
+| 0x110 | 5 | a[4] |  |
 
 A function can take an array as a parameter. Write `int a[]` with empty brackets, and pass the number of elements as a second parameter (step 3 shows why it must).
 
@@ -225,13 +224,12 @@ A **string** is a `char` array with one extra byte at the end, the value 0, writ
 char word[] = "CAT";      // 4 bytes: 'C', 'A', 'T', 0
 ```
 
-```text
-address   value   char
-0x300      67     'C'
-0x301      65     'A'
-0x302      84     'T'
-0x303       0     '\0'   the terminator
-```
+| address | value | char |  |
+|---|---|---|---|
+| 0x300 | 67 | 'C' |  |
+| 0x301 | 65 | 'A' |  |
+| 0x302 | 84 | 'T' |  |
+| 0x303 | 0 | '\0' | the terminator |
 
 `printf` prints one `char` with `%c` and a whole string with `%s`. `%s` prints bytes until it reaches the 0:
 

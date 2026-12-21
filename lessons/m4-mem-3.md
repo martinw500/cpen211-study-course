@@ -229,11 +229,10 @@ What if a cycle reads and writes the same register? Say `wsel = 3`, `asel = 3`, 
 
 The reads are plain wiring and the write happens at the edge. So before the edge `qa` shows the old value, 4. At the edge register 3 loads 9, and right after the edge `qa` shows the new value, 9.
 
-```text
-time     before edge     edge        after edge
-r[3]     4               loads 9     9
-qa       4                           9
-```
+| time | before edge | edge | after edge |
+|---|---|---|---|
+| r[3] | 4 | loads 9 | 9 |
+| qa | 4 |  | 9 |
 
 Every register works like this ([Blocking and nonblocking assignment](#/m3-reg-4)): it takes a photo of its input at the edge, and the old value is what everything else sees up to then. A line such as `r[3] <= r[3] + 1` therefore reads the **old** `r[3]`, adds 1, and stores the sum at the edge. That is how a counter lives in a register file: read it, add one, write it back, all in the same cycle.
 

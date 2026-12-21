@@ -26,13 +26,12 @@ out y
 
 Each NOT output is pulled hard to VDD (when its input is 0) or to GND (when its input is 1). Trace every row:
 
-```text
-a  b | gate 1 pulls y to | gate 2 pulls y to | y
-0  0 | VDD (1)           | VDD (1)           | 1   they agree
-0  1 | VDD (1)           | GND (0)           | x   short: a path from VDD to GND
-1  0 | GND (0)           | VDD (1)           | x   short
-1  1 | GND (0)           | GND (0)           | 0   they agree
-```
+| a | b | gate 1 pulls y to | gate 2 pulls y to | y |  |
+|---|---|---|---|---|---|
+| 0 | 0 | VDD (1) | VDD (1) | 1 | they agree |
+| 0 | 1 | VDD (1) | GND (0) | x | short: a path from VDD to GND |
+| 1 | 0 | GND (0) | VDD (1) | x | short |
+| 1 | 1 | GND (0) | GND (0) | 0 | they agree |
 
 In row `a=0, b=1`, gate 1's pMOS is on and gate 2's nMOS is on. Together they make a wire from VDD straight to GND. A big current flows, the chip heats up, and the voltage on `y` often lands in the forbidden zone ([Logic levels](#/m1-volt-1)). This is the instructor's rule: **never connect two outputs together**. It is on the test.
 

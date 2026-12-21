@@ -175,11 +175,10 @@ endmodule
 
 The datapath now has two immediate wirings, one for loads and one for stores. A mux picks between them. Its select is a new control signal, **ImmSrc** ("immediate source"). In the slides' first version it is one bit: `ImmSrc = 0` is the I-type (loads), `ImmSrc = 1` is the S-type (stores).
 
-```text
- ImmSrc   ImmExt                                           used by
-   0      {{20{Instr[31]}}, Instr[31:20]}                  lw
-   1      {{20{Instr[31]}}, Instr[31:25], Instr[11:7]}     sw
-```
+| ImmSrc | ImmExt | used by |
+|---|---|---|
+| 0 | {{20{Instr[31]}}, Instr[31:20]} | lw |
+| 1 | {{20{Instr[31]}}, Instr[31:25], Instr[11:7]} | sw |
 
 This mux is the `extend` unit you built in [I-type and S-type](#/m5-enc-3). Why can't `extend` look at the word and decide for itself? It is given only bits 31:7 and has no `op`. The bits themselves don't say which format they are in: 0x0064A423 read both ways is a perfectly good number. Only the opcode says it. So some circuit that reads the opcode must set `ImmSrc`. That circuit is the control unit, built in Unit 2. For now the check drives it by hand.
 

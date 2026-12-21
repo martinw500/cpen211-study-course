@@ -259,6 +259,85 @@ endmodule
 ~~~
 ```
 
+**Testing a clocked circuit.** A testbench for flip-flops needs two more things than the one in Crash 2:
+
+- **A clock.** `logic clk = 0;` and `always #5 clk = ~clk;` flips it every 5 time units, so there's a rising edge every 10.
+- **Checking at the right moment.** `@(posedge clk);` waits for the next rising edge. The flip-flops change just *after* it, so wait a moment more with `#1;` and then compare. Change the inputs at that moment too, well before the next edge.
+
+Example, one step: `reset = 1; @(posedge clk); #1; if (q !== 4'd0) errors = errors + 1;`
+
+```code
+title: From scratch: a testbench for a counter
+lang: sv
+hint: Press Check once with the empty `tb`. The message says what the page couldn't find: `clk`, `int errors`, and the instance called `dut`.
+hint: Start: `logic clk = 0, reset, en; logic [3:0] q; int errors = 0;`, then `counter dut(.clk(clk), .reset(reset), .en(en), .q(q));` and `always #5 clk = ~clk;`.
+hint: In `initial`: reset for one edge and check 0. Then en = 0 for one edge and check it held 0. Then en = 1 and loop 16 edges: after edge i, q should be `i[3:0]`, so 1, 2, ... 15, then 0 (the wrap).
+The DUT `counter` is given: at each rising edge, `reset` = 1 makes `q` 0, otherwise `en` = 1 adds 1 (15 wraps to 0), otherwise `q` holds. Write `tb`. The page runs it on a correct counter (0 errors expected) and on four broken ones: reset does nothing, enable is ignored, it counts by 2, and it sticks at 15 instead of wrapping. Your testbench must catch all four. No `$finish`.
+
+~~~starter
+module counter #(parameter BAD = 0)(input logic clk, reset, en, output logic [3:0] q);
+  always_ff @(posedge clk)
+    if (reset && BAD != 1)          q <= 4'd0;
+    else if (en || BAD == 2) begin
+      if (BAD == 4 && q == 4'd15)   q <= q;
+      else                          q <= q + ((BAD == 3) ? 4'd2 : 4'd1);
+    end
+endmodule
+
+module tb;
+  // your testbench
+endmodule
+~~~
+~~~check
+tb t_ok();
+wire dut_found = t_ok.dut.q[0];  // no such wire if the DUT instance is not called dut
+tb t1(); defparam t1.dut.BAD = 1;
+tb t2(); defparam t2.dut.BAD = 2;
+tb t3(); defparam t3.dut.BAD = 3;
+tb t4(); defparam t4.dut.BAD = 4;
+initial #5000 $finish;
+final `CHECK_TRUE("your testbench runs until the page stops it", $time >= 5000, "your testbench ended the simulation early. Delete $finish (or $stop) from it: the page stops the simulation itself.")
+final begin
+  `CHECK_TRUE("a correct counter gives no errors", t_ok.errors == 0, "your testbench reported errors for a correct counter. Do you check #1 after each edge, and expect 1, 2, 3 ... after the reset?")
+  `CHECK_TRUE("catches a reset that does nothing", t1.errors > 0, "a counter that ignores reset passed. Check q right after the reset edge.")
+  `CHECK_TRUE("catches an ignored enable", t2.errors > 0, "a counter that counts even when en = 0 passed. Hold en at 0 for an edge and check q didn't change.")
+  `CHECK_TRUE("catches counting by 2", t3.errors > 0, "a counter that adds 2 passed. Check the value after each edge.")
+  `CHECK_TRUE("catches a counter that doesn't wrap", t4.errors > 0, "a counter that sticks at 15 passed. Count all the way to 15, then one more edge, and expect 0.")
+end
+~~~
+~~~solution
+module counter #(parameter BAD = 0)(input logic clk, reset, en, output logic [3:0] q);
+  always_ff @(posedge clk)
+    if (reset && BAD != 1)          q <= 4'd0;
+    else if (en || BAD == 2) begin
+      if (BAD == 4 && q == 4'd15)   q <= q;
+      else                          q <= q + ((BAD == 3) ? 4'd2 : 4'd1);
+    end
+endmodule
+
+module tb;
+  logic clk = 0, reset, en;
+  logic [3:0] q;
+  int errors = 0;
+  counter dut(.clk(clk), .reset(reset), .en(en), .q(q));
+  always #5 clk = ~clk;
+  initial begin
+    reset = 1; en = 0;
+    @(posedge clk); #1;
+    if (q !== 4'd0) errors = errors + 1;          // reset works
+    reset = 0;
+    @(posedge clk); #1;
+    if (q !== 4'd0) errors = errors + 1;          // en = 0: holds
+    en = 1;
+    for (int i = 1; i <= 16; i++) begin
+      @(posedge clk); #1;
+      if (q !== i[3:0]) errors = errors + 1;      // 1, 2, ... 15, then 0
+    end
+  end
+endmodule
+~~~
+```
+
 ## Step 3: Finite state machines (FSMs)
 
 **What it's for.** Many circuits must do things in order: wait for a button, then do one thing, then another. A **finite state machine** (**FSM**) handles that. It is always in one of a fixed set of **states**, and it moves between them depending on its inputs.

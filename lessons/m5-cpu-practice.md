@@ -326,16 +326,15 @@ The switches hold `1 11 01 00 1 10`. What does this instruction do?
 
 This program was meant to show 6, but the display shows 4:
 
-```text
-#  instruction       wA rA rB aluOp imm selR
-0  MOV R1, +1         1 01 00  00    0   11
-1  ADD R1, R1         1 01 01  00    0   01
-2  MOV R0, R1         1 00 01  00    0   10
-3  ADD R1, R1         1 01 01  00    0   01
-4  ADD R1, R0         0 01 00  00    0   01
-5  MOV R2, -1         1 10 00  00    1   11
-6  STORE R1, [R2]     0 01 10  00    0   00
-```
+| # | instruction | wA | rA | rB | aluOp | imm | selR |
+|---|---|---|---|---|---|---|---|
+| 0 | MOV R1, +1 | 1 | 01 | 00 | 00 | 0 | 11 |
+| 1 | ADD R1, R1 | 1 | 01 | 01 | 00 | 0 | 01 |
+| 2 | MOV R0, R1 | 1 | 00 | 01 | 00 | 0 | 10 |
+| 3 | ADD R1, R1 | 1 | 01 | 01 | 00 | 0 | 01 |
+| 4 | ADD R1, R0 | 0 | 01 | 00 | 00 | 0 | 01 |
+| 5 | MOV R2, -1 | 1 | 10 | 00 | 00 | 1 | 11 |
+| 6 | STORE R1, [R2] | 0 | 01 | 10 | 00 | 0 | 00 |
 
 ```quiz
 Which word is wrong, and what does it really do?

@@ -12,13 +12,12 @@ The video also shows flags (zero, negative, overflow). They come in the next les
 
 A processor adds, subtracts and does bitwise logic, often one right after another. It does not have a separate circuit for each instruction's output. It has one **ALU** (arithmetic/logic unit): a block with two data inputs, A and B, one output, Result, and a control input, **ALUControl**, that says which operation to do.
 
-```text
- ALUControl   Function
-     00       Add       Result = A + B
-     01       Subtract  Result = A - B
-     10       AND       Result = A & B
-     11       OR        Result = A | B
-```
+| ALUControl | Function |  |
+|---|---|---|
+| 00 | Add | Result = A + B |
+| 01 | Subtract | Result = A - B |
+| 10 | AND | Result = A & B |
+| 11 | OR | Result = A \| B |
 
 It is drawn as the "upside-down pair of pants" from Lecture 10 (Oct 13): two legs on top for A and B, the waist at the bottom for Result, and ALUControl coming in from the side.
 

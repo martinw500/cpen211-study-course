@@ -10,21 +10,20 @@ By the end of this lesson you can say which real RISC-V instruction the assemble
 
 In [SimpleCPU](#/m5-cpu-5) every line of assembly became one 10-bit word, and the assembler was a concatenation. RISC-V keeps that rule: a real instruction is one 32-bit word, and the hardware knows only a small set of them. Many names you have already typed are not in that set. They are **pseudoinstructions**: nicknames the assembler replaces with a real instruction (or two) before it makes the words.
 
-```text
- you write              the assembler emits
- mv   rd, rs            addi rd, rs, 0
- li   rd, 100           addi rd, zero, 100        (constant fits in 12 bits)
- li   rd, big           lui rd, upper ; addi rd, rd, lower
- not  rd, rs            xori rd, rs, -1
- nop                    addi zero, zero, 0
- j    L                 jal  zero, L
- jal  L                 jal  ra, L                (one operand: the link goes in ra)
- jr   rs                jalr zero, 0(rs)
- ret                    jalr zero, 0(ra)          (the same word as jr ra)
- bgt  rs, rt, L         blt  rt, rs, L
- call L                 auipc ra, upper ; jalr ra, lower(ra)   (GNU; RARS uses t1, see Step 3)
- la   rd, label         auipc rd, upper ; addi rd, rd, lower
-```
+| you write | the assembler emits |
+|---|---|
+| mv   rd, rs | addi rd, rs, 0 |
+| li   rd, 100 | addi rd, zero, 100        (constant fits in 12 bits) |
+| li   rd, big | lui rd, upper ; addi rd, rd, lower |
+| not  rd, rs | xori rd, rs, -1 |
+| nop | addi zero, zero, 0 |
+| j    L | jal  zero, L |
+| jal  L | jal  ra, L                (one operand: the link goes in ra) |
+| jr   rs | jalr zero, 0(rs) |
+| ret | jalr zero, 0(ra)          (the same word as jr ra) |
+| bgt  rs, rt, L | blt  rt, rs, L |
+| call L | auipc ra, upper ; jalr ra, lower(ra)   (GNU; RARS uses t1, see Step 3) |
+| la   rd, label | auipc rd, upper ; addi rd, rd, lower |
 
 Three of these already follow from earlier lessons. `mv` adds 0, so it copies ([Constants](#/m5-rv-2)). `li` adds the constant to the always-zero register `zero`. `nop` is an `addi` whose result goes into `zero`, so it changes nothing. (The slides and the GNU assembler on cpen211-ssh use `addi rd, rs, 0` for `mv`. RARS prints `add rd, zero, rs`. Both copy the register, so don't memorise which one you see.)
 
@@ -94,13 +93,12 @@ The nicknames follow at once:
 
 Trace, with a `jal` at address 0x00400010:
 
-```text
- address      instruction            after it runs
- 0x00400010   jal t0, helper         t0 = 0x00400014   PC = helper
- 0x00400014   (next line)
- ...
- helper:      jalr zero, 0(t0)       PC = t0 = 0x00400014   (back to the next line)
-```
+| address | instruction | after it runs |
+|---|---|---|
+| 0x00400010 | jal t0, helper | t0 = 0x00400014   PC = helper |
+| 0x00400014 | (next line) |  |
+| ... |  |  |
+| helper: | jalr zero, 0(t0) | PC = t0 = 0x00400014   (back to the next line) |
 
 The link register can be any register. `ra` is only the one that `call` and `ret` agree on.
 

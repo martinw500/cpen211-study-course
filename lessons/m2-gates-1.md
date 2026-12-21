@@ -332,14 +332,13 @@ endmodule
 
 One circuit can have several outputs, each with its own equation and its own gates. A **priority circuit** has four request inputs `a3, a2, a1, a0`, and `a3` is the most important. At most one output turns on: the one for the highest-numbered input that is 1. If no input is 1, no output is on. (This is DDCA Example 2.7.)
 
-```text
-a3 a2 a1 a0 | y3 y2 y1 y0
- 0  0  0  0 |  0  0  0  0
- 0  0  0  1 |  0  0  0  1
- 0  0  1  x |  0  0  1  0     x = 0 or 1, it does not matter
- 0  1  x  x |  0  1  0  0
- 1  x  x  x |  1  0  0  0
-```
+| a3 | a2 | a1 | a0 | y3 | y2 | y1 | y0 |  |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |  |
+| 0 | 0 | 1 | x | 0 | 0 | 1 | 0 | x = 0 or 1, it does not matter |
+| 0 | 1 | x | x | 0 | 1 | 0 | 0 |  |
+| 1 | x | x | x | 1 | 0 | 0 | 0 |  |
 
 Read it row by row. `y3` is just `a3`. `y2` is on when `a2` is 1 and `a3` is 0, so `Y2 = A3'A2`. Each lower output needs every higher input to be 0:
 

@@ -71,13 +71,12 @@ endmodule
 
 Number the rows by their binary value: row `00` is 0, row `01` is 1, and so on. The minterm for row *i* is called **m*i***. Here is a 2-input table from Lecture 4 with each row's minterm:
 
-```text
-A B | Y | minterm
-0 0 | 0 | A'B'   m0
-0 1 | 1 | A'B    m1
-1 0 | 0 | AB'    m2
-1 1 | 1 | AB     m3
-```
+| A | B | Y | minterm |
+|---|---|---|---|
+| 0 | 0 | 0 | A'B'   m0 |
+| 0 | 1 | 1 | A'B    m1 |
+| 1 | 0 | 0 | AB'    m2 |
+| 1 | 1 | 1 | AB     m3 |
 
 Y is 1 on rows 1 and 3. So OR those two detectors: `Y = A'B + AB`. On row 1, the `A'B` gate fires, so Y = 1. On row 3, `AB` fires. On rows 0 and 2, neither fires, so Y = 0. That is exactly the table.
 
@@ -91,13 +90,12 @@ hint: Row `00` is `A'B'`, row `11` is `AB`. OR them.
 hint: `assign y = ~a & ~b | a & b;`
 Write the canonical SOP for this table as the module `same2`:
 
-~~~text
-A B | Y
-0 0 | 1
-0 1 | 0
-1 0 | 0
-1 1 | 1
-~~~
+| A | B | Y |
+|---|---|---|
+| 0 | 0 | 1 |
+| 0 | 1 | 0 |
+| 1 | 0 | 0 |
+| 1 | 1 | 1 |
 
 ~~~starter
 module same2(input logic a, b, output logic y);
@@ -211,17 +209,16 @@ The price is size. A table with six 1s needs six 3-input AND gates and a 6-input
 ```quiz
 This table has five 1s. Type its Σ list, with commas.
 
-~~~text
-A B C | Y
-0 0 0 | 1
-0 0 1 | 0
-0 1 0 | 1
-0 1 1 | 0
-1 0 0 | 1
-1 0 1 | 1
-1 1 0 | 0
-1 1 1 | 1
-~~~
+| A | B | C | Y |
+|---|---|---|---|
+| 0 | 0 | 0 | 1 |
+| 0 | 0 | 1 | 0 |
+| 0 | 1 | 0 | 1 |
+| 0 | 1 | 1 | 0 |
+| 1 | 0 | 0 | 1 |
+| 1 | 0 | 1 | 1 |
+| 1 | 1 | 0 | 0 |
+| 1 | 1 | 1 | 1 |
 
 = 0, 2, 4, 5, 7
 = 0,2,4,5,7

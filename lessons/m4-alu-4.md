@@ -10,13 +10,12 @@ To compare A and B, the ALU computes A − B and you read the flags (slide 27: "
 
 **Signed** is where the trap is. [Comparators](#/m4-alu-1) read the sign of A − B, which is the N flag, and saw it go wrong exactly when the subtraction overflowed. The V flag says when that happened ([The flags N, Z, C and V](#/m4-alu-3)). When V = 1 the sign came out flipped, so flip it back:
 
-```text
- N  V   what it means                                  A < B ?
- 0  0   difference is >= 0, sign is right              no
- 1  0   difference is negative, sign is right          yes
- 0  1   overflow: sign flipped, true difference < 0    yes
- 1  1   overflow: sign flipped, true difference > 0    no
-```
+| N | V | what it means | A < B ? |
+|---|---|---|---|
+| 0 | 0 | difference is >= 0, sign is right | no |
+| 1 | 0 | difference is negative, sign is right | yes |
+| 0 | 1 | overflow: sign flipped, true difference < 0 | yes |
+| 1 | 1 | overflow: sign flipped, true difference > 0 | no |
 
 The last column is N XOR V. In Lecture 10 (Oct 13): "If there's no overflow, the sign bit tells me the right answer. But if there was an overflow, I have to take the opposite of the sign bit."
 
@@ -96,15 +95,14 @@ Every comparison comes from "less than" (call it L) and "equal" (Z: the differen
 
 With L = `N ^ V` for signed and L = `~C` for unsigned, that gives the table on slide 27:
 
-```text
-Comparison    Signed            Unsigned
-  ==          Z                 Z
-  !=          ~Z                ~Z
-  <           N ^ V             ~C
-  <=          Z | (N ^ V)       Z | ~C
-  >           ~Z & ~(N ^ V)     ~Z & C
-  >=          ~(N ^ V)          C
-```
+| Comparison | Signed | Unsigned |
+|---|---|---|
+| == | Z | Z |
+| != | ~Z | ~Z |
+| < | N ^ V | ~C |
+| <= | Z \| (N ^ V) | Z \| ~C |
+| > | ~Z & ~(N ^ V) | ~Z & C |
+| >= | ~(N ^ V) | C |
 
 Worked example, signed, A = 0011, B = 0011: 0011 + 1100 + 1 = 1 0000, so NZCV = 0110. L = N ^ V = 0, Z = 1. So ≥ is 1, ≤ is 1, > is `~Z & ~L` = 0. Equal numbers: "greater or equal" yes, "greater" no.
 

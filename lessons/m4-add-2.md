@@ -309,13 +309,12 @@ The idea: instead of waiting for the carry to arrive, work out ahead of time wha
 
 The carry out of a column is then `Cout = G | (P & Cin)`: this column makes one, or it passes one along. The slides use P = A | B (some books use XOR; the carry out comes out the same).
 
-```text
- A B | G  P | what the column does
- 0 0 | 0  0 | stops any carry
- 0 1 | 0  1 | passes a carry through
- 1 0 | 0  1 | passes a carry through
- 1 1 | 1  1 | makes a carry (and also passes one)
-```
+| A | B | G | P | what the column does |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | stops any carry |
+| 0 | 1 | 0 | 1 | passes a carry through |
+| 1 | 0 | 0 | 1 | passes a carry through |
+| 1 | 1 | 1 | 1 | makes a carry (and also passes one) |
 
 ```code
 title: Carry out from generate and propagate

@@ -277,13 +277,12 @@ With binary codes (green = 00, amber = 01, red = 10) the same machine needs only
 
 Step 6 replaces each letter with its code. Now every next-state bit is one column of an ordinary truth table, whose inputs are the state bits (and the FSM's inputs). Lecture 8's Example 2 is a 2-bit counter with no input: 0, 1, 2, 3, 0, ... (A = 00, B = 01, C = 10, D = 11):
 
-```text
- y1 y0 | Y1 Y0 | z1 z0
-  0  0 |  0  1 |  0  0
-  0  1 |  1  0 |  0  1
-  1  0 |  1  1 |  1  0
-  1  1 |  0  0 |  1  1
-```
+| y1 | y0 | Y1 | Y0 | z1 | z0 |
+|---|---|---|---|---|---|
+| 0 | 0 | 0 | 1 | 0 | 0 |
+| 0 | 1 | 1 | 0 | 0 | 1 |
+| 1 | 0 | 1 | 1 | 1 | 0 |
+| 1 | 1 | 0 | 0 | 1 | 1 |
 
 Read each column as a function:
 

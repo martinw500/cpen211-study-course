@@ -134,16 +134,15 @@ The pipelined processor could have reused the multicycle processor's control FSM
 
 A control signal is needed in one stage. After that, it is no longer needed. Figure 7.51 in the textbook draws each control signal as a wire that is registered once per stage until it reaches the stage that uses it, and then stops. "Drop off when used", says the slide.
 
-```text
- signal             used by                      last stage   pipeline registers it crosses
- ImmSrc             the extend unit              D            0   (never leaves Decode)
- ALUSrc             the mux before the ALU       E            1   (D|E)
- ALUControl         the ALU                      E            1   (D|E)
- Branch, Jump       the PCSrc logic              E            1   (D|E)
- MemWrite           the data memory              M            2   (D|E, E|M)
- RegWrite           the register file write      W            3   (D|E, E|M, M|W)
- ResultSrc          the result mux               W            3   (D|E, E|M, M|W)
-```
+| signal | used by | last stage | pipeline registers it crosses |
+|---|---|---|---|
+| ImmSrc | the extend unit | D | 0   (never leaves Decode) |
+| ALUSrc | the mux before the ALU | E | 1   (D\|E) |
+| ALUControl | the ALU | E | 1   (D\|E) |
+| Branch, Jump | the PCSrc logic | E | 1   (D\|E) |
+| MemWrite | the data memory | M | 2   (D\|E, E\|M) |
+| RegWrite | the register file write | W | 3   (D\|E, E\|M, M\|W) |
+| ResultSrc | the result mux | W | 3   (D\|E, E\|M, M\|W) |
 
 Names get the stage letter, as in the last lesson: ALUControlE is the ALUControl that the ALU in Execute uses. `RegWriteW` is the RegWrite that has travelled to Writeback. The decoder in D produces the `...D` version of each signal, and the first pipeline register that a signal crosses is D|E.
 
@@ -348,14 +347,13 @@ A register file is wired with its data and address from Writeback (`ResultW`, `R
 
 Follow `lw x6, -4(x9)` (I1) and the `sub x7, x11, x12` right behind it (I2) through the control signals. From the single-cycle decoder: `lw` has ALUSrc = 1, ALUControl = 000 (add), MemWrite = 0, RegWrite = 1 and ResultSrc = 01. `sub` has ALUSrc = 0, ALUControl = 001 (subtract), MemWrite = 0, RegWrite = 1 and ResultSrc = 00. I1 is fetched in cycle 1 and I2 in cycle 2.
 
-```text
- cycle   I1 is in   I2 is in    ALUSrcE  ALUControlE   MemWriteM   RegWriteW   ResultSrcW
-   2      D          F           -        -             -           -           -
-   3      E          D           1  lw    000 lw        -           -           -
-   4      M          E           0  sub   001 sub       0  lw       -           -
-   5      W          M           -        -             0  sub      1  lw       01  lw
-   6      -          W           -        -             -           1  sub      00  sub
-```
+| cycle | I1 is in | I2 is in | ALUSrcE | ALUControlE | MemWriteM | RegWriteW | ResultSrcW |
+|---|---|---|---|---|---|---|---|
+| 2 | D | F | - | - | - | - | - |
+| 3 | E | D | 1  lw | 000 lw | - | - | - |
+| 4 | M | E | 0  sub | 001 sub | 0  lw | - | - |
+| 5 | W | M | - | - | 0  sub | 1  lw | 01  lw |
+| 6 | - | W | - | - | - | 1  sub | 00  sub |
 
 In each column, one instruction's bits are in each stage. In cycle 4, Execute works on `sub` (ALUSrcE = 0) while Memory handles `lw` (MemWriteM = 0, so it doesn't write memory). In cycle 5 Writeback finishes `lw` (RegWriteW = 1, ResultSrcW = 01, so the result mux picks ReadData) while the `sub`'s MemWrite passes through Memory.
 

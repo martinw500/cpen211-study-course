@@ -72,13 +72,12 @@ How can you check that these signals do their job? Count the instructions that *
 
 Each edge where `validW` is 1, one instruction leaves Writeback. Here are the bits around the stall of the program above:
 
-```text
- after edge   validD     validE         validM         validW         retired
- 3            1 (add)    1 (lw)         1 (addi s0)    0              0
- 4 (stall)    1 (add)    0 (bubble)     1 (lw)         1 (addi s0)    0
- 5            1 (sw)     1 (add)        0 (bubble)     1 (lw)         1   (addi s0 left W at edge 5)
- 6            1 (beq)    1 (sw)         1 (add)        0 (bubble)     2   (lw left W at edge 6)
-```
+| after edge | validD | validE | validM | validW | retired |
+|---|---|---|---|---|---|
+| 3 | 1 (add) | 1 (lw) | 1 (addi s0) | 0 | 0 |
+| 4 (stall) | 1 (add) | 0 (bubble) | 1 (lw) | 1 (addi s0) | 0 |
+| 5 | 1 (sw) | 1 (add) | 0 (bubble) | 1 (lw) | 1   (addi s0 left W at edge 5) |
+| 6 | 1 (beq) | 1 (sw) | 1 (add) | 0 (bubble) | 2   (lw left W at edge 6) |
 
 At edge 4 the `add` stayed in Decode (its bit is still 1), and `FlushE` = 1 put a 0 into Execute. That 0 walks down to Writeback in cycle 7, where it is not counted.
 

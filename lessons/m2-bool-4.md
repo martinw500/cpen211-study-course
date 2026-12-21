@@ -25,14 +25,13 @@ Notice A3's dual, `1 + 1 = 1`. This is not ordinary arithmetic. `+` means OR: "i
 
 From the axioms come five theorems with one variable `B`. Each one is the gate table read aloud:
 
-```text
-      Theorem        Dual           Name
-T1    B·1 = B        B + 0 = B      Identity
-T2    B·0 = 0        B + 1 = 1      Null element
-T3    B·B = B        B + B = B      Idempotency
-T4    (B')' = B                     Involution
-T5    B·B' = 0       B + B' = 1     Complements
-```
+|  | Theorem | Dual | Name |
+|---|---|---|---|
+| T1 | B·1 = B | B + 0 = B | Identity |
+| T2 | B·0 = 0 | B + 1 = 1 | Null element |
+| T3 | B·B = B | B + B = B | Idempotency |
+| T4 | (B')' = B |  | Involution |
+| T5 | B·B' = 0 | B + B' = 1 | Complements |
 
 For example, T2's dual `B + 1 = 1`: an OR gate with one input tied to VDD outputs 1, whatever `B` does.
 
@@ -105,17 +104,16 @@ endmodule
 
 Six more theorems, from Lecture 4. Most look like ordinary algebra. Two do not.
 
-```text
-      Theorem                         Dual                                Name
-T6    B·C = C·B                       B + C = C + B                       Commutativity
-T7    (B·C)·D = B·(C·D)               (B + C) + D = B + (C + D)           Associativity
-T8    B·(C + D) = B·C + B·D           B + C·D = (B + C)·(B + D)           Distributivity
-T9    B·(B + C) = B                   B + B·C = B                         Covering
-T10   B·C + B·C' = B                  (B + C)·(B + C') = B                Combining
-T11   B·C + B'·D + C·D = B·C + B'·D   (B + C)(B' + D)(C + D)
-                                         = (B + C)(B' + D)                Consensus
-T12   (B·C·D...)' = B' + C' + D'...   (B + C + D...)' = B'·C'·D'...       De Morgan
-```
+|  | Theorem | Dual | Name |
+|---|---|---|---|
+| T6 | B·C = C·B | B + C = C + B | Commutativity |
+| T7 | (B·C)·D = B·(C·D) | (B + C) + D = B + (C + D) | Associativity |
+| T8 | B·(C + D) = B·C + B·D | B + C·D = (B + C)·(B + D) | Distributivity |
+| T9 | B·(B + C) = B | B + B·C = B | Covering |
+| T10 | B·C + B·C' = B | (B + C)·(B + C') = B | Combining |
+| T11 | B·C + B'·D + C·D = B·C + B'·D | (B + C)(B' + D)(C + D) |  |
+|  |  | = (B + C)(B' + D) | Consensus |
+| T12 | (B·C·D...)' = B' + C' + D'... | (B + C + D...)' = B'·C'·D'... | De Morgan |
 
 T8's dual, `B + CD = (B + C)(B + D)`, is false for ordinary numbers (try B = C = D = 1: 2 ≠ 4). In Boolean algebra it holds. You can see why by splitting on B:
 
@@ -176,13 +174,12 @@ How do you **prove** a theorem? Lecture 4 gives two methods. The first is **perf
 
 From Lecture 4 (Sep 22), T9, covering: `B(B + C) = B`.
 
-```text
-B C | B + C | B(B + C) | B
-0 0 |   0   |    0     | 0
-0 1 |   1   |    0     | 0
-1 0 |   1   |    1     | 1
-1 1 |   1   |    1     | 1
-```
+| B | C | B + C | B(B + C) | B |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 |
+| 0 | 1 | 1 | 0 | 0 |
+| 1 | 0 | 1 | 1 | 1 |
+| 1 | 1 | 1 | 1 | 1 |
 
 The last two columns match on all four rows, so T9 is proved. Why does it hold physically? If B is 0, the AND has a 0 input, so the output is 0 = B. If B is 1, then `B + C` is 1 too, and the AND outputs 1 = B. C never matters.
 

@@ -62,11 +62,10 @@ The key part is `#3` between `assign` and the output name. It works on any gate:
 
 Here is the timeline for `assign #3 y = ~a;` with `a` going 0 to 1 at time 10:
 
-```text
-time        10    11    12    13
-a           1     1     1     1
-y           1     1     1     0     <- old value 1 until time 13
-```
+| time | 10 | 11 | 12 | 13 |  |
+|---|---|---|---|---|---|
+| a | 1 | 1 | 1 | 1 |  |
+| y | 1 | 1 | 1 | 0 | <- old value 1 until time 13 |
 
 ```code
 title: A NOT gate with a delay of 2

@@ -8,14 +8,13 @@ From DDCA Exercise 4.35 (the textbook has a solution): "Write an HDL module for 
 
 You designed her in [Designing from a word description](#/m3-fsm-5): she smiles (a Mealy output) when she slides over 1101 or 1110. Her five states remember what still matters: nothing (S0), `1` (S1), `11` (S2), `110` (S3), `111` (S4).
 
-```text
-state | a=0          | a=1
-S0*   | S0, smile 0  | S1, smile 0
-S1    | S0, smile 0  | S2, smile 0
-S2    | S3, smile 0  | S4, smile 0
-S3    | S0, smile 0  | S1, smile 1   (1101)
-S4    | S3, smile 1  | S4, smile 0   (1110)
-```
+| state | a=0 | a=1 |  |
+|---|---|---|---|
+| S0* | S0, smile 0 | S1, smile 0 |  |
+| S1 | S0, smile 0 | S2, smile 0 |  |
+| S2 | S3, smile 0 | S4, smile 0 |  |
+| S3 | S0, smile 0 | S1, smile 1 | (1101) |
+| S4 | S3, smile 1 | S4, smile 0 | (1110) |
 
 There you wrote a `case` on the textbook's raw codes. Now use names.
 
@@ -427,13 +426,12 @@ Why is `seqDetectMoore` a Moore machine?
 
 A turn-signal sequencer lights three lamps one by one while `go` is held, then starts over. Moore outputs `lamps` (3 bits):
 
-```text
-state | lamps | go=0 | go=1
-OFF*  | 000   | OFF  | L1
-L1    | 001   | OFF  | L2
-L2    | 011   | OFF  | L3
-L3    | 111   | OFF  | OFF
-```
+| state | lamps | go=0 | go=1 |
+|---|---|---|---|
+| OFF* | 000 | OFF | L1 |
+| L1 | 001 | OFF | L2 |
+| L2 | 011 | OFF | L3 |
+| L3 | 111 | OFF | OFF |
 
 ```code
 title: A turn-signal sequencer

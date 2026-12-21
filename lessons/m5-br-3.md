@@ -12,29 +12,27 @@ A loop is two branches working together. Somewhere near the top, a conditional b
 
 From Lecture 13 (Oct 22): find the `x` where 2^x = 128.
 
-```text
- C                                RISC-V
- int pow = 1;                       addi s0, zero, 1      s0 = pow
- int x   = 0;                       add  s1, zero, zero   s1 = x
- while (pow != 128) {               addi t0, zero, 128
-   pow = pow * 2;                 while:
-   x = x + 1;                       beq  s0, t0, done     leave when pow == 128
- }                                  slli s0, s0, 1        pow = pow * 2
-                                    addi s1, s1, 1        x = x + 1
-                                    j    while            back to the test
-                                  done:
-```
+| C | RISC-V |  |
+|---|---|---|
+| int pow = 1; | addi s0, zero, 1 | s0 = pow |
+| int x   = 0; | add  s1, zero, zero | s1 = x |
+| while (pow != 128) { | addi t0, zero, 128 |  |
+| pow = pow * 2; | while: |  |
+| x = x + 1; | beq  s0, t0, done | leave when pow == 128 |
+| } | slli s0, s0, 1 | pow = pow * 2 |
+|  | addi s1, s1, 1 | x = x + 1 |
+|  | j    while | back to the test |
+|  | done: |  |
 
 The C test is `!=`, so the branch tests the opposite, `==`, and leaves. Trace the first passes:
 
-```text
- pass   at the test: pow   x     pow == 128 ?   then
-  1             1          0     no             pow = 2, x = 1
-  2             2          1     no             pow = 4, x = 2
-  3             4          2     no             pow = 8, x = 3
-  ...
-  8           128          7     yes            leave: done
-```
+| pass | at the test: pow | x | pow == 128 ? | then |
+|---|---|---|---|---|
+| 1 | 1 | 0 | no | pow = 2, x = 1 |
+| 2 | 2 | 1 | no | pow = 4, x = 2 |
+| 3 | 4 | 2 | no | pow = 8, x = 3 |
+| ... |  |  |  |  |
+| 8 | 128 | 7 | yes | leave: done |
 
 ```quiz
 Based on Lecture 13 (Oct 22): the same code, but the constant is 32 instead of 128 (`while (pow != 32)`). What is `x` at `done`?
