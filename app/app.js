@@ -588,15 +588,27 @@ document.addEventListener("keydown", e => {  // "/" jumps to search, "[" hides o
 const PANEL_W = { ask: 440, ref: 460 };
 const panelW = id => +localStorage.getItem(id + "-w") || PANEL_W[id];
 const panels = () => [...document.querySelectorAll("aside.panel")].reverse();  // Ask (last in the page) is at the right edge
+function keepPlace(change) {  // opening a panel or the sidebar narrows the lesson and its text reflows: keep the part you were reading where it was
+  const sheet = $("#main .sheet"), y = innerHeight / 3, s = sheet?.getBoundingClientRect();  // a third of the way down, where you are reading
+  const a = s && (document.elementFromPoint(s.left + s.width / 2, y)?.closest("#main .sheet :is(p, li, pre, tr, h2, h3), #main .sheet > *")
+    || [...sheet.children].find(e => e.getBoundingClientRect().bottom > y));
+  const r = a?.getBoundingClientRect(), frac = r && (y - r.top) / r.height;
+  change();
+  if (!a) return;
+  const n = a.getBoundingClientRect();
+  scrollBy(0, n.top + frac * n.height - y);
+}
 function layout(quiet) {  // open panels sit side by side; the lesson moves over by their total width
-  let x = 0;
-  for (const p of panels()) {
-    $(`#${p.id}-toggle`).setAttribute("aria-expanded", !p.hidden);
-    p.style.right = x + "px";
-    if (!p.hidden) x += panelW(p.id);
-  }
-  document.body.style.setProperty("--open-w", x + "px");
-  if (!quiet) dispatchEvent(new Event("resize"));
+  keepPlace(() => {
+    let x = 0;
+    for (const p of panels()) {
+      $(`#${p.id}-toggle`).setAttribute("aria-expanded", !p.hidden);
+      p.style.right = x + "px";
+      if (!p.hidden) x += panelW(p.id);
+    }
+    document.body.style.setProperty("--open-w", x + "px");
+    if (!quiet) dispatchEvent(new Event("resize"));  // editors and pictures redraw at the new width before the page is put back
+  });
 }
 function showPanel(id, on) { $("#" + id).hidden = !on; layout(); }
 for (const p of document.querySelectorAll("aside.panel")) {
@@ -618,10 +630,8 @@ for (const p of document.querySelectorAll("aside.panel")) {
 
 // The lesson list hides with its ‹ button or the [ key, and stays hidden until you bring it back.
 function setSide(show) {
-  document.body.classList.toggle("side-hidden", !show);
-  $("#side-show").hidden = show;
   localStorage.setItem("side-hidden", show ? "" : "1");
-  dispatchEvent(new Event("resize"));
+  keepPlace(() => { document.body.classList.toggle("side-hidden", !show); $("#side-show").hidden = show; dispatchEvent(new Event("resize")); });
 }
 setSide(!localStorage.getItem("side-hidden"));
 $("#side-hide").onclick = () => { setSide(false); $("#side-show").focus(); };
