@@ -314,10 +314,10 @@ These are not official course questions.
 ```quiz
 The switches hold `1 11 01 00 1 10`. What does this instruction do?
 
-- [ ] `ADD R3, R1`, because aluOp = 00 means add. :: aluOp is ignored here: selR = 10 picks dataB, not the ALU. The ALU adds, but its answer never reaches R3.
-- [ ] `MOV R3, -1`, because imm = 1 means −1. :: imm only matters when selR = 11. With selR = 10 the constant is ignored.
-- [x] `MOV R3, R1`: selR = 10 copies dataB (R1) into rA (R3).
-- [ ] `MOV R1, R3`, because the second register is where the value goes. :: rA (bits 8:7) is always the destination. rB is only read.
+- [ ] `ADD R3, R1`: aluOp = 00 means add. :: aluOp is ignored here: selR = 10 picks dataB, not the ALU. The ALU adds, but its answer never reaches R3.
+- [ ] `MOV R3, -1`: imm = 1 means −1. :: imm only matters when selR = 11. With selR = 10 the constant is ignored.
+- [x] `MOV R3, R1`: selR = 10 copies dataB into rA.
+- [ ] `MOV R1, R3`: the second register is where the value goes. :: rA (bits 8:7) is always the destination. rB is only read.
 
 > wA = 1 (write), rA = 11 (R3), rB = 01 (R1), selR = 10 (dataB). So R3 = R1. The aluOp and imm bits are don't-care for a MOV, which is why junk there changes nothing.
 ```

@@ -41,7 +41,7 @@ Any two squares side by side (or one above the other) share every literal but on
 ```quiz
 In a 3-input K-map laid out like the one above, which square holds the truth-table row `A=1, B=1, C=0`?
 
-- [x] The third column (`AB=11`), top row (`C=0`).
+- [x] The third column, top row, since the columns go 00, 01, 11, 10.
 - [ ] The fourth column, top row, since `11` is the largest. :: The columns are in Gray order, not counting order. The fourth column is `AB=10`.
 - [ ] The third column, bottom row, since it is row 6. :: The map's row is set by C alone. Here C=0, so it is the top row.
 - [ ] The fourth column, bottom row: 110 is near the end. :: Squares are not in truth-table order. Find the column from AB and the row from C.
@@ -293,10 +293,10 @@ So `Y = AC' + B'`. The top-right square is in both circles, so `AC'` could be as
 ```quiz
 A map has 1s only at `AB=00, C=1` and `AB=10, C=1`, at opposite ends of the bottom row. What is the minimal SOP?
 
-- [ ] `A'B'C + AB'C`, because the two squares do not touch. :: The edges wrap around. `00` and `10` differ only in A, so the two squares are neighbours and combine.
+- [ ] `A'B'C + AB'C`: the two squares do not touch. :: The edges wrap around. `00` and `10` differ only in A, so the two squares are neighbours and combine.
 - [x] `B'C`, one circle that wraps around the edge.
-- [ ] `C`, because both squares sit in the C=1 row. :: Only two of the four squares in that row are 1. A circle of four would include `AB=01` and `AB=11`, which are 0.
-- [ ] `B'`, because B is 0 in both squares. :: C is 1 in both squares too, so it stays. `B'` alone would be a circle of four, taking in the two top-row squares, which hold 0.
+- [ ] `C`: both squares sit in the C=1 row. :: Only two of the four squares in that row are 1. A circle of four would include `AB=01` and `AB=11`, which are 0.
+- [ ] `B'`: B is 0 in both squares. :: C is 1 in both squares too, so it stays. `B'` alone would be a circle of four, taking in the two top-row squares, which hold 0.
 
 > `AB=00` and `AB=10` differ only in A, so the two 1s form a pair across the edge. B is 0 in both and C is 1 in both, so the circle reads `B'C`. Check: `A'B'C + AB'C = B'C(A' + A) = B'C`.
 ```

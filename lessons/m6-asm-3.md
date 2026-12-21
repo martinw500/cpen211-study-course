@@ -178,7 +178,7 @@ Lecture 18's example program uses a different line, `li sp, SDRAM_END-3` (slide 
 ```quiz
 Lecture 18's start-up uses `li sp, SDRAM_END-3`, which is 0x03FFFFFC. Compared with `la sp, SDRAM_END+1`, what happens?
 
-- [x] It works, but the top word of RAM (0x03FFFFFC to 0x03FFFFFF) is never used.
+- [x] It works, but the top word of RAM is never used.
 - [ ] The first push stores to 0x04000000, which does not exist, so the program crashes at once. :: That address would be reached with `sp` = 0x04000004. Starting at 0x03FFFFFC, the first push goes *down*, to 0x03FFFFF8.
 - [ ] The stack is misaligned from the start, because 0x03FFFFFC is not a multiple of 4 bytes. :: 0x03FFFFFC ends in C, which is 12, a multiple of 4. It is aligned.
 - [ ] It only works on a 64-bit processor, where a word is 8 bytes. :: This is a 32-bit RISC-V and a word is 4 bytes. The subtraction counts bytes either way.

@@ -186,7 +186,7 @@ Slide 22's main loop keeps addresses in `t0` and `t1`, with the comment "t0,t1 i
 
 - [ ] Interrupts are only taken at the `j loop` line, where `t0` and `t1` are not needed. :: An interrupt can be taken between any two instructions of the loop.
 - [ ] The CPU saves `t0` and `t1` in `mepc` when it takes the interrupt, and `mret` puts them back. :: `mepc` holds one address. The hardware saves no general registers.
-- [x] The handler (slide 26) pushes `t0`, `t1` and `ra` first and pops them before `mret`.
+- [x] The handler pushes `t0`, `t1` and `ra` first and pops them before `mret`.
 - [ ] The ISR is an ordinary function, so the calling convention protects the caller's `t` registers. :: The convention lets functions *change* `t` registers. That is why the handler has to save them.
 
 > The handler is written so that the main program cannot tell it ran: it saves every register it uses and restores them all. That is what lets the main loop keep values in `t0` and `t1` across interrupts.

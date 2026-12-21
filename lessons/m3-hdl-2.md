@@ -453,10 +453,10 @@ Lab 5 adds a second test: repeat every input row 2 to 5 times. For an FSM that s
 ```quiz
 You run `seq_moore`'s paths again with every input held for 3 cycles instead of 1. Should the outputs stay the same as before, just stretched?
 
-- [ ] Yes, because a Moore output depends only on the state, not on how long an input lasts. :: The state itself moves while the input is held: S2 with `a = 1` goes to S0 at the next edge.
+- [ ] Yes: a Moore output depends only on the state, not on how long an input lasts. :: The state itself moves while the input is held: S2 with `a = 1` goes to S0 at the next edge.
 - [x] No: holding `a = 1` in S2 moves it back to S0, so the smile lasts one cycle.
-- [ ] Yes, because each FSM state holds still as long as its inputs do not change. :: That holds only for FSMs built that way, like Lab 5's. Here S2 has no self-loop for `a = 1`.
-- [ ] No, because the check samples too late to see the held inputs. :: The sampling time doesn't matter. The machine really moves while the input is held.
+- [ ] Yes: each FSM state holds still as long as its inputs do not change. :: That holds only for FSMs built that way, like Lab 5's. Here S2 has no self-loop for `a = 1`.
+- [ ] No: the check samples too late to see the held inputs. :: The sampling time doesn't matter. The machine really moves while the input is held.
 
 > `seq_moore` smiles for one cycle and leaves S2 even if `a` stays 1. That is correct for this machine, so the held-input test doesn't apply to it. It does apply to machines whose every state waits for an input change, like the button machines in [Buttons: waiting for the release](#/m3-hdl-3).
 ```

@@ -69,9 +69,9 @@ endmodule
 ```quiz
 A `beq x5, x6, L` runs with x5 = 9 and x6 = 4. What do ALUResult and Zero hold?
 
-- [ ] ALUResult = 5 and Zero = 1, because the ALU has found a difference between them. :: Zero is 1 only when the result is exactly 0. A difference of 5 makes it 0.
-- [ ] ALUResult = 0 and Zero = 1, because beq always compares the two registers for equality. :: beq asks whether they are equal, but the ALU only subtracts. 9 - 4 is not 0.
-- [ ] ALUResult = 13 and Zero = 0, because the ALU adds the two values. :: For a branch the ALU is told to subtract (ALUControl = 001), not to add.
+- [ ] ALUResult = 5 and Zero = 1: the ALU has found a difference between them. :: Zero is 1 only when the result is exactly 0. A difference of 5 makes it 0.
+- [ ] ALUResult = 0 and Zero = 1: beq always compares the two registers for equality. :: beq asks whether they are equal, but the ALU only subtracts. 9 - 4 is not 0.
+- [ ] ALUResult = 13 and Zero = 0: the ALU adds the two values. :: For a branch the ALU is told to subtract (ALUControl = 001), not to add.
 - [x] ALUResult = 5 and Zero = 0: 9 - 4 is not zero, so the registers differ.
 
 > The ALU computes 9 - 4 = 5 and Zero = ~|5 = 0, which says "not equal". Equal registers would have given a result of 0 and Zero = 1.

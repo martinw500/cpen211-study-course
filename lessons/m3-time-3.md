@@ -133,10 +133,10 @@ Skew makes both constraints harder.
 ```quiz
 CLK2 reaches R2 30 ps *later* than CLK1 reaches R1. Compared with no skew, what happens to R2's setup and hold constraints?
 
-- [ ] Both get worse, because skew always hurts. :: A late CLK2 gives the data extra time to arrive, so setup gets easier.
+- [ ] Both get worse: skew always hurts. :: A late CLK2 gives the data extra time to arrive, so setup gets easier.
 - [x] Setup gets easier, but hold gets harder.
-- [ ] Setup gets harder, because the data is late. :: The data is not late. R2's edge is, and a later edge is a later deadline.
-- [ ] Both get easier, because the clock edges are further apart. :: R2 samples later, which gives setup time, but it also needs D stable for longer after the (late) edge.
+- [ ] Setup gets harder: the data is late. :: The data is not late. R2's edge is, and a later edge is a later deadline.
+- [ ] Both get easier: the clock edges are further apart. :: R2 samples later, which gives setup time, but it also needs D stable for longer after the (late) edge.
 
 > A late CLK2 moves R2's whole aperture 30 ps later. The setup deadline moves later too, which is good. The hold window also ends later, so fast new data from R1 arrives before it ends, which is bad. In the opposite case, an early CLK2, hold is easier and setup is harder. The worst case for each is what the constraints use.
 ```

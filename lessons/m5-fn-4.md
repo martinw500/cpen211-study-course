@@ -238,10 +238,10 @@ A non-leaf function plays both parts. A tidy way to keep values across calls is 
 ```quiz
 A function's first lines are `call helper`, then `addi sp, sp, -4`, then `sw ra, 0(sp)`. It restores `ra` correctly at the end. What happens?
 
-- [ ] It works, because `ra` is saved before the function uses it for its own `ret`. :: By the time of the `sw`, `ra` has already been changed by `call helper`. It saves the wrong address.
-- [ ] It works, because `helper` gives `ra` back unchanged, as the convention promises. :: The convention promises the callee gets back to the right place. It does not give back the caller's old `ra` value.
+- [ ] It works: `ra` is saved before the function uses it for its own `ret`. :: By the time of the `sw`, `ra` has already been changed by `call helper`. It saves the wrong address.
+- [ ] It works: `helper` gives `ra` back unchanged, as the convention promises. :: The convention promises the callee gets back to the right place. It does not give back the caller's old `ra` value.
 - [x] It saves the address inside itself that `helper` returned to, so its final `ret` loops.
-- [ ] The `sw` fails, because the stack cannot be used once a function has already called another. :: The stack can be used at any time. The problem is what is in `ra` at the moment of the `sw`.
+- [ ] The `sw` fails: the stack cannot be used once a function has already called another. :: The stack can be used at any time. The problem is what is in `ra` at the moment of the `sw`.
 
 > `ra` must be saved before the first call. Here the `call` already replaced it with an address inside this function, which is then faithfully saved, restored, and returned to, forever.
 ```
@@ -350,9 +350,9 @@ Your function `twice` calls `row(3)` and then `row(5)`. Because the check calls 
 ```quiz
 `twice` loads `a0` with 3, calls `row`, loads `a0` with 5, calls `row`, and returns. Apart from `ra`, does it need to save anything on the stack?
 
-- [ ] Yes, `a0`, because `row` overwrites it and `twice` uses `a0` again for the second call. :: `twice` does not need the *old* `a0` back. It loads a fresh 5 before the second call.
-- [ ] Yes, `t0`, because `row` counts with it and the caller of `twice` might have used it. :: `t0` is not preserved, so `twice`'s caller cannot rely on it. Nobody needs it saved.
-- [ ] Yes, every `a` register, because `row` makes an `ecall` and an `ecall` erases them all. :: `write` changes only `a0`, and `twice` needs none of them afterwards anyway.
+- [ ] Yes, `a0`: `row` overwrites it and `twice` uses `a0` again for the second call. :: `twice` does not need the *old* `a0` back. It loads a fresh 5 before the second call.
+- [ ] Yes, `t0`: `row` counts with it and the caller of `twice` might have used it. :: `t0` is not preserved, so `twice`'s caller cannot rely on it. Nobody needs it saved.
+- [ ] Yes, every `a` register: `row` makes an `ecall` and an `ecall` erases them all. :: `write` changes only `a0`, and `twice` needs none of them afterwards anyway.
 - [x] No: nothing it needs after a call lives in a register, since 3 and 5 are loaded fresh.
 
 > Save what you need *after* a call. `twice` needs only its return address. The arguments are constants loaded right before each call, so they need no saving.

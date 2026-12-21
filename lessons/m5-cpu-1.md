@@ -87,9 +87,9 @@ endmodule
 ```quiz
 R3 holds 5 and R2 holds 3. The switches are set so the ALU adds R3 and R2 and the result goes back into R3. Halfway between two clock edges, before the next rising edge, what does R3 hold?
 
-- [ ] 8, because the ALU has already finished adding. :: The ALU has finished, and 8 is sitting on `dataW`. But a register only copies its input at the rising edge.
-- [ ] 8 and then 11 and then 14, because the sum keeps feeding back. :: That would happen if R3 followed `dataW` like a wire. The flip-flops break the loop: R3 changes once per edge.
-- [ ] Unknown, because the loop has no stable value until the edge. :: Every wire in the loop is stable: R3 = 5, so dataA = 5, dataB = 3, and dataW = 8. It just isn't stored yet.
+- [ ] 8: the ALU has already finished adding. :: The ALU has finished, and 8 is sitting on `dataW`. But a register only copies its input at the rising edge.
+- [ ] 8 and then 11 and then 14: the sum keeps feeding back. :: That would happen if R3 followed `dataW` like a wire. The flip-flops break the loop: R3 changes once per edge.
+- [ ] Unknown: the loop has no stable value until the edge. :: Every wire in the loop is stable: R3 = 5, so dataA = 5, dataB = 3, and dataW = 8. It just isn't stored yet.
 - [x] 5. The 8 waits on `dataW` until the rising edge.
 
 > Before the edge, R3 still holds 5. The ALU's 8 sits on `dataW`. At the rising edge, R3's flip-flops copy 8. Only then does `dataA` become 8 and the ALU show 11, which would be stored at the *next* edge. The flip-flops are what stop the loop from running away.

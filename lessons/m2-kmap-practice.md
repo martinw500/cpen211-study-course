@@ -277,7 +277,21 @@ Which of these circles break a K-map rule? Select all that apply.
 ```
 
 ```quiz
-A 4-input map has 1s in its four corners and 0s everywhere else. What is the minimal SOP?
+A 4-input map has 1s in its four corners and 0s everywhere else:
+
+~~~figure
+kmap
+-
+name Y
+cols AB
+rows CD
+1 0 0 1
+0 0 0 0
+0 0 0 0
+1 0 0 1
+~~~
+
+What is the minimal SOP?
 
 - [ ] `A'B'C'D' + A'B'CD' + AB'C'D' + AB'CD'`, since corners don't touch. :: The map wraps both ways, so each corner is next to two others. All four form one block.
 - [ ] `B'C'D' + B'CD'`, the top pair plus the bottom pair. :: Those two pairs are neighbours of each other (top and bottom rows wrap), so they merge into one block of four.

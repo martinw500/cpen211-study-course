@@ -287,9 +287,9 @@ endmodule
 From Lab 1: you measured one NOT gate's delay two ways. Method 1 compared a buffer's input and output edges, and method 2 used the ring's period. The lab asks: is the ring-period method more or less reliable? Why?
 
 - [x] More reliable: it measures a long time, so reading error shrinks.
-- [ ] Less reliable, because the ring has 9 gates and any of them could be wrong. :: The ring gives the average of all of them, which is a feature. One odd gate is spread across 9.
-- [ ] Equally reliable, because both measure the same wire. :: They measure different quantities. Method 1 divides a short time by 2, and method 2 divides a long time by 18.
-- [ ] Less reliable, because a ring has no input to start it. :: A real ring starts from noise, and the scope shows it fine. That doesn't hurt the number.
+- [ ] Less reliable: the ring has 9 gates and any of them could be wrong. :: The ring gives the average of all of them, which is a feature. One odd gate is spread across 9.
+- [ ] Equally reliable: both measure the same wire. :: They measure different quantities. Method 1 divides a short time by 2, and method 2 divides a long time by 18.
+- [ ] Less reliable: a ring has no input to start it. :: A real ring starts from noise, and the scope shows it fine. That doesn't hurt the number.
 
 > If the scope can only be read to about 1 ns, then method 1 (about 7 ns, divided by 2) is uncertain by around 0.5 ns per gate. Method 2 measures about 72 ns and divides by 18, so the same 1 ns reading error becomes about 0.06 ns per gate. The answer is also the average delay over all the gates, and over rising and falling edges. (The lab leaves this question open. This is our reasoning, not an official answer.)
 ```

@@ -92,10 +92,10 @@ rows y1,y0
 
 Which one can you circle to get `Y0`?
 
-- [ ] P, because each value matches its row of the encoded table. :: The values match their labels, but rows 01 and 10 sit side by side and differ in two bits. A circle across them would be wrong.
-- [ ] Q, because its rows are in the right Gray order for circling. :: The order is right, but these are the `Y1` digits. Compare with the `Y1` map above: they are identical.
+- [ ] P: each value matches its row of the encoded table. :: The values match their labels, but rows 01 and 10 sit side by side and differ in two bits. A circle across them would be wrong.
+- [ ] Q: its rows are in the right Gray order for circling. :: The order is right, but these are the `Y1` digits. Compare with the `Y1` map above: they are identical.
 - [x] R, which has Gray-order rows and the `Y0` digits.
-- [ ] Any of them, because the circles give the same equation anyway. :: P's order breaks adjacency and Q holds a different function. Each gives a wrong `Y0`.
+- [ ] Any of them: the circles give the same equation anyway. :: P's order breaks adjacency and Q holds a different function. Each gives a wrong `Y0`.
 
 > R matches the column you typed. P has the right numbers in the wrong order, so neighbours on the page are not neighbours in the logic. Q is the instructor's own slip: a perfectly good map of the wrong function.
 ```

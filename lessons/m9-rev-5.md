@@ -31,7 +31,7 @@ SimpleCPU with switches can't run a loop. What is the smallest change that lets 
 To build `0x12345FFF`, the assembler emits `lui t0, 0x12346` and then `addi t0, t0, -1`. Why `0x12346` and not `0x12345`?
 
 - [ ] It is a mistake in the assembler: `lui t0, 0x12345` with `addi t0, t0, 0xFFF` would be simpler and correct. :: `addi` sign-extends its 12 bits, so 0xFFF means −1, not +4095. That version gives 0x12344FFF.
-- [x] The low 12 bits `0xFFF` have bit 11 set, so `addi` reads them as −1. Starting 1 higher (0x12346000) and adding −1 lands on 0x12345FFF.
+- [x] The low 12 bits `0xFFF` have bit 11 set, so `addi` reads them as −1. Starting 1 higher, at 0x12346000, and adding −1 lands on 0x12345FFF.
 - [ ] `lui` always rounds its constant up to the next multiple of 4096, so the top part has to be one higher. :: `lui` puts its 20 bits in exactly, with zeros below. The + 1 is there to undo `addi`'s sign extension.
 - [ ] Registers count from 1, so every `lui` constant must be one bigger than the value it should put in the register. :: Nothing counts from 1 here. The extra 1 comes from the low part being read as negative.
 
@@ -90,7 +90,7 @@ A function `stars` gets its count `n` in `a0` and prints that many stars. Each p
 
 - [ ] The loop is tested at the bottom, and a loop tested at the bottom always runs its body exactly once. :: A bottom-tested loop runs *at least* once, not exactly once. Something else is making the count reach 0.
 - [ ] `ecall` clears every `a` register when it returns, so the count is 0 and the test ends the loop after one pass. :: `write` changes only `a0`, and it doesn't clear it: it puts the number of bytes written there.
-- [x] The count and the `write` call share `a0`: setting `a0 = 1` (and `write` returning 1 byte) wiped out n, so the count becomes 1 − 1 = 0.
+- [x] The count and the `write` call share `a0`: setting `a0 = 1`, and then `write` returning 1, wiped out n, so the count becomes 1 − 1 = 0.
 - [ ] Linux only lets a program call `write` once before it exits, so the next four `ecall`s are quietly ignored. :: A program may call `write` as often as it likes. The problem is a register both jobs use.
 
 > `a0` is both where the first argument arrives and the first argument of `write`, and `write` also returns its byte count in `a0`. Copy n into a `t` register before the loop and count that instead ([Printing in a loop](#/m5-prog-3)).
@@ -106,9 +106,9 @@ A function `stars` gets its count `n` in `a0` and prints that many stars. Each p
 ```quiz
 `f` calls `g` with `call g`, but `f` never saves `ra`. When `f` finally reaches its own `ret`, what happens?
 
-- [ ] It returns to `f`'s caller as normal, because `ret` remembers where `f` was called from separately from `ra`. :: `ret` has no memory of its own. It is `jalr zero, 0(ra)`: it jumps to whatever `ra` holds now.
-- [ ] The program stops with an error, because the hardware sees that `ra` was overwritten without being saved first. :: The hardware checks nothing. It just jumps to the address in `ra`, right or wrong.
-- [ ] It returns into the middle of `g`, because `ra` still holds an address inside `g` from when `g` was running. :: `call g` put the address *after the call in `f`* into `ra`, not an address inside `g`.
+- [ ] It returns to `f`'s caller as normal: `ret` remembers where `f` was called from separately from `ra`. :: `ret` has no memory of its own. It is `jalr zero, 0(ra)`: it jumps to whatever `ra` holds now.
+- [ ] The program stops with an error: the hardware sees that `ra` was overwritten without being saved first. :: The hardware checks nothing. It just jumps to the address in `ra`, right or wrong.
+- [ ] It returns into the middle of `g`: `ra` still holds an address inside `g` from when `g` was running. :: `call g` put the address *after the call in `f`* into `ra`, not an address inside `g`.
 - [x] It jumps to the line just after `call g` inside `f`, and runs the end of `f` again, round and round forever.
 
 > `call g` overwrote `ra` with the address after itself. So `f`'s `ret` lands back inside `f`, runs to `ret` again, and loops. Push `ra` before the first call and pop it before `ret` ([Functions that call functions](#/m5-fn-4)).

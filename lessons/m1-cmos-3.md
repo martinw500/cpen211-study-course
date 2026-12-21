@@ -67,7 +67,15 @@ endmodule
 ```
 
 ```quiz
-Two nMOS transistors are in **parallel** between `y` and GND, with gates `a` and `b`. For which inputs does `y` join GND?
+Two nMOS transistors are in **parallel** between `y` and GND, with gates `a` and `b`:
+
+~~~figure
+mos static
+Two nMOS side by side, each its own path from y to GND
+y = down a#N1|b#N2
+~~~
+
+For which inputs does `y` join GND?
 
 - [ ] Only `a` = 1, `b` = 1, since both must be closed. :: That is series. In parallel, each transistor is its own path to GND.
 - [ ] Only `a` = 0, `b` = 0, since parallel switches flip the inputs. :: Parallel does not flip anything. Each nMOS still closes when its gate is 1.

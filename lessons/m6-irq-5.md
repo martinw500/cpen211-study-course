@@ -68,9 +68,9 @@ void edge_tick(uint32_t keys) {
 ```quiz
 KEY0 is tapped and released. 2000 ticks later the KEY ISR runs and reads both registers. What does it find?
 
-- [ ] data = 0b01 and edge = 0b01, because the port holds the data bit until the ISR has read it. :: The data register is live. It shows the key as it is now: released.
-- [ ] data = 0b00 and edge = 0b00, because an edge only lasts one tick, like a pulse would. :: The edge bit is a flip-flop: once set, it stays 1 until software clears it.
-- [ ] data = 0b00 and edge = 0b00, because reading the data register first clears the edge bits. :: Reading never changes edgecapture. Only writing 1s to it clears a bit.
+- [ ] data = 0b01 and edge = 0b01: the port holds the data bit until the ISR has read it. :: The data register is live. It shows the key as it is now: released.
+- [ ] data = 0b00 and edge = 0b00: an edge only lasts one tick, like a pulse would. :: The edge bit is a flip-flop: once set, it stays 1 until software clears it.
+- [ ] data = 0b00 and edge = 0b00: reading the data register first clears the edge bits. :: Reading never changes edgecapture. Only writing 1s to it clears a bit.
 - [x] data = 0b00 and edge = 0b01: the key is up now, but the press was remembered.
 
 > The data register shows the present, and KEY0 is up. The edge flip-flop caught the 0-to-1 change and has held it since. "It gives you observability of something that happened in the past" (Lecture 18).
@@ -403,9 +403,9 @@ void key_isr(void) {
 A student changes the design: the KEY ISR only sets `reset_req = 1` for KEY1, and the timer ISR, which runs once a second, sets `elapsed = 0` and clears `reset_req` when it sees the request. What changes for the user?
 
 - [x] A reset now happens at the next tick, up to a second late, but a KEY1 press is never lost.
-- [ ] KEY1 presses between ticks are lost, because the timer ISR only looks once per second. :: The request is stored in `reset_req` until the timer ISR reads it, as the edge bit stored the press.
-- [ ] Nothing at all changes, because both ISRs run at the same moment when a key is pressed. :: The CPU runs one ISR at a time. The KEY ISR runs at the press; the timer ISR runs at the next tick.
-- [ ] The stopwatch stops counting, because the timer ISR is now too slow to add 1 to `elapsed`. :: Checking one flag adds a few instructions. The ISR still runs every tick.
+- [ ] KEY1 presses between ticks are lost: the timer ISR only looks once per second. :: The request is stored in `reset_req` until the timer ISR reads it, as the edge bit stored the press.
+- [ ] Nothing at all changes: both ISRs run at the same moment when a key is pressed. :: The CPU runs one ISR at a time. The KEY ISR runs at the press; the timer ISR runs at the next tick.
+- [ ] The stopwatch stops counting: the timer ISR is now too slow to add 1 to `elapsed`. :: Checking one flag adds a few instructions. The ISR still runs every tick.
 
 > The KEY ISR records, the timer ISR acts. The request waits in a variable, so nothing is lost; it just takes effect at the next tick. This split, record in one ISR and act in the other, is how Lab 10 joins its two ISRs.
 ```

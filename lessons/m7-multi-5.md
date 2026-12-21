@@ -425,10 +425,10 @@ A tempting shortcut for `jal`: by the time the FSM reaches ALUWB, why not write 
 ```quiz
 Why not write the return address into rd from the PC register during ALUWB, instead of computing OldPC + 4 in the JAL state?
 
-- [ ] The PC can't be read during ALUWB, because a register can only be read in the cycle it was written. :: A register's output can be read in any cycle. The issue is what it holds then.
-- [ ] Writing the PC into rd would also jump, because rd and the PC share the Result bus. :: The PC loads only when PCWrite = 1, and ALUWB has PCUpdate = 0.
+- [ ] The PC can't be read during ALUWB: a register can only be read in the cycle it was written. :: A register's output can be read in any cycle. The issue is what it holds then.
+- [ ] Writing the PC into rd would also jump: rd and the PC share the Result bus. :: The PC loads only when PCWrite = 1, and ALUWB has PCUpdate = 0.
 - [x] In ALUWB the PC no longer holds PC + 4: it took the target 0x48 at the end of JAL.
-- [ ] It would work, but it is slower, because the PC is farther from the register file. :: It wouldn't work. On paper the wire length doesn't matter here.
+- [ ] It would work, but it is slower: the PC is farther from the register file. :: It wouldn't work. On paper the wire length doesn't matter here.
 
 > The PC held 0x44 (PC + 4) only in cycles 2 and 3. At edge 3, the end of JAL, it loaded the target 0x48, so in ALUWB it would write 0x48 into x3, and `ret` would land on the wrong instruction. DDCA's margin note next to Example 7.6 points out you *could* use the PC before edge 3, but that needs a new input on the Result mux. Recomputing OldPC + 4 uses only hardware that already exists.
 ```

@@ -359,10 +359,10 @@ endmodule
 ```quiz
 A teammate writes `ResultSrc = 1` in the `sw` row, where the table has an X. What happens to `sw x6, 8(x9)`?
 
-- [ ] It breaks, because ResultSrc = 1 makes the data memory write ReadData back into itself. :: ResultSrc only picks what goes to the register file's data input. The memory's write is MemWrite.
-- [ ] It breaks, because ResultSrc = 1 also turns RegWrite on. :: Each control wire is separate. RegWrite is set by its own column.
+- [ ] It breaks: ResultSrc = 1 makes the data memory write ReadData back into itself. :: ResultSrc only picks what goes to the register file's data input. The memory's write is MemWrite.
+- [ ] It breaks: ResultSrc = 1 also turns RegWrite on. :: Each control wire is separate. RegWrite is set by its own column.
 - [x] It still works: ResultSrc only picks what goes to the register file, and `sw` writes no register.
-- [ ] It breaks, because the decoder must give exactly the table's values or the processor is not valid. :: An X means any value works. Only the care entries have to match.
+- [ ] It breaks: the decoder must give exactly the table's values or the processor is not valid. :: An X means any value works. Only the care entries have to match.
 
 > A don't care is a wire that reaches nothing that matters for that instruction. If the teammate had written `MemWrite = 1` in the `lw` row, it would break: a `lw` would store a register into memory. Write enables are never X.
 ```

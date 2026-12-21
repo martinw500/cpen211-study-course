@@ -166,10 +166,10 @@ endmodule
 ```quiz
 In the lecture, the first version drawn on the board had a slip: at count 1 with `up = 1`, the counter went back to 0 (it wrapped around) instead of staying at 1. A student caught it. Is that wrapping version still a D flip-flop with D = `up`?
 
-- [ ] Yes, because the next count still only depends on `up`. :: Check the wrapping row: count 1, `up = 1` gives 0. With count 0, `up = 1` gives 1. Same `up`, different next counts, so `up` alone can't decide.
+- [ ] Yes: the next count still only depends on `up`. :: Check the wrapping row: count 1, `up = 1` gives 0. With count 0, `up = 1` gives 1. Same `up`, different next counts, so `up` alone can't decide.
 - [x] No: at count 1 with `up = 1` the next count is 0, not `up`.
-- [ ] Yes, because a 1-bit counter can only ever be a D flip-flop. :: A 1-bit machine can do other things. The next step shows one that flips when its input is 1.
-- [ ] No, because a wrapping counter needs two bits of state. :: Wrapping from 1 back to 0 still needs only the two values 0 and 1, so one bit is enough.
+- [ ] Yes: a 1-bit counter can only ever be a D flip-flop. :: A 1-bit machine can do other things. The next step shows one that flips when its input is 1.
+- [ ] No: a wrapping counter needs two bits of state. :: Wrapping from 1 back to 0 still needs only the two values 0 and 1, so one bit is enough.
 
 > Saturating: the next count is `up` in every row. Wrapping: from count 1, `up = 1` gives 0, so the next count also depends on the current count. Changing what happens on one arrow changed the circuit. In that version, `up = 1` always flips the count: that is the T flip-flop, coming next.
 ```
@@ -288,10 +288,10 @@ Three students drew the Moore machine "z = 1 when the input `w` was 1 at the las
 
 Which machine follows the rule?
 
-- [ ] P, because a state with no arrow for `w=0` simply stays where it is. :: A missing arrow does not mean "stay". The gates send the machine somewhere that nobody chose. B needs a `w=0` arrow.
-- [ ] Q, because the arrow labelled "any w" makes sure state C is covered. :: In C, `w=0` now matches two arrows: to A and "any w" to C. That is the ambiguity the rule forbids.
+- [ ] P: a state with no arrow for `w=0` simply stays where it is. :: A missing arrow does not mean "stay". The gates send the machine somewhere that nobody chose. B needs a `w=0` arrow.
+- [ ] Q: the arrow labelled "any w" makes sure state C is covered. :: In C, `w=0` now matches two arrows: to A and "any w" to C. That is the ambiguity the rule forbids.
 - [x] R: every state has one arrow for `w=0` and one for `w=1`.
-- [ ] All three, because the hardware will pick one of the arrows anyway. :: The hardware will do *something*, but the diagram is the specification. P leaves a case out and Q gives two answers for one case.
+- [ ] All three: the hardware will pick one of the arrows anyway. :: The hardware will do *something*, but the diagram is the specification. P leaves a case out and Q gives two answers for one case.
 
 > Go state by state and input by input. P's state B has nothing for `w=0` (missing). Q's state C has two arrows that both match `w=0` (overlap). R covers both input values once in every state. Lecture 8 builds exactly machine R; you will meet it again in [Next-state equations with K-maps](#/m3-fsm-3).
 ```

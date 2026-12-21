@@ -174,9 +174,9 @@ ForwardBE is the same with `Rs2E`. Two details matter:
 ```quiz
 In the example above, what goes wrong if the logic checks Writeback first?
 
-- [ ] Nothing, because both stages hold the value of t0 and either one is fine. :: They hold two different values of t0: 3 from the `add` and 13 from the `addi`.
-- [ ] The processor stalls `sub` for a cycle, because two forwards at once is a conflict. :: There is no conflict and no stall. The mux has one select, and the `if` order decides.
-- [ ] `sub` gets 13 anyway, because the `addi` has already overwritten t0 in the register file. :: The `addi` is still in Memory. It writes the register file only in cycle 6.
+- [ ] Nothing: both stages hold the value of t0 and either one is fine. :: They hold two different values of t0: 3 from the `add` and 13 from the `addi`.
+- [ ] The processor stalls `sub` for a cycle: two forwards at once is a conflict. :: There is no conflict and no stall. The mux has one select, and the `if` order decides.
+- [ ] `sub` gets 13 anyway: the `addi` has already overwritten t0 in the register file. :: The `addi` is still in Memory. It writes the register file only in cycle 6.
 - [x] `sub` gets 3, the value from before the `addi`, so it computes with the wrong t0.
 
 > Checking Writeback first would pick ResultW = 3, the value the `add` produced. But the program's order says `sub` must see the `addi`'s 13. The instruction in Memory is always newer than the one in Writeback, so Memory is checked first.

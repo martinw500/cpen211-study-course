@@ -79,9 +79,9 @@ The instructor's answer: "this is the equivalent of saying PC equals and C ... B
 ```quiz
 After `int c = 14; int *pc = &c;` (with `c` at address 4 and `pc` at address 8), what has changed in memory?
 
-- [ ] The box at address 4 now holds 4, because the line stores `&c` at `*pc`. :: This is the in-class misreading. In a declaration, `int *` is the type of `pc`. Nothing is written to address 4.
-- [ ] Both boxes hold 14, because `pc` becomes a second name for `c`. :: `pc` is a separate variable with its own box. It holds the address 4, not a copy of 14.
-- [ ] Nothing yet, because a pointer gets its value only when you first use `*`. :: The `= &c` part runs right away, and puts 4 in `pc`.
+- [ ] The box at address 4 now holds 4: the line stores `&c` at `*pc`. :: This is the in-class misreading. In a declaration, `int *` is the type of `pc`. Nothing is written to address 4.
+- [ ] Both boxes hold 14: `pc` becomes a second name for `c`. :: `pc` is a separate variable with its own box. It holds the address 4, not a copy of 14.
+- [ ] Nothing yet: a pointer gets its value only when you first use `*`. :: The `= &c` part runs right away, and puts 4 in `pc`.
 - [x] The box at address 8 (`pc`) holds 4. The box at address 4 still holds 14.
 
 > A pointer is an ordinary variable. `int *pc = &c;` makes a box for `pc` and puts the number 4 (the address of `c`) in it. `c` stays 14.

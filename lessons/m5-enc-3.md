@@ -365,7 +365,7 @@ The S-type `sw t2, -6(s3)` word is 0xFE79AD23. If `extend` wrongly used the I-ty
 - [ ] 0xFE79AD23, because the unit would pass the whole word through unchanged. :: The unit slices out 12 bits and extends them. It never passes the whole word through.
 - [ ] -6, since both formats have their sign bit at bit 31. :: The sign bit is the same, but the low five bits differ. The I rule would read bits 24:20, which hold `rs2`, not the offset.
 - [ ] 0, because the I rule only works on words that are loads, not stores. :: `extend` does not know which instruction it is. It just slices whatever bits it is told to.
-- [x] 0xFFFFFFE7: the low five bits would be `rs2` (7), not the offset.
+- [x] 0xFFFFFFE7: the low five bits would be `rs2`, not the offset.
 
 > Bits 31:20 of 0xFE79AD23 are `1111_1110_0111`. That is `imm[11:5] = 1111111` followed by `rs2 = 00111`. Sign-extended it is 0xFFFFFFE7 (-25), not -6. The wrong format picks up `rs2` as part of the number. That is why `immsrc` has to match the instruction's format.
 ```

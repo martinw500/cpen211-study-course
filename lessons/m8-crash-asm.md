@@ -1,6 +1,6 @@
 # Crash 4½: RISC-V assembly from zero
 
-This lesson teaches you to write RISC-V assembly, one piece at a time, with a small exercise for each piece. Do it before Crash 5. Crash 5 then explains the bigger ideas: how memory is laid out, functions and the stack, printing, and machine code.
+This lesson teaches you to write RISC-V assembly, one piece at a time, with a small exercise for each piece, and ends with how to run it on the lab server. Do it before Crash 5. Crash 5 then explains the bigger ideas: how memory is laid out, functions and the stack, printing, and machine code.
 
 ## Step 1: What assembly is
 
@@ -413,6 +413,50 @@ second:
   ret
 ~~~
 ```
+
+## Step 8: Running it on the lab server, and gdb
+
+**What it's for.** On this page, Check runs your code for you. In the labs (from Lab 0 on) you run it yourself on the course's Linux servers, `cpen211-ssh`, which have real RISC-V processors. You connect with `ssh`, write a `.s` file, and turn it into a program in three steps:
+
+| Step | You type | What it does |
+|---|---|---|
+| 1. assemble | `as prog.s -g -o prog.s.o` | turns each line of text into its 32-bit instruction. `-g` keeps your line numbers for gdb |
+| 2. link | `ld prog.s.o --no-relax -o prog.s.exe` | gives every label a real address and makes the runnable file |
+| 3. run | `./prog.s.exe` | runs it. Anything it prints appears in the terminal |
+
+**gdb is the testbench for assembly.** In Crash 2 a testbench let you watch the wires of a circuit. gdb lets you watch the registers of a running program, one instruction at a time. Start it with `gdb prog.s.exe`, then:
+
+| You type | What it does |
+|---|---|
+| `break _start` (or `break loop`) | stop when the program reaches that label |
+| `run` | start the program. It runs until it hits a break |
+| `si` | "step instruction": run exactly one instruction, then stop again |
+| `info registers` | show every register |
+| `p $t0` | print one register, here `t0` |
+| `continue` | run on to the next break |
+
+A typical session for a loop: `break loop`, `run`, then `si` a few times, with `p $t0` after each one, to watch the counter go 0, 1, 2. If it doesn't change the way you expected, the bug is in the instruction you just stepped over.
+
+```quiz
+Your program's loop never finishes. In gdb you set `break loop`, `run`, and then type `continue` again and again. Each time, `p $t0` prints 0. What does that tell you?
+
+- [ ] The break is in the wrong place, because `continue` should skip the loop entirely and stop at the exit `ecall`. :: `continue` runs to the next break, and the break is at `loop`, so it stops there once per pass.
+- [x] Nothing changes `t0` on the way round, so the loop's exit test can never become true.
+- [ ] `t0` is reset by gdb every time it stops, so the value you print is always 0 whatever the program does. :: gdb only reads registers. It never changes them unless you tell it to.
+- [ ] The program never reached the loop at all, so gdb is showing the starting value of `t0`, which is 0. :: If it never reached `loop`, the break would never fire and `continue` would not stop there.
+
+> Each `continue` is one more trip round the loop, and `t0` is still 0 every time. So the counter never moves: an `addi t0, t0, 1` is missing, or it updates a different register. Step through one pass with `si` to see which.
+```
+
+```quiz
+Why is there a separate link step (`ld`) at all? Why can't `as` make the program by itself?
+
+- [ ] `as` only checks the spelling of the instructions, and `ld` is the tool that actually turns them into machine code. :: `as` does make the machine code. Look at the `.o` file with `objdump -d` and the instructions are all there.
+- [ ] `ld` makes the program faster, by removing the comments and the labels that `as` left in the file. :: Comments never reach the `.o` file at all. And `--no-relax` actually tells `ld` *not* to shorten anything.
+- [x] `as` doesn't know yet where in memory each piece will sit. `ld` picks the addresses, so `la a1, msg` can get a real one.
+- [ ] `as` works only on one line at a time, so `ld` is needed to put the lines back in the right order. :: `as` reads the whole file and keeps every line in order. It is the addresses that are still missing.
+
+> A program can be built from several `.o` files, and `.text` and `.data` each need a place in memory. Only the linker sees all of it, so it picks the final addresses and fills them into instructions like `la`. That's also why `--no-relax` matters in this course: it stops `ld` from rewriting `la` into a shorter form that needs a register (`gp`) these programs never set up.
 
 ## Recap: the cheat sheet
 

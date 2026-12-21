@@ -65,10 +65,10 @@ A 4-bit ALU computes 3 − 5 (`0011` − `0101`). What are the flags?
 ```quiz
 In 32-bit floating point, a program computes 2^25 + 1. What does it get?
 
-- [ ] 2^25 + 1 exactly, because a float uses 32 bits and both numbers fit easily in 32 bits as integers. :: A float doesn't spend all 32 bits on the digits: only 24 significant bits (the hidden 1 and 23 fraction bits).
+- [ ] 2^25 + 1 exactly: a float uses 32 bits and both numbers fit easily in 32 bits as integers. :: A float doesn't spend all 32 bits on the digits: only 24 significant bits (the hidden 1 and 23 fraction bits).
 - [x] 2^25: to line up the exponents, the 1 is shifted 25 places right, past the 24 bits a float keeps.
-- [ ] Infinity, because 2^25 + 1 needs 26 bits, and a sum that needs more bits than the fraction overflows. :: Infinity comes only when the *exponent* overflows (beyond about 2^127). 2^25 is far from that.
-- [ ] NaN, because the two numbers have very different exponents, and floats can't add numbers like that. :: NaN is for questions with no answer, like ∞ − ∞. Different exponents are normal; the small one just loses bits.
+- [ ] Infinity: 2^25 + 1 needs 26 bits, and a sum that needs more bits than the fraction overflows. :: Infinity comes only when the *exponent* overflows (beyond about 2^127). 2^25 is far from that.
+- [ ] NaN: the two numbers have very different exponents, and floats can't add numbers like that. :: NaN is for questions with no answer, like ∞ − ∞. Different exponents are normal; the small one just loses bits.
 
 > Floats keep 24 significant bits. Lining 1 up with 2^25 moves it 25 places right, so it falls off the end and the sum rounds back to 2^25. Exponent bits buy range; fraction bits buy precision ([Adding two floating-point numbers](#/m4-num-5)).
 ```

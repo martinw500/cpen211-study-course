@@ -278,10 +278,10 @@ endmodule
 ```quiz
 A testbench has 8 vectors but its loop says `for (int i = 0; i < 7; i++)`. The circuit has a fault only on the row `111`. What does the testbench report?
 
-- [ ] One error, because the loop reaches the faulty row eventually. :: With `i < 7`, `i` stops at 6. The loop never reaches slot 7, where the `111` vector lives.
-- [ ] An error, because 8 vectors with a 7-step loop is a mismatch. :: The simulator does not compare the loop count with the table. It just runs the loop it was given.
+- [ ] One error: the loop reaches the faulty row eventually. :: With `i < 7`, `i` stops at 6. The loop never reaches slot 7, where the `111` vector lives.
+- [ ] An error: 8 vectors with a 7-step loop is a mismatch. :: The simulator does not compare the loop count with the table. It just runs the loop it was given.
 - [x] Zero errors. The last vector is never applied, so the fault is missed.
-- [ ] Zero errors, because the first seven rows tell you the circuit is fine. :: Each row is its own case. A circuit can be right on seven rows and wrong on the eighth.
+- [ ] Zero errors: the first seven rows tell you the circuit is fine. :: Each row is its own case. A circuit can be right on seven rows and wrong on the eighth.
 
 > `i < 7` runs `i = 0` to `6`: seven passes, not eight. Slot 7 is never used. An off-by-one in the loop bound is a classic way for a testbench to pass a faulty circuit, which is why the page tests your testbench against faulty circuits.
 ```

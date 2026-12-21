@@ -166,10 +166,10 @@ hint: 0x0A in decimal is 10.
 ```quiz
 A function looks for the end of a string by reading bytes until it finds a 0. It is given `.ascii "CAT"`, with other data right after it. What goes wrong?
 
-- [ ] It stops after the 'T', because the last letter of a string always ends the search for the function. :: Memory doesn't know where letters end. Only a 0 byte tells the function to stop.
-- [ ] It reads a 0 anyway, because the assembler always pads the memory after a string with zero bytes. :: The assembler adds a 0 only with `.asciz`. With `.ascii` the next byte is whatever comes next.
+- [ ] It stops after the 'T': the last letter of a string always ends the search for the function. :: Memory doesn't know where letters end. Only a 0 byte tells the function to stop.
+- [ ] It reads a 0 anyway: the assembler always pads the memory after a string with zero bytes. :: The assembler adds a 0 only with `.asciz`. With `.ascii` the next byte is whatever comes next.
 - [x] There is no 0 after the 'T', so the function reads on into the next bytes and never stops there.
-- [ ] The assembler refuses to assemble it, because every string in a program needs a terminator byte. :: `.ascii` is allowed. The problem only shows up later, in code that expects a 0.
+- [ ] The assembler refuses to assemble it: every string in a program needs a terminator byte. :: `.ascii` is allowed. The problem only shows up later, in code that expects a 0.
 
 > `.ascii` stores just the characters. A function that waits for a 0 has no signal to stop at the 'T'. Use `.asciz` when code needs to find the end.
 ```

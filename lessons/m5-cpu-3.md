@@ -108,9 +108,9 @@ endmodule
 R1 = 0x42, R2 = 0x85, and Mem[5] = 0x10. After `STORE R1, [R2]`, what has changed?
 
 - [x] The output register becomes 0x42, and nothing else changes.
-- [ ] Mem[5] becomes 0x42, because memory only looks at the low 7 bits of 0x85. :: Memory looks at the low 7 bits for *which* word, but its write enable also needs bit 7 = 0. Here bit 7 is 1, so memory isn't written.
-- [ ] R1 becomes 0x10, because the STORE swaps the register and the memory word. :: A STORE has wA = 0, so no register is written at all. It only copies R1 out.
-- [ ] Mem[0x85] becomes 0x42, because the address is 0x85. :: The memory has only 128 words, 0 to 0x7F. There is no word 0x85: bit 7 = 1 means the output register.
+- [ ] Mem[5] becomes 0x42: memory only looks at the low 7 bits of 0x85. :: Memory looks at the low 7 bits for *which* word, but its write enable also needs bit 7 = 0. Here bit 7 is 1, so memory isn't written.
+- [ ] R1 becomes 0x10: the STORE swaps the register and the memory word. :: A STORE has wA = 0, so no register is written at all. It only copies R1 out.
+- [ ] Mem[0x85] becomes 0x42: the address is 0x85. :: The memory has only 128 words, 0 to 0x7F. There is no word 0x85: bit 7 = 1 means the output register.
 
 > 0x85 = 1000 0101 has bit 7 = 1, so `outWE` = 1 and `memWE` = 0. The output register takes dataA = R1 = 0x42 at the edge, and the display shows 42. Mem[5] keeps 0x10, and with wA = 0 no register changes.
 ```

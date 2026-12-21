@@ -387,9 +387,9 @@ endmodule
 The course rule says every flip-flop uses the rising edge. In a pipelined processor with an ordinary rising-edge register file (the one from Register files), `lw x6` is in W in cycle 5 while the instruction in D reads x6 (old value 3, new value 10). What does the reader get, and what does it show?
 
 - [x] 3, the old value: the write only happens at the edge that ends cycle 5, and the trick moves it earlier.
-- [ ] 10, because the lw's data is already waiting at the register file's input in that same cycle of the pipeline. :: Data waiting at an input is not stored. The ordinary register file stores it only at the rising edge that ends cycle 5.
-- [ ] 10, because a read of a register in the same cycle as its write always sees the newest value. :: That is true only for the falling-edge version. An ordinary register file shows the old value until the edge.
-- [ ] Unknown, because reading and writing one register in the same cycle is a race between the two. :: With a rising-edge register the result is well defined: the old value, until the edge.
+- [ ] 10: the lw's data is already waiting at the register file's input in that same cycle of the pipeline. :: Data waiting at an input is not stored. The ordinary register file stores it only at the rising edge that ends cycle 5.
+- [ ] 10: a read of a register in the same cycle as its write always sees the newest value. :: That is true only for the falling-edge version. An ordinary register file shows the old value until the edge.
+- [ ] Unknown: reading and writing one register in the same cycle is a race between the two. :: With a rising-edge register the result is well defined: the old value, until the edge.
 
 > This is the same fact as in [Register files](#/m4-mem-3): a register shows its old value until the edge. The pipeline makes it matter, because a write and a read of the same register can fall into the same cycle. Writing in the first half and reading in the second makes the read see the new value, at the price of a design where each of the write and the read has only half a clock period to finish.
 ```

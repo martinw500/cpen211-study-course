@@ -178,9 +178,9 @@ hint: In pair 4 the reader is two after the `lw`, so it forwards from Writeback.
 ```quiz
 A designer's hazard unit raises StallF and StallD for a lw-use pair but forgets FlushE. In Lecture 21's program (`lw s7, 40(s5)` then `and s8, s7, t3`), what happens?
 
-- [ ] Nothing goes wrong, because holding Fetch and Decode is enough to keep the `and` from running early. :: The Decode/Execute register still loads at the edge, so a copy of `and` enters Execute anyway.
-- [ ] The `lw` runs twice, because it stays in the Execute stage for one more cycle. :: That is what happens if the register in front of Execute is *held*. Here it isn't held; it loads.
-- [ ] The pipeline freezes, because lwStall stays 1 for as long as the `and` waits in Decode. :: In cycle 4 Execute holds the `and` copy, which is not a load, so lwStall drops to 0.
+- [ ] Nothing goes wrong: holding Fetch and Decode is enough to keep the `and` from running early. :: The Decode/Execute register still loads at the edge, so a copy of `and` enters Execute anyway.
+- [ ] The `lw` runs twice: it stays in the Execute stage for one more cycle. :: That is what happens if the register in front of Execute is *held*. Here it isn't held; it loads.
+- [ ] The pipeline freezes: lwStall stays 1 for as long as the `and` waits in Decode. :: In cycle 4 Execute holds the `and` copy, which is not a load, so lwStall drops to 0.
 - [x] A copy of `and` enters Execute a cycle early with the wrong s7, while the real `and` waits.
 
 > Without FlushE, the register in front of Execute loads what Decode holds, which is the `and`. So in cycle 4 one copy of `and` runs with the wrong s7 (the forward from Memory gives the address 0x2028, not the data), and in cycle 5 the held `and` runs again correctly. The wrong copy still writes s8 in its Writeback; for a `sw` it would store a wrong value. Clearing E turns that copy into a harmless bubble.

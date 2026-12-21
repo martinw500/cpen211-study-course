@@ -60,10 +60,10 @@ mark 4 edge
 mark 23 here
 ~~~
 
-- [ ] Both output 1, the value D had at the rising edge, because both of them only look at D at rising edges. :: That's the flip-flop. A latch is transparent the whole time the clock is high, so it follows every change.
+- [ ] Both output 1, the value D had at the rising edge: both of them only look at D at rising edges. :: That's the flip-flop. A latch is transparent the whole time the clock is high, so it follows every change.
 - [x] The latch shows 0 (it followed D, then held); the flip-flop shows 1, the D at the edge.
-- [ ] Both output 0, because both of them follow D while the clock is high and then keep the last value. :: The flip-flop's master latch is shut while the clock is high, so it ignores those changes.
-- [ ] The flip-flop shows 0 and the latch shows 1, because latches hold their value and flip-flops follow D. :: Backwards. The latch is the transparent one; the flip-flop samples only at the edge.
+- [ ] Both output 0: both of them follow D while the clock is high and then keep the last value. :: The flip-flop's master latch is shut while the clock is high, so it ignores those changes.
+- [ ] The flip-flop shows 0 and the latch shows 1: latches hold their value and flip-flops follow D. :: Backwards. The latch is the transparent one; the flip-flop samples only at the edge.
 
 > A latch is open for the whole high phase, so glitches pass through it. A flip-flop takes one snapshot per rising edge. That's why clocked circuits use flip-flops.
 ```
@@ -374,13 +374,107 @@ This machine outputs 1 after it sees 1, 0, 1. Set the input, then press Clock ed
 ```quiz
 An FSM has 6 states. What is the smallest number of flip-flops for a binary encoding, and for a one-hot encoding?
 
-- [ ] Binary 6 and one-hot 3, because binary needs one flip-flop per state and one-hot packs them into bits. :: Backwards. One-hot is the one with a flip-flop per state; binary packs states into codes.
-- [ ] Binary 2 and one-hot 6, because 2 bits give a code to each pair of states, and one-hot uses one per state. :: 2 bits give only 4 codes, too few for 6 states. You need 2^k ≥ 6.
-- [x] Binary 3 and one-hot 6: 3 bits give 8 codes (enough for 6), and one-hot uses one flip-flop per state.
-- [ ] Binary 6 and one-hot 6, because each state must have its own flip-flop whichever way you encode it. :: Binary encoding shares flip-flops between states through codes: 3 bits cover up to 8 states.
+- [ ] Binary 6 and one-hot 3: binary needs one flip-flop per state and one-hot packs them into bits. :: Backwards. One-hot is the one with a flip-flop per state; binary packs states into codes.
+- [ ] Binary 2 and one-hot 6: 2 bits give a code to each pair of states, and one-hot uses one per state. :: 2 bits give only 4 codes, too few for 6 states. You need 2^k ≥ 6.
+- [x] Binary 3 and one-hot 6: 3 bits give 8 codes, enough for 6, and one-hot uses one flip-flop per state.
+- [ ] Binary 6 and one-hot 6: each state must have its own flip-flop whichever way you encode it. :: Binary encoding shares flip-flops between states through codes: 3 bits cover up to 8 states.
 
 > Binary: smallest k with 2^k ≥ 6 is 3 (2^2 = 4 is too few). One-hot: 6 flip-flops, exactly one of them 1. One-hot uses more flip-flops but often simpler logic.
 ```
+
+**From the state table to gates (this is what Lab 5's `fsm_gates` asks for).** Step 4 below lets the tool build the gates from a `case`. First do it by hand once, so you know what the tool builds.
+
+Take the turnstile. It needs only one flip-flop. Call its bit `s`: 0 means locked, 1 means unlocked. Write the state table, one row per case:
+
+| `s` now | coin | push | next `s` | why |
+|---|---|---|---|---|
+| 0 | 0 | any | 0 | locked, no coin: stay locked |
+| 0 | 1 | any | 1 | locked, coin: unlock |
+| 1 | any | 0 | 1 | unlocked, no push: stay unlocked |
+| 1 | any | 1 | 0 | unlocked, push: lock again |
+
+Read off the rows where next `s` is 1: "locked and coin" or "unlocked and not push". That is the equation:
+
+**next = (~s & coin) | (s & ~push)**
+
+The output is just the state: `unlocked = s`. Here are those gates feeding the flip-flop. Click coin or push, then press Clock edge:
+
+```figure
+circuit
+The turnstile built from gates: the next-state logic feeds one flip-flop
+in coin push
+g1 = AND coin ~s
+g2 = AND ~push s
+nx = OR g1 g2 {next}
+s = REG nx {state}
+out s@unlocked
+```
+
+```code
+title: The turnstile from gates
+lang: sv
+hint: Press Check. `next` is stuck at 0, so the gate never unlocks.
+hint: Copy the equation from the text above into the `assign`: AND is `&`, OR is `|`, NOT is `~`.
+hint: `assign next = (~s & coin) | (s & ~push);`
+The flip-flop is written for you. Write the next-state equation in the `assign`, using only `&`, `|` and `~` (no `if`, no `case`). That is exactly the style Lab 5's `fsm_gates` module uses.
+
+~~~starter
+module turn_gates(input logic clk, reset, coin, push, output logic unlocked);
+  logic s, next;
+  assign next = 1'b0;            // write the equation here
+
+  always_ff @(posedge clk)       // the state register: one flip-flop
+    if (reset) s <= 1'b0;
+    else       s <= next;
+
+  assign unlocked = s;           // Moore output: just the state
+endmodule
+~~~
+~~~check
+logic clk = 0, reset, coin, push, unlocked;
+turn_gates dut(.clk(clk), .reset(reset), .coin(coin), .push(push), .unlocked(unlocked));
+always #5 clk = ~clk;
+initial begin
+  reset = 1; coin = 0; push = 0;
+  @(posedge clk); #1 `CHECK("reset: locked", unlocked, 1'b0)
+  reset = 0; push = 1;
+  @(posedge clk); #1 `CHECK("locked + push: stays locked", unlocked, 1'b0)
+  push = 0; coin = 1;
+  @(posedge clk); #1 `CHECK("locked + coin: unlocks", unlocked, 1'b1)
+  coin = 1;
+  @(posedge clk); #1 `CHECK("unlocked + another coin: stays unlocked", unlocked, 1'b1)
+  coin = 0;
+  @(posedge clk); #1 `CHECK("unlocked, nothing: stays unlocked", unlocked, 1'b1)
+  push = 1;
+  @(posedge clk); #1 `CHECK("unlocked + push: locks", unlocked, 1'b0)
+  $finish;
+end
+~~~
+~~~solution
+module turn_gates(input logic clk, reset, coin, push, output logic unlocked);
+  logic s, next;
+  assign next = (~s & coin) | (s & ~push);
+
+  always_ff @(posedge clk)
+    if (reset) s <= 1'b0;
+    else       s <= next;
+
+  assign unlocked = s;
+endmodule
+~~~
+```
+
+With more states you get one equation per state bit. Try one:
+
+```quiz
+A counter FSM goes 00 → 01 → 10 → 00 on each clock edge when `en` = 1, and stays where it is when `en` = 0. The state bits are `s1 s0` (state 11 never happens). Which is the equation for the next value of `s1`?
+
+- [x] next1 = (en & s0) | (~en & s1)
+- [ ] next1 = (en & s1) | (~en & s0) :: The two halves are swapped. With en = 1 in state 01, this gives s1 = 0, so it goes to 00 instead of 10.
+- [ ] next1 = en & s0 :: Right when en = 1, but with en = 0 in state 10 it gives 0, so the counter falls back to 00 instead of holding.
+- [ ] next1 = s0 | s1 :: This ignores en, and in state 10 it keeps s1 = 1 forever instead of going back to 00.
+
+> Split it by `en`. When `en` = 1, s1 is 1 next only after state 01, so next1 = s0. When `en` = 0, it holds, so next1 = s1. Put the halves together with a mux written as gates: (en & s0) | (~en & s1).
 
 ## Step 4: FSMs in SystemVerilog
 
@@ -555,10 +649,10 @@ endmodule
 ```quiz
 In the next-state block, a designer leaves out the line `next = state;` at the top, and the `IDLE` case has only `if (start) next = GO;`. What happens when the FSM is in IDLE and `start` is 0?
 
-- [ ] It stays in IDLE, because a state with no arrow for an input always loops back to itself by default. :: In `always_comb`, nothing happens "by default". If no line sets `next`, the hardware has to remember it.
-- [ ] It goes back to the reset state, because the `default:` line at the bottom of the case covers this input. :: `default:` only runs when `state` matches no label. Here `state` is IDLE, which does match.
-- [x] `next` isn't set on that path, so the tool builds a latch to remember it: the design is no longer clean combinational logic.
-- [ ] It jumps to GO anyway, because the only assignment in the IDLE case sets `next = GO` and nothing else exists. :: The `if` only runs that line when `start` is 1. When it's 0 the line is skipped.
+- [ ] It stays in IDLE: a state with no arrow for an input always loops back to itself by default. :: In `always_comb`, nothing happens "by default". If no line sets `next`, the hardware has to remember it.
+- [ ] It goes back to the reset state: the `default:` line at the bottom of the case covers this input. :: `default:` only runs when `state` matches no label. Here `state` is IDLE, which does match.
+- [x] `next` isn't set on that path, so the tool builds a latch to remember it.
+- [ ] It jumps to GO anyway: the only assignment in the IDLE case sets `next = GO` and nothing else exists. :: The `if` only runs that line when `start` is 1. When it's 0 the line is skipped.
 
 > Every path through `always_comb` must set `next`. The default `next = state;` at the top means "stay unless an arrow says otherwise" and prevents the latch.
 ```
@@ -650,10 +744,10 @@ Example: tpcq = 50 ps, tpd = 400 ps and tsetup = 50 ps give Tc ≥ 500 ps, so th
 ```quiz
 A circuit fails its hold-time check. The designer halves the clock frequency. What happens?
 
-- [ ] The hold problem is fixed, because a slower clock gives every signal more time to settle before the next edge. :: More time per cycle helps *setup*. Hold is about the same edge, and Tc isn't in the hold constraint.
+- [ ] The hold problem is fixed: a slower clock gives every signal more time to settle before the next edge. :: More time per cycle helps *setup*. Hold is about the same edge, and Tc isn't in the hold constraint.
 - [x] Nothing changes: hold has no Tc in it. Adding delay to the short path fixes it.
-- [ ] The hold problem becomes a setup problem instead, because slowing the clock moves the edges closer together. :: Slowing the clock moves edges further apart, which only makes setup easier.
-- [ ] The circuit now fails both checks, because a slower clock lowers the voltage and makes every gate slower. :: Clock speed doesn't change gate delays. And hold doesn't depend on the period at all.
+- [ ] The hold problem becomes a setup problem instead: slowing the clock moves the edges closer together. :: Slowing the clock moves edges further apart, which only makes setup easier.
+- [ ] The circuit now fails both checks: a slower clock lowers the voltage and makes every gate slower. :: Clock speed doesn't change gate delays. And hold doesn't depend on the period at all.
 
 > The hold constraint is tccq + tcd > thold. It compares delays measured from one single edge, so the period doesn't appear. Slowing the clock can always fix setup, never hold.
 ```

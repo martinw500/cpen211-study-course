@@ -96,10 +96,10 @@ endmodule
 ```quiz
 In a 4-bit ripple-carry adder, which input change takes the longest to reach `cout`?
 
-- [ ] A change on `a[3]`, because it is the most significant bit. :: A change on `a[3]` goes through one full adder and is done. Being the top bit means a short path to `cout`, not a long one.
-- [ ] They all take the same time, because every input is ready at once. :: Inputs arriving together does not mean outputs finish together. Column 3 waits for a carry that column 0 started.
+- [ ] A change on `a[3]`: it is the most significant bit. :: A change on `a[3]` goes through one full adder and is done. Being the top bit means a short path to `cout`, not a long one.
+- [ ] They all take the same time: every input is ready at once. :: Inputs arriving together does not mean outputs finish together. Column 3 waits for a carry that column 0 started.
 - [x] A change on `a[0]`, `b[0]` or `cin`.
-- [ ] A change on `a[1]`, because it is the middle of the adder. :: It passes through three full adders, columns 1 to 3. That is long, but one fewer than the path from column 0.
+- [ ] A change on `a[1]`: it is the middle of the adder. :: It passes through three full adders, columns 1 to 3. That is long, but one fewer than the path from column 0.
 
 > The carry out of the top column can depend on column 0, so a change there must pass through all four full adders. A change at `a[3]` passes through just one. The critical path always starts at the bottom of the carry chain.
 ```

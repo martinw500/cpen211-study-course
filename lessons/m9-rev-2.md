@@ -113,9 +113,9 @@ always_comb
 A testbench checks `if (y != expected) errors++;`. The circuit's output `y` is never connected, so it reads `x`. What does the testbench report?
 
 - [x] Zero errors: `x != 1` is not true (it is `x`), so the `if` never fires and the broken circuit passes.
-- [ ] One error per row, because `x` is never equal to a real expected value and so every test fails. :: That would be true with `!==`. With `!=`, comparing with `x` gives `x`, which an `if` treats as false.
-- [ ] A compile error, because `!=` cannot be used on a signal whose value has not yet been set by the circuit. :: It compiles fine. That is the danger: the comparison silently gives `x`.
-- [ ] Errors only on the rows that expect 1, because `x` is treated as 0 when the testbench compares it. :: `x` is not treated as 0. `!=` with an `x` gives `x`, so no row counts as an error.
+- [ ] One error per row: `x` is never equal to a real expected value and so every test fails. :: That would be true with `!==`. With `!=`, comparing with `x` gives `x`, which an `if` treats as false.
+- [ ] A compile error: `!=` cannot be used on a signal whose value has not yet been set by the circuit. :: It compiles fine. That is the danger: the comparison silently gives `x`.
+- [ ] Errors only on the rows that expect 1: `x` is treated as 0 when the testbench compares it. :: `x` is not treated as 0. `!=` with an `x` gives `x`, so no row counts as an error.
 
 > `!==` compares the four values 0, 1, `x`, `z` exactly, so `x !== 1` is 1 and the error is counted. A testbench is only good if it fails on a broken circuit, so test the testbench ([Self-checking testbenches](#/m2-hier-3)).
 ```

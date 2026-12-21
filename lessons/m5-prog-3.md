@@ -126,9 +126,9 @@ The check for this prints a `|` marker after your function. If your function pri
 A student writes `laughter(n)` as: loop printing "ho", then always one more `write` of "\n". What does `laughter(0)` print?
 
 - [x] One new line character, which shows up as a blank line.
-- [ ] Nothing, because the loop ran zero times. :: The loop printed nothing, but the new-line `write` is after the loop and runs regardless.
-- [ ] `ho`, because the loop runs once before it tests. :: The loop in this lesson tests at the top, so zero means zero. The extra output comes from the write after it.
-- [ ] An error, because `write` with nothing before it fails. :: `write` does not care what was printed earlier. It writes the byte you pointed at.
+- [ ] Nothing: the loop ran zero times. :: The loop printed nothing, but the new-line `write` is after the loop and runs regardless.
+- [ ] `ho`: the loop runs once before it tests. :: The loop in this lesson tests at the top, so zero means zero. The extra output comes from the write after it.
+- [ ] An error: `write` with nothing before it fails. :: `write` does not care what was printed earlier. It writes the byte you pointed at.
 
 > The new line was added without asking "was there anything to end?". The fix is a test on the input before the final `write`.
 ```

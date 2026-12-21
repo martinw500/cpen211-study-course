@@ -107,10 +107,10 @@ Why clear E instead of holding it too? The lecture: "If we just hold this value 
 ```quiz
 During a `lw` stall, what goes wrong if the Decode/Execute register is held (enable 0) instead of cleared?
 
-- [ ] Nothing, because holding and clearing both stop the `and` from entering Execute too early. :: The `and` is stopped either way, but holding keeps the `lw`'s signals in Execute for another cycle.
+- [ ] Nothing: holding and clearing both stop the `and` from entering Execute too early. :: The `and` is stopped either way, but holding keeps the `lw`'s signals in Execute for another cycle.
 - [x] The `lw` stays in Execute as well, so it runs twice and goes down the pipeline a second time.
-- [ ] The `and` leaves Decode anyway, because only the Fetch/Decode register controls what stays in Decode. :: StallD holds the Fetch/Decode register, which keeps `and` in Decode. That part works.
-- [ ] The `or` is lost, because a held Execute register stops the PC from holding as well. :: The PC has its own enable, StallF. Holding Execute doesn't change it.
+- [ ] The `and` leaves Decode anyway: only the Fetch/Decode register controls what stays in Decode. :: StallD holds the Fetch/Decode register, which keeps `and` in Decode. That part works.
+- [ ] The `or` is lost: a held Execute register stops the PC from holding as well. :: The PC has its own enable, StallF. Holding Execute doesn't change it.
 
 > The register in front of Execute holds the `lw`'s control signals during cycle 3. Holding it means Execute sees the `lw` again in cycle 4, and a second copy flows into Memory and Writeback. Clearing it puts zeros there instead: a bubble with RegWrite = 0 and MemWrite = 0 that does nothing.
 ```

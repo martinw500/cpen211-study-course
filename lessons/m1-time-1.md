@@ -297,7 +297,7 @@ endmodule
 In `chain`, `a` is 0 (so `x` is 1) and `b` is 0. Then `b` rises to 1. How long until `y` changes?
 
 - [ ] 7 units, the sum of all three gates. :: Only the gates on the path from `b` to `y` count. `b` does not pass through the first NOT gate.
-- [x] 5 units: the AND (3) plus the last NOT (2).
+- [x] 5 units: the AND plus the last NOT.
 - [ ] 3 units, the delay of the gate `b` feeds. :: The AND gate's output `z` changes after 3, but `y` is one more gate away and takes 2 more.
 - [ ] 2 units, since only the last gate drives `y`. :: The last gate cannot start until `z` has changed.
 

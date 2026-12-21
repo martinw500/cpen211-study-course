@@ -68,10 +68,10 @@ A function has a local `int x;` and calls `scanf("%d", &x)`. Where must the comp
 ```quiz
 A polling loop waits for a key: `while ((*KEY & 1) == 0) { }`. `KEY` is declared `uint32_t *KEY` with **no** `volatile`. The key is pressed. What can happen?
 
-- [ ] The loop exits normally, because the key's register changes in hardware and the loop sees the new value. :: Without `volatile` the compiler may read the register once, keep the value in a register, and never read it again.
+- [ ] The loop exits normally: the key's register changes in hardware and the loop sees the new value. :: Without `volatile` the compiler may read the register once, keep the value in a register, and never read it again.
 - [x] The loop never exits: the compiler may load `*KEY` once and test that copy forever.
-- [ ] The program crashes, because a pointer without `volatile` is not allowed to point at a device address. :: Any pointer can point at a device address. `volatile` changes how the compiler reads it, not whether it can.
-- [ ] The loop exits a few seconds late, because without `volatile` the CPU caches the value and refreshes it slowly. :: It's the compiler, not a cache, that drops the reads. Once dropped they never come back.
+- [ ] The program crashes: a pointer without `volatile` is not allowed to point at a device address. :: Any pointer can point at a device address. `volatile` changes how the compiler reads it, not whether it can.
+- [ ] The loop exits a few seconds late: without `volatile` the CPU caches the value and refreshes it slowly. :: It's the compiler, not a cache, that drops the reads. Once dropped they never come back.
 
 > The compiler assumes ordinary memory only changes when the program writes it. A device register breaks that rule, and `volatile` tells the compiler so: "read me every time" ([volatile](#/m6-io-2)).
 ```
@@ -88,7 +88,7 @@ A game loop does its work, then waits a fixed 10 ms with a delay, and repeats. T
 
 - [ ] Nothing: the delay is always exactly 10 ms, so every step of the game lasts exactly 10 ms as well. :: Each step is work *plus* delay, so it lasts 12 to 15 ms, and that changes from step to step.
 - [ ] The steps get shorter over time, because the delay loop speeds up as the CPU warms up and runs faster. :: The CPU clock doesn't speed up. The trouble is the varying work time added to every step.
-- [x] Each step lasts 12 to 15 ms, varying with the work, so the game runs slow and unevenly. Waiting for a deadline (`next += PERIOD`) fixes it.
+- [x] Each step lasts 12 to 15 ms, varying with the work, so the game runs slow and unevenly. Waiting for a deadline fixes it.
 - [ ] The game freezes after `mtime` wraps around, because a delay can't be computed once the counter has wrapped. :: A 64-bit `mtime` at 100 MHz takes thousands of years to wrap. The uneven steps are the real issue.
 
 > With a deadline, the wait absorbs the work time: a step with 5 ms of work waits 5 ms; one with 2 ms waits 8 ms. Adding the period to the old deadline (not to "now") also stops errors from adding up ([Steady time steps](#/m6-time-3)).

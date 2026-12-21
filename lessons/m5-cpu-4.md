@@ -26,10 +26,10 @@ Don't-care bits are written as 0 here, which is what you would actually set the 
 ```quiz
 In the table above, rows 2 and 3 are swapped by mistake: `ADD R2, R2` runs before `MOV R2, R1`. What does R2 hold at the end?
 
-- [ ] 4, because the same two instructions ran. :: Order matters. Each instruction works on the registers as the *previous* edge left them.
+- [ ] 4: the same two instructions ran. :: Order matters. Each instruction works on the registers as the *previous* edge left them.
 - [x] 2: ADD R2, R2 doubles 0, then MOV copies 2.
-- [ ] 0, because ADD R2, R2 clears it and MOV can't undo that. :: MOV R2, R1 overwrites R2 completely with R1's value, 2. The earlier 0 doesn't matter.
-- [ ] 8, because ADD doubles the 4 that MOV will put there. :: An instruction can only see values already stored. When ADD runs, R2 is still 0.
+- [ ] 0: ADD R2, R2 clears it and MOV can't undo that. :: MOV R2, R1 overwrites R2 completely with R1's value, 2. The earlier 0 doesn't matter.
+- [ ] 8: ADD doubles the 4 that MOV will put there. :: An instruction can only see values already stored. When ADD runs, R2 is still 0.
 
 > Every edge stores one result, and the next instruction reads the registers as they are now. With the rows swapped, `ADD R2, R2` runs on R2 = 0 and gives 0, then `MOV R2, R1` copies R1 = 2. R2 ends at 2.
 ```

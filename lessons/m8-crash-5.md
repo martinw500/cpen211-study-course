@@ -63,10 +63,10 @@ slli t0, t0, 2
 addi t0, t0, -1
 ~~~
 
-- [ ] 13, because `slli t0, t0, 2` adds 2 to t0, and then the last line subtracts 1. :: `slli` is a shift left by 2 places, which multiplies by 4, not adds 2.
+- [ ] 13: `slli t0, t0, 2` adds 2 to t0, and then the last line subtracts 1. :: `slli` is a shift left by 2 places, which multiplies by 4, not adds 2.
 - [x] 15: 7 − 3 = 4, then shifted left 2 places is 4 × 4 = 16, then 16 − 1 = 15.
-- [ ] −17, because `sub` computes t2 − t1 = −4, the shift makes that −16, and adding −1 gives −17. :: `sub rd, rs1, rs2` is rs1 − rs2: 7 − 3, the first source minus the second.
-- [ ] 7, because `addi` with a negative number is not allowed and the CPU skips that instruction. :: Negative immediates are fine: `addi t0, t0, -1` is how RISC-V subtracts a constant.
+- [ ] −17: `sub` computes t2 − t1 = −4, the shift makes that −16, and adding −1 gives −17. :: `sub rd, rs1, rs2` is rs1 − rs2: 7 − 3, the first source minus the second.
+- [ ] 7: `addi` with a negative number is not allowed and the CPU skips that instruction. :: Negative immediates are fine: `addi t0, t0, -1` is how RISC-V subtracts a constant.
 
 > sub: 7 − 3 = 4. slli by 2: 4 × 2² = 16. addi −1: 15.
 ```
@@ -311,10 +311,10 @@ A loop that tests only at the *bottom* always runs its body at least once. That'
 ```quiz
 In the loop above, the student changes `bge t0, a0, done` to `blt t0, a0, done`. What happens with n = 3?
 
-- [ ] It still computes 3, because `blt` and `bge` are both comparisons and the loop structure is unchanged. :: They're opposite tests. The loop now leaves exactly when it should keep going.
-- [ ] It runs forever, because `blt` never becomes false while i keeps counting up from 0 to n. :: On the first pass `blt` is *true* (0 < 3), so it jumps straight out to `done`.
+- [ ] It still computes 3: `blt` and `bge` are both comparisons and the loop structure is unchanged. :: They're opposite tests. The loop now leaves exactly when it should keep going.
+- [ ] It runs forever: `blt` never becomes false while i keeps counting up from 0 to n. :: On the first pass `blt` is *true* (0 < 3), so it jumps straight out to `done`.
 - [x] It exits immediately: on the first pass 0 < 3 is true, so it jumps to `done` with sum = 0.
-- [ ] It adds one extra pass and computes 6, because `blt` is one more than `bge` in the comparison. :: Branches don't add or subtract. `blt` is true exactly when `bge` is false.
+- [ ] It adds one extra pass and computes 6: `blt` is one more than `bge` in the comparison. :: Branches don't add or subtract. `blt` is true exactly when `bge` is false.
 
 > The exit branch must test the *opposite* of the C loop condition (`i < n` → exit on `i >= n`). Using the same condition makes the loop exit right away.
 ```
@@ -466,6 +466,105 @@ msg: .ascii "OK\n"
 ~~~
 ```
 
+**A loop inside a loop (Lab 8 prints its triangles this way).** To print a shape, you print one row, then the next. Each row is itself a loop over characters. So the program has an **outer loop** over rows and an **inner loop** over the characters in one row. Think of a clock: the minute hand goes all the way round once for every single step of the hour hand.
+
+Here is the order things happen in for 2 rows of 3 `#`, with `t0` counting rows and `t1` counting characters:
+
+| What happens | `t0` (row) | `t1` (char) | Printed so far |
+|---|---|---|---|
+| start row 0 | 0 | 0 | |
+| print `#` three times | 0 | 1, 2, 3 | `###` |
+| `t1` = 3, so leave the inner loop and print a newline | 0 | 3 | `###⏎` |
+| next row: `t0` + 1, and **set `t1` back to 0** | 1 | 0 | `###⏎` |
+| print `#` three times, then a newline | 1 | 3 | `###⏎###⏎` |
+| `t0` = 2, so leave the outer loop and exit | 2 | | |
+
+Two things go wrong most often:
+- **Forgetting to reset the inner counter.** If `t1` isn't set back to 0 at the start of each row, the second row prints nothing, because `t1` is already 3.
+- **`write` wipes out `a0`.** Set `a0 = 1` again before every `ecall`. The `t` counters are safe: Linux only changes `a0`.
+
+```code
+title: Print a rectangle of #
+lang: riscv
+mode: program
+hint: Press Check. The outer loop is there, but the inner loop is missing, so it prints only the newlines.
+hint: The inner loop has the same shape as the outer one: `li t1, 0`, then `col:` with `bge t1, t3, colend`, the print of `#`, `addi t1, t1, 1`, `j col`, and finally `colend:`.
+hint: Printing one `#`: `li a0, 1`, `la a1, hash`, `li a2, 1`, `li a7, 64`, `ecall`.
+The program should print 2 rows of 3 `#`, each row ending with a newline, then exit. The outer loop over rows is written for you. Write the inner loop that prints the `#`s of one row where the comment says.
+
+~~~starter
+.text
+  li   t0, 0            # t0 = row number
+  li   t2, 2            # t2 = how many rows
+  li   t3, 3            # t3 = how many # per row
+row:
+  bge  t0, t2, done     # all rows printed? leave
+  # inner loop here: print t3 copies of '#', using t1 as the counter
+
+  li   a0, 1            # print the newline that ends the row
+  la   a1, nl
+  li   a2, 1
+  li   a7, 64
+  ecall
+  addi t0, t0, 1        # next row
+  j    row
+done:
+  li   a0, 0
+  li   a7, 93
+  ecall
+.data
+hash: .ascii "#"
+nl:   .ascii "\n"
+~~~
+~~~check
+expect out = ###\n###\n
+expect exited = yes
+~~~
+~~~solution
+.text
+  li   t0, 0
+  li   t2, 2
+  li   t3, 3
+row:
+  bge  t0, t2, done
+  li   t1, 0
+col:
+  bge  t1, t3, colend
+  li   a0, 1
+  la   a1, hash
+  li   a2, 1
+  li   a7, 64
+  ecall
+  addi t1, t1, 1
+  j    col
+colend:
+  li   a0, 1
+  la   a1, nl
+  li   a2, 1
+  li   a7, 64
+  ecall
+  addi t0, t0, 1
+  j    row
+done:
+  li   a0, 0
+  li   a7, 93
+  ecall
+.data
+hash: .ascii "#"
+nl:   .ascii "\n"
+~~~
+```
+
+```quiz
+In the rectangle program, someone moves `li t1, 0` up to the very top, next to `li t0, 0`, so it runs only once. What does the program print now?
+
+- [ ] `###⏎###⏎`, the same as before: t1 is still set to 0 before the inner loop is ever used. :: It is 0 the first time only. After row 0, t1 is 3, and nothing sets it back.
+- [x] `###⏎⏎`: in row 1, t1 is already 3, so the inner loop ends at once.
+- [ ] Six `#` on one line and then one newline: both rows now share the same counter and run together. :: The newline is printed by the outer loop, once per row, so there are still two newlines.
+- [ ] It never finishes: t1 keeps counting past 3 and the inner loop's test is never true again. :: The test is `bge t1, t3`: once t1 is 3 or more it is true straight away, so the loop ends.
+
+> The inner counter must restart at the start of every row. That's why `li t1, 0` sits inside the outer loop, just before `col:`. Lab 8's triangle does the same, except row number r prints r + 1 characters, so the inner limit changes each row.
+
 ## Step 6: Functions and the stack
 
 **What a function call needs.** A function is a piece of code you can run from many places. When it's finished, it must go back to wherever it was called from. So the call saves the way back:
@@ -511,7 +610,7 @@ Run `f` one line at a time. Watch `sp`, `ra` and what is in memory.
 `main` keeps a count in `t0`, calls `print_num`, then uses `t0` again. The count is sometimes wrong after the call. Why?
 
 - [ ] `call` always clears `t0` to zero, because the hardware resets the temporary registers on every jump. :: The hardware doesn't touch `t0`. The function you called is the one allowed to change it.
-- [x] `t` registers aren't preserved across calls: `print_num` is allowed to use `t0` for its own work. Keep the count in an `s` register instead.
+- [x] `print_num` may use `t0` for its own work, since `t` registers aren't kept across calls. Use an `s` register.
 - [ ] `print_num` forgot to save `ra`, and a missing `ra` save makes the caller's registers come back changed. :: A missing `ra` save breaks the return address, not `t0`. `t0` is simply not promised to survive.
 - [ ] The stack pointer moved during the call, so `t0` now reads its value from a different stack address. :: `t0` is a register, not a stack slot. Moving `sp` doesn't change what a register holds.
 
@@ -1008,10 +1107,10 @@ hint: f returns g(b) + a + j, with j = a = 5.
 ```quiz
 From DDCA Exercise 6.21 (b): "Suppose Ben replaces the instruction at address 0x8014 with a nop." Which outcome?
 
-- [x] (3) A wrong value: 0x8030 loads a word nobody stored, so a0 = 14 + that word.
-- [ ] (4) It runs correctly, because `a` is also kept safely in `s4` as j. :: f does keep j in `s4`, but the line at 0x8030 still loads `a` from 0xC(sp), which now holds whatever was there before.
-- [ ] (2) It crashes, because the frame is now one word smaller than its `addi` reserved. :: The `addi sp, sp, -16` still runs, so the frame is the same size. One slot is simply left unwritten.
-- [ ] (1) An infinite loop, because `ra` is now stored at the wrong offset. :: Only the `sw a0` was removed. `ra` is still saved and restored at 0x4(sp).
+- [x] (3) A wrong value: a0 = 14 + a word nobody stored at 0x8030.
+- [ ] (4) It runs correctly: `a` is also kept safely in `s4` as j. :: f does keep j in `s4`, but the line at 0x8030 still loads `a` from 0xC(sp), which now holds whatever was there before.
+- [ ] (2) It crashes: the frame is now one word smaller than its `addi` reserved. :: The `addi sp, sp, -16` still runs, so the frame is the same size. One slot is simply left unwritten.
+- [ ] (1) An infinite loop: `ra` is now stored at the wrong offset. :: Only the `sw a0` was removed. `ra` is still saved and restored at 0x4(sp).
 
 > Without the store, 0xC(sp) holds old memory. `t0` gets that unknown word, and a0 = g(3) + t0 + j = 9 + t0 + 5. (In RARS the old word happens to be 0, giving 14, but on a real machine it could be anything.)
 ```

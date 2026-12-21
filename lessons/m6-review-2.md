@@ -229,10 +229,10 @@ pu_tail:
 ```quiz
 The UART's WSPACE is 1. Main reads it, sees 1, and is about to store 'A'. Just then a KEY interrupt runs. Its ISR also calls `send`: it sees the same 1 slot, stores 'K' and returns. Main now stores 'A' without checking again. What happens to 'A'?
 
-- [ ] It is stored after 'K', because main already checked and the check stays true. :: The check described the FIFO a moment ago. The ISR used the last slot after that.
-- [ ] The CPU holds main until a slot frees, because both stores target the same register. :: A store to a device register is just a store. Nothing makes the CPU wait for the FIFO.
+- [ ] It is stored after 'K': main already checked and the check stays true. :: The check described the FIFO a moment ago. The ISR used the last slot after that.
+- [ ] The CPU holds main until a slot frees: both stores target the same register. :: A store to a device register is just a store. Nothing makes the CPU wait for the FIFO.
 - [x] It is lost: main's check went stale, and the FIFO is now full.
-- [ ] 'K' is lost instead, because the first store always wins and the second is dropped. :: 'K' was stored first, into the free slot. It is the later store, main's 'A', that finds no room.
+- [ ] 'K' is lost instead: the first store always wins and the second is dropped. :: 'K' was stored first, into the free slot. It is the later store, main's 'A', that finds no room.
 
 > "Check, then act" is a race when someone else can act in between. Here the ISR is that someone. One fix is the rule from [Sharing data with an interrupt](#/m6-irq-6): give the device one writer. The ISR only sets a flag or queues the character, and main does all the sending.
 ```

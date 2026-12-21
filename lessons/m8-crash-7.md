@@ -304,10 +304,10 @@ hint: 2 × 10^9 × 1 × 750 × 10^-12 s.
 ```quiz
 A program runs 1000 instructions: 200 `lw`, 100 `sw`, 500 R-type and 200 `beq`. How many cycles does it take on the multicycle processor?
 
-- [ ] 1000 cycles, because each instruction takes one cycle, which is what makes the processor fast. :: That's the single-cycle processor. Multicycle instructions take 3 to 5 cycles each.
-- [ ] 5000 cycles, because every instruction has to wait for the slowest one, `lw`, which takes 5 cycles. :: Each instruction takes only the cycles on its own path through the FSM. Only `lw` takes 5.
+- [ ] 1000 cycles: each instruction takes one cycle, which is what makes the processor fast. :: That's the single-cycle processor. Multicycle instructions take 3 to 5 cycles each.
+- [ ] 5000 cycles: every instruction has to wait for the slowest one, `lw`, which takes 5 cycles. :: Each instruction takes only the cycles on its own path through the FSM. Only `lw` takes 5.
 - [x] 4000 cycles: 200×5 + 100×4 + 500×4 + 200×3 = 1000 + 400 + 2000 + 600.
-- [ ] 3600 cycles, because R-type and `beq` both take 3 cycles, and `lw` and `sw` both take 5 cycles. :: R-type takes 4 cycles (Fetch, Decode, Execute, write back) and `sw` takes 4.
+- [ ] 3600 cycles: R-type and `beq` both take 3 cycles, and `lw` and `sw` both take 5 cycles. :: R-type takes 4 cycles (Fetch, Decode, Execute, write back) and `sw` takes 4.
 
 > lw 5, sw 4, R-type 4, beq 3: 1000 + 400 + 2000 + 600 = 4000 cycles, so CPI = 4.0 for this mix.
 ```

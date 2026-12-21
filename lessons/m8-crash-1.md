@@ -351,10 +351,10 @@ Gates also clean up signals. A slightly noisy input still gives a clean output, 
 ```quiz
 A driver has VOL = 0.4 V and VOH = 2.9 V. The receiver has VIL = 1.0 V and VIH = 2.3 V. What are the noise margins?
 
-- [ ] NML = 0.4 V and NMH = 2.9 V, because the margins are just the driver's output levels. :: A margin is a *gap* between what the driver promises and what the receiver needs, so it's a subtraction.
-- [ ] NML = 1.0 V and NMH = 2.3 V, because the receiver's thresholds decide how much noise is allowed. :: Those are the thresholds themselves. The margin is how far the driver's output sits beyond them.
+- [ ] NML = 0.4 V and NMH = 2.9 V: the margins are just the driver's output levels. :: A margin is a *gap* between what the driver promises and what the receiver needs, so it's a subtraction.
+- [ ] NML = 1.0 V and NMH = 2.3 V: the receiver's thresholds decide how much noise is allowed. :: Those are the thresholds themselves. The margin is how far the driver's output sits beyond them.
 - [x] NML = 1.0 − 0.4 = 0.6 V and NMH = 2.9 − 2.3 = 0.6 V.
-- [ ] NML = NMH = 1.3 V, because the margin is the width of the forbidden zone, from 1.0 V up to 2.3 V. :: The forbidden zone is where the receiver promises nothing. The margins are outside it.
+- [ ] NML = NMH = 1.3 V: the margin is the width of the forbidden zone, from 1.0 V up to 2.3 V. :: The forbidden zone is where the receiver promises nothing. The margins are outside it.
 
 > NML = VIL − VOL = 0.6 V: a 0 can rise by 0.6 V of noise and still be read as 0. NMH = VOH − VIH = 0.6 V: a 1 can drop by 0.6 V.
 ```

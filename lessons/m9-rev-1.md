@@ -58,9 +58,9 @@ Why do engineers write bit patterns in hex rather than decimal?
 ```quiz
 A 4-bit adder adds `0111` + `0001`. What are the carry out and the signed overflow?
 
-- [ ] Carry out 1 and overflow 1, because the answer is too big for 4 bits whichever way you read it. :: There is no carry out: 0111 + 0001 = 1000 fits in 4 bits as the unsigned number 8.
-- [ ] Carry out 0 and overflow 0, because the answer 1000 fits in 4 bits and so nothing went wrong. :: 1000 fits as unsigned 8, but read as signed it is −8, and 7 + 1 is not −8.
-- [ ] Carry out 1 and overflow 0, because carry out is the only flag that reports a sum that doesn't fit. :: Carry out flags *unsigned* overflow only. Signed overflow is its own test.
+- [ ] Carry out 1 and overflow 1: the answer is too big for 4 bits whichever way you read it. :: There is no carry out: 0111 + 0001 = 1000 fits in 4 bits as the unsigned number 8.
+- [ ] Carry out 0 and overflow 0: the answer 1000 fits in 4 bits and so nothing went wrong. :: 1000 fits as unsigned 8, but read as signed it is −8, and 7 + 1 is not −8.
+- [ ] Carry out 1 and overflow 0: carry out is the only flag that reports a sum that doesn't fit. :: Carry out flags *unsigned* overflow only. Signed overflow is its own test.
 - [x] Carry out 0 and overflow 1: as unsigned 7 + 1 = 8 is fine, but as signed 7 + 1 came out as −8.
 
 > The same bits answer two different questions. Unsigned: 7 + 1 = 8 fits, so carry out is 0. Signed: two positives gave a negative, so overflow is 1. Carry out and overflow can disagree ([Signed overflow](#/m1-sign-4)).
@@ -100,10 +100,10 @@ The student's gate
 Y = up A|B ; down A|B
 ~~~
 
-- [ ] Nothing: the output is 1, as a NAND should give, because one input is 0 and the pull-up conducts. :: The pull-up does conduct, but with parallel nMOS the A transistor conducts too, so the output is pulled both ways.
-- [ ] The output floats (z), because with parallel nMOS neither network has a closed path to its supply. :: Both networks have a closed path here: pMOS B (gate 0) on top and nMOS A (gate 1) below.
+- [ ] Nothing: the output is 1, as a NAND should give, since one input is 0 and the pull-up conducts. :: The pull-up does conduct, but with parallel nMOS the A transistor conducts too, so the output is pulled both ways.
+- [ ] The output floats (z): with parallel nMOS neither network has a closed path to its supply. :: Both networks have a closed path here: pMOS B (gate 0) on top and nMOS A (gate 1) below.
 - [x] pMOS B pulls up while nMOS A pulls down at the same time: a short (x).
-- [ ] The output is a weak 1, because nMOS transistors pass only weak 1s, but the gate still works fine. :: The problem is not a weak level. Two closed paths to opposite supplies make a short.
+- [ ] The output is a weak 1: nMOS transistors pass only weak 1s, but the gate still works fine. :: The problem is not a weak level. Two closed paths to opposite supplies make a short.
 
 > The two networks must be complements: series nMOS with parallel pMOS. Parallel on both sides means some inputs close a path to VDD *and* a path to GND at the same time. In hardware, a large current; in simulation, `x` ([CMOS NAND and NOR](#/m1-cmos-3)).
 ```

@@ -37,9 +37,9 @@ A worked pass over the array 5, 3, -6, 19, 8, 12, where a function gets the base
 A loop reads element i with `add t2, a0, t1` and `lw t3, 0(t2)`, where `t1` is i, but the `slli` by 2 is missing. What happens on the pass where i = 1?
 
 - [x] The address is the base plus 1, inside the bytes of A[0], not on a word.
-- [ ] It reads A[1] correctly, because i is already the element number. :: The `lw` address is in bytes. Adding 1 moves one byte, not one word.
-- [ ] It reads A[4], because the missing shift makes the address four times too big. :: Without the shift the address is too small, not too big.
-- [ ] It reads the right word, because `lw` rounds the address to a multiple of 4 itself. :: `lw` does not round. RARS stops with a "not aligned" error.
+- [ ] It reads A[1] correctly: i is already the element number. :: The `lw` address is in bytes. Adding 1 moves one byte, not one word.
+- [ ] It reads A[4]: the missing shift makes the address four times too big. :: Without the shift the address is too small, not too big.
+- [ ] It reads the right word: `lw` rounds the address to a multiple of 4 itself. :: `lw` does not round. RARS stops with a "not aligned" error.
 
 > Memory is numbered by byte. Element i starts at byte 4 * i. Adding i alone lands inside the previous word, and the simulator refuses a `lw` there.
 ```
@@ -132,9 +132,9 @@ A student asked about exactly this in Lecture 14 (Oct 27): "The last one we incr
 ```quiz
 In the pointer form the loop moves `a0` by 4 each pass. After the loop ends, what does `a0` hold?
 
-- [ ] The base address, because `lw` only reads and never changes `a0`. :: `lw` does not change `a0`, but the loop's own `addi a0, a0, 4` does.
-- [ ] The address of the last element, A[n-1], because the loop stops there. :: The pointer moves *after* the last element is read, one more time, so it is past it.
-- [ ] The sum, because the last register written is always the answer. :: `a0` holds an address. The sum is kept in another register until the end.
+- [ ] The base address: `lw` only reads and never changes `a0`. :: `lw` does not change `a0`, but the loop's own `addi a0, a0, 4` does.
+- [ ] The address of the last element, A[n-1]: the loop stops there. :: The pointer moves *after* the last element is read, one more time, so it is past it.
+- [ ] The sum: the last register written is always the answer. :: `a0` holds an address. The sum is kept in another register until the end.
 - [x] The address just past the last element, so the base is gone for good.
 
 > The pointer ends at base + 4 * n. If the function needs the base again, copy it into another register (`mv t4, a0`) before the loop.
@@ -274,10 +274,10 @@ done:
 ```quiz
 A student writes the pointer loop but moves the pointer with `addi a0, a0, 1` instead of 4. What happens?
 
-- [ ] The sum is right, because `lw` only needs the address to be close enough. :: `lw` reads exactly the four bytes starting at the address. Close is not enough.
+- [ ] The sum is right: `lw` only needs the address to be close enough. :: `lw` reads exactly the four bytes starting at the address. Close is not enough.
 - [x] The second pass reads from base + 1, which is misaligned, and RARS stops.
-- [ ] It reads every element twice, because 1 is half of 4 and two steps make 2. :: A step of 1 byte does not land on any word boundary at all.
-- [ ] It skips every other element, because the pointer moves too far each pass. :: A step of 1 is too short, not too long.
+- [ ] It reads every element twice: 1 is half of 4 and two steps make 2. :: A step of 1 byte does not land on any word boundary at all.
+- [ ] It skips every other element: the pointer moves too far each pass. :: A step of 1 is too short, not too long.
 
 > A word is 4 bytes, so the next word starts 4 bytes on. A step of 1 lands in the middle of a word, and a `lw` there is not allowed.
 ```
@@ -303,10 +303,10 @@ Keep the address in `t0`. The load and the store both use it. The `sw` is the pa
 ```quiz
 A student's loop loads `A[i]` using the address in `t2`, doubles it, and then stores with `sw t3, 0(a0)`, where `a0` is the base. What ends up in memory?
 
-- [ ] Every element is doubled, as intended, because the loop runs n times. :: `sw` writes to the address you give it. `0(a0)` is always the first word.
-- [ ] Nothing changes, because `sw` can't write to the `.data` section at all. :: `.data` is writable. This store works.
+- [ ] Every element is doubled, as intended: the loop runs n times. :: `sw` writes to the address you give it. `0(a0)` is always the first word.
+- [ ] Nothing changes: `sw` can't write to the `.data` section at all. :: `.data` is writable. This store works.
 - [x] A[0] is overwritten on every pass and the other elements stay the same.
-- [ ] The program stops with an error, because the address does not change. :: Writing the same address again and again is legal.
+- [ ] The program stops with an error: the address does not change. :: Writing the same address again and again is legal.
 
 > The load and the store must use the same address, base + 4 * i. Storing to `0(a0)` puts every result in element 0.
 ```
@@ -478,9 +478,9 @@ done:
 ```quiz
 In `array1[i] = array2[i]`, which register does the `lw` use and which does the `sw` use, with array1 in `a0` and array2 in `a1`?
 
-- [ ] `lw` from `a0` and `sw` to `a1`, because `array1` is written first. :: The assignment reads the right side and writes the left side. The left name is the destination.
-- [ ] Both use `a0`, because the data goes through array1. :: The source and the destination are two different arrays with two different addresses.
-- [ ] Both use `a1`, because a copy only needs to read the source array. :: A copy must also write the destination.
+- [ ] `lw` from `a0` and `sw` to `a1`: `array1` is written first. :: The assignment reads the right side and writes the left side. The left name is the destination.
+- [ ] Both use `a0`: the data goes through array1. :: The source and the destination are two different arrays with two different addresses.
+- [ ] Both use `a1`: a copy only needs to read the source array. :: A copy must also write the destination.
 - [x] `lw` from `a1` (the source) and `sw` to `a0` (the destination).
 
 > The right side of `=` is where the value comes from, so it is loaded: array2. The left side is where it goes, so it is stored: array1.

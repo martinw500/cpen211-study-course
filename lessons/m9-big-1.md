@@ -80,7 +80,7 @@ In that trace, the `addi` computes the new value of `count`, but `count` in memo
 - [ ] One of the two branches has a hardware bug: the same bits must always give the same comparison. :: There is no bug. The same bits really are a different number under each rule.
 - [ ] `bltu` ignores the top bit of each register, so it compares `0x7FFFFFFF` with 1 and finds it larger. :: Unsigned comparisons use all 32 bits. The top bit is just worth +2^31 instead of −2^31.
 - [ ] `blt` compares the registers as text characters, and `bltu` compares them as plain binary numbers. :: Neither instruction knows about characters. Both compare the bits as numbers, using different rules.
-- [x] `blt` reads them as signed (−1 < 1); `bltu` as unsigned (4294967295 > 1).
+- [x] `blt` reads them as signed, so −1 < 1; `bltu` reads them as unsigned.
 
 > The register holds 32 wires, nothing more. The instruction you choose decides the reading ([Less than: signed and unsigned comparisons](#/m5-br-2)). In hardware, signed less-than is N XOR V from a subtraction, and unsigned less-than is "no carry out" ([Comparing with flags, and SLT](#/m4-alu-4)).
 ```

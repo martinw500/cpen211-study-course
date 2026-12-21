@@ -67,10 +67,10 @@ For a bigger expression, work from the outside in: `(AB + C)'` = `(AB)' · C'` =
 ```quiz
 Simplify `Y = AB'C + ABC + A'BC`. Which is the simplest equal form?
 
-- [ ] `Y = C`, because all three terms contain C, so every other letter cancels out completely. :: Sharing C isn't enough. Y is 0 when A = 0, B = 0, C = 1 (no term covers that row), so Y can't just be C.
-- [x] `Y = AC + BC`: combine `AB'C + ABC` into `AC`, and `ABC + A'BC` into `BC` (ABC can be used twice).
-- [ ] `Y = AC + A'BC`, because only the first two terms differ in one letter, and the third has no partner. :: The third does have a partner: `ABC` differs from `A'BC` only in A, and a term may be reused.
-- [ ] `Y = ABC`, because it is the only term that has every letter plain, so it covers the other two. :: Covering works the other way: a *shorter* term covers longer ones. ABC covers nothing else here.
+- [ ] `Y = C`: all three terms contain C, so every other letter cancels out completely. :: Sharing C isn't enough. Y is 0 when A = 0, B = 0, C = 1 (no term covers that row), so Y can't just be C.
+- [x] `Y = AC + BC`: combine `AB'C + ABC` into `AC`, and `ABC + A'BC` into `BC`.
+- [ ] `Y = AC + A'BC`: only the first two terms differ in one letter, and the third has no partner. :: The third does have a partner: `ABC` differs from `A'BC` only in A, and a term may be reused.
+- [ ] `Y = ABC`: it is the only term that has every letter plain, so it covers the other two. :: Covering works the other way: a *shorter* term covers longer ones. ABC covers nothing else here.
 
 > `AB'C + ABC = AC(B' + B) = AC`. Since `X + X = X`, you can copy `ABC` and also combine it with `A'BC` to get `BC`. So Y = AC + BC = C(A + B).
 ```
@@ -154,10 +154,10 @@ rows CD
 1 0 0 1
 ~~~
 
-- [ ] Four separate terms, one per corner, because the corners are far apart and no two of them touch. :: The map wraps both left-right and top-bottom, so the four corners are all neighbours: one circle of four.
-- [ ] `A'B'C'D' + AB'CD'`, because only the top-left and bottom-right corners lie on the same diagonal. :: Diagonals never combine on a K-map. And all four corners can join, giving a much shorter answer.
+- [ ] Four separate terms, one per corner: the corners are far apart and no two of them touch. :: The map wraps both left-right and top-bottom, so the four corners are all neighbours: one circle of four.
+- [ ] `A'B'C'D' + AB'CD'`: only the top-left and bottom-right corners lie on the same diagonal. :: Diagonals never combine on a K-map. And all four corners can join, giving a much shorter answer.
 - [x] `B'D'`: in all four corners B = 0 and D = 0, while A and C change and drop out.
-- [ ] `A'C'`, because the top-left corner is A = 0, C = 0, and the other corners are copies of it by wrapping. :: In the corners, A and C take both values. The inputs that stay fixed are B = 0 and D = 0.
+- [ ] `A'C'`: the top-left corner is A = 0, C = 0, and the other corners are copies of it by wrapping. :: In the corners, A and C take both values. The inputs that stay fixed are B = 0 and D = 0.
 
 > The corner columns are AB = 00 and 10 (B = 0 in both) and the corner rows are CD = 00 and 10 (D = 0 in both). With wrapping, they form one group of four: `B'D'`.
 ```
@@ -202,10 +202,10 @@ In SystemVerilog: `assign y = en ? a : 1'bz;`.
 ```quiz
 Two tristate buffers drive one bus wire. Buffer A is enabled and drives 1. Buffer B is enabled too and drives 0. What does the simulator show on the wire?
 
-- [ ] `z`, because two drivers that disagree cancel out and leave the wire floating with nothing on it. :: `z` means *nobody* drives the wire. Here two drivers push at once.
-- [ ] `1`, because a buffer that drives 1 always beats one that drives 0 when they are both enabled. :: Neither wins. One pulls up and one pulls down, so current flows straight through them.
+- [ ] `z`: two drivers that disagree cancel out and leave the wire floating with nothing on it. :: `z` means *nobody* drives the wire. Here two drivers push at once.
+- [ ] `1`: a buffer that drives 1 always beats one that drives 0 when they are both enabled. :: Neither wins. One pulls up and one pulls down, so current flows straight through them.
 - [x] `x`: one pulls the wire up and the other pulls it down, so it sits between 0 and 1.
-- [ ] `0`, because the buffer that was enabled last takes over the wire and the earlier one lets go. :: A buffer only lets go when its own enable goes to 0. Both stay on.
+- [ ] `0`: the buffer that was enabled last takes over the wire and the earlier one lets go. :: A buffer only lets go when its own enable goes to 0. Both stay on.
 
 > Only one enable may be 1 at a time. If none is on, the wire is `z` (floating). If two disagree, it's `x` (a short circuit).
 ```
@@ -428,21 +428,43 @@ Example: one path goes through 3 gates of 40 ps (120 ps), and another goes throu
 Only a faster gate on the critical path makes the circuit faster. When two paths take different times, the output can blip to a wrong value for a moment before it settles. That blip is a **glitch**.
 
 ```quiz
-A circuit's paths from input to output pass through: path 1, two gates of 30 ps; path 2, four gates of 30 ps; path 3, one gate of 20 ps. What are tpd and tcd, if each gate's tpd and tcd are the numbers given?
+Every gate in this circuit is labelled with its delay. Use them for both tpd and tcd (each gate's fastest and slowest time are the same here).
 
-- [ ] tpd = 120 ps and tcd = 120 ps, because both delays are set by the slowest path through the circuit. :: tcd is about how *soon* the output can start changing, which is the fastest path.
-- [ ] tpd = 240 ps and tcd = 20 ps, because tpd adds every gate in the circuit and tcd takes the smallest gate. :: tpd follows one path (the longest), not the sum of all gates in the circuit.
-- [ ] tpd = 60 ps and tcd = 20 ps, because the output is ready as soon as most of the paths have arrived. :: The output isn't correct until the *last* path has arrived: that's path 2.
-- [x] tpd = 120 ps (path 2, the longest: 4 × 30) and tcd = 20 ps (path 3, the shortest).
+~~~figure
+circuit
+Five gates, each with its delay written under it
+n1 = NOT a {30 ps}
+n2 = AND n1 b {30 ps}
+n3 = NAND n2 c {30 ps}
+m1 = AND c d {20 ps}
+y = OR n3 m1 {30 ps}
+out y
+~~~
 
-> tpd is the critical path: 4 × 30 = 120 ps. tcd is the shortest path: 20 ps. Both matter in Module 3: tpd limits the clock speed, and tcd decides whether hold time is met.
+What are the circuit's tpd (propagation delay) and tcd (contamination delay)?
+
+- [x] tpd = 120 ps and tcd = 50 ps: the slowest path starts at a, the quickest starts at c or d.
+- [ ] tpd = 120 ps and tcd = 20 ps: the slowest path starts at a, and the quickest gate sets tcd. :: tcd is a whole path from an input to the output. Every path here also goes through the 30 ps OR, so the quickest is 20 + 30 = 50 ps.
+- [ ] tpd = 170 ps and tcd = 50 ps: tpd adds up every gate, and tcd takes the quickest path. :: tpd follows one path, the slowest one, not every gate in the circuit. A signal only goes through the gates on its own path.
+- [ ] tpd = 120 ps and tcd = 120 ps: both delays are set by the one slowest path from a. :: tcd asks how *soon* the output can start to change. That's the quickest path, not the slowest.
+
+> List the paths and add the delays on each. a → NOT → AND → NAND → OR = 30 + 30 + 30 + 30 = 120 ps, the slowest, so tpd = 120 ps (the **critical path**). b → AND → NAND → OR = 90 ps. c → NAND → OR = 60 ps. c or d → the 20 ps AND → OR = 20 + 30 = 50 ps, the quickest, so tcd = 50 ps. tpd limits how fast the clock can go (Module 3), and tcd decides whether hold time is met.
 ```
 
 ## Step 5: Logic in SystemVerilog: always_comb, case, and latches
 
 **What it's for.** `assign` is fine for one equation. For "if this, then that", or a whole table of cases, there's **`always_comb`**. Inside it you write `if` and `case` like a program, but the tool still builds gates from it. Nothing runs line by line on the chip.
 
-Example: a 2-bit number `n` picks a pattern for a seven-segment display (the digit displays on the board, each made of 7 bar-shaped lights):
+**The seven-segment display.** These are the HEX digits on the DE10-Lite board (HEX0 to HEX5), which Lab 4 drives. Each digit is 7 bar-shaped LEDs called **segments**, named a to g. Each segment has its own wire. So one digit needs 7 bits, one per segment: bit 0 is a, bit 1 is b, and so on up to bit 6, which is g.
+
+On the board's HEX pins the segments are **active-low**: a segment lights when its bit is **0**, and goes dark on a 1. The picture starts on the pattern for the digit 0, `7'b100_0000`. Only bit 6 (g, the middle bar) is 1, so it is the only dark segment. Click segments to see the bits change:
+
+```figure
+sevenseg low=1 s0=0 s1=0 s2=0 s3=0 s4=0 s5=0 s6=1
+The digit 0 on an active-low display: bits g to a are 100_0000
+```
+
+Example: a 2-bit number `n` picks a pattern for the display:
 
 ```systemverilog
 module seg(input logic [1:0] n, output logic [6:0] s);
@@ -463,7 +485,7 @@ Reading it line by line:
 - Inside `always_comb`, use `=`. If two lines set the same output, the last one wins.
 - An `if`/`else` becomes a mux.
 
-**Active-low.** The board's segments light up on a 0, not a 1. A signal like that is called **active-low**. So `7'b111_1111` means every segment is off, and the 0s in `100_0000` are the lit segments.
+**Reading a pattern.** The bits are written g first, a last. Since 0 means lit, `7'b111_1111` turns every segment off, and in `7'b111_1001` (the digit 1) only bits 1 and 2, segments b and c, are lit. Set those bits to 0 in the picture above to check.
 
 **Your turn.** The digit 3 lights segments a, b, c, d and g. The bits are written in the order g f e d c b a, and 0 means lit. So 3 is `7'b011_0000`: only f and e are off.
 
@@ -518,7 +540,7 @@ In `always_comb`, a designer writes `if (en) y = a;` with no `else`. What does t
 
 - [ ] A wire from `a` to `y` that is cut when `en` is 0, so `y` floats (z) while `en` is 0. :: A floating output needs a tristate (`1'bz`). A missing `else` doesn't build one.
 - [ ] An AND gate, because `y` gets `a` only when `en` is 1, which is the same as `y = en & a`. :: When `en` is 0 the code doesn't set `y` to 0. It doesn't set it at all, so it keeps its old value.
-- [x] A latch: when `en` is 0 nothing sets `y`, so `y` must remember its last value, and that needs memory.
+- [x] A latch: when `en` is 0 nothing sets `y`, so it must remember its last value.
 - [ ] A flip-flop clocked by `en`, so `y` takes the value of `a` on every rising edge of `en`. :: A flip-flop needs `always_ff` and an edge. This is level-sensitive memory: a latch, and a bug in `always_comb`.
 
 > Combinational logic must give every output a value on every path. Add `else y = 0;` (or a default before the `if`) and it's a plain AND gate again.

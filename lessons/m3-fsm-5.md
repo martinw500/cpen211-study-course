@@ -355,10 +355,10 @@ The snail reads one bit per cycle. Mealy means she smiles in the same cycle as t
 ```quiz
 The snail is in S4 (she has just seen `111`) and the next bit is 0. Where does she go, and does she smile?
 
-- [ ] To S0 with no smile, because a 0 breaks the whole run of 1s. :: She has just seen 1110, which is one of her patterns. And its ending `110` is the start of 1101.
-- [ ] To S3, no smile, because 110 is only the start of a pattern. :: 1110 is a complete pattern, so she smiles now. Mealy outputs are given on this arrow.
+- [ ] To S0 with no smile: a 0 breaks the whole run of 1s. :: She has just seen 1110, which is one of her patterns. And its ending `110` is the start of 1101.
+- [ ] To S3, no smile: 110 is only the start of a pattern. :: 1110 is a complete pattern, so she smiles now. Mealy outputs are given on this arrow.
 - [x] To S3, smiling: 1110 is done, and its ending 110 begins 1101.
-- [ ] To S0, and she smiles, because the pattern 1110 is finished now. :: She smiles, but don't throw away the `110`: if a 1 comes next, 1101 is complete too.
+- [ ] To S0, and she smiles: the pattern 1110 is finished now. :: She smiles, but don't throw away the `110`: if a 1 comes next, 1101 is complete too.
 
 > 1110 is a pattern, so the arrow is `0/1`. After it, the last three bits `110` are exactly state S3, so a following 1 makes 1101 and another smile. Five states, as in the textbook's solution.
 ```

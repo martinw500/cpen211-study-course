@@ -76,10 +76,10 @@ The slide's note: "Problem: n (a0) was overwritten by function call! Must save i
 ```quiz
 In Pass 1, which values are still needed after `jal factorial` but destroyed by it?
 
-- [ ] `t0` and `a0`, because `t0` holds the 1 that the comparison used. :: The comparison is finished before the call. Nothing after the call reads `t0`.
-- [x] `n` (in `a0`), needed for the multiply, and `ra`, needed to get back to the caller.
-- [ ] Only `a0`, because `ra` is always restored by the `jal` instruction itself when it returns. :: `jal` writes `ra`; nothing restores it. A non-leaf function must save it.
-- [ ] `sp` and `ra`, because a call always moves the stack pointer to a new place. :: Every callee gives `sp` back unchanged, by the convention. `n` is the value that really is lost.
+- [ ] `t0` and `a0`: `t0` holds the 1 that the comparison used. :: The comparison is finished before the call. Nothing after the call reads `t0`.
+- [x] `n`, needed for the multiply, and `ra`, needed to get back to the caller.
+- [ ] Only `a0`: `ra` is always restored by the `jal` instruction itself when it returns. :: `jal` writes `ra`; nothing restores it. A non-leaf function must save it.
+- [ ] `sp` and `ra`: a call always moves the stack pointer to a new place. :: Every callee gives `sp` back unchanged, by the convention. `n` is the value that really is lost.
 
 > After the call the function multiplies n by the result and returns to its caller. The call overwrites `a0` (with the result) and `ra` (with its own return address), so both n and the old `ra` must be saved.
 ```

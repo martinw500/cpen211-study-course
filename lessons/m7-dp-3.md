@@ -84,9 +84,9 @@ endmodule
 Compared with `lw x6, -4(x9)`, which of the three control signals RegWrite, MemWrite and ALUControl must change for `sw x6, 8(x9)`?
 
 - [x] RegWrite goes from 1 to 0 and MemWrite from 0 to 1. ALUControl stays 000.
-- [ ] ALUControl only: a store needs a different ALU operation because it writes. :: The ALU still adds the base register and the offset. It has no idea whether the address is for a read or a write.
-- [ ] MemWrite only: RegWrite can stay 1, because the data memory still receives a register's value. :: RegWrite = 1 would also write a register at the edge, which a store must not do (Step 4).
-- [ ] All three, because a store is the opposite of a load in every way. :: The address is computed exactly as in a load, with an add, so ALUControl stays 000.
+- [ ] ALUControl only: a store needs a different ALU operation, since it writes. :: The ALU still adds the base register and the offset. It has no idea whether the address is for a read or a write.
+- [ ] MemWrite only: RegWrite can stay 1, since the data memory still receives a register's value. :: RegWrite = 1 would also write a register at the edge, which a store must not do (Step 4).
+- [ ] All three: a store is the opposite of a load in every way. :: The address is computed exactly as in a load, with an add, so ALUControl stays 000.
 
 > A load and a store compute the same address with the same add. What differs is where the data goes. `lw` writes the register file (RegWrite = 1) and leaves memory alone (MemWrite = 0). `sw` writes memory (MemWrite = 1) and leaves the registers alone (RegWrite = 0).
 ```

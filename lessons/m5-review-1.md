@@ -21,10 +21,10 @@ Lab 7's aluOp numbering is `00` +, `01` -, `10` x, `11` AND. It is not Module 4'
 ```quiz
 The switches hold `1 00 01 11 0 01` and the registers are R0 = 0xF6 and R1 = 0x3C. One clock edge happens. What changed?
 
-- [ ] R0 = 0xFE, because aluOp `11` is OR. :: That is Module 4's numbering, where `011` was OR. In SimpleCPU, `11` is AND.
-- [ ] R1 = 0x34, because the result is stored in rB. :: The register that is written is rA (bits 8:7). rB (bits 6:5) is only read.
+- [ ] R0 = 0xFE: aluOp `11` is OR. :: That is Module 4's numbering, where `011` was OR. In SimpleCPU, `11` is AND.
+- [ ] R1 = 0x34: the result is stored in rB. :: The register that is written is rA (bits 8:7). rB (bits 6:5) is only read.
 - [x] R0 = 0x34, and R1 is unchanged.
-- [ ] Nothing changed, because imm = 0 turns the write off. :: The write is turned on by wA (bit 9), which is 1. The imm bit is a don't-care when selR picks the ALU.
+- [ ] Nothing changed: imm = 0 turns the write off. :: The write is turned on by wA (bit 9), which is 1. The imm bit is a don't-care when selR picks the ALU.
 
 > wA = 1 writes a register, rA = 00 is R0, rB = 01 is R1, aluOp = 11 is AND, and selR = 01 sends the ALU result back. 0xF6 AND 0x3C = 0x34 goes into R0.
 ```

@@ -187,10 +187,10 @@ endmodule
 ```quiz
 In the RAM above, the rising edge is at t = 15. Just before it, `we = 1`, `a = 7`, `wd = 101`, and `RAM[7]` still holds 000. What does `rd` show at t = 14 and at t = 16?
 
-- [ ] 101 at both times, because `we = 1` already stored the word. :: The word is stored only at the rising edge. Until t = 15 the memory still holds the old word.
+- [ ] 101 at both times: `we = 1` already stored the word. :: The word is stored only at the rising edge. Until t = 15 the memory still holds the old word.
 - [x] 000 at t = 14 (the old word), and 101 at t = 16 (the new word).
-- [ ] 000 at both times, because the new word only appears one whole cycle later. :: The read is plain wiring, so it follows the memory at once. After the edge at t = 15 the word is already there.
-- [ ] `x` at t = 14, and 101 at t = 16, because a write erases the old word first. :: A write replaces the word. It never goes through an unknown state. At t = 14 the old word 000 is still stored.
+- [ ] 000 at both times: the new word only appears one whole cycle later. :: The read is plain wiring, so it follows the memory at once. After the edge at t = 15 the word is already there.
+- [ ] `x` at t = 14, and 101 at t = 16: a write erases the old word first. :: A write replaces the word. It never goes through an unknown state. At t = 14 the old word 000 is still stored.
 
 > The write happens at the edge, t = 15. Before it, `rd = RAM[7]` still shows the old word, 000. After it, the same read shows 101. The read is combinational, so there is no extra cycle of delay.
 ```

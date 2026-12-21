@@ -150,10 +150,10 @@ hint: The write of 3 into register 2 happens at t = 25. Register 0 was written 5
 ```quiz
 A phone camera saves photos. The photos must still be there when the battery is flat for a month, and they are written only now and then. Which memory fits?
 
-- [ ] SRAM, because it is the fastest memory there is. :: SRAM is fast, but it loses its contents when power is lost. A flat battery would lose every photo.
+- [ ] SRAM: it is the fastest memory there is. :: SRAM is fast, but it loses its contents when power is lost. A flat battery would lose every photo.
 - [x] Flash, which can be rewritten and is non-volatile.
-- [ ] DRAM, because it is cheap and dense, so photos fit. :: DRAM is cheap, but its charge leaks within milliseconds even with power, and it is lost when the power is off.
-- [ ] ROM, because its contents can never be lost. :: ROM keeps its contents, but the camera could never write new photos to it.
+- [ ] DRAM: it is cheap and dense, so photos fit. :: DRAM is cheap, but its charge leaks within milliseconds even with power, and it is lost when the power is off.
+- [ ] ROM: its contents can never be lost. :: ROM keeps its contents, but the camera could never write new photos to it.
 
 > Photos need non-volatile storage that can be rewritten: Flash. SRAM and DRAM are volatile. A ROM cannot be written after it is built. Flash writes slowly, which is fine for photos.
 ```

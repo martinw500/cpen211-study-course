@@ -374,10 +374,10 @@ hint: 1024 = 0x400.
 ```quiz
 A program waits for KEY0 with `while (*KEY != 1) { }`, where `*KEY` has bit 0 for KEY0 and bit 1 for KEY1. A person holds both keys. Does the loop end?
 
-- [ ] Yes, because KEY0 is pressed and so bit 0 of the register is 1, which ends it. :: Bit 0 is 1, but the test compares the *whole* register, which is 0b11 = 3, with 1.
-- [ ] No, because pressed keys read 0, so the register `*KEY` is 0 and the test is true. :: The port inverts the pins, so pressed reads as 1 in software. Both keys down is 0b11.
+- [ ] Yes: KEY0 is pressed and so bit 0 of the register is 1, which ends it. :: Bit 0 is 1, but the test compares the *whole* register, which is 0b11 = 3, with 1.
+- [ ] No: pressed keys read 0, so the register `*KEY` is 0 and the test is true. :: The port inverts the pins, so pressed reads as 1 in software. Both keys down is 0b11.
 - [x] No: the register is 3, not 1, so the loop keeps going although KEY0 is down.
-- [ ] Yes, because `!= 1` is false for any number that is not zero, such as 3. :: `!= 1` is false only when the value is exactly 1. 3 is not 1, so the test is true.
+- [ ] Yes: `!= 1` is false for any number that is not zero, such as 3. :: `!= 1` is false only when the value is exactly 1. 3 is not 1, so the test is true.
 
 > `*KEY != 1` tests the whole register, so it is wrong whenever KEY1 is also down. To test KEY0 alone, mask: `(*KEY & 1u) == 0` keeps waiting while KEY0 is up.
 ```
@@ -426,9 +426,9 @@ int both_pressed(void) {
 The JTAG UART's control register reads 0x00000040. Can the program store a character right now without losing it?
 
 - [x] No: WSPACE is bits 31-16, which are 0, so the transmit FIFO is full.
-- [ ] Yes, because 0x40 is 64, which is the amount of free space left in the FIFO. :: The free space is the top half, bits 31-16. 0x40 sits in the low half, which holds other fields.
-- [ ] Yes, because the register is not zero, which means that the UART is ready. :: Only WSPACE matters. A nonzero register can still have WSPACE = 0.
-- [ ] No, because bit 6 is set, and that bit means the UART is busy right now. :: Bit 6 is not a status bit at all in this register. The field to test is WSPACE.
+- [ ] Yes: 0x40 is 64, which is the amount of free space left in the FIFO. :: The free space is the top half, bits 31-16. 0x40 sits in the low half, which holds other fields.
+- [ ] Yes: the register is not zero, which means that the UART is ready. :: Only WSPACE matters. A nonzero register can still have WSPACE = 0.
+- [ ] No: bit 6 is set, and that bit means the UART is busy right now. :: Bit 6 is not a status bit at all in this register. The field to test is WSPACE.
 
 > `0x00000040 >> 16` is 0, so WSPACE = 0 and the FIFO is full. Reading the wrong half of the register is the easiest polling bug: it gives a loop that either sends too early or never sends.
 ```

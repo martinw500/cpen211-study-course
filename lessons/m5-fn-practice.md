@@ -131,9 +131,9 @@ hint: f returns g(b) + a + j, with j = a = 5.
 From DDCA Exercise 6.21 (b): "Suppose Ben replaces the instruction at address 0x8014 with a nop." Which outcome?
 
 - [x] (3) A wrong value: 0x8030 loads a word nobody stored, so a0 = 14 + that word.
-- [ ] (4) It runs correctly, because `a` is also kept safely in `s4` as j. :: f does keep j in `s4`, but the line at 0x8030 still loads `a` from 0xC(sp), which now holds whatever was there before.
-- [ ] (2) It crashes, because the frame is now one word smaller than its `addi` reserved. :: The `addi sp, sp, -16` still runs, so the frame is the same size. One slot is simply left unwritten.
-- [ ] (1) An infinite loop, because `ra` is now stored at the wrong offset. :: Only the `sw a0` was removed. `ra` is still saved and restored at 0x4(sp).
+- [ ] (4) It runs correctly: `a` is also kept safely in `s4` as j. :: f does keep j in `s4`, but the line at 0x8030 still loads `a` from 0xC(sp), which now holds whatever was there before.
+- [ ] (2) It crashes: the frame is now one word smaller than its `addi` reserved. :: The `addi sp, sp, -16` still runs, so the frame is the same size. One slot is simply left unwritten.
+- [ ] (1) An infinite loop: `ra` is now stored at the wrong offset. :: Only the `sw a0` was removed. `ra` is still saved and restored at 0x4(sp).
 
 > Without the store, 0xC(sp) holds old memory. `t0` gets that unknown word, and a0 = g(3) + t0 + j = 9 + t0 + 5. (In RARS the old word happens to be 0, giving 14, but on a real machine it could be anything.)
 ```
@@ -141,10 +141,10 @@ From DDCA Exercise 6.21 (b): "Suppose Ben replaces the instruction at address 0x
 ```quiz
 From DDCA Exercise 6.21 (c)(ii): "Instructions at 0x803C and 0x8040 are replaced with nops." Which outcome?
 
-- [ ] (4) It runs correctly, because `ra` was never changed inside f after it was saved. :: f calls g at 0x802C, which writes `ra` = 0x8030. Without the `lw ra`, f still holds that value.
-- [ ] (3) An incorrect value, because `s4` is not restored for the caller. :: That is also true, but it never gets that far: f cannot get back to `test` at all.
+- [ ] (4) It runs correctly: `ra` was never changed inside f after it was saved. :: f calls g at 0x802C, which writes `ra` = 0x8030. Without the `lw ra`, f still holds that value.
+- [ ] (3) An incorrect value: `s4` is not restored for the caller. :: That is also true, but it never gets that far: f cannot get back to `test` at all.
 - [x] (2) It crashes: `ra` stays 0x8030, and each lap from there adds 16 to `sp`.
-- [ ] (1) An infinite loop that never crashes, because the same lines repeat forever. :: The lines do repeat, but each lap runs `addi sp, sp, 16`, so `sp` climbs until it leaves memory.
+- [ ] (1) An infinite loop that never crashes: the same lines repeat forever. :: The lines do repeat, but each lap runs `addi sp, sp, 16`, so `sp` climbs until it leaves memory.
 
 > `jr ra` keeps jumping to 0x8030, the line after `jal g`. Each lap adds 16 to `sp`, so `sp` climbs through memory until it leaves the stack, and the program crashes. (RARS stops with "address out of range".)
 ```
@@ -342,10 +342,10 @@ func:
 ```quiz
 The compiled `func` keeps `a` in `s0` across its recursive call instead of storing `a0` in the frame. Why is `s0` safe across that call, and what does `func` pay for it?
 
-- [ ] `s0` is safe because `jal` does not change any `s` register; nothing has to be paid for it. :: `jal` doesn't, but the callee might write `s0`. The callee here is `func` itself, which does write `s0`.
-- [ ] `s0` is not really safe: it only works because the recursive call happens to use a different `a`. :: Every call uses the same `a`, and `s0` would be safe even if they didn't, because each call saves and restores it.
+- [ ] `s0` is safe: `jal` does not change any `s` register; nothing has to be paid for it. :: `jal` doesn't, but the callee might write `s0`. The callee here is `func` itself, which does write `s0`.
+- [ ] `s0` is not really safe: it only works since the recursive call happens to use a different `a`. :: Every call uses the same `a`, and `s0` would be safe even if they didn't, because each call saves and restores it.
 - [x] Every callee hands `s0` back unchanged; `func` pays by saving its caller's `s0` at 8(sp).
-- [ ] `s0` is safe because the compiler keeps `sp` a multiple of 16, which protects the `s` registers. :: The 16-byte alignment pads the frame. It does nothing to protect any register.
+- [ ] `s0` is safe: the compiler keeps `sp` a multiple of 16, which protects the `s` registers. :: The 16-byte alignment pads the frame. It does nothing to protect any register.
 
 > `s0` is preserved: each call of `func` saves the old `s0` at 8(sp) before writing it, and restores it before returning. So the inner call gives `s0` back, and the outer call still finds its `a` there after `jal`.
 ```

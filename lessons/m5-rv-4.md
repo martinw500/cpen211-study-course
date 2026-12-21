@@ -251,10 +251,10 @@ divmod:
 ```quiz
 `a0` holds -7. After `srai t0, a0, 1` and `div t1, a0, a2` where `a2` holds 2, what are `t0` and `t1`?
 
-- [ ] Both are -4, because both halve the number. :: `div` rounds toward zero, so -7 / 2 is -3, not -4.
-- [ ] Both are -3, because both halve the number. :: The shift rounds down. -7 is `...1001`, and shifting right by 1 gives `...1100` = -4.
+- [ ] Both are -4: both halve the number. :: `div` rounds toward zero, so -7 / 2 is -3, not -4.
+- [ ] Both are -3: both halve the number. :: The shift rounds down. -7 is `...1001`, and shifting right by 1 gives `...1100` = -4.
 - [x] `t0` = -4 and `t1` = -3.
-- [ ] `t0` = 3 and `t1` = -3, because the shift drops the sign. :: `srai` copies the sign bit, so the result stays negative.
+- [ ] `t0` = 3 and `t1` = -3: the shift drops the sign. :: `srai` copies the sign bit, so the result stays negative.
 
 > `srai` rounds down (toward minus infinity): -3.5 becomes -4. `div` rounds toward zero: -3.5 becomes -3. For positive numbers and exact halves the two agree, so the difference only shows for negative odd numbers.
 ```

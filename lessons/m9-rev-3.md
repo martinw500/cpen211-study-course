@@ -19,10 +19,10 @@ CLK: 0*4 1*10 0*10 1*4
 D: 0*7 1*2 0*19
 ~~~
 
-- [ ] Both ignore it, because the glitch is too short to be stored by either kind of memory element. :: A latch is transparent the whole time the clock is high. Short or not, the blip goes straight through.
-- [ ] Both copy it, because while the clock is high, both of them let D through to Q without stopping it. :: A flip-flop's slave latch is open while the clock is high, but its master is shut, so D can't reach it.
+- [ ] Both ignore it: the glitch is too short to be stored by either kind of memory element. :: A latch is transparent the whole time the clock is high. Short or not, the blip goes straight through.
+- [ ] Both copy it: while the clock is high, both of them let D through to Q without stopping it. :: A flip-flop's slave latch is open while the clock is high, but its master is shut, so D can't reach it.
 - [x] The latch's Q blips too, since it is open; the flip-flop's Q stays put until the edge.
-- [ ] The flip-flop's Q blips, and the latch's Q holds, because a latch only takes D at the falling edge. :: Backwards: the latch is the transparent one, and the flip-flop is the one that samples only at an edge.
+- [ ] The flip-flop's Q blips, and the latch's Q holds: a latch only takes D at the falling edge. :: Backwards: the latch is the transparent one, and the flip-flop is the one that samples only at an edge.
 
 > That is why synchronous circuits use flip-flops: glitches in the logic between edges never get stored, as long as the logic settles before the next edge ([The D flip-flop](#/m3-mem-3)).
 ```
@@ -44,10 +44,10 @@ always_ff @(posedge clk)       always_ff @(posedge clk)
   begin n1 <= d; q <= n1; end    begin n1 = d; q = n1; end
 ~~~
 
-- [ ] A gives 1 and B gives 0, because nonblocking assignment passes `d` straight through to `q` at once. :: Backwards. With `<=`, `q` reads the old `n1` (0). With `=`, `q` reads the `n1` just set to 1.
-- [ ] Both give 1, because `n1` is set from `d` before `q` is set from `n1` in both versions of the block. :: Line order only matters for `=`. With `<=`, every right side is read before anything updates.
-- [ ] Both give 0, because a value needs two edges to pass through two lines whichever assignment you use. :: That's true for `<=` only. With `=`, the second line sees the new `n1` straight away.
-- [x] A gives 0 (two flip-flops: `d` needs two edges), and B gives 1 (`=` removed the `n1` flip-flop).
+- [ ] A gives 1 and B gives 0: nonblocking assignment passes `d` straight through to `q` at once. :: Backwards. With `<=`, `q` reads the old `n1` (0). With `=`, `q` reads the `n1` just set to 1.
+- [ ] Both give 1: `n1` is set from `d` before `q` is set from `n1` in both versions of the block. :: Line order only matters for `=`. With `<=`, every right side is read before anything updates.
+- [ ] Both give 0: a value needs two edges to pass through two lines whichever assignment you use. :: That's true for `<=` only. With `=`, the second line sees the new `n1` straight away.
+- [x] A gives 0, since `d` needs two edges, and B gives 1, since `=` removed `n1`.
 
 > With `<=`, `q` takes the value `n1` had *before* the edge, so A is a two-stage shift register. With `=`, `n1` changes first and `q` copies the new value, so B is one flip-flop. Using `=` in `always_ff` can silently delete a register ([Blocking and nonblocking assignment](#/m3-reg-4)).
 ```
@@ -64,9 +64,9 @@ always_ff @(posedge clk)       always_ff @(posedge clk)
 A Moore machine and a Mealy machine both detect the input pattern `11`. The second 1 arrives in the middle of a cycle. When does each machine's output go to 1?
 
 - [x] The Mealy output goes to 1 at once, mid-cycle. The Moore output waits for the next rising edge.
-- [ ] Both go to 1 at once, because both machines read the input continuously and react to it right away. :: A Moore output comes only from the state, and the state changes only at an edge.
-- [ ] Both wait for the next rising edge, because every output in a clocked circuit only changes at an edge. :: A Mealy output is combinational logic of the state *and* the input, so it moves when the input does.
-- [ ] The Moore output goes to 1 at once, and the Mealy output waits, because Mealy outputs are on the arrows. :: Backwards: being on the arrows is what lets a Mealy output respond to the input right away.
+- [ ] Both go to 1 at once: both machines read the input continuously and react to it right away. :: A Moore output comes only from the state, and the state changes only at an edge.
+- [ ] Both wait for the next rising edge: every output in a clocked circuit only changes at an edge. :: A Mealy output is combinational logic of the state *and* the input, so it moves when the input does.
+- [ ] The Moore output goes to 1 at once, and the Mealy output waits: Mealy outputs are on the arrows. :: Backwards: being on the arrows is what lets a Mealy output respond to the input right away.
 
 > A Mealy output answers a cycle earlier but can glitch with the input. A Moore output comes from flip-flops, so it is clean but a cycle later ([Moore and Mealy machines](#/m3-fsm-4)).
 ```
@@ -81,10 +81,10 @@ A Moore machine and a Mealy machine both detect the input pattern `11`. The seco
 ```quiz
 An FSM adds 1 to a counter in every cycle where `btn = 1`, with no wait-for-release state. The user taps the button once, for a tenth of a second, on a 50 MHz clock. What happens?
 
-- [ ] The counter goes up by 1, because one tap of the button is one rising edge on the `btn` signal. :: The FSM doesn't look for an edge. It adds 1 in every cycle that `btn` reads 1.
+- [ ] The counter goes up by 1: one tap of the button is one rising edge on the `btn` signal. :: The FSM doesn't look for an edge. It adds 1 in every cycle that `btn` reads 1.
 - [x] The counter goes up by about five million, once for every clock cycle that the button is held down.
-- [ ] The counter goes up by a few, because the button bounces and each bounce makes the FSM count once more. :: Bounce adds a few extra edges, but the real problem is far bigger: every clock cycle counts.
-- [ ] Nothing happens, because a press shorter than a second is filtered out by the FSM's state register. :: A state register doesn't filter anything. 0.1 s is five million cycles, each one seen.
+- [ ] The counter goes up by a few: the button bounces and each bounce makes the FSM count once more. :: Bounce adds a few extra edges, but the real problem is far bigger: every clock cycle counts.
+- [ ] Nothing happens: a press shorter than a second is filtered out by the FSM's state register. :: A state register doesn't filter anything. 0.1 s is five million cycles, each one seen.
 
 > 0.1 s × 50,000,000 cycles per second = 5,000,000 cycles with `btn = 1`. The fix is a wait state: count once on the way in, then stay until `btn` goes back to 0 ([Buttons: waiting for the release](#/m3-hdl-3)).
 ```
@@ -99,10 +99,10 @@ An FSM adds 1 to a counter in every cycle where `btn = 1`, with no wait-for-rele
 ```quiz
 Registers have tpcq = 50 ps and tsetup = 30 ps, and the logic between them has a critical path of 300 ps. What is the fastest clock?
 
-- [ ] 3.33 GHz, because the clock period only needs to cover the 300 ps it takes the logic to settle. :: The period must also cover the register's clock-to-Q delay before the logic starts and the setup time after.
-- [ ] 2.38 GHz, because the period is tpcq + tpd + tsetup + thold, and the hold time adds another 40 ps. :: Hold time is a separate constraint about the short path. It is not part of the clock period.
+- [ ] 3.33 GHz: the clock period only needs to cover the 300 ps it takes the logic to settle. :: The period must also cover the register's clock-to-Q delay before the logic starts and the setup time after.
+- [ ] 2.38 GHz: the period is tpcq + tpd + tsetup + thold, and the hold time adds another 40 ps. :: Hold time is a separate constraint about the short path. It is not part of the clock period.
 - [x] 2.63 GHz: the period must be at least 50 + 300 + 30 = 380 ps, and 1 / 380 ps is about 2.63 GHz.
-- [ ] 2.86 GHz, because the setup time overlaps the clock-to-Q delay, so the period is 50 + 300 ps. :: They don't overlap: clock-to-Q happens at the start of the cycle and setup at the end.
+- [ ] 2.86 GHz: the setup time overlaps the clock-to-Q delay, so the period is 50 + 300 ps. :: They don't overlap: clock-to-Q happens at the start of the cycle and setup at the end.
 
 > Tc ≥ tpcq + tpd + tsetup = 380 ps, so f = 1,000,000 / 380 ≈ 2630 MHz. The 80 ps of register overhead is paid every cycle, which comes back in Module 7 when a pipeline gets many stages ([How fast can the clock go?](#/m3-time-2)).
 ```

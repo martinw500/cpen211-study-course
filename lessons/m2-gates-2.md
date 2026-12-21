@@ -55,7 +55,16 @@ endmodule
 ```
 
 ```quiz
-A gate is drawn with an OR body, a bubble on each input, and no bubble on the output. Which standard gate is it?
+This gate has an OR body, a bubble on each input, and no bubble on the output:
+
+~~~figure
+circuit
+An OR body with bubbles on both inputs
+y = OR ~a ~b
+out y
+~~~
+
+Which standard gate is it?
 
 - [ ] A NOR gate, with its bubble on the output :: A NOR has its bubble on the output. Here the bubbles are on the inputs, and that changes the gate.
 - [x] A NAND gate
@@ -348,10 +357,10 @@ Read it from the output, one gate at a time. The last gate is a NAND with both i
 ```quiz
 `n5 = NOR(n2, n4)` feeds a NAND whose two inputs are both `n5`. Together, those two gates act as which single gate on `n2` and `n4`?
 
-- [ ] NOR, because both gates start with N :: The NAND with both inputs tied is a NOT, and it undoes the NOR's output bubble. That leaves the OR, not a NOR.
-- [ ] AND, because the NAND is built on AND :: Look at the body of the first gate. It is a NOR, so the pair is built on OR, not AND.
+- [ ] NOR: both gates start with N :: The NAND with both inputs tied is a NOT, and it undoes the NOR's output bubble. That leaves the OR, not a NOR.
+- [ ] AND: the NAND is built on AND :: Look at the body of the first gate. It is a NOR, so the pair is built on OR, not AND.
 - [x] OR, since the two bubbles cancel
-- [ ] XOR, because it compares the two inputs :: The two gates do not compare their inputs. A NOR followed by a NOT only ever gives the OR.
+- [ ] XOR: it compares the two inputs :: The two gates do not compare their inputs. A NOR followed by a NOT only ever gives the OR.
 
 > A NAND with both inputs tied together is a NOT gate. A NOR followed by a NOT is an OR, because the two bubbles cancel.
 ```

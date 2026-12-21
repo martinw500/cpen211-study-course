@@ -121,10 +121,10 @@ Two more instructions, in one line: `lh` and `lhu` load a 2-byte **halfword** th
 ```quiz
 The memory byte at some address is 0x80. After `lb t0, 0(a0)` and `lbu t1, 0(a0)`, what are `t0` and `t1`?
 
-- [ ] Both are 128, because it is the same byte. :: The memory byte is the same, but the extension is not. `lb` sees bit 7 as a sign bit and fills the top with 1s.
-- [x] `t0` = -128 (0xFFFFFF80) and `t1` = 128 (0x00000080).
-- [ ] Both are -128, because the top bit is 1. :: Only `lb` treats the top bit as a sign. `lbu` always fills with zeros.
-- [ ] `t0` = 128 and `t1` = -128, because `u` means upside down. :: `u` means unsigned. The unsigned load can never give a negative number.
+- [ ] Both are 128: it is the same byte. :: The memory byte is the same, but the extension is not. `lb` sees bit 7 as a sign bit and fills the top with 1s.
+- [x] `t0` = -128 and `t1` = 128.
+- [ ] Both are -128: the top bit is 1. :: Only `lb` treats the top bit as a sign. `lbu` always fills with zeros.
+- [ ] `t0` = 128 and `t1` = -128: `u` means upside down. :: `u` means unsigned. The unsigned load can never give a negative number.
 
 > 0x80 = 1000 0000, so bit 7 is 1. `lb` copies that 1 into the top 24 bits and gives 0xFFFFFF80 = -128. `lbu` zero-extends and gives 128.
 ```

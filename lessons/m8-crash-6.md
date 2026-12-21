@@ -190,10 +190,10 @@ p = &b;
 *p = *p + a;
 ~~~
 
-- [ ] a = 1 and b = 2, because `q` is a copy of `p`, so writing through `q` changes only the copy. :: Copying a pointer copies the *address*. Both point to `a`, so `*q = 5` writes into `a` itself.
-- [ ] a = 5 and b = 3, because the last line adds the *original* a (1) to b, since `p` no longer points at a. :: `a` is 5 by then (set through `q`), and `*p + a` reads a's value now: b = 2 + 5 = 7.
+- [ ] a = 1 and b = 2: `q` is a copy of `p`, so writing through `q` changes only the copy. :: Copying a pointer copies the *address*. Both point to `a`, so `*q = 5` writes into `a` itself.
+- [ ] a = 5 and b = 3: the last line adds the *original* a (1) to b, since `p` no longer points at a. :: `a` is 5 by then (set through `q`), and `*p + a` reads a's value now: b = 2 + 5 = 7.
 - [x] a = 5 and b = 7: `*q = 5` writes into `a`; then `p` points at `b`, and b = 2 + 5 = 7.
-- [ ] a = 7 and b = 2, because `p` still points at `a` when the last line runs, so `a` gets 5 + 2. :: `p = &b` moved `p` to `b` before the last line. Only `b` changes there.
+- [ ] a = 7 and b = 2: `p` still points at `a` when the last line runs, so `a` gets 5 + 2. :: `p = &b` moved `p` to `b` before the last line. Only `b` changes there.
 
 > `p` and `q` both hold a's address, so `*q = 5` sets a = 5. Then `p = &b` points p at b, and `*p = *p + a` sets b = 2 + 5 = 7.
 ```
@@ -237,10 +237,10 @@ The compiler uses exactly the patterns from Crash 5:
 ```quiz
 A function has three local variables: `int i` (a loop counter), `int buf[4]`, and `int x`, whose address is passed as `scanf("%d", &x)`. Which ones must the compiler keep in memory (the stack frame) rather than in a register?
 
-- [ ] All three, because local variables always live on the stack, and only arguments ever go in registers. :: Plain locals like `i` usually live in registers: that's faster and they need no address.
-- [ ] Only `i`, because a loop counter changes every pass and so it must be stored to memory each time. :: Changing often is exactly what registers are good at. `i` stays in a register.
+- [ ] All three: local variables always live on the stack, and only arguments ever go in registers. :: Plain locals like `i` usually live in registers: that's faster and they need no address.
+- [ ] Only `i`: a loop counter changes every pass and so it must be stored to memory each time. :: Changing often is exactly what registers are good at. `i` stays in a register.
 - [x] `buf` and `x`: an array needs consecutive addresses, and `&x` needs x to have an address at all.
-- [ ] None of them, because a compiler is always able to fit three small variables into its spare registers. :: Fitting isn't the problem. A register has no address, so `&x` and `buf[i]` can't point into one.
+- [ ] None of them: a compiler is always able to fit three small variables into its spare registers. :: Fitting isn't the problem. A register has no address, so `&x` and `buf[i]` can't point into one.
 
 > Registers have no addresses. Anything whose address is taken (`&x`) or that is indexed (`buf[i]` means "address of buf + 4i") must live in memory.
 ```
@@ -684,10 +684,10 @@ copy_inverted:
 ```quiz
 Extra practice: a program waits for KEY0 with `while (*KEY != 1) { }`, where `*KEY` has bit 0 for KEY0 and bit 1 for KEY1. A person holds both keys. Does the loop end?
 
-- [ ] Yes, because KEY0 is pressed and so bit 0 of the register is 1, which ends it. :: Bit 0 is 1, but the test compares the *whole* register, which is 0b11 = 3, with 1.
-- [ ] No, because pressed keys read 0, so the register `*KEY` is 0 and the test is true. :: The port inverts the pins, so pressed reads as 1 in software. Both keys down is 0b11.
+- [ ] Yes: KEY0 is pressed and so bit 0 of the register is 1, which ends it. :: Bit 0 is 1, but the test compares the *whole* register, which is 0b11 = 3, with 1.
+- [ ] No: pressed keys read 0, so the register `*KEY` is 0 and the test is true. :: The port inverts the pins, so pressed reads as 1 in software. Both keys down is 0b11.
 - [x] No: the register is 3, not 1, so the loop keeps going although KEY0 is down.
-- [ ] Yes, because `!= 1` is false for any number that is not zero, such as 3. :: `!= 1` is false only when the value is exactly 1. 3 is not 1, so the test is true.
+- [ ] Yes: `!= 1` is false for any number that is not zero, such as 3. :: `!= 1` is false only when the value is exactly 1. 3 is not 1, so the test is true.
 
 > `*KEY != 1` tests the whole register, so it is wrong whenever KEY1 is also down. To test KEY0 alone, mask: `(*KEY & 1u) == 0` keeps waiting while KEY0 is up.
 ```

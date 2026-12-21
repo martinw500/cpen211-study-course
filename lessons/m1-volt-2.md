@@ -315,7 +315,7 @@ From DDCA Exercise 1.81: can Ben's buffer **drive** an LVTTL receiver (VIL = 0.8
 
 - [ ] Yes. Ben's VOH of 3.0 V is above LVTTL's VIH of 2.0 V, so it works. :: The 1 side does pass. But a driver has to satisfy both sides, and the 0 side fails.
 - [ ] Yes. Ben's circuit works as a buffer, and any buffer can drive any gate. :: Being a buffer says nothing about the levels. Compatibility is checked with the actual numbers.
-- [x] No. Ben's VOL (1.2 V) is above LVTTL's VIL (0.8 V).
+- [x] No. Ben's VOL of 1.2 V is above LVTTL's VIL of 0.8 V.
 - [ ] No. Ben's VOH of 3.0 V is higher than LVTTL's VOH of 2.4 V. :: A higher VOH is not a problem. A 1 only needs to reach VIH.
 
 > Ben's 0 can be as high as 1.2 V, and LVTTL only promises to read a 0 up to 0.8 V, so the 1.2 V sits in LVTTL's forbidden zone. LVCMOS is no better (VIL = 0.9 V). Ben's buffer can receive from both families but cannot drive either.

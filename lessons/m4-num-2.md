@@ -244,9 +244,9 @@ endmodule
 ```quiz
 A designer's saturating U4.4 adder outputs `8'h00` instead of `8'hFF` when the sum overflows. "Zero is safer than a big number." What does 12 + 7.5 give, and why is that a poor choice?
 
-- [ ] 0, and that is fine, because 0 is the safest value. :: The point of saturating is to stay as close as possible to the true answer. 0 is further from 19.5 than the wrapped 3.5.
-- [ ] 15.9375, because the carry still forces all 1s. :: The carry only picks between the mux inputs. With `8'h00` on that input, the output is 0.
-- [ ] 3.5, because the mux only acts on signed numbers. :: The mux acts on the carry out. With the carry at 1, it picks `8'h00`.
+- [ ] 0, and that is fine: 0 is the safest value. :: The point of saturating is to stay as close as possible to the true answer. 0 is further from 19.5 than the wrapped 3.5.
+- [ ] 15.9375: the carry still forces all 1s. :: The carry only picks between the mux inputs. With `8'h00` on that input, the output is 0.
+- [ ] 3.5: the mux only acts on signed numbers. :: The mux acts on the carry out. With the carry at 1, it picks `8'h00`.
 - [x] 0, which is even further from 19.5 than wrapping.
 
 > The carry out is 1, so the mux picks `8'h00`, giving 0. The true answer is 19.5. Wrapping gave 3.5, and 0 is worse still: a bright pixel goes fully black. Saturation picks the largest value because it is the closest one the format can hold.
@@ -306,10 +306,10 @@ endmodule
 ```quiz
 Someone reuses the unsigned rule in the Q4.4 adder: "saturate to `8'h7F` whenever the carry out is 1". What does −2 + −1 give?
 
-- [ ] −3, because the carry out is 0 for this sum. :: `1110.0000 + 1111.0000` = `1 1101.0000`. The carry out is 1.
+- [ ] −3: the carry out is 0 for this sum. :: `1110.0000 + 1111.0000` = `1 1101.0000`. The carry out is 1.
 - [x] 7.9375, though the true answer −3 fits.
-- [ ] −8, because both inputs are negative. :: This rule only ever outputs `8'h7F` on a carry. It never looks at the signs.
-- [ ] −3, because a carry out means the answer is exact. :: A carry out does make the rule fire here, so the mux picks `8'h7F`.
+- [ ] −8: both inputs are negative. :: This rule only ever outputs `8'h7F` on a carry. It never looks at the signs.
+- [ ] −3: a carry out means the answer is exact. :: A carry out does make the rule fire here, so the mux picks `8'h7F`.
 
 > Two negative inputs both have a 1 in the top column, so their sum always makes a carry out, even when the answer fits ([Signed overflow](#/m1-sign-4): carry out is not overflow). So the unsigned rule replaces a correct −3 with +7.9375, a loud click from a sum that never overflowed. Signed formats need the signed overflow rule.
 ```

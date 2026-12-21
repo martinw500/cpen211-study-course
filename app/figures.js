@@ -327,11 +327,15 @@ Object.assign(FIGS, {
     }
     return { h: 336, svg: o, note: "Each arrow to the left is a carry. Each arrow down is a sum: it lands in the cell straight below, which is one cell number lower in the next row. The left cell's carry drops into the next row's left cell. Every cell also takes its own AND-gate bit (not drawn)." };
   } },
-  sevenseg: { label: "A 7-segment display", init: { s0: 0, s1: 1, s2: 1, s3: 0, s4: 0, s5: 0, s6: 0 }, draw: s => {
-    const on = [0, 1, 2, 3, 4, 5, 6].map(i => s["s" + i]), v = on.reduce((t, b, i) => t + (b << i), 0);
+  sevenseg: { label: "A 7-segment display", init: { s0: 0, s1: 1, s2: 1, s3: 0, s4: 0, s5: 0, s6: 0, low: 0 }, draw: s => {
+    // low=1: active-low, like the FPGA's HEX pins in Lab 4: a 0 lights the segment.
+    const on = [0, 1, 2, 3, 4, 5, 6].map(i => s["s" + i]), lit = on.map(b => s.low ? !b : !!b), v = on.reduce((t, b, i) => t + (b << i), 0);
     const P = [[190, 20, 100, 22], [294, 44, 22, 86], [294, 158, 22, 86], [190, 246, 100, 22], [164, 158, 22, 86], [164, 44, 22, 86], [190, 133, 100, 22]];
-    return { h: 280, svg: P.map(([x, y, w, h], i) => `<g class="bit" data-bit="s${i}" role="button" tabindex="0" aria-label="segment ${i} is ${on[i] ? "on" : "off"}, press to flip"><rect class="led ${on[i] ? "lit" : ""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>${txt(x + w / 2, y + h / 2 + 5, i)}</g>`).join("")
-      + txt(510, 110, "bits 6 to 0", "sm mut") + txt(510, 142, [...on].reverse().join(""), "big") + txt(510, 172, "0x" + v.toString(16).toUpperCase().padStart(2, "0"), "onT"),
-      note: `Segments on: ${on.map((b, i) => b ? i : "").filter(x => x !== "").join(", ") || "none"}. Each one is the bit with the same number.` };
+    const L = [[240, 12], [336, 92], [336, 206], [240, 290], [144, 206], [144, 92], [144, 144]];
+    return { h: 300, svg: P.map(([x, y, w, h], i) => `<g class="bit" data-bit="s${i}" role="button" tabindex="0" aria-label="segment ${"abcdefg"[i]}, bit ${i}, is ${lit[i] ? "lit" : "dark"}, press to flip"><rect class="led ${lit[i] ? "lit" : ""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>${txt(x + w / 2, y + h / 2 + 5, i)}</g>` + txt(L[i][0], L[i][1] + 5, "abcdefg"[i], "sm mut")).join("")
+      + txt(436, 100, "segment", "sm mut", "end") + txt(436, 124, "bit", "sm mut", "end") + txt(436, 156, "value", "sm mut", "end")
+      + [6, 5, 4, 3, 2, 1, 0].map((i, k) => txt(462 + k * 26, 100, "abcdefg"[i], "sm mut") + txt(462 + k * 26, 124, i, "sm mut") + txt(462 + k * 26, 158, on[i], "big")).join("")
+      + txt(540, 192, "0x" + v.toString(16).toUpperCase().padStart(2, "0"), "onT"),
+      note: (s.low ? "Active-low: a segment lights when its bit is <b>0</b>. " : "A segment lights when its bit is 1. ") + `Lit: ${lit.map((b, i) => b ? "abcdefg"[i] : "").filter(x => x).join(", ") || "none"}. The number in each segment is its bit.` };
   } },
 });

@@ -474,9 +474,9 @@ done:
 ```quiz
 This `collatz` is called with `a0` = 0. What happens?
 
-- [ ] It returns 0, because 0 is below 1 and the loop leaves at once. :: The only test is `beq a0, t1, done`, which leaves on an exact 1. It does not look for "below".
-- [ ] It returns 1, because 0 is halved once and then the loop ends. :: Halving 0 gives 0 again. It never gets closer to 1.
-- [ ] It stops with an error, because 0 is an invalid input for it. :: The CPU does not know which inputs are valid. It runs the instructions as written.
+- [ ] It returns 0: 0 is below 1 and the loop leaves at once. :: The only test is `beq a0, t1, done`, which leaves on an exact 1. It does not look for "below".
+- [ ] It returns 1: 0 is halved once and then the loop ends. :: Halving 0 gives 0 again. It never gets closer to 1.
+- [ ] It stops with an error: 0 is an invalid input for it. :: The CPU does not know which inputs are valid. It runs the instructions as written.
 - [x] It never finishes: 0 halves to 0, which never equals 1.
 
 > A loop that leaves on `==` is only safe for inputs that can reach that value. 0 never reaches 1, so the loop runs until the checks stop it with "never finished".

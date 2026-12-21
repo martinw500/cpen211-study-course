@@ -45,10 +45,10 @@ In hardware this is almost free. A B-type word stores its offset's sign in bit 3
 ```quiz
 How often does the static rule guess the slides' `bge` wrong in one run of the loop?
 
-- [ ] 10 times, because the rule guesses taken and the branch is not taken 10 times. :: The `bge` jumps forward, to Done, so the rule guesses *not* taken.
+- [ ] 10 times: the rule guesses taken and the branch is not taken 10 times. :: The `bge` jumps forward, to Done, so the rule guesses *not* taken.
 - [x] Once: it jumps forward, so it guesses not taken, and only the last run is taken.
-- [ ] Never, because the loop's backward `j For` tells the predictor that this is a loop. :: The rule looks only at the branch's own offset. `j` is not a conditional branch, so nothing is guessed for it.
-- [ ] 11 times, because a fixed rule can't learn, so it is wrong every time the loop runs. :: Not learning doesn't make it always wrong. Here its guess, not taken, is right 10 times out of 11.
+- [ ] Never: the loop's backward `j For` tells the predictor that this is a loop. :: The rule looks only at the branch's own offset. `j` is not a conditional branch, so nothing is guessed for it.
+- [ ] 11 times: a fixed rule can't learn, so it is wrong every time the loop runs. :: Not learning doesn't make it always wrong. Here its guess, not taken, is right 10 times out of 11.
 
 > `bge s0, t0, Done` has a positive offset, so static prediction guesses not taken. It is right for i = 0 to 9 and wrong once, at i = 10. This loop happens to be written with its test at the top, so the forward rule fits it well.
 ```

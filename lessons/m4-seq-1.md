@@ -111,10 +111,10 @@ always_ff @(posedge clk) begin
 end
 ~~~
 
-- [ ] 0, because reset is listed first. :: Being first is the problem. When both assignments run, the later one wins, and the first is discarded.
+- [ ] 0: reset is listed first. :: Being first is the problem. When both assignments run, the later one wins, and the first is discarded.
 - [x] 3
-- [ ] 2, because the two assignments cancel and `q` holds. :: Nothing cancels. Both lines assign, and the later one (`q + 1`) is the value that gets stored.
-- [ ] `x`, because two lines drive `q` at once. :: Inside one block the lines run in order, so there is no conflict. The later assignment simply wins.
+- [ ] 2: the two assignments cancel and `q` holds. :: Nothing cancels. Both lines assign, and the later one (`q + 1`) is the value that gets stored.
+- [ ] `x`: two lines drive `q` at once. :: Inside one block the lines run in order, so there is no conflict. The later assignment simply wins.
 
 > `reset` is 1, so the first line says 0. `q < 5` is also true (2 < 5), so the second line says 3, and it comes later, so `q` becomes 3. At `q = 5` the second `if` would be false and the reset would work, so a test that only resets at the limit passes.
 ```

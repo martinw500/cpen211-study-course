@@ -9,10 +9,10 @@ From Lecture 18 (Nov 12), slide 10: "'ecall' is software trap #11, but this is d
 ```quiz
 Bare-metal code on the board runs `ecall`, and later stores 1 to `msip`. One handler serves both. Which statement about what the handler must do is right?
 
-- [ ] Both: add 4 to `mepc`, because both were caused by an instruction in the program. :: The `msip` store finished normally. Its interrupt arrives between instructions, so `mepc` already points at the next one.
-- [ ] Both: return to `mepc` unchanged, because `ecall` and the store each finished normally. :: `ecall` is a trap: `mepc` points at the `ecall` itself, which would run again.
-- [x] `ecall` (0x0000000B): add 4 to `mepc`. `msip` (0x80000003): leave `mepc`, clear `msip`.
-- [ ] `ecall`: clear `msip` first. `msip`: add 4, because that interrupt is a request from software. :: It is the other way round. Only the `msip` interrupt has a request to clear.
+- [ ] Both: add 4 to `mepc`, since both were caused by an instruction in the program. :: The `msip` store finished normally. Its interrupt arrives between instructions, so `mepc` already points at the next one.
+- [ ] Both: return to `mepc` unchanged, since `ecall` and the store each finished normally. :: `ecall` is a trap: `mepc` points at the `ecall` itself, which would run again.
+- [x] `ecall`: add 4 to `mepc`. `msip`: leave `mepc` and clear `msip`.
+- [ ] `ecall`: clear `msip` first. `msip`: add 4, since that interrupt is a request from software. :: It is the other way round. Only the `msip` interrupt has a request to clear.
 
 > `ecall` is trap 11 (bit 31 = 0): `mepc` points at the `ecall`, so the handler skips it. The `msip` interrupt (bit 31 = 1, number 3) arrives between instructions, so `mepc` is already right, and the request stays up until the ISR writes 0 to `msip`. The manual's software-interrupt ISR does exactly that: `sw zero, 16(t0)` with `t0` = 0xFF202100, the `msip` register at 0xFF202110.
 ```

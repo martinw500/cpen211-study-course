@@ -464,9 +464,9 @@ The data holds a trap on purpose: `solo` is `.ascii "!"` with no 0, and `nothing
 ```quiz
 Someone leaves out the test `beq t0, a0, no` and reads `-1(t0)` straight away. With the data above, which call now gives a wrong answer?
 
-- [ ] `endswith_bang("wow")`, because the byte before the terminator is a letter. :: That reads the final 'w', which is not '!', so the answer 0 is right.
-- [ ] `endswith_bang("!wow")`, because the '!' is at the start, not the end. :: The function only looks at the last character, the 'w', so 0 is right.
-- [ ] `endswith_bang("wow!")`, because the loop stops one byte too early. :: This one is read correctly. The last character is the '!' at `-1(t0)`.
+- [ ] `endswith_bang("wow")`: the byte before the terminator is a letter. :: That reads the final 'w', which is not '!', so the answer 0 is right.
+- [ ] `endswith_bang("!wow")`: the '!' is at the start, not the end. :: The function only looks at the last character, the 'w', so 0 is right.
+- [ ] `endswith_bang("wow!")`: the loop stops one byte too early. :: This one is read correctly. The last character is the '!' at `-1(t0)`.
 - [x] `endswith_bang("")`, which reads the `!` just before the empty string.
 
 > For the empty string, `p - 1` is the byte before the string starts. Here that byte is a `!` from another string, so the answer comes out as 1 instead of 0. A string function must handle length 0 on purpose.

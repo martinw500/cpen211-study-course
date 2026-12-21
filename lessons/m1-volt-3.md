@@ -95,10 +95,10 @@ The textbook chooses VIL and VIH where the slope is exactly -1 (the **unity gain
 ```quiz
 In the table above, between which two neighbouring Vin points is the output changing **fastest** for each volt of input?
 
-- [ ] 0.0 V to 0.5 V, because that is where the input starts to change. :: The output moves from 3.3 V to 3.25 V, only 0.05 V, over that whole half volt.
-- [ ] 2.3 V to 2.8 V, because the output ends at 0 V there. :: The output only moves from 0.1 V to 0.05 V over that range. The curve is nearly flat here.
+- [ ] 0.0 V to 0.5 V: that is where the input starts to change. :: The output moves from 3.3 V to 3.25 V, only 0.05 V, over that whole half volt.
+- [ ] 2.3 V to 2.8 V: the output ends at 0 V there. :: The output only moves from 0.1 V to 0.05 V over that range. The curve is nearly flat here.
 - [x] 1.5 V to 2.0 V, where the output drops from 1.9 V to 0.5 V.
-- [ ] 1.0 V to 1.5 V, because VIL = 1.0 V is where it starts. :: The output falls 1.3 V over 0.5 V of input there, a slope of about -2.6. The 1.5 V to 2.0 V step falls 1.4 V, which is steeper.
+- [ ] 1.0 V to 1.5 V: VIL = 1.0 V is where it starts. :: The output falls 1.3 V over 0.5 V of input there, a slope of about -2.6. The 1.5 V to 2.0 V step falls 1.4 V, which is steeper.
 
 > The slope is output change divided by input change. 1.5 V to 2.0 V: (0.5 − 1.9) / 0.5 = −2.8, the steepest. 1.0 V to 1.5 V gives −2.6, and the end segments have slopes near −0.1. The steep middle is where gain is more than 1.
 ```

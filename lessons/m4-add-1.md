@@ -162,10 +162,10 @@ endmodule
 ```quiz
 A classmate says: "S is the 3-input XOR, so Cout must be some kind of XOR too." For A = 1, B = 1, Cin = 0, what are S and Cout, and what is wrong with the idea?
 
-- [ ] S = 0 and Cout = 0, because XOR of two ones is 0 for both outputs of the adder. :: The sum 1 + 1 + 0 is `10`, so the carry is 1. Cout is not 0.
+- [ ] S = 0 and Cout = 0: XOR of two ones is 0 for both outputs of the adder. :: The sum 1 + 1 + 0 is `10`, so the carry is 1. Cout is not 0.
 - [x] S = 0 and Cout = 1: Cout is the majority gate, not parity.
-- [ ] S = 1 and Cout = 1, because there are two ones and a zero. :: Add them: 1 + 1 + 0 = `10`. The low bit, S, is 0.
-- [ ] S = 1 and Cout = 0, because XOR of 1, 1, 0 is 1. :: XOR of two ones is 0, because XOR is 1 only for an odd count of ones. 1 + 1 + 0 = `10`, so S = 0 and the carry is 1.
+- [ ] S = 1 and Cout = 1: there are two ones and a zero. :: Add them: 1 + 1 + 0 = `10`. The low bit, S, is 0.
+- [ ] S = 1 and Cout = 0: XOR of 1, 1, 0 is 1. :: XOR of two ones is 0, because XOR is 1 only for an odd count of ones. 1 + 1 + 0 = `10`, so S = 0 and the carry is 1.
 
 > 1 + 1 + 0 = `10`, so S = 0 and Cout = 1. The 3-input XOR answers "is the number of ones odd?", which is exactly the sum bit. The carry asks "are there two or more ones?", which is the majority gate. They are different questions, so they are different gates.
 ```

@@ -103,10 +103,10 @@ endmodule
 
 With `a = 1`, what is `y`?
 
-- [ ] `x`, because `y` is assigned before `n1` has a value. :: Each `assign` is a gate that is always connected. There is no "before". `n1` is driven by `~a` the whole time.
-- [ ] 0, because the first line reads `n1` while it is still 0. :: There is no starting value that the first line reads. Both gates react to `a` at once.
+- [ ] `x`: `y` is assigned before `n1` has a value. :: Each `assign` is a gate that is always connected. There is no "before". `n1` is driven by `~a` the whole time.
+- [ ] 0: the first line reads `n1` while it is still 0. :: There is no starting value that the first line reads. Both gates react to `a` at once.
 - [x] 1: `n1 = ~1 = 0`, then `y = ~0 = 1`.
-- [ ] 0, because the last `assign` runs last and replaces `y`. :: The last `assign` drives `n1`, not `y`, and an `assign` never "runs" once. It is a connection.
+- [ ] 0: the last `assign` runs last and replaces `y`. :: The last `assign` drives `n1`, not `y`, and an `assign` never "runs" once. It is a connection.
 
 > The same wires, however the lines are ordered: `a` goes through a NOT to `n1`, and `n1` goes through a NOT to `y`. Two NOTs give back the original bit, so `y = 1`.
 ```

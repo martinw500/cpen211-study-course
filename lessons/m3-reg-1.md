@@ -214,10 +214,10 @@ Why one unit *after* the edge, and not at it? At t = 15 two things happen in the
 ```quiz
 In the diagram above, what is `q` at t = 12?
 
-- [ ] 9, because `d` became 9 at t = 6. :: `d` became 9, but `q` loads only at a rising edge. The next one is at t = 15.
+- [ ] 9: `d` became 9 at t = 6. :: `d` became 9, but `q` loads only at a rising edge. The next one is at t = 15.
 - [x] 3, loaded at the edge at t = 5.
-- [ ] `x`, because `q` is only defined right after an edge. :: `q` holds its value for the whole cycle. It is 3 from t = 5 until t = 15.
-- [ ] 0, because the clock is low at t = 12. :: The clock level does not set `q`. A flip-flop holds its last loaded value while the clock is low.
+- [ ] `x`: `q` is only defined right after an edge. :: `q` holds its value for the whole cycle. It is 3 from t = 5 until t = 15.
+- [ ] 0: the clock is low at t = 12. :: The clock level does not set `q`. A flip-flop holds its last loaded value while the clock is low.
 
 > The edge at t = 5 loaded `d = 3`. The check then set `d = 9` at t = 6, but no edge comes until t = 15. So from t = 5 to t = 15, `q` stays 3.
 ```
@@ -381,7 +381,7 @@ assign y = q + 1;
 
 - [ ] Both store 7: the adder is the same in both. :: The adder is the same, but it sits in a different place. In B it comes after the register.
 - [ ] A stores 6 and B stores 7. :: It is the other way round. In A the adder sits in front of the register, so the register loads the sum.
-- [x] A stores 7, and B stores 6 (its output `y` shows 7).
+- [x] A stores 7, and B stores 6 while its output `y` shows 7.
 - [ ] Both store 6, because the adder only runs after the edge. :: An adder is combinational and works all the time. In A its output, 7, is waiting at D when the edge comes.
 
 > In A, the adder is in front of the register: D sees 6 + 1 = 7, and the edge stores 7. In B, the register stores `d` itself, 6, and the adder after it shows `y` = 7. Where the logic sits, before or after the register, decides what gets stored.

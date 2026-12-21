@@ -205,7 +205,7 @@ From Lab 8: "How does the program let the processor know it exit the program? Wh
 
 - [ ] The processor notices that the last instruction in the file has run and stops by itself, so leaving the exit out is harmless. :: A CPU has no idea where your program ends. It fetches the next word, and the next, as long as there is power.
 - [ ] The program writes 0 into `a0`, and Linux sees the 0 and stops it. :: `a0` holds the exit code, but Linux only looks at it once `ecall` has run with 93 in `a7`. Writing a register alone asks for nothing.
-- [x] The program calls exit with `ecall` (`a7` = 93). Without it, the CPU runs on into the bytes after the code.
+- [x] The program calls exit with `ecall`. Without it, the CPU runs on into the bytes after the code.
 - [ ] The assembler adds an exit at the end of every file. :: It adds nothing. It translates exactly the lines you wrote.
 
 > The exit service is the only clean way out. Without it, the instruction after your last one is whatever bytes the linker put next (often the data, or zeros), and the CPU tries to run them as instructions.
@@ -254,10 +254,10 @@ From Lab 8: "How does the processor know where to start executing the program?"
 ```quiz
 A program counts how many times a button was pressed in a variable that starts at 0 and changes as it runs. It also holds a table of seven error messages that never change. Where do they belong?
 
-- [ ] The counter in `.text` because code updates it, and the messages in `.data` because they are only text. :: `.text` is read-only code. A counter stored there could never be updated, and the messages have no reason to be writable.
+- [ ] The counter in `.text`: code updates it, and the messages in `.data` because they are only text. :: `.text` is read-only code. A counter stored there could never be updated, and the messages have no reason to be writable.
 - [x] The counter in `.data` (read-write), the messages in `.rodata` (read-only).
-- [ ] Both in `.bss`, because they are data. :: `.bss` is for data that starts at 0. The messages have to start as specific letters, so they need stored bytes.
-- [ ] Both on the stack, because it is the only writable part. :: The stack is for a function's temporary values. Data that lives for the whole program belongs in a data section.
+- [ ] Both in `.bss`: they are data. :: `.bss` is for data that starts at 0. The messages have to start as specific letters, so they need stored bytes.
+- [ ] Both on the stack: it is the only writable part. :: The stack is for a function's temporary values. Data that lives for the whole program belongs in a data section.
 
 > The split matches who may change what. Read-write values go in `.data` (or `.bss` if they start at 0). Things that must never change go in `.rodata`, so that a bug writing to them is stopped by the hardware.
 ```

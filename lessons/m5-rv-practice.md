@@ -179,10 +179,10 @@ avg:
 ```quiz
 `a0` holds -17 and `a1` holds 5. After `rem t0, a0, a1`, what does `t0` hold?
 
-- [x] -2, so that -3 * 5 + (-2) = -17.
-- [ ] 3, because -17 = -4 * 5 + 3 when rounding down. :: That is the remainder when the quotient rounds down. `rem` goes with `div`, which rounds toward zero.
-- [ ] 2, because a remainder is never allowed to be negative. :: In RISC-V the remainder takes the sign of the dividend.
-- [ ] -3, because `rem` returns the same value as `div` here. :: -3 is `div`'s result. `rem` is what is left over.
+- [x] -2: -17 = -3 * 5 - 2 when rounding toward zero.
+- [ ] 3: -17 = -4 * 5 + 3 when rounding down. :: That is the remainder when the quotient rounds down. `rem` goes with `div`, which rounds toward zero.
+- [ ] 2: a remainder is never allowed to be negative. :: In RISC-V the remainder takes the sign of the dividend.
+- [ ] -3: `rem` returns the same value as `div` here. :: -3 is `div`'s result. `rem` is what is left over.
 
 > `div` rounds toward zero: -17 / 5 = -3. The remainder makes the pair add back to the dividend: -17 - (-3 * 5) = -2.
 ```

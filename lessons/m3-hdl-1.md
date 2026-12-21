@@ -325,10 +325,10 @@ endmodule
 ```quiz
 `divideby3` from Step 1 loses both its `default` line and the Lab 5 habit. Then a noise spike puts its 2 flip-flops into the unused code 11, just after the machine went S0 → S1. What happens at the next edge?
 
-- [ ] It goes to S0, because an unlisted code always falls back to the first name. :: Nothing in the code says so. Without a `default`, no line assigns `nextstate` for code 11.
-- [ ] It stays at 11 forever, because no arrow leaves the unused code. :: That is what the `nextstate = state;` habit alone would do. Here there is no line at all for 11, so `nextstate` is simply not written.
+- [ ] It goes to S0: an unlisted code always falls back to the first name. :: Nothing in the code says so. Without a `default`, no line assigns `nextstate` for code 11.
+- [ ] It stays at 11 forever: no arrow leaves the unused code. :: That is what the `nextstate = state;` habit alone would do. Here there is no line at all for 11, so `nextstate` is simply not written.
 - [x] It goes wherever `nextstate` last pointed, here S2: `nextstate` is a latch.
-- [ ] Nothing changes, because the compiler fills in the missing case with a default. :: The compiler does not invent a `default`. It builds a latch to remember `nextstate`, and iverilog does not even warn.
+- [ ] Nothing changes: the compiler fills in the missing case with a default. :: The compiler does not invent a `default`. It builds a latch to remember `nextstate`, and iverilog does not even warn.
 
 > In S1, `nextstate` was S2. In code 11 no line writes it, so the block keeps S2: a latch, as in [case statements and inferred latches](#/m2-proc-2). The machine lands in S2 by luck. With a different history it would land somewhere else, and on real hardware a latch inside the next-state logic is a timing bug of its own. The `default` makes the answer fixed: S0.
 ```

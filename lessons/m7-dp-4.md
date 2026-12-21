@@ -86,9 +86,9 @@ endmodule
 In the datapath for `or x4, x5, x6`, one wire carries a value that nothing uses. Which one?
 
 - [x] ImmExt: an R-type word has no immediate, so that wire's value goes nowhere.
-- [ ] RD2, because `or` can get everything it needs from rs1 and from the opcode alone. :: `or` computes x5 | x6, so it needs both registers. RD2 is x6, its second operand.
-- [ ] ALUResult, because the register file gets its data straight from the memory. :: The result of `or` is the ALU's answer. It's the value that gets written back to x4.
-- [ ] RD1, because the ALU only needs the second register and the immediate field. :: RD1 is x5, the first operand of `or`.
+- [ ] RD2: `or` can get everything it needs from rs1 and from the opcode alone. :: `or` computes x5 | x6, so it needs both registers. RD2 is x6, its second operand.
+- [ ] ALUResult: the register file gets its data straight from the memory. :: The result of `or` is the ALU's answer. It's the value that gets written back to x4.
+- [ ] RD1: the ALU only needs the second register and the immediate field. :: RD1 is x5, the first operand of `or`.
 
 > The `extend` unit still produces something from bits 31:7, because it is just wires and gates that never turn off. But the word of an R-type has no constant in it, so that number is garbage, and `or` must not use it. That is why `ImmSrc` can be any value for an R-type (Step 4).
 ```
@@ -317,10 +317,10 @@ Now one slice with the SrcB mux, the ALU, the Zero flag and the result mux. The 
 ```quiz
 `sub x10, x11, x11` runs with both operands equal, so ALUControl = 001 and ALUResult = 0. What does the Zero flag of the slice below output, and what is `Zero` for `or x1, x2, x3` when x2 = 6 and x3 = 10?
 
-- [ ] Zero = 1 for the `sub`, and also 1 for the `or`, because both results are small. :: Zero says only that the result is exactly 0. 14 is not 0.
-- [ ] Zero = 0 for the `sub`, and 0 for the `or`, because Zero only matters for branches. :: The Zero wire is always computed. A `sub` that gives 0 makes it 1, even though only branches look at it.
-- [x] Zero = 1 for the `sub` (the result is 0) and 0 for the `or` (6 | 10 = 14, not 0).
-- [ ] Zero = 0 for the `sub`, and 1 for the `or`, because Zero is 1 when the inputs differ. :: Zero looks at the result, not the inputs. Equal inputs to a subtract give a result of 0, so Zero = 1.
+- [ ] Zero = 1 for the `sub`, and also 1 for the `or`: both results are small. :: Zero says only that the result is exactly 0. 14 is not 0.
+- [ ] Zero = 0 for the `sub`, and 0 for the `or`: Zero only matters for branches. :: The Zero wire is always computed. A `sub` that gives 0 makes it 1, even though only branches look at it.
+- [x] Zero = 1 for the `sub` and 0 for the `or`, whose result is 14.
+- [ ] Zero = 0 for the `sub`, and 1 for the `or`: Zero is 1 when the inputs differ. :: Zero looks at the result, not the inputs. Equal inputs to a subtract give a result of 0, so Zero = 1.
 
 > Zero = ~|ALUResult is 1 exactly when every bit of the result is 0. Two equal numbers subtract to 0, so a subtract is how a processor tests equality. `beq` uses exactly that (next lesson).
 ```

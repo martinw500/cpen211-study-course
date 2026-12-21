@@ -166,10 +166,10 @@ A wire carries a voltage, and the receiver turns it into a bit only if it is out
 ```quiz
 This question is new. An HCMOS gate drives a 1 at its worst-case output, VOH = 3.2 V. Along a long wire the signal picks up noise that lowers it by 1.0 V. What does the receiver see?
 
-- [ ] A valid 1, because 2.2 V is still more than half of 3.3 V. :: The receiver's rule is VIH = 2.3 V, not half of VDD. Anything between VIL and VIH is forbidden.
+- [ ] A valid 1: 2.2 V is still more than half of 3.3 V. :: The receiver's rule is VIH = 2.3 V, not half of VDD. Anything between VIL and VIH is forbidden.
 - [x] A forbidden level: 2.2 V is below VIH = 2.3 V and above VIL = 1.0 V.
-- [ ] A valid 0, because the voltage went down. :: A 0 needs the voltage at or below VIL = 1.0 V. Falling to 2.2 V is not enough.
-- [ ] A valid 1, because the noise margin is there to protect the signal from any amount of noise. :: The margin is 0.9 V. Noise of 1.0 V is bigger than the margin, so it is not protected.
+- [ ] A valid 0: the voltage went down. :: A 0 needs the voltage at or below VIL = 1.0 V. Falling to 2.2 V is not enough.
+- [ ] A valid 1: the noise margin is there to protect the signal from any amount of noise. :: The margin is 0.9 V. Noise of 1.0 V is bigger than the margin, so it is not protected.
 
 > The 1 starts at 3.2 V and loses 1.0 V, so it arrives at 2.2 V. That is below VIH = 2.3 V (the limit for a valid 1) and above VIL = 1.0 V (the limit for a valid 0), so it is in the forbidden zone. The noise margin is 0.9 V, and this noise is 1.0 V.
 ```

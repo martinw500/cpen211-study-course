@@ -76,10 +76,10 @@ endmodule
 ```quiz
 For `MOV r2, r1` (`1 10 01 xx x 10`), which bits are don't-care, and why?
 
-- [ ] Only imm, because a MOV never uses a constant; aluOp must be 00 so the ALU passes the value. :: The ALU's answer never reaches the register: selR = 10 picks dataB instead. So aluOp can be anything, and the ALU never needs to "pass" a value.
-- [ ] wA and imm, because a MOV only reads the registers and the ALU. :: wA must be 1. Without it, the edge would not write R2, and nothing would be copied.
+- [ ] Only imm: a MOV never uses a constant; aluOp must be 00 so the ALU passes the value. :: The ALU's answer never reaches the register: selR = 10 picks dataB instead. So aluOp can be anything, and the ALU never needs to "pass" a value.
+- [ ] wA and imm: a MOV only reads the registers and the ALU. :: wA must be 1. Without it, the edge would not write R2, and nothing would be copied.
 - [x] aluOp and imm: the mux takes dataB, so the ALU's answer and the constant are never used.
-- [ ] rB, aluOp and imm, because a MOV ignores everything except the destination. :: rB names the source. Without it the mux would pass whichever register happens to be on dataB.
+- [ ] rB, aluOp and imm: a MOV ignores everything except the destination. :: rB names the source. Without it the mux would pass whichever register happens to be on dataB.
 
 > The mux passes only its input `10`, dataB. Every other input is computed and thrown away: the ALU output (so aluOp doesn't matter) and the constant (so imm doesn't matter). wA, rA, rB and selR all change what is written or where, so they must be set.
 ```

@@ -326,10 +326,10 @@ The flags answer "is A less than B?" two ways, depending on how you read the bit
 ```quiz
 After a subtraction, `NZCV = 1001`. What does that say about A < B?
 
-- [ ] A is less than B both ways, because N = 1 says the result is negative. :: N is the sign of the stored result, which is wrong when V = 1. Unsigned numbers have no sign at all.
-- [ ] A is not less than B signed, and not less unsigned either, because Z = 0. :: Z = 0 only says A and B differ. It does not decide which is bigger.
+- [ ] A is less than B both ways: N = 1 says the result is negative. :: N is the sign of the stored result, which is wrong when V = 1. Unsigned numbers have no sign at all.
+- [ ] A is not less than B signed, and not less unsigned either: Z = 0. :: Z = 0 only says A and B differ. It does not decide which is bigger.
 - [x] Signed: not less (N ^ V = 0). Unsigned: less (~C = 1).
-- [ ] Signed: less (N = 1). Unsigned: not less, because V = 1 means overflow. :: V does not enter the unsigned test. Unsigned uses only C, and C = 0 means a borrow, so A is below B.
+- [ ] Signed: less (N = 1). Unsigned: not less, since V = 1 means overflow. :: V does not enter the unsigned test. Unsigned uses only C, and C = 0 means a borrow, so A is below B.
 
 > Signed: N ^ V = 1 ^ 1 = 0, so the negative-looking result was a false alarm caused by overflow, and A is not less than B. Unsigned: C = 0 is a borrow, so ~C = 1 and A is less than B. The same 6 bits can be "less" in one reading and "not less" in the other.
 ```

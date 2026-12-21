@@ -10,9 +10,9 @@ By the end of this lesson you can choose signed or unsigned branches on purpose,
 An array has n = 10 words. A guard tests the index with one branch, `bltu t0, a1, ok`, where `t0` = i and `a1` = n = 10, and anything that does not jump to `ok` is rejected. What happens for i = -1 and for i = 10?
 
 - [x] Both are rejected: -1 is 0xFFFFFFFF, not below 10.
-- [ ] -1 is accepted, because -1 is less than 10, and 10 is rejected. :: Only a signed compare calls -1 less than 10. `bltu` reads -1 as 0xFFFFFFFF, a huge number.
-- [ ] -1 is rejected, but 10 is accepted, because the compare uses `<=`. :: `bltu` is strictly "less than". 10 is not less than 10, so it is rejected.
-- [ ] Both are accepted, because a branch tests the signs of both numbers first. :: A branch only compares the two bit patterns. It has no separate sign test.
+- [ ] -1 is accepted: -1 is less than 10, and 10 is rejected. :: Only a signed compare calls -1 less than 10. `bltu` reads -1 as 0xFFFFFFFF, a huge number.
+- [ ] -1 is rejected, but 10 is accepted: the compare uses `<=`. :: `bltu` is strictly "less than". 10 is not less than 10, so it is rejected.
+- [ ] Both are accepted: a branch tests the signs of both numbers first. :: A branch only compares the two bit patterns. It has no separate sign test.
 
 > A negative index and an index past the end both fail `i < n` as unsigned numbers, so one `bltu` guards both ends. With signed `blt` you would need a second test for i < 0.
 ```
@@ -425,10 +425,10 @@ Plan: reverse the whole string, so "one two three" becomes "eerht owt eno", then
 ```quiz
 `revwords` scans with a pointer. When the pointer reaches the space after a word, it calls `revrange` on that word, and after the call it needs the pointer again, to carry on from the space. Where should the pointer be kept?
 
-- [ ] In `a1`, because `a1 = pointer - 1` was passed in and the helper hands it back. :: `revrange` moves `a1` as it walks, so it ends up in the middle of the word, not at its end.
+- [ ] In `a1`: `a1 = pointer - 1` was passed in and the helper hands it back. :: `revrange` moves `a1` as it walks, so it ends up in the middle of the word, not at its end.
 - [x] In `s1`, saved on the stack at the start of `revwords` and restored at the end.
-- [ ] In `t3`, because `revrange` does all its swapping with `t0` and `t1`. :: Its last lines wipe every `t` register, and the convention lets any function do that.
-- [ ] In `ra`, because a return address is already a pointer into memory. :: `call` writes the return address into `ra`, so the pointer would be gone, and `ret` would jump into the string.
+- [ ] In `t3`: `revrange` does all its swapping with `t0` and `t1`. :: Its last lines wipe every `t` register, and the convention lets any function do that.
+- [ ] In `ra`: a return address is already a pointer into memory. :: `call` writes the return address into `ra`, so the pointer would be gone, and `ret` would jump into the string.
 
 > The pointer has to survive a call, so it goes in an `s` register. A function may use one only if it saves the caller's copy on the stack first and gives it back at the end.
 ```

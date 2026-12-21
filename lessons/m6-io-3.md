@@ -326,9 +326,9 @@ void show_scores(int score, int best) {
 HEX2 is showing "2" and a program runs `*HEX3_HEX0 = digits[3];` to show a 3 on HEX0. What does HEX2 show afterwards?
 
 - [x] Nothing: its seven bits became 0, and a 0 bit means the segment is off.
-- [ ] Still "2", because only HEX0's byte was given a new value in that one store. :: A store loads all 32 bits. The other bytes are replaced too, with the zero bits above the digit.
-- [ ] "3", because every display copies the digit that was written most recently. :: Each display has its own 7 bits and shows exactly its own bits. They do not copy each other.
-- [ ] A random pattern, because the register was only partly written by the store. :: A store is never partial. All 32 bits take a definite value, here zeros above the digit.
+- [ ] Still "2": only HEX0's byte was given a new value in that one store. :: A store loads all 32 bits. The other bytes are replaced too, with the zero bits above the digit.
+- [ ] "3": every display copies the digit that was written most recently. :: Each display has its own 7 bits and shows exactly its own bits. They do not copy each other.
+- [ ] A random pattern: the register was only partly written by the store. :: A store is never partial. All 32 bits take a definite value, here zeros above the digit.
 
 > `digits[3]` is a number below 0x100, so bits 31-8 of the stored word are 0. Those are HEX1 to HEX3's bits, and 0 means "segment off". To change one display and keep the rest, read first, clear that display's bits with a mask, and OR the new digit in.
 ```

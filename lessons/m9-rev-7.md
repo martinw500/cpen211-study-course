@@ -31,9 +31,9 @@ Why is the next-PC select `PCSrc = Branch & Zero`, and not just `Zero`?
 ```quiz
 Processor A runs at 4 GHz with an average CPI of 2.5. Processor B runs at 2.5 GHz with a CPI of 1.2. Both run the same program. Which is faster?
 
-- [ ] A, because 4 GHz is a higher clock frequency, and the frequency is what decides how fast a program runs. :: Frequency is one of three factors. A also needs more cycles per instruction.
-- [ ] They tie, because the faster clock of A and the lower CPI of B cancel out exactly for the same program. :: Work it out per instruction: they don't cancel. 0.625 ns is not 0.48 ns.
-- [ ] A, because its CPI is higher, so each instruction does more work and the program needs fewer instructions. :: Same program, same instructions. CPI is cycles per instruction, so higher is worse.
+- [ ] A: 4 GHz is a higher clock frequency, and the frequency is what decides how fast a program runs. :: Frequency is one of three factors. A also needs more cycles per instruction.
+- [ ] They tie: the faster clock of A and the lower CPI of B cancel out exactly for the same program. :: Work it out per instruction: they don't cancel. 0.625 ns is not 0.48 ns.
+- [ ] A: its CPI is higher, so each instruction does more work and the program needs fewer instructions. :: Same program, same instructions. CPI is cycles per instruction, so higher is worse.
 - [x] B: each instruction takes 1.2 / 2.5 GHz = 0.48 ns, against A's 2.5 / 4 GHz = 0.625 ns.
 
 > Time per instruction = CPI × Tc = CPI / f. A: 2.5 × 0.25 ns = 0.625 ns. B: 1.2 × 0.4 ns = 0.48 ns. The instruction count is the same, so B wins by about 30% ([How long does a program take?](#/m7-ctrl-5)).

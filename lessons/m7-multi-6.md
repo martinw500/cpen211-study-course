@@ -85,10 +85,10 @@ The mix must be the **dynamic** mix: the instructions the CPU actually runs, cou
 ```quiz
 A program listing has 20 instructions. 3 of them are `lw` instructions before a loop. The loop body is 4 `add` instructions and 1 `beq`, and it runs 1000 times. Which instructions decide this program's CPI?
 
-- [ ] All 20 equally, because each one is written once in the program listing. :: That is the static mix, the listing. The CPU runs the loop's instructions 1000 times each and most of the others once.
+- [ ] All 20 equally: each one is written once in the program listing. :: That is the static mix, the listing. The CPU runs the loop's instructions 1000 times each and most of the others once.
 - [x] Mostly the 5 loop instructions, since nearly every instruction run is one of them.
-- [ ] Mostly the 3 `lw` instructions, because at 5 cycles each they are the slowest ones. :: Each `lw` runs once: 15 cycles. The loop runs 5000 instructions and about 19000 cycles, so the `lw`s barely move the average.
-- [ ] Only the `beq`, because the branch decides how many times the loop runs. :: The branch decides how many instructions run, but the 4 `add`s run just as often and take more cycles each.
+- [ ] Mostly the 3 `lw` instructions: at 5 cycles each they are the slowest ones. :: Each `lw` runs once: 15 cycles. The loop runs 5000 instructions and about 19000 cycles, so the `lw`s barely move the average.
+- [ ] Only the `beq`: the branch decides how many times the loop runs. :: The branch decides how many instructions run, but the 4 `add`s run just as often and take more cycles each.
 
 > CPI is total cycles over the instructions that actually run. Of the 5000-plus instructions run, 5000 are loop instructions (4 `add` at 4 cycles, 1 `beq` at 3), so the CPI is close to (4 × 4 + 3) / 5 = 3.8. That is why speeding up instructions inside loops matters most.
 ```

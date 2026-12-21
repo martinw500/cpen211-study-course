@@ -43,10 +43,10 @@ The inner body ran 3 times in each of 2 rows: 6 times.
 ```quiz
 A nested loop has the outer counter set to 3 and the inner counter reset to 4 at the start of every outer pass. How many times does the inner body run in total?
 
-- [ ] 4, because the inner counter starts at 4 and that is how long the inner loop lasts. :: That is one row. The inner loop starts again for each of the 3 rows.
-- [ ] 7, because the two counters add up. :: The loops multiply. Each of the 3 outer passes runs the whole inner loop.
+- [ ] 4: the inner counter starts at 4 and that is how long the inner loop lasts. :: That is one row. The inner loop starts again for each of the 3 rows.
+- [ ] 7: the two counters add up. :: The loops multiply. Each of the 3 outer passes runs the whole inner loop.
 - [x] 12: 4 inner passes for each of the 3 outer passes.
-- [ ] 3, because only the outer loop decides. :: The inner body is the most-run line of the program. It runs once for every cell.
+- [ ] 3: only the outer loop decides. :: The inner body is the most-run line of the program. It runs once for every cell.
 
 > Nested loops multiply: rows times cells per row. That is why a printing grid needs both counters and why each row restarts the inner count.
 ```
@@ -127,9 +127,9 @@ The new line belongs to the **outer** loop, after the inner loop ends: once per 
 `grid(w, h)` prints `h` lines, each with the column numbers 1 to `w`, and the new line is written once per row after the inner loop. What does `grid(0, 3)` print?
 
 - [x] Three new lines: the inner loop runs zero times, but each of the 3 rows still ends its line.
-- [ ] Nothing at all, because the width is 0 and so there is nothing to print in any row. :: Each row still ends with its new line. The new-line `write` is in the outer loop, which runs 3 times.
-- [ ] `123`, because the inner loop always prints the first few columns. :: Nothing in the code has a default. With width 0 the inner test `column > width` is true at once, so no digit prints.
-- [ ] It loops forever, because the column counter starts at 1 and never equals 0. :: The inner loop stops when the column is greater than the width, not when it reaches 0. 1 > 0 stops it at once.
+- [ ] Nothing at all: the width is 0 and so there is nothing to print in any row. :: Each row still ends with its new line. The new-line `write` is in the outer loop, which runs 3 times.
+- [ ] `123`: the inner loop always prints the first few columns. :: Nothing in the code has a default. With width 0 the inner test `column > width` is true at once, so no digit prints.
+- [ ] It loops forever: the column counter starts at 1 and never equals 0. :: The inner loop stops when the column is greater than the width, not when it reaches 0. 1 > 0 stops it at once.
 
 > Nothing in the loops says "skip the rows if the width is 0", so the rows are printed empty. A rule like "N = 0 prints nothing" needs an extra test, as in `laughter` ([Printing in a loop](#/m5-prog-3)).
 ```

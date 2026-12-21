@@ -348,10 +348,10 @@ above:
 ```quiz
 You write `la t0, table` and then `bgt a0, a1, L`. How many real instructions does the assembler produce in total?
 
-- [ ] 2, because each line you wrote becomes one instruction. :: `la` has to build a full address, and one 12-bit immediate cannot hold that.
-- [ ] 4, because each nickname becomes two instructions. :: Only `la` needs two. The swapped `blt` for `bgt` is one instruction.
+- [ ] 2: each line you wrote becomes one instruction. :: `la` has to build a full address, and one 12-bit immediate cannot hold that.
+- [ ] 4: each nickname becomes two instructions. :: Only `la` needs two. The swapped `blt` for `bgt` is one instruction.
 - [x] 3: `la` is `auipc` + `addi`, and `bgt` is one `blt`.
-- [ ] 1, because the assembler merges neighbouring lines together. :: It translates line by line and never merges.
+- [ ] 1: the assembler merges neighbouring lines together. :: It translates line by line and never merges.
 
 > `la` is `auipc` plus `addi` (two real instructions). `bgt` is a single `blt` with the registers swapped. Total three. A nickname does not always mean two: some are one-for-one renames.
 ```

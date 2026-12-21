@@ -251,9 +251,9 @@ inrange:
 `blt` already exists. When is `slt` the better tool?
 
 - [x] When you want the answer as a number to keep, like a counter.
-- [ ] Always, because it runs in one cycle and a branch takes more of them. :: Both are single instructions here. Speed is not the reason.
-- [ ] When the numbers are unsigned, because `blt` can only compare signed ones. :: `bltu` is the unsigned branch, and `sltu` is the unsigned set. Both kinds exist for both.
-- [ ] When a label is too far away to reach, because `slt` does not need one. :: That is a real limit of branches, but it is not what `slt` is for. It is a comparison whose result is a number.
+- [ ] Always: it runs in one cycle and a branch takes more of them. :: Both are single instructions here. Speed is not the reason.
+- [ ] When the numbers are unsigned: `blt` can only compare signed ones. :: `bltu` is the unsigned branch, and `sltu` is the unsigned set. Both kinds exist for both.
+- [ ] When a label is too far away to reach: `slt` does not need one. :: That is a real limit of branches, but it is not what `slt` is for. It is a comparison whose result is a number.
 
 > A branch only decides what runs next. `slt` leaves a 1 or a 0 in a register, which you can add, store or return like any other value.
 ```

@@ -268,10 +268,10 @@ Lab 8 Part A asks what the two characters `\n` at the end of the hello string re
 ```quiz
 From Lab 8: "What happens when you delete the two characters `\n' at the end of the string? Hint: don't forget to change the string length (unlike C, strings in assembly are not null-terminated by default.)" Assume you change the length from 13 to 12.
 
-- [ ] The program crashes, because Linux expects every string to end in a `\n` and checks the last byte of it. :: Nothing in `write` looks for `\n`. It just sends the bytes you asked for.
-- [ ] Nothing prints, because Linux waits for a whole line before printing. :: `write` sends the bytes at once. Only the terminal decides where the line ends.
+- [ ] The program crashes: Linux expects every string to end in a `\n` and checks the last byte of it. :: Nothing in `write` looks for `\n`. It just sends the bytes you asked for.
+- [ ] Nothing prints: Linux waits for a whole line before printing. :: `write` sends the bytes at once. Only the terminal decides where the line ends.
 - [x] The text still prints, but the cursor stays on that line, so the prompt appears right after it.
-- [ ] It prints the same as before, because the length 13 is still counted. :: You changed the length to 12. If you forgot and left 13, the thirteenth byte would be whatever happens to sit after the string in memory.
+- [ ] It prints the same as before: the length 13 is still counted. :: You changed the length to 12. If you forgot and left 13, the thirteenth byte would be whatever happens to sit after the string in memory.
 
 > The new-line is just another byte. Without it the characters still go out, but nothing moves the cursor to the next line. If you keep the old length 13, `write` reads one byte past the end of the string and prints a stray character.
 ```

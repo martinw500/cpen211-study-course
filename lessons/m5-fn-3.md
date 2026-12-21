@@ -199,9 +199,9 @@ Only `s3` is saved. `t0` and `t1` are not preserved, so the callee may change th
 A function saves `s3` exactly as above but ends with `lw s3, 0(sp)` and then `jr ra`, leaving out `addi sp, sp, 4`. Its result and `s3` are both right. What is wrong?
 
 - [x] `sp` comes back 4 lower than it was, so the caller's own `0(sp)` now points at the wrong word.
-- [ ] Nothing, because the extra word is below the caller's stack and nobody will look at it again. :: The word itself is harmless. The problem is that `sp` is preserved: the caller finds its stack pointer moved.
-- [ ] `s3` is wrong after all, because `lw` cannot read a word until `sp` has been moved back. :: `lw s3, 0(sp)` reads the right word: `sp` still points at it. Only `sp` itself is left wrong.
-- [ ] The `jr ra` fails, because `ra` was stored on the stack and is now at the wrong offset. :: This function never stored `ra`; it is still in its register. Only `sp` is off.
+- [ ] Nothing: the extra word is below the caller's stack and nobody will look at it again. :: The word itself is harmless. The problem is that `sp` is preserved: the caller finds its stack pointer moved.
+- [ ] `s3` is wrong after all: `lw` cannot read a word until `sp` has been moved back. :: `lw s3, 0(sp)` reads the right word: `sp` still points at it. Only `sp` itself is left wrong.
+- [ ] The `jr ra` fails: `ra` was stored on the stack and is now at the wrong offset. :: This function never stored `ra`; it is still in its register. Only `sp` is off.
 
 > `sp` is in the preserved list. A caller that saved something at `0(sp)` before the call would now read the wrong word, and each call would leak 4 more bytes.
 ```
@@ -293,10 +293,10 @@ The room a function makes is its **stack frame**. Two rules keep it safe: the nu
 ```quiz
 A function saves `s0` at `4(sp)` and `s1` at `0(sp)`, but when restoring it loads `s0` from `0(sp)` and `s1` from `4(sp)`. The caller had `s0` = 5 and `s1` = 9. What does it find afterward?
 
-- [ ] `s0` = 5 and `s1` = 9, because the stack hands back words in the order they were pushed. :: `lw` reads exactly the address you give it. It has no memory of which register stored the word.
-- [ ] An error, because a word stored by `s0` cannot be loaded into `s1`. :: A word in memory is just 32 bits. Any register can load it.
+- [ ] `s0` = 5 and `s1` = 9: the stack hands back words in the order they were pushed. :: `lw` reads exactly the address you give it. It has no memory of which register stored the word.
+- [ ] An error: a word stored by `s0` cannot be loaded into `s1`. :: A word in memory is just 32 bits. Any register can load it.
 - [x] `s0` = 9 and `s1` = 5: each `lw` reads the other register's word, so they swap.
-- [ ] `s0` = 0 and `s1` = 0, because the frame was overwritten by the function's work. :: Nothing overwrote the frame. The values are there, just loaded into the wrong registers.
+- [ ] `s0` = 0 and `s1` = 0: the frame was overwritten by the function's work. :: Nothing overwrote the frame. The values are there, just loaded into the wrong registers.
 
 > `0(sp)` holds 9 (stored from `s1`) and `4(sp)` holds 5 (stored from `s0`). Loading them crosswise swaps the caller's registers: both are "preserved" registers with the wrong values.
 ```

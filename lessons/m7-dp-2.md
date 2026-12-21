@@ -280,10 +280,10 @@ endmodule
 ```quiz
 Someone connects the data memory's row address to `ALUResult[29:0]`, the byte address without the shift. What does `lw x6, -4(x9)` (ALUResult = 0x2000) load?
 
-- [ ] Row 0x800 and the 10, because the RAM drops the two byte bits by itself. :: A RAM uses whatever number reaches its row input. It can't know that the number counts bytes.
+- [ ] Row 0x800 and the 10: the RAM drops the two byte bits by itself. :: A RAM uses whatever number reaches its row input. It can't know that the number counts bytes.
 - [x] Row 0x2000: the word at byte address 0x8000, so some other value.
-- [ ] An error, because the RAM sees that 0x2000 is a byte address and stops. :: A RAM has no way to check. Any number on its address wires picks some row.
-- [ ] Row 0x2000, which is the same word, because 0x2000 names one place in memory. :: As a byte address it does, but as a row number it means word 0x2000, four times further along.
+- [ ] An error: the RAM sees that 0x2000 is a byte address and stops. :: A RAM has no way to check. Any number on its address wires picks some row.
+- [ ] Row 0x2000, which is the same word: 0x2000 names one place in memory. :: As a byte address it does, but as a row number it means word 0x2000, four times further along.
 
 > Row number r holds the word that starts at byte 4r. Unshifted, 0x2000 picks row 0x2000, which is byte address 0x8000, and x6 gets whatever is stored there. Nothing complains, so the program just gets wrong data. The right row is 0x2000 / 4 = 0x800.
 ```

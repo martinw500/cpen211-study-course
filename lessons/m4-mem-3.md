@@ -74,7 +74,7 @@ A CPU runs "register 3 = register 1 + register 2" in one clock cycle. How many r
 - [ ] One read and one write, because the add does the rest. :: The adder needs both operands at its inputs at once. Reading them one after the other would take two cycles.
 - [ ] Three reads and one write, one read for each register name. :: Register 3 is only written, never read. The instruction reads registers 1 and 2.
 - [ ] Two reads and two writes, because the result needs a second copy. :: The result goes to one place, register 3. One write port is enough.
-- [x] Two reads (registers 1 and 2) and one write (register 3).
+- [x] Two reads and one write: one read per source register.
 
 > The add needs both operands (two reads) and puts one result back (one write). That is why a register file has two read ports and one write port.
 ```

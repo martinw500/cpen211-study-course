@@ -177,7 +177,7 @@ The lecture draws a mux between B and ~B. XOR with ALUControl[0], as in m4-add-3
 Why is ALUControl[0], and not ALUControl[1], wired to the B/~B choice and to Cin?
 
 - [ ] Bit 0 is the least significant bit, so it reaches the adder first. :: Both bits arrive at the same time. The choice comes from the encoding, not from timing.
-- [x] Add (00) and subtract (01) differ only in bit 0.
+- [x] Add is 00 and subtract is 01, so they differ only in bit 0.
 - [ ] Bit 1 is busy choosing Cin, so bit 0 is the only bit left for B. :: Cin and the B/~B choice are driven by the same bit, bit 0.
 - [ ] Bit 0 is 1 for subtract and OR, and both of those need ~B. :: OR uses B itself. Its result comes from the OR gates, not the adder.
 
