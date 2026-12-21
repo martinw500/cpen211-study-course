@@ -158,6 +158,126 @@ What does `assign y = ~(a & b);` build, and what is `y` when `a = 1`, `b = 0`?
 > `a & b` = 1 & 0 = 0, and `~0` = 1. NOT of AND is NAND: its output is 0 only when both inputs are 1.
 ```
 
+**Your turn.** First a warm-up: finish a module with one output per gate. Then write one from an empty editor.
+
+```code
+title: One output per gate
+lang: sv
+hint: Press Check. Three outputs are still copies of the AND.
+hint: NAND is NOT of AND: `~(a & b)`. NOR is NOT of OR. XOR is `^`.
+hint: `assign y_nand = ~(a & b);` `assign y_nor = ~(a | b);` `assign y_xor = a ^ b;`
+The AND and OR lines are done. Fix the NAND, NOR and XOR lines. The check tries all 4 rows of the truth table above.
+
+~~~starter
+module gates(input  logic a, b,
+             output logic y_and, y_or, y_nand, y_nor, y_xor);
+  assign y_and  = a & b;     // done
+  assign y_or   = a | b;     // done
+  assign y_nand = a & b;     // fix
+  assign y_nor  = a & b;     // fix
+  assign y_xor  = a & b;     // fix
+endmodule
+~~~
+~~~check
+logic a, b, y_and, y_or, y_nand, y_nor, y_xor;
+gates dut(.a(a), .b(b), .y_and(y_and), .y_or(y_or), .y_nand(y_nand), .y_nor(y_nor), .y_xor(y_xor));
+initial begin
+  for (int i = 0; i < 4; i++) begin
+    {a, b} = i[1:0]; #1
+    `CHECK($sformatf("a=%b b=%b: AND", a, b), y_and, a & b)
+    `CHECK($sformatf("a=%b b=%b: OR", a, b), y_or, a | b)
+    `CHECK($sformatf("a=%b b=%b: NAND", a, b), y_nand, ~(a & b))
+    `CHECK($sformatf("a=%b b=%b: NOR", a, b), y_nor, ~(a | b))
+    `CHECK($sformatf("a=%b b=%b: XOR", a, b), y_xor, a ^ b)
+  end
+  $finish;
+end
+~~~
+~~~solution
+module gates(input  logic a, b,
+             output logic y_and, y_or, y_nand, y_nor, y_xor);
+  assign y_and  = a & b;
+  assign y_or   = a | b;
+  assign y_nand = ~(a & b);
+  assign y_nor  = ~(a | b);
+  assign y_xor  = a ^ b;
+endmodule
+~~~
+```
+
+Now from scratch. Turn the sentence into gates: "and" is `&`, "or" is `|`, and brackets keep the groups apart.
+
+```code
+title: From scratch: a burglar alarm
+lang: sv
+hint: The module line: `module alarm(input logic door, armed, panic, output logic siren);`
+hint: "The door is open while the system is armed" is `door & armed`. "Or the panic button" adds `| panic`.
+hint: `assign siren = (door & armed) | panic;` then `endmodule`.
+Write the module `alarm` with inputs `door` (1 = open), `armed` and `panic`, and output `siren`. The siren sounds when the door is open while the system is armed, or whenever the panic button is pressed. The check tries all 8 rows.
+
+~~~starter
+// Write the module alarm here, from scratch.
+// Inputs: door, armed, panic.  Output: siren.
+~~~
+~~~check
+logic door, armed, panic, siren;
+alarm dut(.door(door), .armed(armed), .panic(panic), .siren(siren));
+initial begin
+  for (int i = 0; i < 8; i++) begin
+    {door, armed, panic} = i[2:0]; #1
+    `CHECK($sformatf("door=%b armed=%b panic=%b", door, armed, panic), siren, (door & armed) | panic)
+  end
+  $finish;
+end
+~~~
+~~~solution
+module alarm(input  logic door, armed, panic,
+             output logic siren);
+  assign siren = (door & armed) | panic;
+endmodule
+~~~
+```
+
+**Back to Step 3, in code.** `~x` flips every bit of `x`, and `+ 1` adds one, so negating is one line. `{x[3], x[3], x[3], x[3], x}` glues four copies of the top bit in front of `x`: that's sign extension to 8 bits.
+
+```code
+title: Negate and sign-extend
+lang: sv
+hint: Press Check. `neg` is still just `x`, and `wide` fills the new bits with 0s.
+hint: Negate: flip every bit, then add 1: `~x + 1`. Sign-extend: copy `x[3]` into all four new bits.
+hint: `assign neg = ~x + 4'd1;` and `assign wide = {x[3], x[3], x[3], x[3], x};` (or `{{4{x[3]}}, x}`).
+`x` is a 4-bit two's complement number. Make `neg` equal to −x (4 bits), and `wide` equal to x widened to 8 bits with the same value. Example: x = `1011` (−5) gives neg = `0101` (+5) and wide = `1111_1011` (still −5).
+
+~~~starter
+module negext(input  logic [3:0] x,
+              output logic [3:0] neg,
+              output logic [7:0] wide);
+  assign neg  = x;                   // make this -x
+  assign wide = {4'b0000, x};        // zero extension: wrong for negative x
+endmodule
+~~~
+~~~check
+logic [3:0] x, neg; logic [7:0] wide;
+negext dut(.x(x), .neg(neg), .wide(wide));
+initial begin
+  for (int v = -8; v < 8; v++) begin
+    x = v[3:0]; #1
+    `CHECK($sformatf("neg of %0d", v), neg, 4'(-v))
+    `CHECK($sformatf("wide of %0d", v), wide, 8'(v))
+  end
+  $finish;
+end
+~~~
+~~~solution
+module negext(input  logic [3:0] x,
+              output logic [3:0] neg,
+              output logic [7:0] wide);
+  assign neg  = ~x + 4'd1;
+  assign wide = {{4{x[3]}}, x};
+endmodule
+~~~
+```
+
 ## Step 5: Transistors: how a gate is really built
 
 **What a transistor is.** A **transistor** is a switch that a voltage controls. It has a control terminal called the **gate**, and a channel between two other terminals. The voltage on the gate opens or closes that channel, like a finger on a light switch. There are two kinds:
