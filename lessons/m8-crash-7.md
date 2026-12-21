@@ -23,6 +23,17 @@ The circuit has two halves:
 - The **datapath** is where the data flows: 32-bit wires, the register file, the ALU, the memories and muxes.
 - The **control unit** reads each instruction and sets the mux selects and write enables. It steers the data.
 
+```quiz
+A company replaces its single-cycle processor with a pipelined one. Which of these must stay exactly the same, so that old programs still run?
+
+- [ ] The clock period, because programs are written to expect each instruction to take a fixed time. :: Programs don't depend on the clock period. A faster clock just makes the same program finish sooner.
+- [x] The instructions and the 32 registers: those are the architecture, the promise to programmers.
+- [ ] The number of cycles each instruction takes, or the programs would run the steps in the wrong order. :: The pipeline changes the cycle counts but keeps the results the same. Only the architecture must match.
+- [ ] The datapath's muxes and wires, because the machine code names those parts directly. :: Machine code names registers and operations, not muxes. The wiring is the microarchitecture, which is free to change.
+
+> Same architecture, different microarchitecture. That's why one program runs on all three processors in this lesson.
+```
+
 ## Step 2: The single-cycle datapath
 
 **Single-cycle** means every instruction runs from start to finish in one clock period.
@@ -50,6 +61,16 @@ Pick an instruction, then press Next to follow it. The orange labels are the con
 - **`beq`:** the ALU subtracts the two registers. **Zero = 1** means they're equal. A second adder works out the target, PC + offset. **PCSrc = Branch AND Zero** chooses the next PC: the target, or PC + 4.
 - **`jal`:** always jumps (Jump = 1) and writes PC + 4 into rd. So the full rule is **PCSrc = (Branch AND Zero) OR Jump**.
 - The **extend unit** builds the immediate. **ImmSrc** tells it which format (00 I, 01 S, 10 B, 11 J), because the immediate's bits sit in different places in each format.
+
+```quiz
+The processor runs `sub x5, x6, x6`. The ALU result is 0, so Zero = 1. This is an R-type instruction, so Branch = 0 and Jump = 0. What is PCSrc? Type 0 or 1.
+
+= 0
+hint: PCSrc = (Branch AND Zero) OR Jump.
+hint: Branch is 0, so Branch AND Zero is 0, whatever Zero is.
+
+> (0 AND 1) OR 0 = 0, so the next PC is PC + 4. Zero being 1 only matters when the instruction is a branch. That's why PCSrc ANDs it with Branch.
+```
 
 ## Step 3: The control unit
 
@@ -83,6 +104,158 @@ For `sw x5, 4(x2)` in the single-cycle processor, which control settings are rig
 > A store: address = rs1 + immediate (ALUSrc = 1, ALU adds), data = rs2 to memory (MemWrite = 1), and no register written (RegWrite = 0).
 ```
 
+**Your turn: the main decoder in code.** The table above becomes a `case` on the opcode, one block per row. The `lw` row is done. The line at the top sets every signal to 0 first, so an unknown opcode writes nothing and there's no latch. Where the table says x, any value is fine.
+
+The opcodes: `lw` 0000011, `sw` 0100011, R-type 0110011, `beq` 1100011, `addi` 0010011, `jal` 1101111.
+
+```code
+title: The main decoder
+lang: sv
+hint: Press Check. Only `lw` is decoded, so every other instruction gets all zeros.
+hint: Copy the `lw` block five times, change the opcode label, and copy the numbers from that row of the table. For an x, write 0 (or leave the line out).
+hint: For example `sw`: `7'b0100011: begin RegWrite = 0; ImmSrc = 2'b01; ALUSrc = 1; MemWrite = 1; Branch = 0; ALUOp = 2'b00; Jump = 0; end`
+Add the rows for `sw`, R-type, `beq`, `addi` and `jal`. The check tests every signal that isn't x in the table.
+
+~~~starter
+module maindec(input  logic [6:0] op,
+               output logic       RegWrite, ALUSrc, MemWrite, Branch, Jump,
+               output logic [1:0] ImmSrc, ResultSrc, ALUOp);
+  always_comb begin
+    {RegWrite, ImmSrc, ALUSrc, MemWrite, ResultSrc, Branch, ALUOp, Jump} = 11'b0;
+    case (op)
+      7'b0000011: begin   // lw
+        RegWrite = 1; ImmSrc = 2'b00; ALUSrc = 1; MemWrite = 0;
+        ResultSrc = 2'b01; Branch = 0; ALUOp = 2'b00; Jump = 0;
+      end
+      // your rows here: sw, R-type, beq, addi, jal
+    endcase
+  end
+endmodule
+~~~
+~~~check
+logic [6:0] op; logic RegWrite, ALUSrc, MemWrite, Branch, Jump; logic [1:0] ImmSrc, ResultSrc, ALUOp;
+maindec dut(.op(op), .RegWrite(RegWrite), .ALUSrc(ALUSrc), .MemWrite(MemWrite), .Branch(Branch),
+            .Jump(Jump), .ImmSrc(ImmSrc), .ResultSrc(ResultSrc), .ALUOp(ALUOp));
+initial begin
+  op = 7'b0000011; #1
+  `CHECK("lw RegWrite", RegWrite, 1'b1) `CHECK("lw ImmSrc", ImmSrc, 2'b00) `CHECK("lw ALUSrc", ALUSrc, 1'b1)
+  `CHECK("lw MemWrite", MemWrite, 1'b0) `CHECK("lw ResultSrc", ResultSrc, 2'b01) `CHECK("lw Branch", Branch, 1'b0)
+  `CHECK("lw ALUOp", ALUOp, 2'b00) `CHECK("lw Jump", Jump, 1'b0)
+  op = 7'b0100011; #1
+  `CHECK("sw RegWrite", RegWrite, 1'b0) `CHECK("sw ImmSrc", ImmSrc, 2'b01) `CHECK("sw ALUSrc", ALUSrc, 1'b1)
+  `CHECK("sw MemWrite", MemWrite, 1'b1) `CHECK("sw Branch", Branch, 1'b0)
+  `CHECK("sw ALUOp", ALUOp, 2'b00) `CHECK("sw Jump", Jump, 1'b0)
+  op = 7'b0110011; #1
+  `CHECK("R-type RegWrite", RegWrite, 1'b1) `CHECK("R-type ALUSrc", ALUSrc, 1'b0)
+  `CHECK("R-type MemWrite", MemWrite, 1'b0) `CHECK("R-type ResultSrc", ResultSrc, 2'b00) `CHECK("R-type Branch", Branch, 1'b0)
+  `CHECK("R-type ALUOp", ALUOp, 2'b10) `CHECK("R-type Jump", Jump, 1'b0)
+  op = 7'b1100011; #1
+  `CHECK("beq RegWrite", RegWrite, 1'b0) `CHECK("beq ImmSrc", ImmSrc, 2'b10) `CHECK("beq ALUSrc", ALUSrc, 1'b0)
+  `CHECK("beq MemWrite", MemWrite, 1'b0) `CHECK("beq Branch", Branch, 1'b1)
+  `CHECK("beq ALUOp", ALUOp, 2'b01) `CHECK("beq Jump", Jump, 1'b0)
+  op = 7'b0010011; #1
+  `CHECK("addi RegWrite", RegWrite, 1'b1) `CHECK("addi ImmSrc", ImmSrc, 2'b00) `CHECK("addi ALUSrc", ALUSrc, 1'b1)
+  `CHECK("addi MemWrite", MemWrite, 1'b0) `CHECK("addi ResultSrc", ResultSrc, 2'b00) `CHECK("addi Branch", Branch, 1'b0)
+  `CHECK("addi ALUOp", ALUOp, 2'b10) `CHECK("addi Jump", Jump, 1'b0)
+  op = 7'b1101111; #1
+  `CHECK("jal RegWrite", RegWrite, 1'b1) `CHECK("jal ImmSrc", ImmSrc, 2'b11)
+  `CHECK("jal MemWrite", MemWrite, 1'b0) `CHECK("jal ResultSrc", ResultSrc, 2'b10) `CHECK("jal Branch", Branch, 1'b0)
+  `CHECK("jal Jump", Jump, 1'b1)
+  $finish;
+end
+~~~
+~~~solution
+module maindec(input  logic [6:0] op,
+               output logic       RegWrite, ALUSrc, MemWrite, Branch, Jump,
+               output logic [1:0] ImmSrc, ResultSrc, ALUOp);
+  always_comb begin
+    {RegWrite, ImmSrc, ALUSrc, MemWrite, ResultSrc, Branch, ALUOp, Jump} = 11'b0;
+    case (op)
+      7'b0000011: begin   // lw
+        RegWrite = 1; ImmSrc = 2'b00; ALUSrc = 1; MemWrite = 0;
+        ResultSrc = 2'b01; Branch = 0; ALUOp = 2'b00; Jump = 0;
+      end
+      7'b0100011: begin   // sw
+        RegWrite = 0; ImmSrc = 2'b01; ALUSrc = 1; MemWrite = 1;
+        Branch = 0; ALUOp = 2'b00; Jump = 0;
+      end
+      7'b0110011: begin   // R-type
+        RegWrite = 1; ALUSrc = 0; MemWrite = 0;
+        ResultSrc = 2'b00; Branch = 0; ALUOp = 2'b10; Jump = 0;
+      end
+      7'b1100011: begin   // beq
+        RegWrite = 0; ImmSrc = 2'b10; ALUSrc = 0; MemWrite = 0;
+        Branch = 1; ALUOp = 2'b01; Jump = 0;
+      end
+      7'b0010011: begin   // addi
+        RegWrite = 1; ImmSrc = 2'b00; ALUSrc = 1; MemWrite = 0;
+        ResultSrc = 2'b00; Branch = 0; ALUOp = 2'b10; Jump = 0;
+      end
+      7'b1101111: begin   // jal
+        RegWrite = 1; ImmSrc = 2'b11; MemWrite = 0;
+        ResultSrc = 2'b10; Branch = 0; Jump = 1;
+      end
+    endcase
+  end
+endmodule
+~~~
+```
+
+Now the ALU decoder, from an empty editor. Its rules, from the bullets above:
+
+- ALUOp `00`: add (`000`). ALUOp `01`: subtract (`001`).
+- ALUOp `10`: look at funct3. `000` is add, or subtract when funct7 bit 5 AND opcode bit 5 are both 1. `010` is slt (`101`), `110` is or (`011`), and `111` is and (`010`).
+
+```code
+title: From scratch: the ALU decoder
+lang: sv
+hint: The module line: `module aludec(input logic [1:0] ALUOp, input logic [2:0] funct3, input logic funct7b5, opb5, output logic [2:0] ALUControl);`
+hint: In `always_comb`, a `case (ALUOp)` with `2'b00`, `2'b01`, and a `default:` that holds a second `case (funct3)`. Give every `case` a `default`, so there's no latch.
+hint: The add/sub line: `3'b000: if (funct7b5 & opb5) ALUControl = 3'b001; else ALUControl = 3'b000;`
+Write `aludec` with inputs `ALUOp` (2 bits), `funct3` (3 bits), `funct7b5` and `opb5`, and the 3-bit output `ALUControl`.
+
+~~~starter
+// Write the module aludec here, from scratch.
+// Inputs: ALUOp (2 bits), funct3 (3 bits), funct7b5, opb5.
+// Output: ALUControl (3 bits).
+~~~
+~~~check
+logic [1:0] ALUOp; logic [2:0] funct3, ALUControl; logic funct7b5, opb5;
+aludec dut(.ALUOp(ALUOp), .funct3(funct3), .funct7b5(funct7b5), .opb5(opb5), .ALUControl(ALUControl));
+initial begin
+  ALUOp = 2'b00; funct3 = 3'b111; funct7b5 = 1; opb5 = 1; #1 `CHECK("ALUOp 00 (lw, sw): add", ALUControl, 3'b000)
+  ALUOp = 2'b01; #1 `CHECK("ALUOp 01 (beq): subtract", ALUControl, 3'b001)
+  ALUOp = 2'b10; funct3 = 3'b000; funct7b5 = 0; opb5 = 1; #1 `CHECK("add", ALUControl, 3'b000)
+  funct7b5 = 1; opb5 = 1; #1 `CHECK("sub", ALUControl, 3'b001)
+  funct7b5 = 1; opb5 = 0; #1 `CHECK("addi with immediate bit 30 set: still add", ALUControl, 3'b000)
+  funct3 = 3'b010; funct7b5 = 0; #1 `CHECK("slt", ALUControl, 3'b101)
+  funct3 = 3'b110; #1 `CHECK("or", ALUControl, 3'b011)
+  funct3 = 3'b111; #1 `CHECK("and", ALUControl, 3'b010)
+  $finish;
+end
+~~~
+~~~solution
+module aludec(input  logic [1:0] ALUOp,
+              input  logic [2:0] funct3,
+              input  logic       funct7b5, opb5,
+              output logic [2:0] ALUControl);
+  always_comb
+    case (ALUOp)
+      2'b00:   ALUControl = 3'b000;              // add
+      2'b01:   ALUControl = 3'b001;              // subtract
+      default: case (funct3)
+        3'b000:  if (funct7b5 & opb5) ALUControl = 3'b001;   // sub
+                 else                 ALUControl = 3'b000;   // add, addi
+        3'b010:  ALUControl = 3'b101;            // slt
+        3'b110:  ALUControl = 3'b011;            // or
+        3'b111:  ALUControl = 3'b010;            // and
+        default: ALUControl = 3'b000;
+      endcase
+    endcase
+endmodule
+~~~
+```
+
 ## Step 4: How fast is it?
 
 **The formula.** A program's run time is three numbers multiplied:
@@ -106,6 +279,16 @@ For `sw x5, 4(x2)` in the single-cycle processor, which control settings are rig
 | register file setup | 60 ps | 750 ps |
 
 So **Tc = 750 ps**. Every instruction gets 750 ps, even a fast one like `add`, which needs only 580 ps.
+
+```quiz
+A program runs 2 billion instructions on the single-cycle processor (CPI = 1, Tc = 750 ps). How many seconds does it take? Type a number.
+
+= 1.5
+hint: Time = instructions × CPI × Tc.
+hint: 2 × 10^9 × 1 × 750 × 10^-12 s.
+
+> 2 × 10^9 × 750 × 10^-12 = 1500 × 10^-3 = 1.5 s.
+```
 
 ## Step 5: The multicycle processor
 
@@ -161,6 +344,16 @@ Press Next to move one clock cycle. Try each kind of hazard (Step 7 explains the
 - **n instructions take 5 + (n − 1) = n + 4 cycles** when nothing has to wait. Check: 3 instructions take 7.
 - The register write must use **RdW and RegWriteW** from the Writeback stage. The instruction in Decode at that moment is a different, younger one.
 - The register file is written in the first half of a cycle and read in the second half. So an instruction 3 places behind its writer reads the new value.
+
+```quiz
+Ten instructions run through the 5-stage pipeline with no hazards at all. How many cycles from the first fetch until the last instruction finishes Writeback? Type a number.
+
+= 14
+hint: n instructions take n + 4 cycles.
+hint: The first instruction needs 5 cycles. Each of the other 9 finishes one cycle after the one before.
+
+> 5 + (10 − 1) = 14 cycles. That's a CPI of 1.4 for this short program. For a long program the extra 4 hardly matters, and CPI gets close to 1.
+```
 
 ## Step 7: Hazards
 
