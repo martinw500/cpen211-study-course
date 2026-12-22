@@ -1346,6 +1346,10 @@
               "title": "The final: what we know, and what to practise"
             },
             {
+              "id": "m10-templates",
+              "title": "Code templates to save in EDA Playground and CPUlator"
+            },
+            {
               "id": "m10-past-1",
               "title": "Past exam questions: logic, timing and FSMs"
             },
