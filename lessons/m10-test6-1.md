@@ -92,6 +92,30 @@ The question, as it was on the test:
 - **WriteData**: the value of `t1` (register file output RD2). It goes to the data memory's WD input. This is the **data** being stored.
 - **MemWrite**: the control signal that is 1 only during a store. It goes to the memory's write enable WE.
 
+Here is the part of the single-cycle datapath that a store uses (from the ALU on), during `sw t1, 8(x0)` with t1 = 1, and the new LEDR parts drawn on the right. Press Next to see the store first, then each new part light up:
+
+```figure
+circuit
+The single-cycle datapath with LEDR added. Press Next.
+alu = [ALU / add] "rs1: x0 = 0"@A "offset = 8"@B
+dm = [data / memory] alu@A WriteData@WD MemWrite@WE
+hit = [address / = 1000 ?] alu
+en = AND MemWrite hit {enable}
+d = MUX2 q WriteData en {keep or load}
+q = REG d {LEDR}
+label WriteData "WriteData: t1 = 1"
+label alu "ALUResult = 8"
+label hit "1"
+label en "1"
+out q@LEDR_light
+step alu | <b>The ALU makes the address</b> for <code>sw t1, 8(x0)</code>: 0 + 8 = 8. This wire is ALUResult, and it goes to the data memory's address input A.
+step alu WriteData dm | <b>The store, as before.</b> t1's value travels on WriteData to the memory's WD. MemWrite = 1, so at the clock edge memory word 8 becomes 1. Everything up to here was already in the datapath.
+step hit | <b>New part 1: the address decoder.</b> Tap the ALUResult wire. The box answers "is the address 1000?": yes, so hit = 1.
+step en | <b>New part 2: the enable.</b> AND hit with MemWrite, so only a store to 8 counts. Here both are 1, so en = 1.
+step WriteData d q | <b>New part 3: the register.</b> Tap WriteData (bit 0). With en = 1 the mux passes it in, so at the clock edge LEDR becomes 1.
+step q | <b>The output</b> leaves the datapath and drives the light. It does not go back into the Result mux: nothing reads it.
+```
+
 Now the recipe:
 
 1. **New value:** bit 0 of the stored data must end up in a 1-bit register named LEDR, whose output goes out to the light.
@@ -151,6 +175,29 @@ Which wire must the LEDR register's data input come from?
 - [ ] ALUResult, bit 0, because it carries the address 0x8 that tells the register to load. :: ALUResult is the address. It decides *whether* LEDR loads (through the AND gate), not *what* it loads.
 
 > A `sw rs2, offset(rs1)` stores the value of rs2. That value leaves the register file on RD2 and travels on the WriteData wire to the memory's WD input. Tap the same wire.
+```
+
+```quiz
+A student drew this for Question 2. What is wrong with it?
+
+~~~figure
+circuit
+A student's LEDR answer
+alu = [ALU] "SrcA"@A "SrcB"@B
+dm = [data / memory] alu@A "WriteData"@WD "MemWrite"@WE
+hit = [address / = 1000 ?] alu
+d = MUX2 q "WriteData[0]" hit {keep or load}
+q = REG d {LEDR}
+r = [Result / mux] alu dm q
+label r "Result"
+~~~
+
+- [ ] The register should be fed by ReadData instead of WriteData, so that the light always shows what the memory holds. :: WriteData is right: during a store it carries the value being stored. ReadData is for loads.
+- [x] The enable is only "address is 1000", so an `lw` from 8 loads it too, and LEDR feeds the Result mux instead of the light.
+- [ ] The address decoder should tap the instruction memory's output, because the address 8 is written inside the `sw` instruction. :: The instruction holds only the offset. The real address is base + offset, which the ALU makes on ALUResult.
+- [ ] A register can't be added to a single-cycle CPU, so LEDR must be a mux that picks WriteData during stores. :: A single-cycle CPU already has registers (the PC, the register file). A mux can't remember after the store ends.
+
+> Two mistakes: the enable needs MemWrite AND (address is 1000), and LEDR's output goes off the page to the light, not into the Result mux. Compare with the picture above.
 ```
 
 **Now write it in SystemVerilog.** `always_ff @(posedge clk)` runs at each rising clock edge. An `if` inside it gives the enable: when the condition is false, LEDR is not assigned, so it keeps its value. `ALUResult[3:0] == 4'b1000` compares the low 4 bits with 1000, and `&&` is "and" for conditions.
@@ -334,6 +381,31 @@ note BEQ | (S10) ALUSrcA = 10, ALUSrcB = 00, ALUOp = 01, ResultSrc = 00, Branch
 note BEQI | (S11, new) ALUSrcA = 10, ALUSrcB = 01, ImmSrc = immB type, ALUControl = subtract (ALUOp = 01), ResultSrc = 00, Branch
 ```
 
+Here are the parts of the multicycle datapath that BEQI uses, with the new immediate type in the extend unit. Step through Decode and the new BEQI state for `beqi t0, -3, +16` at address 0x100, with t0 = −3:
+
+```figure
+circuit
+The multicycle datapath for BEQI. Press Next.
+ir = REG "from memory" {Instr}
+rf = [register / file] ir@A1
+a = REG rf.RD1 {A}
+ex = [extend / I S B J + immB] ir ImmSrc@ImmSrc
+sa = MUX4 "PC" "OldPC = 0x100" a "unused" ALUSrcA1 ALUSrcA0
+sb = MUX4 "WriteData" ex "4" "unused" ALUSrcB1 ALUSrcB0
+alu = [ALU / add or sub] sa@A sb@B
+ao = REG alu {ALUOut}
+z = [Zero / = 0 ?] alu
+pw = AND "Branch" z {PCWrite}
+label a "A = -3"
+label ao "target"
+step ir rf a | <b>Decode, part 1.</b> rs1 = t0 is read from the register file. At the end of Decode, register A holds −3.
+step ex sa sb alu ao | <b>Decode, part 2.</b> ImmSrc = B type, so ImmExt = the offset 16. ALUSrcA = 01 (OldPC = 0x100) and ALUSrcB = 01 (ImmExt): 0x100 + 16 = 0x110, caught by ALUOut. That is the branch target.
+step ex | <b>BEQI, the new part.</b> ImmSrc = immB type: the extend unit takes Instr bits 24 to 20 (11101) and sign-extends them to −3.
+step a sa sb alu | <b>BEQI, compare.</b> ALUSrcA = 10 picks A (−3), ALUSrcB = 01 picks ImmExt (−3), and the ALU subtracts: −3 − (−3) = 0.
+step z pw | <b>BEQI, decide.</b> The answer is 0, so Zero = 1. Branch = 1 in this state, so PCWrite = 1.
+step ao | <b>The jump.</b> ResultSrc = 00 sends ALUOut (0x110) to the PC, which loads it at the clock edge. The next Fetch reads from 0x110.
+```
+
 So the full answer is:
 
 - **(a) Datapath:** the extend unit gets a new immediate type, immB: sign-extend Instr[24:20] to 32 bits. ImmSrc widens from 2 to 3 bits to name it. Nothing else changes: ImmExt already reaches the ALU, and the branch logic (PCWrite = PCUpdate OR (Branch AND Zero)) already does the "load the PC if equal".
@@ -353,14 +425,23 @@ If t0 held 5, the ALU would give 5 − (−3) = 8, Zero = 0, and the PC would ke
 **Another correct design.** ALUSrcB has only three inputs (00, 01, 10), so its fourth input, 11, is free. You could add a small sign-extender just for Instr[24:20] on input 11, and set ALUSrcB = 11 in BEQI. That leaves ImmSrc alone. Both designs work. Say which one you chose, and draw it.
 
 ```quiz
-A student's BEQI state sets ALUSrcB = 10. What does the ALU compare rs1 with?
+A student added this state for BEQI. In it, what does the ALU compare rs1 with?
+
+~~~figure
+states
+A student's BEQI state
+Fetch* : -> Decode
+Decode : beqi -> BEQI
+BEQI : -> Fetch
+note BEQI | ALUSrcA = 10, ALUSrcB = 10, ALUOp = 10
+~~~
 
 - [ ] rs2's value, because 10 picks the WriteData register that holds rs2. :: WriteData is input 00. Check the ALUSrcB row of the table.
 - [ ] immB, because 10 picks the immediate that the extend unit makes. :: ImmExt is input 01.
 - [x] The constant 4, because 10 picks the input Fetch uses for PC + 4.
 - [ ] The branch target, because 10 picks the ALUOut register that holds it. :: ALUOut never goes back into SrcB. It goes to Result.
 
-> So `beqi` would branch only when rs1 = 4. The ALUSrcB codes are 00 WriteData, 01 ImmExt, 10 the constant 4. BEQI needs ImmExt, so 01.
+> So `beqi` would branch only when rs1 = 4. The ALUSrcB codes are 00 WriteData, 01 ImmExt, 10 the constant 4. BEQI needs ImmExt, so 01. The state has a second mistake: ALUOp = 10 means "look at funct3", like an R-type, but a compare must subtract, so ALUOp = 01. It also needs ResultSrc = 00 and Branch, or the PC never gets the target.
 ```
 
 ```quiz
