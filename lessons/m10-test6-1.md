@@ -1,4 +1,4 @@
-# Test 6, step by step: branch prediction, an LED register and a new instruction
+# Crash 7½: Test 6 step by step (branch prediction, an LED register, a new instruction)
 
 This lesson takes the three questions from Test 6 (Dec 4) and teaches each one from the start: what the hardware is for, what is on the wires, and how to draw the change. After each one come practice questions of the same kind, some in the Canvas style (pick the answer) and some to write on paper. By the end you can explain why branch prediction matters in one processor and not another, add a memory-mapped register to the single-cycle datapath, and add a new instruction to the multicycle processor's datapath and FSM.
 
