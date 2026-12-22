@@ -19,7 +19,7 @@ Nobody has said which topics the final covers or what you may bring. Check Canva
 Canvas has a practice quiz for this, "Lockdown Browser Testing" (linked from the Lab 11 page). Open it in Lockdown Browser tonight, not tomorrow, and do these three things:
 
 1. **EDA Playground.** Log in. Lockdown Browser has no saved passwords and no autofill, so know your login by heart. Paste the two files below into the two panes, pick a simulator (Lab 11 used Siemens Questa), and press Run. You should see `done: 0 errors`. Then change `s ? b : a` to `s ? a : b` and run again: it should say 4 errors, which proves the testbench is really checking.
-2. **CPUlator.** Pick the RISC-V system your labs used, paste the program below (Lecture 14's), then Compile and Load, and Continue. `CPEN` should appear in the JTAG UART box. `ecall` does not print in CPUlator (there is no Linux under it), so on the exam you print through the JTAG UART like this.
+2. **CPUlator.** Pick the RISC-V RV32 system, paste the program below (Lecture 14's), then Compile and Load, and Continue. `CPEN` should appear in the JTAG UART box. `ecall` does not print in CPUlator (there is no Linux under it), so on the exam you print through the JTAG UART like this.
 3. **Copy and paste** your code from each tool into the quiz's answer box. If that fails, you have tonight to fix it.
 
 `testbench.sv` (the left pane):

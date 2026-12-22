@@ -642,3 +642,224 @@ hint: Bits 31–20 are the top three hex digits: `0x00A`.
 ```
 
 **Go deeper:** [Crash 5 Step 6: functions and the stack](#/m8-crash-5/6) · [Crash 5 Step 7: machine code](#/m8-crash-5/7)
+
+## Step 10: C, pointers, devices and interrupts
+
+**C is a thin layer over assembly.** `int` is 32 bits, `char` 8 bits, `uint8_t`/`uint32_t` are unsigned with an exact size. Unsigned numbers **wrap**: `uint8_t c = 200 + 100;` gives 300 − 256 = 44. `&` is bitwise AND; `&&` is logical AND (true or false).
+
+**Bits in C:** set bit n with `x | (1u << n)`, clear it with `x & ~(1u << n)`, flip it with `x ^ (1u << n)`, read it with `(x >> n) & 1`.
+
+**Pointers.** A **pointer** is a variable that holds an address.
+
+- `&x` is the address of x. `int *p = &x;` makes p point at x.
+- `*p` is the value at the address in p: `*p = 7;` writes 7 into x.
+- A function gets **copies** of its arguments. To let it change your variable, pass its address: `swap(&a, &b)`.
+- `p + 1` moves one **element**, not one byte: for an `int *`, that is 4 bytes. `a[i]` means `*(a + i)`.
+
+**Devices are addresses (memory-mapped I/O).** On the DE10-Lite, a store to 0xFF200000 lights the red LEDs, and a load from 0xFF200040 reads the switches. In C: `volatile int *LEDR = (int *) 0xFF200000; *LEDR = 5;` **`volatile`** tells the compiler the value can change by itself (or that the store matters), so it must really do every load and store instead of keeping the value in a register.
+
+```figure
+map
+The board's devices and their addresses
+! 0xFF200000 | LEDR | red LEDs: write a bit pattern to light them
+! 0xFF200020 | HEX3–0 | seven-segment displays, 7 bits per digit
+! 0xFF200040 | SW | slide switches: a read gives their positions now
+! 0xFF200050 | KEY | pushbuttons: 1 = pressed
+```
+
+**Polling vs interrupts.** **Polling** = a loop that keeps reading a device's status until it says "ready": simple, but the CPU does nothing else. An **interrupt** lets the device stop the program, run a short function called the **handler** (or ISR), then go back as if nothing happened.
+
+**Timers.** `mtime` is a counter that goes up steadily; `mtimecmp` is a value you set. When mtime ≥ mtimecmp, the timer asks for an interrupt. For a steady beat, set the next deadline from the last one (`next += PERIOD`), not from "now", so delays don't add up.
+
+**Exceptions** (interrupts, and traps such as `ecall` or a bad instruction) use special registers called **CSRs**:
+
+- The CPU saves the PC in **mepc**, writes the reason in **mcause**, and jumps to the handler address in **mtvec**.
+- The handler saves the registers it uses, deals with the cause (for a device: clear its request), restores, and ends with **`mret`**, which jumps back to mepc. After a trap like `ecall`, add 4 to mepc first, or `mret` runs the `ecall` again.
+- An interrupt happens only when three things are 1:
+
+```figure
+circuit
+An interrupt happens only when all three are 1
+in asking=1 mie7=1 mstatusMIE
+interrupt = AND asking mie7 mstatusMIE
+label asking "device asking (mip)"
+label mie7 "timer enabled (mie bit 7)"
+label mstatusMIE "master switch (mstatus bit 3)"
+out interrupt
+```
+
+**Privilege levels:** **user mode** (normal programs under Linux) can't touch devices or CSRs, so it asks the operating system with `ecall`. **Machine mode** (handlers, and board programs with no operating system) can do everything.
+
+```code
+title: From scratch: swap two ints through pointers
+lang: c
+hint: The function takes two addresses: `void swap(int *a, int *b)`.
+hint: Keep one value in a local first: `int t = *a;` then `*a = *b;` then `*b = t;`
+Write `swap`: given the addresses of two `int`s, exchange the values stored there. After `swap(&x, &y)` with x = 3 and y = 5, x is 5 and y is 3.
+
+~~~starter
+void swap(int *a, int *b) {
+  // your code here
+}
+~~~
+~~~check
+int x = 3, y = 5;
+swap(&x, &y);
+CHECK("x after swap", 5, x);
+CHECK("y after swap", 3, y);
+int arr[2] = {-1, 40};
+swap(&arr[0], &arr[1]);
+CHECK("arr[0]", 40, arr[0]);
+CHECK("arr[1]", -1, arr[1]);
+~~~
+~~~solution
+void swap(int *a, int *b) {
+  int t = *a;
+  *a = *b;
+  *b = t;
+}
+~~~
+```
+
+```quiz
+A program waits for a key with `while (*KEY == 0) { }`, where `int *KEY = (int *) 0xFF200050;`. It hangs forever even when the key is pressed. Why?
+
+- [ ] The loop is too fast for the button, so the CPU reads the key before the metal contact has settled. :: Bounce would make it see a press late or twice, not never. The real problem is that the address is read only once.
+- [x] The pointer is missing `volatile`, so the compiler reads the key once, keeps it in a register, and loops on that copy.
+- [ ] Pushbuttons only report a press through an interrupt, so reading the address directly always gives 0. :: KEY is an ordinary memory-mapped device: a load from 0xFF200050 gives the buttons now.
+- [ ] The loop needs a `delay()` inside it, or the CPU never gives the button any time to update its value. :: The button's register updates by itself. The CPU just has to actually load it again each time.
+
+> Without `volatile`, the compiler sees nothing in the loop that changes `*KEY`, so it loads it once and spins on the register copy. `volatile int *KEY` forces a real load on every pass.
+```
+
+```quiz
+A timer handler is running. Which steps must it do before `mret`? Select all that apply.
+
+- [x] Save and later restore any registers it uses, since the program it stopped was using them.
+- [x] Clear the cause: set the next `mtimecmp` deadline, or the timer asks again at once.
+- [ ] Add 4 to `mepc`, so the program carries on at the instruction after the one it stopped at. :: That's only for traps like `ecall`, where mepc points at the instruction that trapped. An interrupt arrived *between* instructions: mepc already holds the next one to run.
+- [ ] Turn off the interrupt enables for good, so the same interrupt can never stop the handler again. :: Then the timer would never interrupt again. The hardware already blocks interrupts while the handler runs, and `mret` turns them back on.
+
+> A handler must leave the stopped program exactly as it was (save and restore), and remove the reason it was called (new deadline). It must not skip an instruction after an interrupt.
+```
+
+**Go deeper:** [Crash 6 Step 1: C basics](#/m8-crash-6/1) · [Crash 6 Step 2: pointers and arrays](#/m8-crash-6/2) · [Crash 6 Step 4: devices](#/m8-crash-6/4) · [Crash 6 Step 5: timers](#/m8-crash-6/5) · [Crash 6 Step 6: exceptions and interrupts](#/m8-crash-6/6) · [Crash 8 Step 6: privilege levels](#/m8-crash-8/6)
+
+## Step 11: How the processor is built
+
+**Architecture vs microarchitecture.** The **architecture** is what the programmer sees: the instructions and registers (RISC-V). A **microarchitecture** is one circuit that runs them. Its **state** is the PC, the registers and memory.
+
+**Single-cycle processor:** every instruction finishes in one clock cycle. `lw` goes PC → instruction memory → register file → ALU (adds the offset) → data memory → written back into the register file. Muxes choose between paths, and the **control unit** sets them from the opcode:
+
+- **RegWrite** (write a register?), **MemWrite** (write memory?), **ALUSrc** (ALU's second input: register or immediate?), **ResultSrc** (write back the ALU result, the memory data, or PC + 4?), **ImmSrc** (how to cut the immediate out of the instruction), **ALUControl** (which operation).
+- **PCSrc** = (Branch AND Zero) OR Jump: take the branch when it is a `beq` and the ALU's subtraction gave zero.
+- A write enable is never a "don't care": a wrong 1 would destroy data.
+
+```figure
+datapath
+Pick an instruction, then press Next to follow it. The orange labels are the control signals.
+```
+
+**How fast:** time = instructions × **CPI** (cycles per instruction) × **Tc** (clock period). Single-cycle: CPI = 1, but Tc must fit the slowest instruction (`lw`, about 750 ps in the course's example).
+
+**Multicycle:** each instruction is split into steps, one per short clock cycle, run by a control **FSM**: `beq` 3 cycles, R-type/I-type/`sw`/`jal` 4, `lw` 5. It reuses one ALU and one memory, so it's cheaper, but usually slower overall.
+
+**Pipelining:** five stages (Fetch, Decode, Execute, Memory, Writeback) work on five instructions at once, like a laundry line. Ideally one instruction finishes per cycle (n instructions take n + 4 cycles), and Tc = the slowest stage.
+
+- **Hazard:** an instruction needs a result that isn't written back yet (**data hazard**), or the CPU doesn't yet know where a branch goes (**control hazard**).
+- **Forwarding** sends a result straight from a later stage back to the ALU: no delay. A `lw` followed at once by an instruction that uses its result must **stall** 1 cycle (the data comes from memory too late to forward in time).
+- A taken branch or `jal` **flushes** the 2 instructions fetched after it. **Branch prediction** guesses the outcome early to avoid that; a wrong guess costs the flush.
+
+```figure
+pipeline
+Press Next to move one clock cycle. Try each kind of hazard.
+```
+
+```quiz
+In the single-cycle processor, what are the control signals for `sw t1, 8(t0)`?
+
+- [ ] RegWrite = 1, MemWrite = 1, ALUSrc = 1 (immediate): it reads t1 and also writes a result back to t1. :: A store writes only memory. RegWrite = 1 would overwrite some register with garbage.
+- [ ] RegWrite = 0, MemWrite = 1, ALUSrc = 0 (register): the ALU adds t0 and t1 to get the address. :: The address is t0 + 8, the offset. t1 is the data, going to the memory's WD input.
+- [x] RegWrite = 0, MemWrite = 1, ALUSrc = 1 (immediate): the ALU adds t0 and 8 to get the address.
+- [ ] RegWrite = 0, MemWrite = 0, ALUSrc = 1 (immediate): stores need no enable, since the memory always writes. :: Without MemWrite = 1 the memory never writes. Every write needs its enable.
+
+> A store computes the address t0 + 8 (so the immediate goes into the ALU: ALUSrc = 1), writes memory (MemWrite = 1), and writes no register (RegWrite = 0). ResultSrc is a don't care, since nothing is written back.
+```
+
+```quiz
+In the 5-stage pipeline with forwarding, this runs:
+
+~~~asm
+lw  t0, 0(a0)
+add t1, t0, t2
+~~~
+
+What happens?
+
+- [ ] No delay: forwarding sends t0 from the `lw` straight to the `add`, as it does for every other instruction. :: The `lw` has its data only at the end of the Memory stage, one cycle after the `add` needs it in Execute.
+- [ ] A 2-cycle flush: the instructions after the `lw` were fetched too early, so the pipeline throws them away. :: Flushes are for taken branches and jumps. A load-use hazard is a stall.
+- [ ] The `add` reads the old value of t0, since the hardware gives no help for a load followed by a use. :: The hazard unit detects this and stalls. The program always gets the right answer.
+- [x] A 1-cycle stall, then forwarding: the load's data is ready a cycle after the `add` first needs it.
+
+> The `lw` data comes out of the Memory stage. The `add` needs it at the start of Execute, which is the same moment. One stall cycle (a bubble) delays the `add`, and then the value is forwarded from Writeback.
+```
+
+**Go deeper:** [Crash 7 Step 2: the single-cycle datapath](#/m8-crash-7/2) · [Crash 7 Step 3: the control unit](#/m8-crash-7/3) · [Crash 7 Step 4: performance](#/m8-crash-7/4) · [Crash 7 Step 5: multicycle](#/m8-crash-7/5) · [Crash 7 Step 6: pipelining](#/m8-crash-7/6) · [Crash 7 Step 7: hazards](#/m8-crash-7/7) · [Crash 8 Step 5: branch predictors](#/m8-crash-8/5)
+
+## Step 12: The paper questions: "add hardware to the processor"
+
+Test 6 asked you to draw changes onto a processor. Every such question uses one recipe. Answer these four in writing before you draw:
+
+1. **What new value** has to appear, and **where must it end up?**
+2. **Which existing wire already carries it** (or its pieces)?
+3. **What new part is needed?** A wire with two possible sources needs a **mux**. Something that must remember needs a **register** (with an **enable**: it loads at a clock edge only when en = 1). A condition ("only when the address is 8") needs gates or a comparator.
+4. **What control signal drives each new part**, and what value does it take for each instruction (or each FSM state)?
+
+Then draw only the new parts, label every new wire, and name every new control signal.
+
+**The Test 6 example:** add a 1-bit register LEDR that a `sw` to address 8 also writes. The address is on ALUResult, the data on WriteData, and "this is a store" is MemWrite. So: a comparator "address = 1000?", an AND with MemWrite for the enable, and a register loaded from WriteData[0]:
+
+```figure
+circuit
+The single-cycle datapath with LEDR added. Press Next.
+alu = [ALU / add] "rs1: x0 = 0"@A "offset = 8"@B
+dm = [data / memory] alu@A WriteData@WD MemWrite@WE
+hit = [address / = 1000 ?] alu
+en = AND MemWrite hit {enable}
+d = MUX2 q WriteData en {keep or load}
+q = REG d {LEDR}
+label WriteData "WriteData: t1 = 1"
+label alu "ALUResult = 8"
+label hit "1"
+label en "1"
+out q@LEDR_light
+step alu | <b>The ALU makes the address</b> for <code>sw t1, 8(x0)</code>: 0 + 8 = 8. This wire is ALUResult, and it goes to the data memory's address input A.
+step alu WriteData dm | <b>The store, as before.</b> t1's value travels on WriteData to the memory's WD. MemWrite = 1, so at the clock edge memory word 8 becomes 1.
+step hit | <b>New part 1: the address decoder.</b> Tap the ALUResult wire. The box answers "is the address 1000?": yes, so hit = 1.
+step en | <b>New part 2: the enable.</b> AND hit with MemWrite, so only a store to 8 counts. Here both are 1, so en = 1.
+step WriteData d q | <b>New part 3: the register.</b> Tap WriteData (bit 0). With en = 1 the mux passes it in, so at the clock edge LEDR becomes 1.
+step q | <b>The output</b> leaves the datapath and drives the light. Nothing reads it back.
+```
+
+```quiz
+A student makes LEDR's enable just "address = 8", with no MemWrite. What goes wrong?
+
+- [ ] Nothing: only store instructions ever put an address on the ALUResult wire, so the enable is still right. :: Every instruction puts something on ALUResult: an `add` whose answer is 8 does too.
+- [x] Any instruction whose ALU result is 8, such as `add` or `lw` from 8, also loads LEDR with junk.
+- [ ] LEDR never loads at all, because the comparator's output changes too late in the cycle to matter. :: The comparator is ordinary combinational logic. It settles well before the clock edge.
+- [ ] The data memory stops writing to address 8, because LEDR now takes the store away from it. :: The memory still has its own WE = MemWrite. The two loads happen side by side.
+
+> ALUResult carries an answer for every instruction, not just stores. The enable must also say "this is a store", so en = MemWrite AND (address = 8).
+```
+
+**Branch prediction, written answer (Test 6 Q1 style):** a pipelined CPU fetches the next instruction before the branch is decided, so a good guess saves the 2 flushed cycles. A multicycle CPU fetches nothing until the current instruction is done, so it has nothing to gain from predicting.
+
+**Go deeper:** [Crash 7½: Test 6 step by step](#/m10-test6-1/1) (the recipe, LEDR, a new instruction BEQI on the multicycle CPU, and more practice of the same kind)
+
+## Step 13: Exam-day checklist
+
+- **Canvas part (Lockdown Browser):** before the exam, check that Lockdown Browser opens, and that you can reach EDA Playground and CPUlator in it. See [The final, Step 2](#/m10-start-1/2).
+- **EDA Playground:** put the module in `design.sv` and the testbench in `testbench.sv`, pick a simulator (Siemens Questa or Icarus Verilog), and press Run. Read the first error line first.
+- **CPUlator:** pick the RISC-V RV32 system, paste the code, press Compile and Load, then Continue (or Step Into to go one instruction at a time and watch the registers). `ecall` doesn't print there: print through the JTAG UART.
+- **Writing:** for "explain" questions, about 40 words: the mechanism, then why. For drawings: the 4-step recipe in Step 12, every new wire labelled.
+- **Numbers to remember:** 8-bit signed −128..127; 2^10 ≈ 1000; Tc ≥ tpcq + tpd + tsetup; P = αCV²f; time = instructions × CPI × Tc; multicycle `lw` = 5 cycles; load-use stall = 1, taken branch flush = 2.
