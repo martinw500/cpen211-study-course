@@ -54,31 +54,11 @@ t6multi
 The test's multicycle datapath. Press Next.
 ```
 
-**Question 3 (b): the FSM.** The test's FSM with the new state **S11: BEQI** added (S10 BEQ is the one the test hid):
+**Question 3 (b): the FSM.** The test's own FSM. Press Next to draw the new state **S11: BEQI** in:
 
 ```figure
-states
-The test's FSM with the answer added. Pick beqi at Decode, then step to BEQI to read its signals.
-Fetch*@0,0 : -> Decode
-Decode@1,0 : lw or sw -> MemAdr; R-type -> ExecuteR; beqi -> BEQI; beq -> BEQ
-MemAdr@0,1 : lw -> MemRead; sw -> MemWrite
-ExecuteR@1,1 : -> ALUWB
-BEQI@2,1 : -> Fetch!
-BEQ@3,1 : -> Fetch!
-MemRead@0,2 : -> MemWB
-MemWrite@1,2 : -> Fetch!
-ALUWB@2,2 : -> Fetch!
-MemWB@0,3 : -> Fetch!
-note Fetch | (S0) AdrSrc = 0, IRWrite, ALUSrcA = 00, ALUSrcB = 10, ALUOp = 00, ResultSrc = 10, PCUpdate
-note Decode | (S1) ALUSrcA = 01, ALUSrcB = 01, ALUOp = 00, ImmSrc = B type. Goes to BEQI when op = 1101011
-note MemAdr | (S2) ALUSrcA = 10, ALUSrcB = 01, ALUOp = 00
-note MemRead | (S3) ResultSrc = 00, AdrSrc = 1
-note MemWB | (S4) ResultSrc = 01, RegWrite
-note MemWrite | (S5) ResultSrc = 00, AdrSrc = 1, MemWrite
-note ExecuteR | (S6) ALUSrcA = 10, ALUSrcB = 00, ALUOp = 10
-note ALUWB | (S7) ResultSrc = 00, RegWrite
-note BEQ | (S10) hidden on the test
-note BEQI | (S11, new) ALUSrcA = 10, ALUSrcB = 01, ImmSrc = immB type, ALUControl = subtract, ResultSrc = 00, Branch
+t6fsm
+The test's FSM. Press Next to draw BEQI in.
 ```
 
 How to draw it on paper, in this order:

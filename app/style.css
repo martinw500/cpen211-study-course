@@ -311,3 +311,13 @@ button.flag-btn.on { color: var(--fail); border-color: var(--fail); }
 .figure .cursor { stroke: var(--fail); stroke-width: 1.5; } .figure .grid { stroke: var(--rule); stroke-width: 1; opacity: .6; }
 @media (prefers-reduced-motion: no-preference) { .figure .flow { stroke-dasharray: 9 5; animation: flow .7s linear infinite; } @keyframes flow { to { stroke-dashoffset: -14; } } }
 @media (max-width: 800px) { .figure { margin-left: 0; margin-right: 0; } }
+/* Test 6 diagrams (figures.js t6*): drawn in photo coordinates at a smaller scale, so strokes don't scale. New wires are drawn in like a pen. */
+.figure .t6 rect, .figure .t6 path, .figure .t6 polyline, .figure .t6 circle { vector-effect: non-scaling-stroke; }
+.figure .w.ink1 { stroke: var(--ink); stroke-width: 1.4; }
+.figure circle.st6 { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; } .figure circle.st6.cur { fill: #dde6f4; stroke: var(--pencil); stroke-width: 2.5; }
+@media (prefers-reduced-motion: no-preference) {
+  .figure .pen { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: pen 1.1s ease-in-out forwards; }
+  .figure .appear { opacity: 0; animation: appear .5s ease forwards; }
+  @keyframes pen { to { stroke-dashoffset: 0; } }
+  @keyframes appear { to { opacity: 1; } }
+}

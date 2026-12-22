@@ -340,105 +340,198 @@ Object.assign(FIGS, {
   } },
 });
 
-// ---- Test 6, the answers drawn on the test's own pictures. Each Next adds the next new part, in blue. ----
-const muxN = (x, y, h, ins = []) => `<path class="bx" d="M${x},${y} l15,10 v${h - 20} l-15,10 z"/>` + ins.map(([t, yy]) => txt(x + 3, yy + 4, t, "xs", "start")).join("");
-const tapDot = (x, y, now) => `<circle cx="${x}" cy="${y}" r="4" class="dt ${now ? "on" : "used"}"/>`;
-const andGate = (x, y, cls = "gt") => `<path class="${cls}" d="M${x},${y - 18} h18 a18,18 0 0 1 0,36 h-18 z"/>`;
-const regBox = (x, y, w, h, t, cur) => box(x, y, w, h, "", cur ? "cur" : "") + `<path class="w ${cur ? "on" : "open"}" d="M${x},${y + h - 14} l7,7 l-7,7" fill="none"/>` + (t ? txt(x + w / 2, y + h + 14, t, "xs") : "");
-// Wires: drawn ink before their step, blue ("on flow") in their step, light blue after.
-const drawSteps = (W, n, list) => Object.entries(W).map(([k, p]) => { const at = list.findIndex(s => s.includes(k)); return at < 0 ? line("open", ...p) : n - 1 === at ? line("on flow", ...p) : n - 1 > at ? line("used", ...p) : ""; }).join("");
-
-const T6L_W = {
-  tapA: ["600,128", "600,110", "735,110"], cmpOut: ["815,110", "850,110"],
-  tapM: ["575,70", "830,70", "830,90", "850,90"],
-  en: ["886,100", "905,100", "905,205", "825,205", "825,225"], tapD: ["500,250", "500,310", "770,310", "770,240", "790,240"],
-  out: ["860,255", "900,255"],
+// ---- Test 6: the test's own diagrams, copied from the photographed test pages (coordinates are the photo's
+// pixels, drawn at half size inside <g class="t6">). Each Next draws that step's new wires in, like a pen. ----
+const T6 = {
+  // text: 1.25 x the photo's size so it can be read on screen; "_2:0" makes a subscript
+  t: (x, y, s, size = 22, a = "middle", cls = "") => `<text x="${x}" y="${y}" text-anchor="${a}" class="${cls}" style="font-size:${Math.round(size * 1.25)}px">${s.replace(/_(\S+)/, '<tspan dy="5" style="font-size:.7em">$1</tspan>')}</text>`,
+  L: (...p) => `<polyline class="w ink1" points="${p.join(" ")}"/>`,
+  // a wire of the answer: drawn in during its step (after `d` seconds), plain blue afterwards
+  W: (now, d, ...p) => `<polyline class="w ${now ? "on pen" : "used"}" pathLength="1" style="animation-delay:${d}s" points="${p.join(" ")}"/>`,
+  R: (x1, y1, x2, y2, cls = "") => `<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" rx="3" class="bx ${cls}"/>`,
+  clk: (x, y) => `<polyline class="w ink1" points="${x - 11},${y} ${x},${y + 13} ${x + 11},${y}"/>`,
+  mux: (x1, y1, x2, y2, cls = "") => `<polygon class="bx ${cls}" points="${x1},${y1} ${x2},${y1 + 14} ${x2},${y2 - 14} ${x1},${y2}"/>`,
+  alu: (x1, y1, x2, y2) => { const h = y2 - y1, m = (y1 + y2) / 2; return `<polygon class="bx" points="${x1},${y1} ${x2},${y1 + h * .25} ${x2},${y2 - h * .25} ${x1},${y2} ${x1},${m + h * .12} ${x1 + 16},${m} ${x1},${m - h * .12}"/>`; },
+  dot: (x, y, now) => `<circle cx="${x}" cy="${y}" r="5" class="dt ${now ? "on appear" : "used"}"/>`,
+  ap: (now, d, svg) => now ? `<g class="appear" style="animation-delay:${d}s">${svg}</g>` : svg,
 };
-const T6L_STEPS = [["tapA", "cmpOut"], ["tapM"], ["en", "tapD"], ["out"]];
+
+function t6single() {  // Test 6 Question 2's picture: the single-cycle datapath (no control unit)
+  const { t, L, R, clk, mux, alu } = T6;
+  return t(140, 84, "PCSrc") + L("130,92", "128,205") + mux(108, 198, 145, 268) + t(124, 220, "0", 18) + t(124, 257, "1", 18)
+    + L("145,213", "245,213") + t(195, 205, "PCNext", 20) + R(245, 195, 280, 265) + clk(262, 195) + t(262, 170, "CLK", 20)
+    + L("280,215", "330,215") + t(305, 207, "PC", 20) + L("300,215", "300,520", "355,520") + L("300,405", "1125,405")
+    + R(330, 175, 475, 385) + t(355, 234, "A", 20) + t(442, 234, "RD", 20) + t(403, 274, "Instruction", 20) + t(403, 300, "Memory", 20)
+    + L("475,225", "595,225") + t(510, 216, "Instr", 20) + L("595,165", "595,515")
+    + L("595,205", "645,205") + L("595,270", "645,270") + L("595,305", "645,305") + L("595,515", "650,515")
+    + t(620, 198, "19:15", 13) + t(620, 263, "24:20", 13) + t(620, 298, "11:7", 13) + t(620, 508, "31:7", 13)
+    + R(645, 165, 865, 380) + clk(680, 165) + t(680, 145, "CLK", 20) + t(755, 194, "WE3", 20) + t(680, 212, "A1", 20) + t(680, 278, "A2", 20) + t(680, 313, "A3", 20) + t(692, 352, "WD3", 20)
+    + t(822, 208, "RD1", 20) + t(822, 278, "RD2", 20) + t(778, 334, "Register", 20) + t(778, 360, "File", 20)
+    + t(752, 70, "RegWrite") + L("752,80", "752,165") + t(888, 66, "ImmSrc") + L("905,78", "905,445", "740,445", "740,478")
+    + `<polygon class="bx" points="650,512 875,465 875,545 650,545"/>` + t(765, 532, "Extend", 20)
+    + L("865,200", "1110,200") + t(1075, 190, "SrcA", 20) + L("865,270", "1005,270") + L("955,270", "955,335", "1400,335") + t(1262, 324, "WriteData", 20)
+    + mux(1005, 248, 1045, 320) + t(1021, 274, "0", 18) + t(1021, 304, "1", 18) + t(1000, 66, "ALUSrc", 18) + L("1018,76", "1020,252")
+    + L("875,500", "1000,500") + t(932, 492, "ImmExt", 20) + L("1000,500", "1000,300", "1005,300") + L("1000,500", "1125,500")
+    + L("1045,285", "1110,285") + t(1078, 276, "SrcB", 20) + alu(1110, 170, 1190, 305) + t(1165, 245, "ALU", 20)
+    + t(1165, 66, "ALUControl_2:0", 18) + L("1142,76", "1142,178") + L("1190,195", "1250,195") + t(1225, 186, "Zero", 20)
+    + L("1190,235", "1400,235") + t(1262, 228, "ALUResult", 20) + L("1365,235", "1365,100", "1625,100", "1625,190", "1650,190")
+    + R(1380, 155, 1525, 360) + clk(1410, 155) + t(1410, 132, "CLK", 20) + t(1472, 178, "WE", 20) + t(1410, 240, "A", 20) + t(1484, 240, "RD", 20)
+    + t(1452, 272, "Data", 20) + t(1452, 298, "Memory", 20) + t(1430, 334, "WD", 20) + t(1455, 54, "MemWrite") + L("1462,64", "1465,155")
+    + L("1525,215", "1650,215") + t(1575, 207, "ReadData", 20) + mux(1650, 175, 1690, 245) + t(1665, 198, "0", 18) + t(1665, 232, "1", 18)
+    + t(1655, 52, "ResultSrc") + L("1660,62", "1668,180") + L("1690,210", "1755,210", "1755,600", "560,600", "560,345", "645,345") + t(1708, 590, "Result", 20)
+    + alu(1125, 380, 1200, 520) + t(1170, 458, "+", 22) + L("1200,450", "1245,450", "1245,705", "35,705", "35,245", "108,245") + t(1270, 435, "PCTarget", 20)
+    + alu(355, 495, 430, 640) + t(400, 572, "+", 22) + L("340,615", "355,615") + t(325, 622, "4", 20) + L("430,565", "465,565", "465,665", "70,665", "70,215", "108,215") + t(492, 552, "PCPlus4", 20);
+}
+
+function t6multi() {  // Test 6 Question 3's picture: the multicycle datapath with its control unit
+  const { t, L, R, clk, mux, alu } = T6;
+  return `<rect x="680" y="65" width="80" height="335" rx="16" class="bx"/>` + clk(718, 65) + t(718, 46, "CLK", 18) + t(720, 132, "Control", 19) + t(720, 156, "Unit", 19)
+    + [["PCWrite", 101], ["AdrSrc", 128], ["MemWrite", 155], ["IRWrite", 181]].map(([n, y]) => t(676, y, n, 15, "end")).join("")
+    + [["ResultSrc_1:0", 179], ["ALUControl_2:0", 206], ["ALUSrcB_1:0", 233], ["ALUSrcA_1:0", 260], ["ImmSrc_1:0", 287], ["RegWrite", 314]].map(([n, y]) => t(765, y, n, 15, "start")).join("")
+    + t(687, 259, "op", 15, "start") + t(687, 286, "funct3", 15, "start") + t(687, 313, "funct7_5", 15, "start") + t(690, 373, "Zero", 15, "start")
+    + L("680,106", "125,106", "125,668", "160,668", "160,650") + L("680,133", "262,133", "262,602") + L("680,160", "405,160", "405,575") + L("680,186", "495,186", "495,632", "512,632")
+    + L("760,183", "1615,183", "1615,603") + L("760,210", "1305,210", "1305,578") + L("760,237", "1198,237", "1198,636") + L("760,264", "1142,264", "1142,520")
+    + L("760,291", "975,291", "975,800", "880,800", "880,816") + L("760,318", "870,318", "870,563") + L("1385,585", "1385,420", "650,420", "650,370", "680,370") + t(1355, 410, "Zero", 18)
+    + L("620,245", "620,850") + L("620,255", "680,255") + L("620,282", "680,282") + L("620,308", "680,308") + t(636, 249, "6:0", 12) + t(636, 276, "14:12", 12) + t(636, 302, "30", 12)
+    + L("40,612", "140,612") + t(62, 604, "PCNext", 16) + R(140, 590, 180, 650) + clk(160, 590) + t(160, 572, "CLK", 18) + t(160, 645, "EN", 12)
+    + L("180,612", "240,612") + t(203, 604, "PC", 18) + L("228,612", "228,450", "1090,450", "1090,530", "1125,530") + L("228,515", "510,515")
+    + mux(240, 600, 275, 665) + t(255, 622, "0", 16) + t(255, 655, "1", 16) + L("275,628", "318,628") + t(296, 620, "Adr", 16)
+    + R(318, 575, 445, 755) + clk(350, 575) + t(350, 556, "CLK", 18) + t(398, 594, "WE", 17) + t(338, 640, "A", 17) + t(420, 623, "RD", 17)
+    + t(380, 670, "Instr / Data", 17) + t(380, 694, "Memory", 17) + t(345, 728, "WD", 17)
+    + L("445,615", "510,615") + L("480,615", "480,890", "505,890") + `<text x="492" y="760" text-anchor="middle" transform="rotate(90 492 760)" style="font-size:19px">ReadData</text>`
+    + R(510, 485, 542, 642) + clk(526, 485) + t(526, 466, "CLK", 18) + t(526, 637, "EN", 12)
+    + L("542,500", "1065,500", "1065,560", "1125,560") + t(578, 494, "OldPC", 17) + L("542,612", "620,612") + t(572, 604, "Instr", 17)
+    + R(505, 860, 540, 920) + clk(522, 860) + t(522, 842, "CLK", 18) + L("540,880", "1590,880", "1590,648", "1640,648") + t(568, 876, "Data", 17)
+    + L("620,590", "785,590") + L("620,655", "785,655") + L("620,700", "785,700") + L("620,850", "785,850")
+    + t(642, 584, "19:15", 12) + t(642, 649, "24:20", 12) + t(642, 694, "11:7", 12) + t(642, 844, "31:7", 12) + t(762, 584, "Rs1", 15) + t(762, 649, "Rs2", 15) + t(762, 694, "Rd", 15)
+    + R(785, 560, 980, 775) + clk(815, 560) + t(815, 542, "CLK", 18) + t(876, 581, "WE3", 17) + t(810, 595, "A1", 17) + t(810, 660, "A2", 17) + t(810, 705, "A3", 17) + t(818, 735, "WD3", 17)
+    + t(940, 595, "RD1", 17) + t(940, 660, "RD2", 17) + t(895, 705, "Register", 17) + t(895, 730, "File", 17)
+    + L("720,945", "720,732", "785,732")
+    + `<polygon class="bx" points="785,840 980,806 980,866 785,866"/>` + t(882, 850, "Extend", 17) + L("980,830", "1095,830", "1095,680", "1180,680") + t(1035, 852, "ImmExt", 16)
+    + L("980,590", "1000,590") + L("980,655", "1000,655") + R(1000, 560, 1035, 668) + clk(1017, 560) + t(1017, 542, "CLK", 18)
+    + L("1035,588", "1125,588") + t(1055, 580, "A", 17) + L("1035,650", "1180,650") + L("1055,650", "1055,805", "283,805", "283,722", "318,722") + t(1070, 730, "WriteData", 15)
+    + mux(1125, 515, 1160, 602) + t(1140, 534, "00", 12) + t(1140, 564, "01", 12) + t(1140, 592, "10", 12) + L("1160,575", "1305,575") + t(1255, 566, "SrcA", 16)
+    + mux(1180, 630, 1215, 722) + t(1195, 652, "00", 12) + t(1195, 684, "01", 12) + t(1195, 712, "10", 12) + L("1150,708", "1180,708") + t(1138, 714, "4", 17)
+    + L("1215,676", "1305,650") + t(1262, 652, "SrcB", 16) + alu(1305, 565, 1370, 690) + t(1345, 632, "ALU", 17)
+    + L("1370,612", "1500,612") + t(1428, 604, "ALUResult", 15) + L("1485,612", "1485,672", "1640,672")
+    + R(1500, 590, 1535, 648) + clk(1517, 590) + t(1517, 572, "CLK", 18) + L("1535,612", "1640,612") + t(1580, 604, "ALUOut", 15)
+    + mux(1640, 598, 1690, 690) + t(1655, 616, "00", 12) + t(1655, 651, "01", 12) + t(1655, 678, "10", 12)
+    + L("1690,642", "1718,642", "1718,945", "92,945", "92,612") + t(1710, 935, "Result", 16, "end") + L("210,945", "210,652", "240,652");
+}
+
 const T6L_NOTE = [
-  "<b>This is the picture from the test</b>, with the control signals written next to the parts they drive. The answer adds three new parts. Press Next to draw them in the order you would on paper.",
-  "<b>1. \"Is the address 8?\"</b> A store's address is the ALU's answer, ALUResult. Tap that wire (draw a dot where you join it) and add a comparator: its output is 1 when ALUResult[3:0] = 1000. For <code>sw t1, 8(x0)</code>: 0 + 8 = 8, so it outputs 1. (An AND gate with inputs bits 3, ~2, ~1, ~0 is the same thing.)",
-  "<b>2. \"…and is it a store?\"</b> Every instruction puts something on ALUResult (an <code>add</code> whose answer is 8 would match too). MemWrite is 1 only for <code>sw</code>, so AND them: <b>en = MemWrite AND (address = 8)</b>. Tap the MemWrite wire with a dot.",
-  "<b>3. The register LEDR.</b> 1 bit, with an enable. D = <b>WriteData[0]</b> (bit 0 of the value being stored, rs2's value), EN = en, and the same CLK as everything else. At the clock edge it loads only when en = 1; otherwise it keeps its value, so the light stays on.",
-  "<b>4. The output</b> leaves the CPU and drives the LED. Nothing reads it back: no new wire into the Result mux or the register file. Data memory isn't changed: the <code>sw</code> still writes it too, as the question says.",
-  "<b>Check it with values.</b> <code>sw t1, 8(x0)</code> with t1 = 1: ALUResult = 8, so the comparator gives 1; MemWrite = 1, so en = 1; WriteData[0] = 1, so at the edge LEDR = 1. Then <code>add t2, t3, t4</code> whose answer is 8: the comparator gives 1 but MemWrite = 0, so en = 0 and LEDR keeps its 1.",
+  "<b>This is the test's picture</b>, copied from your photo. The answer adds three new parts. Press Next: each part is drawn in blue, in the order you'd draw it on paper.",
+  "<b>1. \"Is the address 8?\"</b> A store's address is the ALU's answer, <b>ALUResult</b>. Put a dot on that wire (you're joining it) and draw a box <b>\"= 1000 ?\"</b>: it outputs 1 when ALUResult[3:0] = 1000. For <code>sw t1, 8(x0)</code>: 0 + 8 = 8, so it outputs 1. (An AND gate with inputs bit 3, NOT bit 2, NOT bit 1, NOT bit 0 is the same thing.)",
+  "<b>2. \"…and is it a store?\"</b> Every instruction puts something on ALUResult (an <code>add</code> whose answer is 8 matches too). <b>MemWrite</b> is 1 only for <code>sw</code>. Dot the MemWrite wire and draw an <b>AND gate</b>: one input from the box, one from MemWrite. Its output is <b>en</b>.",
+  "<b>3. The register LEDR.</b> A box with a clock triangle, 1 bit, with an enable. <b>EN</b> = en. <b>D</b> = <b>WriteData[0]</b>: dot the WriteData wire (the value the <code>sw</code> stores) and take bit 0. At the clock edge it loads only when en = 1; otherwise it keeps its value, so the light stays on.",
+  "<b>4. The output</b> goes off to the LED. Nothing reads it back: no wire into the Result mux or the register file. Data memory isn't changed, because the question says the <code>sw</code> writes both.",
+  "<b>Check it with values.</b> <code>sw t1, 8(x0)</code> with t1 = 1: ALUResult = 8 → the box gives 1; MemWrite = 1 → en = 1; WriteData[0] = 1 → at the edge LEDR = 1. Then <code>add t2, t3, t4</code> with answer 8: the box gives 1 but MemWrite = 0 → en = 0, LEDR keeps its 1.",
 ];
-
-const T6M_W = {
-  pc: ["72,215", "84,215", "84,207", "95,207"], pcA: ["84,207", "84,112", "560,112"], pcOld: ["84,140", "255,140"],
-  adr: ["110,220", "130,220"], rd: ["230,215", "255,215"], rdData: ["245,215", "245,350", "255,350"],
-  old: ["273,145", "290,145", "290,135", "560,135"], instr: ["273,210", "300,210"], bus: ["300,45", "300,330"], op: ["300,45", "330,45"],
-  a1: ["300,200", "340,200"], a2: ["300,225", "340,225"], a3: ["300,250", "340,250"], ext: ["300,330", "340,330"],
-  rd1: ["440,200", "470,200"], rd2: ["440,250", "470,250"], aOut: ["488,200", "520,200", "520,158", "560,158"],
-  wdOut: ["488,250", "510,250", "510,227", "560,227"], wdMem: ["510,250", "510,305", "120,305", "120,260", "130,260"],
-  imm: ["440,330", "530,330", "530,250", "560,250"], four: ["550,273", "560,273"],
-  srcA: ["575,135", "595,135", "595,160", "610,160"], srcB: ["575,250", "595,250", "595,230", "610,230"],
-  alu: ["660,195", "700,195"], zero: ["650,166", "650,50", "490,50"], aluR: ["690,195", "690,235", "750,235"],
-  aluOut: ["718,195", "735,195", "735,175", "750,175"], data: ["273,350", "740,350", "740,205", "750,205"],
-  result: ["765,205", "790,205", "790,400", "30,400", "30,215", "50,215"], resAdr: ["90,400", "90,233", "95,233"], resWD: ["320,400", "320,275", "340,275"],
-};
-const T6M_STEPS = [[], ["pcOld", "old", "srcA", "rd1", "ext", "imm", "srcB", "alu", "aluOut"], ["aOut", "srcA", "imm", "srcB", "zero"], ["aluOut", "result"]];
 const T6M_NOTE = [
-  "<b>This is the multicycle picture from the test.</b> BEQI needs only one change to it. Press Next.",
-  "<b>The one datapath change.</b> immB sits in Instr bits 24–20, where rs2 normally is. The extend unit only knows the I, S, B and J layouts, so give it a fifth, <b>immB type</b>: copy bit 24 into bits 31–5 and put Instr[24:20] in bits 4–0. ImmSrc has 2 bits and all 4 codes are taken, so <b>ImmSrc grows to 3 bits</b>. Write both next to the extend box. Everything else already exists.",
-  "<b>Cycle 2, Decode</b> (unchanged, it runs for every instruction): <code>beqi t0, -3, +16</code> at OldPC = 0x100. rs1 (t0 = −3) is read into A. ImmSrc = <b>B type</b> makes ImmExt = 16, and the ALU adds OldPC + ImmExt (ALUSrcA = 01, ALUSrcB = 01) = 0x110, the branch target, caught by ALUOut.",
-  "<b>Cycle 3, the new state S11 BEQI.</b> ALUSrcA = 10 picks A (−3). ImmSrc = <b>immB type</b> now, so ImmExt = −3, and ALUSrcB = 01 picks it. ALUControl = <b>subtract</b>: −3 − (−3) = 0, so <b>Zero = 1</b> goes to the control unit.",
-  "<b>Still cycle 3: the jump.</b> Branch = 1 in this state, so PCWrite = PCUpdate OR (Branch AND Zero) = 1. ResultSrc = 00 sends ALUOut (0x110) along Result to the PC, which loads it at the clock edge. The next Fetch is from 0x110. If t0 had been 5, the ALU would give 8, Zero = 0, and the PC keeps 0x104.",
+  "<b>This is the test's multicycle picture</b>, copied from your photo. BEQI changes only one thing here. Press Next.",
+  "<b>The one change: the Extend unit.</b> immB sits in Instr bits 24–20, where rs2 normally is, and those bits already reach Extend on the 31:7 wire. Extend only knows the I, S, B and J layouts, so give it a fifth, <b>immB type</b>: copy bit 24 into bits 31–5, and Instr[24:20] into bits 4–0. ImmSrc has 2 bits and all 4 codes are used, so <b>ImmSrc grows to 3 bits</b>. Write both on the drawing. Nothing else is new.",
+  "<b>Check it, cycle 2 (Decode, the same as for every instruction).</b> <code>beqi t0, -3, +16</code> at 0x100. rs1 = t0 (−3) is read into A. ImmSrc = <b>B type</b> makes ImmExt = 16, and the ALU adds OldPC + ImmExt = 0x100 + 16 = <b>0x110</b>, the branch target. ALUOut keeps it.",
+  "<b>Cycle 3, the new state S11 BEQI.</b> ALUSrcA = 10 picks A (−3). ImmSrc = <b>immB type</b> makes ImmExt = −3, and ALUSrcB = 01 picks it. ALUControl = <b>subtract</b>: −3 − (−3) = 0, so <b>Zero = 1</b> goes up to the control unit.",
+  "<b>Still cycle 3: the jump.</b> Branch = 1 in this state and Zero = 1, so the control unit sets PCWrite = 1. ResultSrc = 00 sends ALUOut (0x110) along Result to the PC, which loads it at the clock edge. If t0 had been 5: 5 − (−3) = 8, Zero = 0, and the PC keeps 0x104.",
 ];
+const T6M_PATHS = {
+  2: [["542,500", "1065,500", "1065,560", "1125,560"], ["620,850", "785,850"], ["980,830", "1095,830", "1095,680", "1180,680"], ["1160,575", "1305,575"], ["1215,676", "1305,650"], ["1370,612", "1500,612"]],
+  3: [["620,590", "785,590"], ["1035,588", "1125,588"], ["620,850", "785,850"], ["980,830", "1095,830", "1095,680", "1180,680"], ["1160,575", "1305,575"], ["1215,676", "1305,650"], ["1385,585", "1385,420", "650,420", "650,370", "680,370"]],
+  4: [["680,106", "125,106", "125,668", "160,668", "160,650"], ["1535,612", "1640,612"], ["1690,642", "1718,642", "1718,945", "92,945", "92,612"]],
+};
+
+const T6F_NOTE = [
+  "<b>This is the test's FSM</b>, copied from your photo. S10 BEQ is how an ordinary <code>beq</code> works; the test hid its signals. Next adds BEQI one part at a time, in the order you'd draw it on paper.",
+  "<b>1. The arrow.</b> Every instruction splits off at S1 Decode by its opcode, so draw a new arrow out of Decode and label it with BEQI's opcode: <b>op = 1101011 (beqi)</b>.",
+  "<b>2. The new state.</b> A circle <b>S11: BEQI</b> next to S10 BEQ. It does BEQ's job with an immediate: compare, and jump if equal.",
+  "<b>3. Its signals</b> (words for ALUControl and ImmSrc, as the test asks). ALUSrcA = 10 picks A (rs1). ImmSrc = immB type builds the number from Instr[24:20], and ALUSrcB = 01 picks it (ImmExt). ALUControl = subtract: equal means the difference is 0, so Zero = 1. ResultSrc = 00 sends ALUOut (the target from Decode) to the PC. Branch: jump only if Zero = 1.",
+  "<b>4. Back to Fetch.</b> Like every last state, S11 joins the line back to S0 Fetch, so the next instruction is fetched.",
+  "<b>5. One line in Decode.</b> Decode works out the branch target OldPC + ImmExt one cycle early, so for BEQI it needs <b>ImmSrc = B type</b> (the jump offset bits, as for beq). Add it to S1. That's the whole FSM answer.",
+];
+// the test's FSM, laid out like the photo: [cx, cy, title, signal lines]
+const T6F_ST = {
+  s0: [232, 108, "S0: Fetch", ["AdrSrc = 0", "IRWrite", "ALUSrcA = 00", "ALUSrcB = 10", "ALUOp = 00", "ResultSrc = 10", "PCUpdate"]],
+  s1: [420, 108, "S1: Decode", ["ALUSrcA = 01", "ALUSrcB = 01", "ALUOp = 00"]],
+  s2: [120, 310, "S2: MemAdr", ["ALUSrcA = 10", "ALUSrcB = 01", "ALUOp = 00"]],
+  s6: [310, 310, "S6: ExecuteR", ["ALUSrcA = 10", "ALUSrcB = 00", "ALUOp = 10"]],
+  s10: [800, 310, "S10: BEQ", ["do not use this state", "(signal values", "hidden for Test 6)"]],
+  s3: [120, 510, "S3: MemRead", ["ResultSrc = 00", "AdrSrc = 1"]],
+  s5: [310, 510, "S5: MemWrite", ["ResultSrc = 00", "AdrSrc = 1", "MemWrite"]],
+  s7: [490, 500, "S7: ALUWB", ["ResultSrc = 00", "RegWrite"]],
+  s4: [120, 700, "S4: MemWB", ["ResultSrc = 01", "RegWrite"]],
+};
+const T6F_S11 = [590, 310, "S11: BEQI", ["ALUSrcA = 10", "ALUSrcB = 01", "ImmSrc = immB type", "ALUControl = subtract", "ResultSrc = 00", "Branch"]];
+const T6F_R = 74;
+function t6fsm(n) {
+  const tx = (x, y, s, cls = "sm", a = "middle") => `<text x="${x}" y="${y}" text-anchor="${a}" class="${cls}">${s}</text>`;
+  const lines = (x, y, arr, a = "middle", cls = "sm") => arr.map((s, i) => tx(x, y + i * 15, s, cls, a)).join("");
+  // a straight arrow from the edge of one circle to the edge of the other
+  const edge = (a, b, cls = "ink1", mk = "ink", r2 = T6F_R) => {
+    const [ax, ay] = a, [bx, by] = b, d = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / d, uy = (by - ay) / d;
+    return `<polyline class="w ${cls}" pathLength="1" ${mk === "none" ? "" : `marker-end="url(#ah-${mk})"`} points="${ax + ux * T6F_R},${ay + uy * T6F_R} ${bx - ux * (r2 + 1)},${by - uy * (r2 + 1)}"/>`;
+  };
+  const circ = ([x, y, title, sig]) => {
+    const y0 = y - (sig.length * 15) / 2 + 4;
+    return `<circle cx="${x}" cy="${y}" r="${T6F_R}" class="st6"/>` + tx(x, y0, title, "") + lines(x, y0 + 16, sig);
+  };
+  const S = T6F_ST, B = 795;  // B: the bottom line back to Fetch
+  let o = Object.values(S).map(circ).join("")
+    // Reset, and the line every last state takes back to Fetch: down to the bottom, right, up, along the top, into S0
+    + tx(150, 34, "Reset", "") + `<polyline class="w ink1" marker-end="url(#ah-ink)" points="168,42 178,54"/>`
+    + `<polyline class="w ink1" marker-end="url(#ah-ink)" points="120,${B} 890,${B} 890,16 232,16 232,${108 - T6F_R - 1}"/>`
+    + [S.s4, S.s5, S.s7, S.s10].map(([x, y]) => `<polyline class="w ink1" points="${x},${y + T6F_R} ${x},${B}"/>`).join("")
+    + edge(S.s0, S.s1) + edge(S.s1, S.s2) + edge(S.s1, S.s6) + edge(S.s1, S.s10) + edge(S.s2, S.s3) + edge(S.s2, S.s5) + edge(S.s6, S.s7) + edge(S.s3, S.s4)
+    + lines(150, 196, ["op = 0000011 (lw)", "OR", "op = 0100011 (sw)"])
+    + lines(345, 196, ["op =", "0110011", "(R-type)"], "end")
+    + lines(640, 188, ["op = 1100011", "(beq)"], "start")
+    + lines(108, 400, ["op =", "0000011", "(lw)"], "end")
+    + lines(234, 398, ["op =", "0100011", "(sw)"], "start");
+  // the answer, in blue: each part animates during its own step, then stays
+  const now = k => n === k, fade = (k, d = 0) => `<g class="${now(k) ? "appear" : ""}" style="animation-delay:${d}s">`;
+  const [x, y, title, sig] = T6F_S11, r = T6F_R + 6;
+  if (n >= 5) o = o.replace(`<circle cx="420" cy="108" r="${T6F_R}" class="st6"/>`, `<circle cx="420" cy="108" r="${T6F_R}" class="st6 cur"/>`)
+    + fade(5) + tx(420, 150, "ImmSrc = B type", "sm onT") + "</g>";
+  // while the pen draws the arrow, its head waits (an invisible copy carries it) until the line arrives
+  if (n >= 1) o += (now(1) ? edge(S.s1, T6F_S11, "on pen", "none", r) + fade(1, 1) + edge(S.s1, T6F_S11, "on", "on", r).replace("<polyline", '<polyline style="stroke:none"') + "</g>" : edge(S.s1, T6F_S11, "used", "on", r))
+    + fade(1, .8) + tx(482, 204, "op = 1101011", "onT", "end") + tx(488, 220, "(beqi)", "onT", "end") + "</g>";
+  if (n >= 2) o += `<circle cx="${x}" cy="${y}" r="${r}" pathLength="1" class="st6 cur${now(2) ? " pen" : ""}"/>` + fade(2, .9) + tx(x, y - 47, title, "onT") + "</g>";
+  if (n >= 3) o += sig.map((s, i) => fade(3, i * .35) + tx(x, y - 28 + i * 15, s, "sm onT") + "</g>").join("");
+  if (n >= 4) o += `<polyline class="w ${now(4) ? "on pen" : "used"}" pathLength="1" points="${x},${y + r} ${x},${B}"/>`;
+  return o;
+}
 
 Object.assign(FIGS, {
   t6ledr: {
-    label: "Test 6 Question 2: the single-cycle datapath with LEDR added", init: { n: 0 }, w: 920,
+    label: "Test 6 Question 2: the single-cycle datapath, with LEDR drawn in", init: { n: 0 }, w: 900,
     ctl: [{ k: "n", step: T6L_NOTE.length - 1 }],
     draw: ({ n }) => {
-      const has = i => n >= i, cur = i => n === i;
-      const base = Object.values(DP).filter((p, i) => Object.keys(DP)[i] !== "op").map(p => line("open", ...p)).join("") + line("open", "575,40", "575,145");
-      const mux = (x, y, h) => `<path class="bx" d="M${x},${y} l15,10 v${h - 20} l-15,10 z"/>`;
-      const parts = mux(30, 150, 60) + box(62, 155, 20, 50, "PC", "sm") + box(110, 145, 70, 80) + txt(145, 180, "instr.", "sm") + txt(145, 196, "memory", "sm")
-        + box(240, 130, 90, 122) + txt(290, 222, "register", "sm") + txt(290, 236, "file", "sm") + [["A1", 154], ["A2", 184], ["A3", 214], ["WD3", 241]].map(([t, y]) => txt(245, y, t, "xs", "start")).join("")
-        + box(240, 275, 70, 30, "extend", "sm") + mux(390, 175, 60) + txt(396, 195, "0", "xs") + txt(396, 223, "1", "xs")
-        + `<path class="bx" d="M440,125 L490,148 V202 L440,225 V185 L450,175 L440,165 z"/>` + txt(470, 180, "ALU", "sm")
-        + box(540, 145, 70, 105) + txt(577, 200, "data", "sm") + txt(577, 215, "memory", "sm") + txt(545, 236, "WD", "xs", "start") + txt(545, 180, "A", "xs", "start") + txt(580, 160, "WE", "xs") + mux(660, 145, 92)
-        + box(120, 325, 40, 40, "+") + txt(111, 360, "4", "sm", "end") + box(430, 305, 40, 42, "+")
-        + txt(38, 140, "PCSrc", "tag") + txt(285, 122, "RegWrite", "tag") + txt(275, 322, "ImmSrc", "tag") + txt(398, 168, "ALUSrc", "tag") + txt(466, 117, "ALUControl", "tag")
-        + txt(575, 32, "MemWrite", "tag") + txt(668, 140, "ResultSrc", "tag") + txt(615, 121, "ALUResult", "xs", "start") + txt(440, 262, "WriteData", "xs") + txt(712, 420, "Result", "xs");
+      const { t, W, R, clk, dot, ap } = T6, has = i => n >= i, now = i => n === i;
       let add = "";
-      if (has(1)) add += tapDot(600, 128, cur(1)) + box(735, 95, 80, 30, "", cur(1) ? "cur" : "") + txt(775, 115, "= 1000 ?", "sm") + txt(668, 104, "ALUResult[3:0]", "xs");
-      if (has(2)) add += tapDot(575, 70, cur(2)) + andGate(850, 100, cur(2) ? "bx cur" : "gt") + txt(895, 93, "en", "xs");
-      if (has(3)) add += tapDot(500, 250, cur(3)) + regBox(790, 225, 70, 60, "", cur(3)) + txt(825, 260, "LEDR", "sm") + txt(796, 244, "D", "xs", "start") + txt(830, 238, "EN", "xs")
-        + txt(780, 290, "CLK", "xs", "end") + txt(585, 304, "WriteData[0]", "xs");
-      if (has(4)) add += txt(880, 280, "to the LED", "xs");
-      return { h: 430, svg: base + parts + drawSteps(T6L_W, n, T6L_STEPS) + add, note: T6L_NOTE[n] };
+      if (has(1)) add += dot(1330, 235, now(1)) + W(now(1), 0, "1330,235", "1330,640") + ap(now(1), .9, R(1290, 640, 1390, 683, now(1) ? "cur" : "") + t(1340, 669, "= 1000 ?", 21) + t(1340, 560, "ALUResult[3:0]", 17, "start"));
+      if (has(2)) add += dot(1463, 120, now(2)) + W(now(2), 0, "1463,120", "1560,120", "1560,640", "1425,640", "1425,670", "1440,670") + W(now(2), .3, "1390,661", "1410,661", "1410,690", "1440,690")
+        + ap(now(2), .9, `<path class="${now(2) ? "bx cur" : "gt"}" d="M1440,658 h20 a22,22 0 0 1 0,44 h-20 z"/>`) + ap(now(2), 1.2, t(1520, 668, "en", 19));
+      if (has(3)) add += W(now(3), 0, "1482,680", "1580,680") + dot(1270, 335, now(3)) + W(now(3), .3, "1270,335", "1270,712", "1580,712")
+        + ap(now(3), 1, R(1580, 650, 1660, 728, now(3) ? "cur" : "") + clk(1620, 650) + t(1620, 640, "CLK", 16) + t(1632, 696, "LEDR", 16) + t(1586, 676, "EN", 12, "start") + t(1586, 722, "D", 12, "start"))
+        + ap(now(3), 1.3, t(1420, 736, "WriteData[0]", 18));
+      if (has(4)) add += W(now(4), 0, "1660,690", "1790,690") + ap(now(4), .8, t(1735, 680, "LEDR", 18) + t(1735, 716, "to the LED", 16));
+      return { h: 392, svg: `<g class="t6" transform="scale(0.5)">${t6single()}${add}</g>`, note: T6L_NOTE[n] };
     } },
 
   t6multi: {
-    label: "Test 6 Question 3: the multicycle datapath with BEQI", init: { n: 0 }, w: 820,
+    label: "Test 6 Question 3: the multicycle datapath, with BEQI's change", init: { n: 0 }, w: 900,
     ctl: [{ k: "n", step: T6M_NOTE.length - 1 }],
     draw: ({ n }) => {
-      const lit = new Set(n ? T6M_STEPS[n - 1] : []);
-      const wires = Object.entries(T6M_W).map(([k, p]) => line(lit.has(k) ? "on flow" : "open", ...p)).join("");
-      const tag = (x, y, t, a) => txt(x, y, t, "tag", a), val = (x, y, t, a) => txt(x, y, t, "onT", a);
-      const parts = box(50, 190, 22, 50) + txt(61, 252, "PC", "xs") + muxN(95, 195, 50, [["0", 207], ["1", 233]])
-        + box(130, 170, 100, 110) + txt(172, 215, "instr / data", "sm") + txt(172, 230, "memory", "sm") + txt(134, 224, "A", "xs", "start") + txt(134, 264, "WD", "xs", "start") + txt(226, 219, "RD", "xs", "end")
-        + regBox(255, 125, 18, 40, "OldPC") + regBox(255, 185, 18, 50, "Instr") + regBox(255, 330, 18, 40, "Data")
-        + box(330, 15, 160, 60) + txt(410, 42, "control unit", "sm") + txt(410, 58, "(FSM + decoders)", "xs") + txt(334, 41, "op", "xs", "start") + txt(486, 46, "Zero", "xs", "end")
-        + box(340, 180, 100, 110) + txt(390, 262, "register", "sm") + txt(390, 276, "file", "sm") + [["A1", 204], ["A2", 229], ["A3", 254], ["WD3", 279]].map(([t, y]) => txt(344, y, t, "xs", "start")).join("")
-        + txt(306, 196, "19:15", "xs", "start") + txt(306, 221, "24:20", "xs", "start") + txt(306, 246, "11:7", "xs", "start") + txt(306, 326, "31:7", "xs", "start")
-        + box(340, 315, 100, 30, n >= 1 ? "extend + immB" : "extend", n === 1 ? "sm cur" : "sm")
-        + regBox(470, 180, 18, 40, "A") + regBox(470, 230, 18, 40, "") + txt(479, 286, "WriteData", "xs")
-        + muxN(560, 100, 70, [["00", 112], ["01", 135], ["10", 158]]) + muxN(560, 215, 70, [["00", 227], ["01", 250], ["10", 273]]) + txt(545, 277, "4", "sm")
-        + `<path class="bx" d="M610,140 L660,170 V220 L610,250 V210 L620,195 L610,180 z"/>` + txt(640, 200, "ALU", "sm")
-        + regBox(700, 170, 18, 50, "ALUOut") + muxN(750, 160, 90, [["00", 175], ["01", 205], ["10", 235]]) + txt(800, 418, "Result", "xs", "end")
-        + [[84, 207], [84, 140], [245, 215], [300, 200], [300, 225], [300, 250], [510, 250], [690, 195], [90, 400], [320, 400]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" class="dt ink"/>`).join("")
-        + tag(61, 182, "PCWrite") + tag(102, 188, "AdrSrc") + tag(180, 162, "MemWrite") + tag(250, 128, "IRWrite", "end") + tag(390, 172, "RegWrite")
-        + tag(390, 362, n >= 1 ? "ImmSrc (now 3 bits)" : "ImmSrc") + tag(567, 92, "ALUSrcA") + tag(567, 297, "ALUSrcB") + tag(635, 132, "ALUControl") + tag(757, 152, "ResultSrc");
-      const vals = [
-        "",
-        val(390, 380, "immB type: Instr[24:20], sign-extended"),
-        val(150, 132, "OldPC = 0x100") + val(536, 322, "ImmExt = 16 (B type)", "start") + val(612, 268, "+ gives 0x110", "start") + val(709, 252, "= 0x110"),
-        val(440, 172, "A = −3", "start") + val(536, 322, "ImmExt = −3 (immB)", "start") + val(612, 268, "− gives 0", "start") + val(655, 72, "Zero = 1", "start"),
-        val(709, 252, "= 0x110") + val(20, 165, "PCWrite = 1", "start") + val(440, 418, "Result = 0x110 → PC"),
-      ][n];
-      return { h: 430, svg: wires + parts + vals, note: T6M_NOTE[n] };
-    } },
+      const { t, R, ap } = T6;
+      let add = "";
+      if (n >= 1) add += ap(n === 1, 0, `<polygon class="bx cur" points="785,840 980,806 980,866 785,866"/>` + t(882, 850, "Extend", 17))
+        + ap(n === 1, .5, t(882, 900, "+ immB type: Instr[24:20], sign-extended", 18, "middle", "onT") + t(990, 286, "ImmSrc_2:0 (now 3 bits)", 17, "start", "onT"));
+      const paths = T6M_PATHS[n] || [];
+      add += paths.map((p, i) => `<polyline class="w on pen" pathLength="1" style="animation-delay:${i * .25}s" points="${p.join(" ")}"/>`).join("");
+      const vals = { 2: [[580, 478, "OldPC = 0x100"], [1040, 820, "ImmExt = 16 (B type)"], [1400, 640, "+ → 0x110"]], 3: [[1060, 578, "A = −3"], [1040, 820, "ImmExt = −3 (immB)"], [1400, 640, "− → 0"], [1020, 410, "Zero = 1"]], 4: [[300, 98, "PCWrite = 1"], [1600, 730, "0x110"], [900, 935, "Result = 0x110 → PC"]] }[n] || [];
+      add += vals.map(([x, y, s], i) => ap(true, .6 + i * .25, t(x, y, s, 19, "start", "onT"))).join("");
+      return { h: 480, svg: `<g class="t6" transform="scale(0.5)">${t6multi()}${add}</g>`, note: T6M_NOTE[n] };
+    } },  t6fsm: {
+    label: "Test 6 Question 3 (b): the FSM, with BEQI drawn in", init: { n: 0 }, w: 900,
+    ctl: [{ k: "n", step: T6F_NOTE.length - 1 }],
+    draw: ({ n }) => ({ h: 810, svg: t6fsm(n), note: T6F_NOTE[n] }) },
 });
