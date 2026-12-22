@@ -395,3 +395,60 @@ A 2-bit predictor sits at 11 (strongly taken). The branch then goes not taken, n
 
 > 11 → 10 (still guesses taken) → 01 (now guesses not taken). The third branch is taken, so that guess is wrong, and the counter moves back up to 10.
 ```
+
+## Step 6: Privilege levels: user mode and machine mode
+
+**What it's for.** Think of a hotel. Guests can use their own room, but only staff with a master key can open the electrical room. If any guest could rewire the building, one careless guest could take down everyone. A computer does the same. Ordinary programs run with few rights, and only the operating system (or the handler code) may touch the devices and the CPU's control registers.
+
+The CPU keeps a **privilege level**, set in hardware:
+
+- **User mode** is for ordinary programs, like your Lab 8 programs on the cpen211-ssh server. A user program can't touch device addresses or control registers. If it tries, the CPU stops it with a trap.
+- **Machine mode** is the most powerful level. Exception handlers run in it, and so does all bare-metal code on the board (Labs 9 and 10). That's why your board code could store straight to the LEDs and the JTAG UART.
+
+**How a user program gets something done: `ecall`.** A user program can't print by storing to a device, so it rings the doorbell: `ecall` is a trap on purpose. The CPU, in one step:
+
+1. saves the `ecall`'s own address in **`mepc`**,
+2. writes the reason in **`mcause`** (8 means "`ecall` from user mode", 11 means "`ecall` from machine mode"),
+3. switches to machine mode, and jumps to the handler's address, held in **`mtvec`**.
+
+The handler (on the server, that's Linux) does the work, like printing, adds 4 to `mepc` so it returns *after* the `ecall`, and runs **`mret`**: the PC gets `mepc`, and the CPU drops back to the level it came from.
+
+```figure
+states
+Two privilege levels. Press the buttons to move between them.
+User* : ecall or bad access or interrupt -> Machine
+Machine : mret -> User
+note User | Your program. It can't touch devices or control registers. mcause will say 8 if it runs ecall
+note Machine | The handler (the operating system). It can touch everything. It ends with mret, which returns to mepc
+```
+
+```quiz
+A handler for `ecall` does the work and then runs `mret`, but forgets to add 4 to `mepc`. What happens?
+
+- [ ] The program carries on normally, because `mret` always adds 4 to `mepc` by itself. :: `mret` only copies `mepc` into the PC. Adding 4 is the handler's job.
+- [ ] The CPU stays in machine mode, so the program now runs with every right it shouldn't have. :: `mret` still drops back to the old level. The problem is where the PC lands, not which mode it's in.
+- [ ] The program stops with an error, since `mepc` points at an instruction that has already finished. :: Nothing checks that. The CPU simply runs whatever is at that address again.
+- [x] The PC returns to the `ecall` itself, so it traps again and repeats that `ecall` forever.
+
+> For a trap, `mepc` holds the address of the instruction that caused it: the `ecall`. Returning there runs it again, which traps again, and so on. Interrupts are different: the instruction finished, so `mepc` already points at the next one and nothing is added.
+```
+
+```quiz
+Why did your Lab 8 program print with `ecall`, while your board code (Labs 9 and 10) printed by storing straight to the JTAG UART at 0xFF201000?
+
+- [x] Lab 8 ran in user mode, which can't touch devices. The board code ran in machine mode, which can.
+- [ ] `ecall` is faster than a store, and the server has many users, so Linux makes everyone use the faster way. :: Speed isn't the reason. A trap into the handler is slower than one store. It's about who is allowed to touch the device.
+- [ ] The server has no JTAG UART, and `ecall` is the only instruction that can reach its screen at all. :: The rule would apply to any device. User programs aren't allowed to touch devices directly.
+- [ ] The board has no operating system, so its `ecall` doesn't exist, and stores are the only way left. :: `ecall` exists on the board too: it traps into your own handler, with `mcause` = 11.
+
+> Privilege decides it. Under Linux your program is in user mode, so it asks with `ecall` (mcause 8) and Linux prints for it. On the board nothing sits above your code: it is in machine mode and may store to device addresses directly.
+```
+
+## Recap
+
+- **Fixed point:** Ua.b and Qa.b, value = the integer ÷ 2^b. Q's top column is negative. Negate by inverting and adding 1 at the LSB. Saturating math gives the largest value instead of wrapping.
+- **Product of sums:** circle the 0s. Inputs that stay 0 appear plain, inputs that stay 1 appear primed, and the circles' sums are ANDed. A **prime implicant** is a circle of 1s that can't grow, and a minimal SOP uses only primes.
+- **Asynchronous reset:** `always_ff @(posedge clk, posedge reset)` clears the moment reset rises, between edges. The course uses synchronous resets.
+- **Transmission gate:** an nMOS and a pMOS side by side, so both 0s and 1s pass well. Two of them make a mux. **Power:** dynamic P = ½ a C VDD² f, static P = I_DD × VDD.
+- **Branch prediction:** a 1-bit predictor is wrong twice per loop run, a 2-bit counter once. The branch target buffer supplies the target address in Fetch.
+- **Privilege:** user programs ask for services with `ecall` (a trap into machine mode). The handler adds 4 to `mepc` and returns with `mret`.
