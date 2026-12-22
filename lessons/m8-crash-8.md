@@ -153,3 +153,115 @@ In Q4.4, 4.5 + 4.5 should be 9, which is above 7.9375. The plain 8-bit adder giv
 
 > `1001.0000` = −8 + 1 = −7: two positives gave a negative, which is signed overflow. A saturating signed adder spots that (same input signs, different output sign) and gives the largest positive value, `0111.1111` = 7.9375.
 ```
+
+## Step 2: Product of sums, and prime implicants
+
+**Two ways to write the same function.** Crash 2 built equations by covering the **1s**: one AND term per group of 1s, then OR the terms together. That form is a **sum of products** (SOP): "sum" means OR and "product" means AND. Some functions are almost all 1s with only a few 0s. Then it is shorter to describe the **0s** instead: "Y is 1 except when…". That gives a **product of sums** (POS): an AND of OR terms.
+
+**One OR term per 0.** A **maxterm** is an OR of every input, built to be 0 on exactly one row. An OR is 0 only when every one of its inputs is 0. So for the row A = 0, B = 1, write A plainly (it is 0 there) and B primed (B' is 0 there): (A + B'). That OR is 0 on that row and 1 on every other row. AND one maxterm per 0-row, and the result is 0 exactly on those rows.
+
+**On a K-map, circle the 0s.** The same rules as for 1s: rectangles of 1, 2 or 4 squares, and the map wraps. In each circle, an input that stays 0 appears plain, an input that stays 1 appears primed, and an input that changes drops out. Here Y is 0 only at ABC = 010 and 110:
+
+```figure
+kmap zeros
+Circle the 0s. Press Next.
+cols AB
+rows C
+1 0 0 1
+1 1 1 1
+circle 0 1-2 | B' + C | Across the circle A changes, so it drops out. B stays 1, so it appears primed (B'). C stays 0, so it appears plain (C).
+```
+
+So Y = (B' + C). Check one row: ABC = 110 gives B' + C = 0 + 0 = 0. Right.
+
+```quiz
+Which product of sums matches this map?
+
+~~~figure
+kmap
+-
+cols AB
+rows C
+0 1 1 1
+0 1 1 1
+~~~
+
+- [ ] (A' + B') : the 0s sit where A = 0 and B = 0, and those inputs appear primed. :: In a POS circle an input that stays 0 appears plain, not primed. (A' + B') is 0 when A = 1 and B = 1.
+- [x] (A + B) : the 0s sit where A = 0 and B = 0, and those inputs appear plain.
+- [ ] (A + B + C) : every input must appear once in each term of a product of sums. :: Only maxterms (one per row) use every input. A circle of two 0s drops C, which changes inside it.
+- [ ] A'B' : the 0s sit where A = 0 and B = 0, so AND those two primed letters. :: A'B' is 1 exactly where the 0s are: it describes the 0s, the opposite of Y. Y itself is (A + B).
+
+> The two 0s are the column AB = 00, for both values of C. C drops out. A and B stay 0, so they appear plain: Y = (A + B). This is just an OR gate: 0 only when both are 0.
+```
+
+**Prime implicants: make every circle as big as it can be.** An **implicant** is one product term of an SOP, which on a K-map is any legal circle of 1s. A **prime implicant** is a circle that can't grow any bigger (to 2, 4 or 8 squares) without covering a 0. A minimal SOP uses only prime implicants, because a bigger circle means fewer letters in its term. Step through this map: the first circle is legal but not prime, and the next two are the primes.
+
+```figure
+kmap
+Small circle first, then the two prime implicants. Press Next.
+cols AB
+rows C
+0 1 1 0
+0 1 1 1
+circle 1 1 | A'BC | An implicant, but not prime: it can grow into the whole 2 × 2 block of 1s beside it.
+circle 0-1 1-2 | B | The biggest circle here: four squares, where only B stays the same (B = 1). This is a prime implicant.
+circle 1 2-3 | AC | The 1 at ABC = 101 needs its own circle. It can grow only to two squares (A = 1, C = 1), so AC is prime too.
+```
+
+The minimal SOP uses the two primes: Y = B + AC. The small circle A'BC is already inside B, so it adds nothing.
+
+```quiz
+On the map above, a student writes Y = B + A'BC + AC. Is that equal to the minimal SOP, and is it minimal?
+
+- [ ] Not equal: A'BC adds the 1 at ABC = 011, which B + AC leaves uncovered. :: B covers every square with B = 1, and 011 has B = 1. Nothing is left uncovered.
+- [ ] Equal and minimal: every term is an implicant, and each one covers at least one 1 on the map. :: Covering a 1 isn't enough. A'BC covers only 1s that B already covers, so it can go.
+- [x] Equal but not minimal: A'BC isn't prime, and every 1 it covers is already inside B.
+- [ ] Not equal: an SOP can't have two terms that cover the same square of the map. :: Circles may overlap. Overlapping never changes the value, since 1 OR 1 is still 1.
+
+> Y is the same function either way, but A'BC is a wasted AND gate. A minimal SOP uses only prime implicants, and only as many as it needs to cover every 1.
+```
+
+## Step 3: The asynchronous reset
+
+**What it's for.** A **reset** puts a register back to a known starting value, like 0, when the board powers up or when you press a reset key. Crash 3 used a **synchronous** reset: the register checks `reset` only at a rising clock edge.
+
+```systemverilog
+always_ff @(posedge clk)
+  if (reset) q <= 4'b0;
+  else       q <= d;
+```
+
+**The other kind.** An **asynchronous reset** doesn't wait for the clock: the moment `reset` rises, the register clears. In SystemVerilog, you add `posedge reset` to the list after `@`, so the block also wakes when `reset` rises, edge or no edge:
+
+```systemverilog
+always_ff @(posedge clk, posedge reset)    // AVOID USING!!!  (Lecture 7 slides)
+  if (reset) q <= 4'b0;
+  else       q <= d;
+```
+
+Here are both registers, with d = 9 the whole time. `reset` rises at t = 8, between two clock edges:
+
+```figure
+wave
+reset is 1 from t = 8 to t = 17. A is one register, B is the other.
+axis 0 5
+clk: 0*5 1*5 0*5 1*5 0*5 1*5
+reset: 0*8 1*9 0*13
+q (A): [x]5 [9]3 [0]17 [9]5
+q (B): [x]5 [9]10 [0]10 [9]5
+```
+
+Register A drops to 0 at t = 8, the moment reset rises: that is the asynchronous one. Register B waits for the next rising edge, t = 15: that is the synchronous one.
+
+**Why the course avoids it.** In Lecture 7 a student asked exactly that. The answer: "you can't control when the asynchronous reset happens. It may cause the flip-flop to change outside of the normal rising clock edge", which can make other logic change too close to the next real edge and break its setup time. A synchronous reset changes things only at edges, like everything else, so the timing rules from Crash 3 still hold.
+
+```quiz
+Which line makes a register's reset asynchronous?
+
+- [ ] `always_ff @(posedge clk) if (reset) q <= 0; else q <= d;` :: Only `clk` wakes this block, so `reset` is checked only at rising clock edges. That is synchronous.
+- [ ] `always_comb if (reset) q = 0; else q = d;` :: `always_comb` is not a register at all. It is logic that follows its inputs: no clock, nothing remembered.
+- [x] `always_ff @(posedge clk, posedge reset) if (reset) q <= 0; else q <= d;`
+- [ ] `always_ff @(negedge clk) if (reset) q <= 0; else q <= d;` :: This waits for the falling edge of the clock instead. It is still synchronous, just on the other edge.
+
+> `posedge reset` in the list wakes the block when `reset` rises, wherever the clock is. That's what makes it asynchronous.
+```

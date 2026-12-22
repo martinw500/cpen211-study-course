@@ -380,7 +380,8 @@ const DRAW = {
 
   // kmap: `cols AB`, `rows CD` or `rows y1,y0` (Gray order 00 01 11 10 is added; or list your own: `cols AB 10 00 01 11`), optional `name Y`,
   // then one line per row: 0 1 X, ? for blank, or any word. `circle rows cols | term | why` uses display positions
-  // (`circle 0-1 3-0`, a range may wrap). Circles come one at a time with Back/Next; `kmap all` starts with all of them drawn.
+  // (`circle 0-1 3-0`, a range may wrap). Circles come one at a time with Back/Next; `kmap all` starts with all of them drawn,
+  // and `kmap zeros` circles 0s instead of 1s (product of sums: the circles' sums are ANDed).
   kmap(lines, opts = []) {
     const names = l => (l.includes(",") ? l.split(",") : [...l]), gray = n => n === 1 ? ["0", "1"] : n === 2 ? ["00", "01", "11", "10"] : null;
     let cv, rv, ch, rh, name = ""; const G = [], C = [];
@@ -391,8 +392,9 @@ const DRAW = {
     if (!ch || !rh) throw Error("needs cols and rows with 1 or 2 inputs each");
     if (G.length !== rh.length || G.some(r => r.length !== ch.length)) throw Error(`needs ${rh.length} rows of ${ch.length} values`);
     const span = ([a, b], n) => { if (a >= n || b >= n) throw Error("circle outside the map"); const o = []; for (let i = a; ; i = (i + 1) % n) { o.push(i); if (i === b) break; } return o; };
+    const zeros = opts.includes("zeros"), bad = zeros ? "1" : "0";  // `kmap zeros`: circle the 0s, for product of sums
     C.forEach(q => { q.rs = span(q.r, rh.length); q.cs = span(q.c, ch.length); if (![1, 2, 4].includes(q.rs.length) || ![1, 2, 4].includes(q.cs.length)) throw Error("a circle must be 1, 2 or 4 squares on each side");
-      q.rs.forEach(r => q.cs.forEach(c => { if (G[r][c] === "0") throw Error(`circle ${q.t} covers a 0`); })); });
+      q.rs.forEach(r => q.cs.forEach(c => { if (G[r][c] === bad) throw Error(`circle ${q.t} covers a ${bad}`); })); });
     const word = G.flat().some(v => !/^[01X?]$/.test(v)), W = word ? Math.max(74, ...G.flat().map(v => tw(v, 9) + 16)) : 74, H = 52, X = Math.max(150, (FW - ch.length * W) / 2), Y = 64;
     const runs = ix => ix.reduce((o, i) => (o.length && o.at(-1).at(-1) === i - 1 ? o.at(-1).push(i) : o.push([i]), o), []);
     const ring = (q, k) => { const cls = "r" + (k % 4 + 1), p = 4 + k % 4 * 3; let o = "";
@@ -405,7 +407,7 @@ const DRAW = {
     const base = txt(X + ch.length * W / 2, 22, esc2(cv.join(""))) + ch.map((t, i) => txt(X + (i + .5) * W, 52, t, "mono")).join("") + txt(X - 66, Y + rh.length * H / 2 + 5, esc2(rv.join("")))
       + rh.map((t, j) => txt(X - 22, Y + (j + .5) * H + 5, t, "mono")).join("") + `<line class="grid" x1="${X - 44}" y1="${Y - 30}" x2="${X}" y2="${Y}"/>` + (name ? txt(X - 40, Y - 12, esc2(name), "big", "end") : "")
       + G.map((r, j) => r.map((v, i) => `<rect class="cell" x="${X + i * W}" y="${Y + j * H}" width="${W}" height="${H}"/>` + txt(X + (i + .5) * W, Y + (j + .5) * H + (word && !/^[01X?]$/.test(v) ? 5 : 7), esc2(cell(v)), cls(v))).join("")).join("");
-    const h = Y + rh.length * H + 22, sum = C.map(q => q.t).filter(Boolean).join(" + ");
+    const h = Y + rh.length * H + 22, sum = C.map(q => q.t).filter(Boolean).map(t => zeros ? `(${t})` : t).join(zeros ? "" : " + ");
     return { label: "Karnaugh map", init: { n: opts.includes("all") ? C.length : 0 }, ctl: C.length ? [{ k: "n", step: C.length, text: "Circle" }] : [],
       draw: ({ n }) => ({ h, svg: base + C.slice(0, n).map(ring).join(""), note: !C.length ? "" : n === 0 ? "Press Next to circle the groups one at a time."
         : `${C[n - 1].t ? `This circle gives <b>${esc2(C[n - 1].t)}</b>. ` : ""}${esc2(C[n - 1].why)}${n === C.length && sum && C.length > 1 && C.every(q => q.t) ? ` All together: <b>${esc2(sum)}</b>.` : ""}` }) };

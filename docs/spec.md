@@ -135,7 +135,7 @@ mark 5 edge
 
 ### kmap: Karnaugh maps
 
-`cols` and `rows` name the inputs, 1 or 2 each (`rows CD`, or `rows y1,y0` for longer names). The Gray-code order 00, 01, 11, 10 is added, or list your own after the names (`cols AB 10 00 01 11`). `name Y` writes the function's name in the corner. Then one line per row: `0 1 X`, `?` for a blank square, or any word (a minterm name). `circle rows cols | term | why` circles a group by row and column position (counting from 0); a range like `3-0` wraps around the edge. Circles come one at a time with Back and Next; `kmap all` starts with every circle drawn (use it for one circle, or when the question asks what a circle gives, with `?` as its term). In a question that asks for the circles, leave them out.
+`cols` and `rows` name the inputs, 1 or 2 each (`rows CD`, or `rows y1,y0` for longer names). The Gray-code order 00, 01, 11, 10 is added, or list your own after the names (`cols AB 10 00 01 11`). `name Y` writes the function's name in the corner. Then one line per row: `0 1 X`, `?` for a blank square, or any word (a minterm name). `circle rows cols | term | why` circles a group by row and column position (counting from 0); a range like `3-0` wraps around the edge. Circles come one at a time with Back and Next; `kmap all` starts with every circle drawn (use it for one circle, or when the question asks what a circle gives, with `?` as its term). In a question that asks for the circles, leave them out. `kmap zeros` circles the 0s instead (product of sums): each circle's term is a sum, and the terms are ANDed.
 
 ````
 ```figure
