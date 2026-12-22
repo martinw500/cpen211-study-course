@@ -1,419 +1,308 @@
 // ============================================================================
-// CPEN 211 templates: design.sv (paste into the RIGHT pane of EDA Playground)
-// Every module here compiles together; testbench.sv tests them.
-// Copy the one you need, rename it, change it.
+// CPEN 211: the course's own SystemVerilog examples, in one file.
+// Paste into the RIGHT pane of EDA Playground. Each module says where it is from.
 // ============================================================================
 
 // ---------------------------------------------------------------- COMBINATIONAL
 
-// A gate with assign: a permanent wire connection.
-module gates(input  logic a, b,
-             output logic y_and, y_or, y_xor, y_nand, y_not_a);
-  assign y_and   = a & b;
-  assign y_or    = a | b;
-  assign y_xor   = a ^ b;
-  assign y_nand  = ~(a & b);
-  assign y_not_a = ~a;
+// Lecture 7: the testbench examples test this one. y = b'c' + ab'
+module sillyfunction(input  logic a, b, c,
+                     output logic y);
+  assign y = ~b & ~c | a & ~b;
 endmodule
 
-// 2:1 mux, any width. Use: mux2 #(8) m(.d0(x), .d1(y), .s(sel), .y(out));
-module mux2 #(parameter N = 4)
-             (input  logic [N-1:0] d0, d1,
-              input  logic         s,
-              output logic [N-1:0] y);
+// Lecture 2: gates with assign.
+module gates(input  logic [3:0] a, b,
+             output logic [3:0] y1, y2, y3, y4, y5);
+  assign y1 = a & b;      // AND
+  assign y2 = a | b;      // OR
+  assign y3 = a ^ b;      // XOR
+  assign y4 = ~(a & b);   // NAND
+  assign y5 = ~(a | b);   // NOR
+endmodule
+
+// Lecture 3: 2:1 mux. ? : picks d1 when s = 1, else d0.
+module mux2(input  logic [3:0] d0, d1,
+            input  logic       s,
+            output logic [3:0] y);
   assign y = s ? d1 : d0;
 endmodule
 
-// 4:1 mux with case. 2 select bits pick one of 4.
-module mux4 #(parameter N = 4)
-             (input  logic [N-1:0] d0, d1, d2, d3,
-              input  logic [1:0]   s,
-              output logic [N-1:0] y);
-  always_comb
-    case (s)
-      2'b00: y = d0;
-      2'b01: y = d1;
-      2'b10: y = d2;
-      default: y = d3;
-    endcase
+// 4:1 mux built from three mux2s (structural: modules inside a module).
+module mux4(input  logic [3:0] d0, d1, d2, d3,
+            input  logic [1:0] s,
+            output logic [3:0] y);
+  logic [3:0] low, high;
+  mux2 lowmux(d0, d1, s[0], low);
+  mux2 highmux(d2, d3, s[0], high);
+  mux2 finalmux(low, high, s[1], y);
 endmodule
 
-// 2:4 decoder: exactly one output is 1 (one-hot).
-module dec2to4(input  logic [1:0] a,
-               output logic [3:0] y);
-  assign y = 4'b0001 << a;
-endmodule
-
-// Priority encoder: number of the highest input that is 1. valid = any input 1.
-module prio4(input  logic [3:0] a,
-             output logic [1:0] y,
-             output logic       valid);
-  always_comb begin
-    valid = 1'b1;
-    if      (a[3]) y = 2'd3;
-    else if (a[2]) y = 2'd2;
-    else if (a[1]) y = 2'd1;
-    else if (a[0]) y = 2'd0;
-    else begin y = 2'd0; valid = 1'b0; end
-  end
-endmodule
-
-// Hex digit to the DE10-Lite's 7-segment display. ACTIVE-LOW: 0 lights a segment.
-// Bits are {g, f, e, d, c, b, a}. Digit 0 is 7'b1000000.
-module sevenseg(input  logic [3:0] x,
-                output logic [6:0] hex);
-  always_comb
-    case (x)
-      4'h0: hex = 7'b1000000;
-      4'h1: hex = 7'b1111001;
-      4'h2: hex = 7'b0100100;
-      4'h3: hex = 7'b0110000;
-      4'h4: hex = 7'b0011001;
-      4'h5: hex = 7'b0010010;
-      4'h6: hex = 7'b0000010;
-      4'h7: hex = 7'b1111000;
-      4'h8: hex = 7'b0000000;
-      4'h9: hex = 7'b0010000;
-      4'hA: hex = 7'b0001000;
-      4'hB: hex = 7'b0000011;
-      4'hC: hex = 7'b1000110;
-      4'hD: hex = 7'b0100001;
-      4'hE: hex = 7'b0000110;
-      default: hex = 7'b0001110;   // F
-    endcase
-endmodule
-
-// Full adder: one column of an addition.
+// Lecture 3: full adder (Lab 2 builds and tests this one).
 module fulladder(input  logic a, b, cin,
                  output logic s, cout);
-  assign s    = a ^ b ^ cin;
-  assign cout = (a & b) | (a & cin) | (b & cin);
+  logic p, g;   // internal nodes
+  assign p = a ^ b;
+  assign g = a & b;
+  assign s = p ^ cin;
+  assign cout = g | (p & cin);
 endmodule
 
-// N-bit adder with carry in and carry out. {cout, s} is N+1 bits.
-module adder #(parameter N = 8)
-              (input  logic [N-1:0] a, b,
-               input  logic         cin,
-               output logic [N-1:0] s,
-               output logic         cout);
-  assign {cout, s} = a + b + cin;
+// Lecture 3: tristate buffer. en = 0 lets go of the wire (z = floating).
+module tristate(input  logic [3:0] a,
+                input  logic       en,
+                output tri   [3:0] y);
+  assign y = en ? a : 4'bz;
 endmodule
 
-// Ripple-carry adder built from full adders, with generate (shows hierarchy).
-module ripple4(input  logic [3:0] a, b,
-               input  logic       cin,
-               output logic [3:0] s,
-               output logic       cout);
-  logic [4:0] c;
-  assign c[0] = cin;
-  genvar i;
-  generate
-    for (i = 0; i < 4; i++) begin : col
-      fulladder fa(.a(a[i]), .b(b[i]), .cin(c[i]), .s(s[i]), .cout(c[i+1]));
-    end
-  endgenerate
-  assign cout = c[4];
+// Lecture 7: priority circuit with casez (? = don't care).
+module priority_casez(input  logic [3:0] a,
+                      output logic [3:0] y);
+  always_comb
+    casez (a)
+      4'b1???: y = 4'b1000;
+      4'b01??: y = 4'b0100;
+      4'b001?: y = 4'b0010;
+      4'b0001: y = 4'b0001;
+      default: y = 4'b0000;
+    endcase
 endmodule
 
-// RISC-V style ALU with the four flags.
-// ALUControl: 000 add, 001 sub, 010 and, 011 or, 101 slt (set if a < b, signed)
-module alu #(parameter N = 32)
-            (input  logic [N-1:0] a, b,
-             input  logic [2:0]   ALUControl,
-             output logic [N-1:0] result,
-             output logic         N_flag, Z, C, V);
-  logic [N-1:0] bb, sum;
-  logic         cout, sub, ovf;
-  assign sub         = (ALUControl == 3'b001) | (ALUControl == 3'b101);
-  assign bb          = sub ? ~b : b;                 // a - b = a + ~b + 1
-  assign {cout, sum} = a + bb + sub;
-  // signed overflow: a and bb have the same sign, and sum's sign differs
-  assign ovf = ~(a[N-1] ^ bb[N-1]) & (a[N-1] ^ sum[N-1]);
-  assign V   = (ALUControl[2:1] == 2'b00) & ovf;       // flag only for add and sub
+// Lecture 7 / Lab 4: seven-segment decoder, bits {g,f,e,d,c,b,a}.
+// This is the BOARD version: the DE10-Lite's HEX pins are ACTIVE-LOW (0 lights a segment).
+module sevenseg(input  logic [3:0] data,
+                output logic [6:0] segments);
+  always_comb
+    case (data)
+      //                     gfe_dcba
+      4'h0: segments = 7'b100_0000;
+      4'h1: segments = 7'b111_1001;
+      4'h2: segments = 7'b010_0100;
+      4'h3: segments = 7'b011_0000;
+      4'h4: segments = 7'b001_1001;
+      4'h5: segments = 7'b001_0010;
+      4'h6: segments = 7'b000_0010;
+      4'h7: segments = 7'b111_1000;
+      4'h8: segments = 7'b000_0000;
+      4'h9: segments = 7'b001_0000;
+      4'hA: segments = 7'b000_1000;
+      4'hB: segments = 7'b000_0011;
+      4'hC: segments = 7'b100_0110;
+      4'hD: segments = 7'b010_0001;
+      4'hE: segments = 7'b000_0110;
+      default: segments = 7'b000_1110;   // F
+    endcase
+endmodule
+
+// Chapter 5 / the ALU the course's processor uses, with the flags.
+// ALUControl: 000 add, 001 subtract, 010 and, 011 or, 101 slt (1 if a < b, signed)
+module alu(input  logic [31:0] a, b,
+           input  logic [2:0]  ALUControl,
+           output logic [31:0] result,
+           output logic        Zero);
+  logic [31:0] sum;
+  logic        sub, v;
+  assign sub = ALUControl[0];                         // 1 for subtract and slt
+  assign sum = a + (sub ? ~b : b) + sub;              // a - b = a + ~b + 1
+  assign v   = ~(a[31] ^ b[31] ^ sub) & (a[31] ^ sum[31]);   // signed overflow
   always_comb
     case (ALUControl)
       3'b000, 3'b001: result = sum;
       3'b010:         result = a & b;
       3'b011:         result = a | b;
-      3'b101:         result = {{(N-1){1'b0}}, sum[N-1] ^ ovf}; // slt: a < b if N xor V of a - b
-      default:        result = '0;
+      3'b101:         result = {31'b0, sum[31] ^ v};  // a < b
+      default:        result = 32'b0;
     endcase
-  assign N_flag = result[N-1];
-  assign Z      = (result == '0);
-  assign C      = (ALUControl[2:1] == 2'b00) & cout;   // after sub: C = 1 means no borrow
-endmodule
-
-// Comparator.
-module compare #(parameter N = 8)
-                (input  logic [N-1:0] a, b,
-                 output logic eq, lt_u, lt_s);
-  assign eq   = (a == b);
-  assign lt_u = (a < b);                    // unsigned
-  assign lt_s = ($signed(a) < $signed(b));  // signed (two's complement)
-endmodule
-
-// Shifts. >>> on a signed value copies the sign bit (arithmetic shift).
-module shifts(input  logic [7:0] a,
-              input  logic [2:0] k,
-              output logic [7:0] sll, srl, sra);
-  assign sll = a << k;
-  assign srl = a >> k;
-  assign sra = $signed(a) >>> k;
-endmodule
-
-// Tristate buffer: en = 0 leaves the wire floating (z).
-module tristate #(parameter N = 4)
-                 (input  logic [N-1:0] a,
-                  input  logic         en,
-                  output tri   [N-1:0] y);
-  assign y = en ? a : 'z;
-endmodule
-
-// Saturating unsigned adder: on overflow, stick at the largest value.
-module sat_add #(parameter N = 8)
-                (input  logic [N-1:0] a, b,
-                 output logic [N-1:0] y);
-  logic [N:0] full;
-  assign full = a + b;
-  assign y    = full[N] ? '1 : full[N-1:0];
+  assign Zero = (result == 32'b0);
 endmodule
 
 // ---------------------------------------------------------------- SEQUENTIAL
 
-// D flip-flop, synchronous reset (reset waits for the clock edge).
-module dff_sync(input  logic clk, reset, d,
-                output logic q);
+// Lecture 7: flip-flop (register). q gets d at every rising clock edge.
+module flop(input  logic       clk,
+            input  logic [3:0] d,
+            output logic [3:0] q);
   always_ff @(posedge clk)
-    if (reset) q <= 1'b0;
+    q <= d;
+endmodule
+
+// Lecture 7: with a synchronous reset (reset waits for the clock edge).
+module flopr(input  logic       clk,
+             input  logic       reset,
+             input  logic [3:0] d,
+             output logic [3:0] q);
+  always_ff @(posedge clk)
+    if (reset) q <= 4'b0;
     else       q <= d;
 endmodule
 
-// D flip-flop, asynchronous reset (resets the moment reset rises).
-module dff_async(input  logic clk, reset, d,
-                 output logic q);
+// Lecture 7: with an enable and an asynchronous reset (resets the moment reset rises).
+module flopren(input  logic       clk,
+               input  logic       reset,
+               input  logic       en,
+               input  logic [3:0] d,
+               output logic [3:0] q);
   always_ff @(posedge clk, posedge reset)
-    if (reset) q <= 1'b0;
-    else       q <= d;
+    if      (reset) q <= 4'b0;
+    else if (en)    q <= d;
 endmodule
 
-// Register with reset and enable: loads d only when en = 1.
-module regen #(parameter N = 8)
-              (input  logic         clk, reset, en,
-               input  logic [N-1:0] d,
-               output logic [N-1:0] q);
+// Lecture 7: synchronizer. Nonblocking <= makes two flip-flops in a row.
+// (With blocking = it would be ONE flip-flop: the "syncbad" example.)
+module syncgood(input  logic clk,
+                input  logic d,
+                output logic q);
+  logic n1;
   always_ff @(posedge clk)
-    if (reset)   q <= '0;
-    else if (en) q <= d;
-endmodule
-
-// Up counter with enable. Wraps from all 1s back to 0.
-module counter #(parameter N = 4)
-                (input  logic         clk, reset, en,
-                 output logic [N-1:0] q);
-  always_ff @(posedge clk)
-    if (reset)   q <= '0;
-    else if (en) q <= q + 1'b1;
-endmodule
-
-// Up/down counter with parallel load.
-module updown #(parameter N = 4)
-               (input  logic         clk, reset, load, up,
-                input  logic [N-1:0] d,
-                output logic [N-1:0] q);
-  always_ff @(posedge clk)
-    if (reset)     q <= '0;
-    else if (load) q <= d;
-    else if (up)   q <= q + 1'b1;
-    else           q <= q - 1'b1;
-endmodule
-
-// Tick every M clocks: tick = 1 for one cycle, then the count restarts.
-// On the 50 MHz board, M = 50_000_000 gives one tick per second.
-module tick #(parameter M = 5, parameter W = 32)
-             (input  logic clk, reset,
-              output logic tick);
-  logic [W-1:0] cnt;
-  always_ff @(posedge clk)
-    if (reset || cnt == M - 1) cnt <= '0;
-    else                       cnt <= cnt + 1'b1;
-  assign tick = (cnt == M - 1);
-endmodule
-
-// Counter that counts up and stops (saturates) at its top value.
-module sat_counter #(parameter N = 3)
-                    (input  logic         clk, reset,
-                     output logic [N-1:0] q,
-                     output logic         done);
-  assign done = (q == '1);
-  always_ff @(posedge clk)
-    if (reset)      q <= '0;
-    else if (!done) q <= q + 1'b1;
-endmodule
-
-// Shift register: serial in at the bottom, every bit moves up one place per edge.
-module shiftreg #(parameter N = 4)
-                 (input  logic         clk, reset, sin,
-                  output logic [N-1:0] q);
-  always_ff @(posedge clk)
-    if (reset) q <= '0;
-    else       q <= {q[N-2:0], sin};
-endmodule
-
-// Synchronizer: two flip-flops for an input from outside (a button).
-module sync2(input  logic clk, d,
-             output logic q);
-  logic mid;
-  always_ff @(posedge clk) begin
-    mid <= d;
-    q   <= mid;
-  end
-endmodule
-
-// Rising-edge detector: pulse = 1 for one cycle when x goes 0 -> 1.
-module rise_detect(input  logic clk, x,
-                   output logic pulse);
-  logic prev;
-  always_ff @(posedge clk) prev <= x;
-  assign pulse = x & ~prev;
-endmodule
-
-// ---------------------------------------------------------------- FSMs
-
-// MOORE FSM template: output depends only on the state.
-// Detects the pattern 1, 0, 1 on input a (overlapping): y = 1 for one cycle after it.
-module moore101(input  logic clk, reset, a,
-                output logic y);
-  typedef enum logic [1:0] {S0, S1, S10, S101} statetype;
-  statetype state, nextstate;
-
-  always_ff @(posedge clk)                  // 1. state register
-    if (reset) state <= S0;
-    else       state <= nextstate;
-
-  always_comb begin                         // 2. next-state logic
-    nextstate = state;                      // stay unless an arrow says otherwise
-    case (state)
-      S0:   if (a) nextstate = S1;   else nextstate = S0;
-      S1:   if (a) nextstate = S1;   else nextstate = S10;
-      S10:  if (a) nextstate = S101; else nextstate = S0;
-      S101: if (a) nextstate = S1;   else nextstate = S10;
-      default:     nextstate = S0;
-    endcase
-  end
-
-  assign y = (state == S101);               // 3. output logic (Moore: state only)
-endmodule
-
-// MEALY FSM template: output depends on the state AND the input.
-// Same pattern 1, 0, 1: y = 1 in the same cycle as the last 1 arrives.
-module mealy101(input  logic clk, reset, a,
-                output logic y);
-  typedef enum logic [1:0] {S0, S1, S10} statetype;
-  statetype state, nextstate;
-
-  always_ff @(posedge clk)
-    if (reset) state <= S0;
-    else       state <= nextstate;
-
-  always_comb begin
-    nextstate = state;
-    case (state)
-      S0:  if (a) nextstate = S1; else nextstate = S0;
-      S1:  if (a) nextstate = S1; else nextstate = S10;
-      S10: if (a) nextstate = S1; else nextstate = S0;
-      default:    nextstate = S0;
-    endcase
-  end
-
-  assign y = (state == S10) & a;            // Mealy: state and input
-endmodule
-
-// Traffic-light style FSM with a timer: stays in each state for a set number of ticks.
-module light(input  logic       clk, reset,
-             output logic [1:0] lamp);      // 0 green, 1 yellow, 2 red
-  typedef enum logic [1:0] {GREEN, YELLOW, RED} statetype;
-  statetype state, nextstate;
-  logic [3:0] t;                            // cycles spent in this state
-  logic       done;
-
-  always_comb
-    case (state)
-      GREEN:   done = (t == 4'd3);          // green lasts 4 cycles
-      YELLOW:  done = (t == 4'd0);          // yellow lasts 1 cycle
-      default: done = (t == 4'd2);          // red lasts 3 cycles
-    endcase
-
-  always_ff @(posedge clk)
-    if (reset) begin state <= GREEN; t <= '0; end
-    else begin
-      state <= nextstate;
-      t     <= done ? 4'd0 : t + 4'd1;
+    begin
+      n1 <= d;
+      q  <= n1;
     end
-
-  always_comb begin
-    nextstate = state;
-    if (done)
-      case (state)
-        GREEN:   nextstate = YELLOW;
-        YELLOW:  nextstate = RED;
-        default: nextstate = GREEN;
-      endcase
-  end
-
-  assign lamp = state;
 endmodule
 
-// ---------------------------------------------------------------- MEMORY
-
-// RAM: write at the clock edge when we = 1, read any time (combinational read).
-// To fill it from a file: add a file "ram.hex" in EDA Playground and uncomment:
-//   initial $readmemh("ram.hex", mem);
-module ram #(parameter AW = 4, parameter DW = 8)
-            (input  logic          clk, we,
-             input  logic [AW-1:0] a,
-             input  logic [DW-1:0] wd,
-             output logic [DW-1:0] rd);
-  logic [DW-1:0] mem [0:2**AW-1];
+// Lecture 10: counter.
+module counter(input  logic       clk, reset,
+               output logic [7:0] q);
   always_ff @(posedge clk)
-    if (we) mem[a] <= wd;
-  assign rd = mem[a];
+    if (reset) q <= 0;
+    else       q <= q + 1;
 endmodule
 
-// ROM as a case statement.
-module rom(input  logic [1:0] a,
-           output logic [7:0] d);
+// Lecture 10: shift register with parallel load.
+module shiftreg #(parameter N = 8)
+                 (input  logic         clk,
+                  input  logic         reset, load,
+                  input  logic         sin,
+                  input  logic [N-1:0] d,
+                  output logic [N-1:0] q,
+                  output logic         sout);
+  always_ff @(posedge clk, posedge reset)
+    if (reset)     q <= 0;
+    else if (load) q <= d;
+    else           q <= {q[N-2:0], sin};
+  assign sout = q[N-1];
+endmodule
+
+// ---------------------------------------------------------------- FSMs (Lecture 9)
+
+// Divide by 3: q = 1 every third clock. Three parts: state register,
+// next-state logic, output logic.
+module divideby3FSM(input  logic clk,
+                    input  logic reset,
+                    output logic q);
+  typedef enum logic [1:0] {S0, S1, S2} statetype;
+  statetype state, nextstate;
+
+  // state register
+  always_ff @(posedge clk, posedge reset)
+    if (reset) state <= S0;
+    else       state <= nextstate;
+
+  // next state logic
   always_comb
-    case (a)
-      2'd0: d = 8'h11;
-      2'd1: d = 8'h22;
-      2'd2: d = 8'h33;
-      default: d = 8'h44;
+    case (state)
+      S0:      nextstate = S1;
+      S1:      nextstate = S2;
+      S2:      nextstate = S0;
+      default: nextstate = S0;
     endcase
+
+  // output logic
+  assign q = (state == S0);
 endmodule
 
-// RISC-V register file: 32 x 32 bits, two read ports, one write port, x0 is always 0.
-module regfile(input  logic        clk, we3,
-               input  logic [4:0]  a1, a2, a3,
+// Moore: smile = 1 after the input pattern 0 then 1. The output depends on the state only.
+module seqDetectMoore(input  logic clk, reset, a,
+                      output logic smile);
+  typedef enum logic [1:0] {S0, S1, S2} statetype;
+  statetype state, nextstate;
+
+  // state register
+  always_ff @(posedge clk, posedge reset)
+    if (reset) state <= S0;
+    else       state <= nextstate;
+
+  // next state logic
+  always_comb
+    case (state)
+      S0:      if (a) nextstate = S0;
+               else   nextstate = S1;
+      S1:      if (a) nextstate = S2;
+               else   nextstate = S1;
+      S2:      if (a) nextstate = S0;
+               else   nextstate = S1;
+      default:        nextstate = S0;
+    endcase
+
+  // output logic
+  assign smile = (state == S2);
+endmodule
+
+// Mealy: the same pattern, but smile = 1 in the same cycle the 1 arrives.
+// The output depends on the state AND the input.
+module seqDetectMealy(input  logic clk, reset, a,
+                      output logic smile);
+  typedef enum logic {S0, S1} statetype;
+  statetype state, nextstate;
+
+  // state register
+  always_ff @(posedge clk, posedge reset)
+    if (reset) state <= S0;
+    else       state <= nextstate;
+
+  // next state and output logic
+  always_comb begin
+    smile = 1'b0;
+    case (state)
+      S0:      if (a) nextstate = S0;
+               else   nextstate = S1;
+      S1:      if (a) begin
+                 nextstate = S0;
+                 smile = 1'b1;
+               end
+               else   nextstate = S1;
+      default:        nextstate = S0;
+    endcase
+  end
+endmodule
+
+// ---------------------------------------------------------------- MEMORY (Lecture 11)
+
+// RAM: write at the clock edge when we = 1; read any time.
+module ram(input  logic       clk, we,
+           input  logic [7:0] a,
+           input  logic [2:0] wd,
+           output logic [2:0] rd);
+  logic [2:0] RAM[255:0];
+  assign rd = RAM[a];
+  always_ff @(posedge clk)
+    if (we) RAM[a] <= wd;
+endmodule
+
+// Register file: 32 registers of 32 bits, 2 read ports, 1 write port. x0 always reads 0.
+module regfile(input  logic        clk,
+               input  logic        we3,
+               input  logic [4:0]  ra1, ra2, wa3,
                input  logic [31:0] wd3,
                output logic [31:0] rd1, rd2);
-  logic [31:0] rf [31:0];
+  logic [31:0] rf[31:0];
   always_ff @(posedge clk)
-    if (we3) rf[a3] <= wd3;
-  assign rd1 = (a1 != 0) ? rf[a1] : 32'b0;
-  assign rd2 = (a2 != 0) ? rf[a2] : 32'b0;
+    if (we3) rf[wa3] <= wd3;
+  assign rd1 = (ra1 != 0) ? rf[ra1] : 0;
+  assign rd2 = (ra2 != 0) ? rf[ra2] : 0;
 endmodule
 
-// ------------------------------------------------- RISC-V SINGLE-CYCLE PIECES (DDCA)
+// ------------------------------------------- SINGLE-CYCLE RISC-V PIECES (Lectures 19-20)
 
-// Immediate extender. ImmSrc: 00 I-type, 01 S-type, 10 B-type, 11 J-type.
+// Extend unit. ImmSrc: 00 I-type, 01 S-type, 10 B-type, 11 J-type.
 module extend(input  logic [31:7] instr,
               input  logic [1:0]  immsrc,
               output logic [31:0] immext);
   always_comb
     case (immsrc)
-      2'b00: immext = {{20{instr[31]}}, instr[31:20]};                                  // I
-      2'b01: immext = {{20{instr[31]}}, instr[31:25], instr[11:7]};                     // S
-      2'b10: immext = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};     // B
+      2'b00:   immext = {{20{instr[31]}}, instr[31:20]};                                // I
+      2'b01:   immext = {{20{instr[31]}}, instr[31:25], instr[11:7]};                   // S
+      2'b10:   immext = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};   // B
       default: immext = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0}; // J
     endcase
 endmodule
@@ -445,28 +334,26 @@ module aludec(input  logic       opb5,
               input  logic [1:0] ALUOp,
               output logic [2:0] ALUControl);
   logic RtypeSub;
-  assign RtypeSub = funct7b5 & opb5;        // sub only for R-type, not addi
+  assign RtypeSub = funct7b5 & opb5;   // sub only for R-type, not addi
   always_comb
     case (ALUOp)
-      2'b00: ALUControl = 3'b000;           // add (lw, sw)
-      2'b01: ALUControl = 3'b001;           // subtract (beq)
-      default:
-        case (funct3)
-          3'b000:  if (RtypeSub) ALUControl = 3'b001; else ALUControl = 3'b000;  // sub / add, addi
-          3'b010:  ALUControl = 3'b101;     // slt, slti
-          3'b110:  ALUControl = 3'b011;     // or, ori
-          3'b111:  ALUControl = 3'b010;     // and, andi
-          default: ALUControl = 3'bxxx;
-        endcase
+      2'b00:   ALUControl = 3'b000;    // add (lw, sw)
+      2'b01:   ALUControl = 3'b001;    // subtract (beq)
+      default: case (funct3)           // R-type or I-type ALU
+                 3'b000:  if (RtypeSub) ALUControl = 3'b001;   // sub
+                          else          ALUControl = 3'b000;   // add, addi
+                 3'b010:  ALUControl = 3'b101;    // slt, slti
+                 3'b110:  ALUControl = 3'b011;    // or, ori
+                 3'b111:  ALUControl = 3'b010;    // and, andi
+                 default: ALUControl = 3'bxxx;
+               endcase
     endcase
 endmodule
 
-// Memory-mapped output register (the Test 6 LEDR idea):
-// a sw to address 8 also loads LEDR from bit 0 of the stored data.
-module ledr_reg(input  logic        clk, reset, MemWrite,
+// Test 6: a sw to address 8 also loads LEDR from bit 0 of the stored data.
+module ledr_reg(input  logic        clk, MemWrite,
                 input  logic [31:0] ALUResult, WriteData,
                 output logic        LEDR);
   always_ff @(posedge clk)
-    if (reset)                                    LEDR <= 1'b0;
-    else if (MemWrite && ALUResult[3:0] == 4'h8)  LEDR <= WriteData[0];
+    if (MemWrite && ALUResult[3:0] == 4'b1000) LEDR <= WriteData[0];
 endmodule

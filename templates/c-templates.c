@@ -1,162 +1,80 @@
 /* ============================================================================
- * CPEN 211 templates: C for CPUlator (pick the RISC-V RV32 system, language C)
- * Paste the whole file, Compile and Load, then Continue.
- * The JTAG UART box should show:  sum=21 max=12 neg=1 len=5 swap=7,3 bits=13 fact=120
- * Copy any function you need.
+ * CPEN 211: the course's C examples (Lecture 16) as one program for CPUlator
+ * (pick the RISC-V RV32 system, language C, paste, Compile and Load, Continue).
+ * It shows 21 (the array sum) on LEDR, swaps two numbers through pointers,
+ * draws on the VGA screen, then bounces a ball and copies SW to LEDR forever.
  * ============================================================================ */
-#include <stdint.h>
 
-/* ---- device addresses on the DE10-Lite (volatile: every read/write really happens) ---- */
-#define LEDR_BASE  0xFF200000   /* red LEDs: write a bit pattern */
-#define HEX_BASE   0xFF200020   /* HEX3..HEX0, 8 bits each; here 1 = segment ON (0x3f shows 0) */
-#define SW_BASE    0xFF200040   /* switches: read */
-#define KEY_BASE   0xFF200050   /* pushbuttons: read, 1 = pressed */
-#define JTAG_UART  0xFF201000   /* [0] data, [1] control (WSPACE = bits 31-16) */
-#define MTIME_BASE 0xFF202100   /* [0] mtime lo, [1] mtime hi, [2] mtimecmp lo, [3] mtimecmp hi */
+/* Lecture 16: a device is just an address. volatile = really read/write it
+ * every time (the compiler may not keep an old copy). */
+volatile unsigned int *pLEDR = (unsigned int *) 0xFF200000;   /* red LEDs */
+volatile unsigned int *pHEX  = (unsigned int *) 0xFF200020;   /* HEX3..HEX0, 1 = segment on */
+volatile unsigned int *pSW   = (unsigned int *) 0xFF200040;   /* switches */
+volatile unsigned int *pKEY  = (unsigned int *) 0xFF200050;   /* KEY[1:0], 1 = pressed */
 
-volatile uint32_t *const LEDR = (uint32_t *) LEDR_BASE;
-volatile uint32_t *const HEX  = (uint32_t *) HEX_BASE;
-volatile uint32_t *const SW   = (uint32_t *) SW_BASE;
-volatile uint32_t *const KEY  = (uint32_t *) KEY_BASE;
-volatile uint32_t *const UART = (uint32_t *) JTAG_UART;
-volatile uint32_t *const MTIME = (uint32_t *) MTIME_BASE;
+/* Lecture 16: VGA. Each pixel is 2 bytes, colour = {5 red, 6 green, 5 blue} bits. */
+typedef unsigned short pixel_t;
+const pixel_t blk = 0x0000;
+const pixel_t whi = 0xffff;
+const pixel_t red = 0xf800;   /* upper 5 bits */
+const pixel_t grn = 0x07e0;   /* middle 6 bits */
+const pixel_t blu = 0x001f;   /* lower 5 bits */
+volatile pixel_t *pVGA = (pixel_t *) 0x08000000;
+const int vga_width   = 160;   /* DE10-Lite */
+const int vga_height  = 120;
+const int vga_y_shift = 8;     /* pixel (x, y) is pixel number (y << 8) + x */
 
-/* ============================== PRINTING ============================== */
-
-/* Send one character: wait until the UART has room, then write it. */
-void put_char(char c) {
-  while ((UART[1] >> 16) == 0) { }      /* WSPACE = 0 means full: poll */
-  UART[0] = c;
+/* An array is a pointer to its first element: a[i] is *(a + i). */
+int sum_array(int *a, int n) {
+  int sum = 0;
+  for (int i = 0; i < n; i++)
+    sum = sum + a[i];
+  return sum;
 }
 
-/* Send a 0-terminated string. */
-void put_str(const char *s) {
-  while (*s != '\0') {
-    put_char(*s);
-    s++;
+/* Pass ADDRESSES, so the function can change the caller's variables. */
+void swap(int *pa, int *pb) {
+  int t = *pa;
+  *pa = *pb;
+  *pb = t;
+}
+
+void drawPixel(int x, int y, pixel_t colour) {
+  *(pVGA + (y << vga_y_shift) + x) = colour;
+}
+
+/* Fill the rectangle from (0,0) to (max_x-1, max_y-1). */
+void box(int max_x, int max_y, pixel_t colour) {
+  for (int y = 0; y < max_y; y++)
+    for (int x = 0; x < max_x; x++)
+      drawPixel(x, y, colour);
+}
+
+/* Move the ball one step diagonally; pX and pY point to the caller's x and y. */
+void ball(int *pX, int *pY) {
+  int x = *pX, y = *pY;        /* copy of x, y */
+  drawPixel(x++, y++, blk);    /* erase the old ball */
+  if (x >= vga_width)  { x = 0; }
+  if (y >= vga_height) { y = 0; }
+  drawPixel(x, y, whi);
+  *pX = x; *pY = y;            /* update the original x, y */
+}
+
+int main() {
+  int a[5] = {5, -3, 12, 7, 0};
+  *pLEDR = sum_array(a, 5);    /* 21 = 0b10101 on the LEDs */
+
+  int x = 3, y = 7;
+  swap(&x, &y);                /* now x = 7, y = 3 */
+  *pHEX = 0x07;                /* the digit 7 on HEX0 (it's x) */
+
+  box(vga_width, vga_height, blk);   /* clear the screen */
+  box(20, 40, red);                  /* a red box in the corner */
+
+  int bx = 0, by = 0;
+  while (1) {                        /* bare metal: main never returns */
+    ball(&bx, &by);
+    *pLEDR = *pSW;                   /* copy the switches to the LEDs */
+    for (volatile int i = 0; i < 100000; i++) ;   /* delay (volatile, or the compiler removes it) */
   }
 }
-
-/* Print a signed int in decimal. */
-void put_int(int x) {
-  char buf[12];
-  int i = 0;
-  unsigned u = x;
-  if (x < 0) { put_char('-'); u = -(unsigned)x; }
-  do {                                  /* digits come out last-first */
-    buf[i++] = '0' + u % 10;
-    u = u / 10;
-  } while (u != 0);
-  while (i > 0) put_char(buf[--i]);     /* print them in the right order */
-}
-
-/* ======================= ARRAYS, STRINGS, POINTERS ======================= */
-
-int sum_array(const int *a, int n) {    /* a[i] is the same as *(a + i) */
-  int total = 0;
-  for (int i = 0; i < n; i++) total += a[i];
-  return total;
-}
-
-int max_array(const int *a, int n) {    /* n >= 1 */
-  int best = a[0];
-  for (int i = 1; i < n; i++)
-    if (a[i] > best) best = a[i];
-  return best;
-}
-
-int count_neg(const int *a, int n) {
-  int count = 0;
-  for (int i = 0; i < n; i++)
-    if (a[i] < 0) count++;
-  return count;
-}
-
-int str_len(const char *s) {            /* walk a pointer to the 0 byte */
-  const char *p = s;
-  while (*p != '\0') p++;
-  return p - s;
-}
-
-void str_copy(char *dst, const char *src) {
-  while ((*dst++ = *src++) != '\0') { }
-}
-
-void swap(int *a, int *b) {             /* pass addresses so the caller's variables change */
-  int t = *a;
-  *a = *b;
-  *b = t;
-}
-
-void reverse(int *a, int n) {
-  for (int i = 0, j = n - 1; i < j; i++, j--) swap(&a[i], &a[j]);
-}
-
-int fact(int n) {                       /* recursive */
-  if (n <= 1) return 1;
-  return n * fact(n - 1);
-}
-
-/* ============================== BITS ============================== */
-
-uint32_t set_bit(uint32_t x, int n)    { return x | (1u << n); }
-uint32_t clear_bit(uint32_t x, int n)  { return x & ~(1u << n); }
-uint32_t toggle_bit(uint32_t x, int n) { return x ^ (1u << n); }
-uint32_t get_bit(uint32_t x, int n)    { return (x >> n) & 1u; }
-uint32_t get_field(uint32_t x, int lo, int width) {   /* bits lo .. lo+width-1 */
-  return (x >> lo) & ((1u << width) - 1u);
-}
-
-int count_ones(uint32_t x) {
-  int c = 0;
-  while (x != 0) { c += x & 1u; x >>= 1; }
-  return c;
-}
-
-/* A struct: fields side by side in memory. p->x means (*p).x. */
-struct point { int x, y; };
-void move_point(struct point *p, int dx, int dy) { p->x += dx; p->y += dy; }
-
-/* ========================== BOARD DEVICES ========================== */
-
-const uint8_t digit_code[10] = {0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x67};
-
-void show_digit(int d) { *HEX = digit_code[d]; }          /* on HEX0 */
-void switches_to_leds(void) { *LEDR = *SW; }               /* call it in a loop */
-void led_on(int n)  { *LEDR = *LEDR | (1u << n); }        /* read, modify, write back */
-void led_off(int n) { *LEDR = *LEDR & ~(1u << n); }
-
-void wait_key0(void) {                  /* wait for a press, then the release */
-  while ((*KEY & 1u) == 0) { }
-  while ((*KEY & 1u) != 0) { }
-}
-
-/* Busy-wait: mtime adds 1 every 10 ns, so ticks = 100000 is 1 ms. */
-void delay(uint32_t ticks) {
-  uint32_t start = MTIME[0];
-  while ((uint32_t)(MTIME[0] - start) < ticks) { }   /* unsigned: works across a wrap */
-}
-
-/* Steady beat without drift: set the next deadline from the last one, not from now.
- *   uint32_t next = MTIME[0];
- *   while (1) { next += PERIOD; while ((int32_t)(MTIME[0] - next) < 0) { }  do_step(); }
- */
-
-/* ============================== MAIN ============================== */
-
-#ifndef TESTING
-int main(void) {
-  int a[5] = {5, -3, 12, 7, 0};
-  put_str("sum=");  put_int(sum_array(a, 5));
-  put_str(" max="); put_int(max_array(a, 5));
-  put_str(" neg="); put_int(count_neg(a, 5));
-  put_str(" len="); put_int(str_len("Hello"));
-  int x = 3, y = 7;
-  swap(&x, &y);
-  put_str(" swap="); put_int(x); put_char(','); put_int(y);
-  put_str(" bits="); put_int(set_bit(5, 3));
-  put_str(" fact="); put_int(fact(5));
-  put_char('\n');
-  while (1) { }                         /* bare metal: never return from main */
-}
-#endif

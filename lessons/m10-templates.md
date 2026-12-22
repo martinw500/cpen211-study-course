@@ -1,448 +1,331 @@
 # Code templates to save in EDA Playground and CPUlator
 
-The final lets you keep saved code in EDA Playground. This page has tested starting points for everything the course asks you to write: SystemVerilog modules and testbenches, RISC-V assembly and C. Each box has a **Copy** button (top right).
+The final lets you keep saved code in EDA Playground. This page has the course's own example code, gathered in one place: the SystemVerilog from the lectures and labs, the three kinds of testbench from Lecture 7, and the RISC-V and C examples from Lectures 14, 16 and 18. Nothing here goes beyond what the course taught; each piece says which lecture or lab it is from. Each box has a **Copy** button (top right).
 
-Every file here was run before it went on this page:
-
-- The SystemVerilog was simulated: the testbench tests all 34 modules and prints `done: 0 errors`.
-- The assembly was run in a RISC-V simulator and printed the right answers, edge cases included (0, negative numbers, the largest int, an empty array).
-- The C functions were compiled and tested.
-
-The only exceptions are the board-only parts (LEDs, switches, the timer interrupt). No simulator here has the board's devices, so those copy the course's lecture code. Run them once in CPUlator before the exam.
+Everything was run before it went on this page: the SystemVerilog modules and testbenches were simulated, the assembly functions were run in a RISC-V simulator (edge cases included: an empty array, negative numbers, 0!), and the C functions were compiled and tested. The board parts (LEDs, switches, HEX, VGA, the timer interrupt) can't run in those simulators, so they copy the lecture code. Run them once in CPUlator before the exam.
 
 The same files are in the course folder under `templates/`.
 
 ## Step 1: Save them in EDA Playground
 
 1. Log in to EDA Playground (you'll need your login by heart in Lockdown Browser).
-2. Paste `design.sv` below into the **right** pane and `testbench.sv` into the **left** pane.
-3. Pick a simulator (Siemens Questa or Icarus Verilog) and press **Run**. The log should end with `done: 0 errors`.
+2. Paste `design.sv` into the **right** pane and one testbench into the **left** pane. For the test-vector testbench, press **+** to add a file named `testbench.tv` and paste the vectors in.
+3. Pick a simulator (Siemens Questa or Icarus Verilog) and press **Run**.
 4. Give the playground a name at the bottom, set it to **Private**, and press **Save**. Your saved playgrounds are listed under your account.
-5. For the assembly and C, save a second playground: press **+** next to the file tabs to add files named `riscv.s`, `c-templates.c` and so on, and paste each one in. EDA Playground won't run them; they are your notes. To run them, paste them into CPUlator.
+5. For the assembly and C, save a second playground: press **+** to add files named `riscv.s`, `c-templates.c` and so on, and paste each one in. EDA Playground won't run them; they are your notes. To run them, paste them into CPUlator.
 
-**One trap to remember.** The seven-segment displays are **active-low** on the raw FPGA pins (SystemVerilog in Quartus: a 0 lights a segment, digit 0 is `7'b1000000`). In CPUlator and C on the board's computer system they are **active-high** (a 1 lights a segment, digit 0 is `0x3f`). The templates use the right one in each place.
+**One trap to remember.** The seven-segment displays are **active-low** on the raw FPGA pins (SystemVerilog in Quartus: a 0 lights a segment, digit 0 is `7'b1000000`). In CPUlator and C on the board's computer system they are **active-high** (a 1 lights a segment, digit 0 is `0x3f`).
 
 ## Step 2: SystemVerilog modules (design.sv)
 
-Gates, muxes, a decoder, a priority encoder, the seven-segment decoder, adders, an ALU with N Z C V flags, comparators, shifts, tristate, saturating add, flip-flops (synchronous and asynchronous reset), registers with enable, counters, a tick generator, a shift register, a synchronizer, an edge detector, Moore and Mealy FSMs, an FSM with a timer, RAM, ROM, a register file, and the RISC-V single-cycle extend unit, main decoder and ALU decoder. The last one, `ledr_reg`, is the Test 6 "LEDR at address 8" register.
+The lecture examples: gates, a 2:1 mux and a 4:1 mux built from three of them, the full adder, a tristate buffer, the priority circuit, the seven-segment decoder (board version), the ALU; flip-flops with and without reset and enable, the synchronizer, a counter, a shift register; the three FSMs from Lecture 9 (divide by 3, and the Moore and Mealy sequence detectors); RAM and the register file; the single-cycle processor's extend unit, main decoder and ALU decoder; and Test 6's LEDR register.
 
 ```systemverilog
 // ============================================================================
-// CPEN 211 templates: design.sv (paste into the RIGHT pane of EDA Playground)
-// Every module here compiles together; testbench.sv tests them.
-// Copy the one you need, rename it, change it.
+// CPEN 211: the course's own SystemVerilog examples, in one file.
+// Paste into the RIGHT pane of EDA Playground. Each module says where it is from.
 // ============================================================================
 
 // ---------------------------------------------------------------- COMBINATIONAL
 
-// A gate with assign: a permanent wire connection.
-module gates(input  logic a, b,
-             output logic y_and, y_or, y_xor, y_nand, y_not_a);
-  assign y_and   = a & b;
-  assign y_or    = a | b;
-  assign y_xor   = a ^ b;
-  assign y_nand  = ~(a & b);
-  assign y_not_a = ~a;
+// Lecture 7: the testbench examples test this one. y = b'c' + ab'
+module sillyfunction(input  logic a, b, c,
+                     output logic y);
+  assign y = ~b & ~c | a & ~b;
 endmodule
 
-// 2:1 mux, any width. Use: mux2 #(8) m(.d0(x), .d1(y), .s(sel), .y(out));
-module mux2 #(parameter N = 4)
-             (input  logic [N-1:0] d0, d1,
-              input  logic         s,
-              output logic [N-1:0] y);
+// Lecture 2: gates with assign.
+module gates(input  logic [3:0] a, b,
+             output logic [3:0] y1, y2, y3, y4, y5);
+  assign y1 = a & b;      // AND
+  assign y2 = a | b;      // OR
+  assign y3 = a ^ b;      // XOR
+  assign y4 = ~(a & b);   // NAND
+  assign y5 = ~(a | b);   // NOR
+endmodule
+
+// Lecture 3: 2:1 mux. ? : picks d1 when s = 1, else d0.
+module mux2(input  logic [3:0] d0, d1,
+            input  logic       s,
+            output logic [3:0] y);
   assign y = s ? d1 : d0;
 endmodule
 
-// 4:1 mux with case. 2 select bits pick one of 4.
-module mux4 #(parameter N = 4)
-             (input  logic [N-1:0] d0, d1, d2, d3,
-              input  logic [1:0]   s,
-              output logic [N-1:0] y);
-  always_comb
-    case (s)
-      2'b00: y = d0;
-      2'b01: y = d1;
-      2'b10: y = d2;
-      default: y = d3;
-    endcase
+// 4:1 mux built from three mux2s (structural: modules inside a module).
+module mux4(input  logic [3:0] d0, d1, d2, d3,
+            input  logic [1:0] s,
+            output logic [3:0] y);
+  logic [3:0] low, high;
+  mux2 lowmux(d0, d1, s[0], low);
+  mux2 highmux(d2, d3, s[0], high);
+  mux2 finalmux(low, high, s[1], y);
 endmodule
 
-// 2:4 decoder: exactly one output is 1 (one-hot).
-module dec2to4(input  logic [1:0] a,
-               output logic [3:0] y);
-  assign y = 4'b0001 << a;
-endmodule
-
-// Priority encoder: number of the highest input that is 1. valid = any input 1.
-module prio4(input  logic [3:0] a,
-             output logic [1:0] y,
-             output logic       valid);
-  always_comb begin
-    valid = 1'b1;
-    if      (a[3]) y = 2'd3;
-    else if (a[2]) y = 2'd2;
-    else if (a[1]) y = 2'd1;
-    else if (a[0]) y = 2'd0;
-    else begin y = 2'd0; valid = 1'b0; end
-  end
-endmodule
-
-// Hex digit to the DE10-Lite's 7-segment display. ACTIVE-LOW: 0 lights a segment.
-// Bits are {g, f, e, d, c, b, a}. Digit 0 is 7'b1000000.
-module sevenseg(input  logic [3:0] x,
-                output logic [6:0] hex);
-  always_comb
-    case (x)
-      4'h0: hex = 7'b1000000;
-      4'h1: hex = 7'b1111001;
-      4'h2: hex = 7'b0100100;
-      4'h3: hex = 7'b0110000;
-      4'h4: hex = 7'b0011001;
-      4'h5: hex = 7'b0010010;
-      4'h6: hex = 7'b0000010;
-      4'h7: hex = 7'b1111000;
-      4'h8: hex = 7'b0000000;
-      4'h9: hex = 7'b0010000;
-      4'hA: hex = 7'b0001000;
-      4'hB: hex = 7'b0000011;
-      4'hC: hex = 7'b1000110;
-      4'hD: hex = 7'b0100001;
-      4'hE: hex = 7'b0000110;
-      default: hex = 7'b0001110;   // F
-    endcase
-endmodule
-
-// Full adder: one column of an addition.
+// Lecture 3: full adder (Lab 2 builds and tests this one).
 module fulladder(input  logic a, b, cin,
                  output logic s, cout);
-  assign s    = a ^ b ^ cin;
-  assign cout = (a & b) | (a & cin) | (b & cin);
+  logic p, g;   // internal nodes
+  assign p = a ^ b;
+  assign g = a & b;
+  assign s = p ^ cin;
+  assign cout = g | (p & cin);
 endmodule
 
-// N-bit adder with carry in and carry out. {cout, s} is N+1 bits.
-module adder #(parameter N = 8)
-              (input  logic [N-1:0] a, b,
-               input  logic         cin,
-               output logic [N-1:0] s,
-               output logic         cout);
-  assign {cout, s} = a + b + cin;
+// Lecture 3: tristate buffer. en = 0 lets go of the wire (z = floating).
+module tristate(input  logic [3:0] a,
+                input  logic       en,
+                output tri   [3:0] y);
+  assign y = en ? a : 4'bz;
 endmodule
 
-// Ripple-carry adder built from full adders, with generate (shows hierarchy).
-module ripple4(input  logic [3:0] a, b,
-               input  logic       cin,
-               output logic [3:0] s,
-               output logic       cout);
-  logic [4:0] c;
-  assign c[0] = cin;
-  genvar i;
-  generate
-    for (i = 0; i < 4; i++) begin : col
-      fulladder fa(.a(a[i]), .b(b[i]), .cin(c[i]), .s(s[i]), .cout(c[i+1]));
-    end
-  endgenerate
-  assign cout = c[4];
+// Lecture 7: priority circuit with casez (? = don't care).
+module priority_casez(input  logic [3:0] a,
+                      output logic [3:0] y);
+  always_comb
+    casez (a)
+      4'b1???: y = 4'b1000;
+      4'b01??: y = 4'b0100;
+      4'b001?: y = 4'b0010;
+      4'b0001: y = 4'b0001;
+      default: y = 4'b0000;
+    endcase
 endmodule
 
-// RISC-V style ALU with the four flags.
-// ALUControl: 000 add, 001 sub, 010 and, 011 or, 101 slt (set if a < b, signed)
-module alu #(parameter N = 32)
-            (input  logic [N-1:0] a, b,
-             input  logic [2:0]   ALUControl,
-             output logic [N-1:0] result,
-             output logic         N_flag, Z, C, V);
-  logic [N-1:0] bb, sum;
-  logic         cout, sub, ovf;
-  assign sub         = (ALUControl == 3'b001) | (ALUControl == 3'b101);
-  assign bb          = sub ? ~b : b;                 // a - b = a + ~b + 1
-  assign {cout, sum} = a + bb + sub;
-  // signed overflow: a and bb have the same sign, and sum's sign differs
-  assign ovf = ~(a[N-1] ^ bb[N-1]) & (a[N-1] ^ sum[N-1]);
-  assign V   = (ALUControl[2:1] == 2'b00) & ovf;       // flag only for add and sub
+// Lecture 7 / Lab 4: seven-segment decoder, bits {g,f,e,d,c,b,a}.
+// This is the BOARD version: the DE10-Lite's HEX pins are ACTIVE-LOW (0 lights a segment).
+module sevenseg(input  logic [3:0] data,
+                output logic [6:0] segments);
+  always_comb
+    case (data)
+      //                     gfe_dcba
+      4'h0: segments = 7'b100_0000;
+      4'h1: segments = 7'b111_1001;
+      4'h2: segments = 7'b010_0100;
+      4'h3: segments = 7'b011_0000;
+      4'h4: segments = 7'b001_1001;
+      4'h5: segments = 7'b001_0010;
+      4'h6: segments = 7'b000_0010;
+      4'h7: segments = 7'b111_1000;
+      4'h8: segments = 7'b000_0000;
+      4'h9: segments = 7'b001_0000;
+      4'hA: segments = 7'b000_1000;
+      4'hB: segments = 7'b000_0011;
+      4'hC: segments = 7'b100_0110;
+      4'hD: segments = 7'b010_0001;
+      4'hE: segments = 7'b000_0110;
+      default: segments = 7'b000_1110;   // F
+    endcase
+endmodule
+
+// Chapter 5 / the ALU the course's processor uses, with the flags.
+// ALUControl: 000 add, 001 subtract, 010 and, 011 or, 101 slt (1 if a < b, signed)
+module alu(input  logic [31:0] a, b,
+           input  logic [2:0]  ALUControl,
+           output logic [31:0] result,
+           output logic        Zero);
+  logic [31:0] sum;
+  logic        sub, v;
+  assign sub = ALUControl[0];                         // 1 for subtract and slt
+  assign sum = a + (sub ? ~b : b) + sub;              // a - b = a + ~b + 1
+  assign v   = ~(a[31] ^ b[31] ^ sub) & (a[31] ^ sum[31]);   // signed overflow
   always_comb
     case (ALUControl)
       3'b000, 3'b001: result = sum;
       3'b010:         result = a & b;
       3'b011:         result = a | b;
-      3'b101:         result = {{(N-1){1'b0}}, sum[N-1] ^ ovf}; // slt: a < b if N xor V of a - b
-      default:        result = '0;
+      3'b101:         result = {31'b0, sum[31] ^ v};  // a < b
+      default:        result = 32'b0;
     endcase
-  assign N_flag = result[N-1];
-  assign Z      = (result == '0);
-  assign C      = (ALUControl[2:1] == 2'b00) & cout;   // after sub: C = 1 means no borrow
-endmodule
-
-// Comparator.
-module compare #(parameter N = 8)
-                (input  logic [N-1:0] a, b,
-                 output logic eq, lt_u, lt_s);
-  assign eq   = (a == b);
-  assign lt_u = (a < b);                    // unsigned
-  assign lt_s = ($signed(a) < $signed(b));  // signed (two's complement)
-endmodule
-
-// Shifts. >>> on a signed value copies the sign bit (arithmetic shift).
-module shifts(input  logic [7:0] a,
-              input  logic [2:0] k,
-              output logic [7:0] sll, srl, sra);
-  assign sll = a << k;
-  assign srl = a >> k;
-  assign sra = $signed(a) >>> k;
-endmodule
-
-// Tristate buffer: en = 0 leaves the wire floating (z).
-module tristate #(parameter N = 4)
-                 (input  logic [N-1:0] a,
-                  input  logic         en,
-                  output tri   [N-1:0] y);
-  assign y = en ? a : 'z;
-endmodule
-
-// Saturating unsigned adder: on overflow, stick at the largest value.
-module sat_add #(parameter N = 8)
-                (input  logic [N-1:0] a, b,
-                 output logic [N-1:0] y);
-  logic [N:0] full;
-  assign full = a + b;
-  assign y    = full[N] ? '1 : full[N-1:0];
+  assign Zero = (result == 32'b0);
 endmodule
 
 // ---------------------------------------------------------------- SEQUENTIAL
 
-// D flip-flop, synchronous reset (reset waits for the clock edge).
-module dff_sync(input  logic clk, reset, d,
-                output logic q);
+// Lecture 7: flip-flop (register). q gets d at every rising clock edge.
+module flop(input  logic       clk,
+            input  logic [3:0] d,
+            output logic [3:0] q);
   always_ff @(posedge clk)
-    if (reset) q <= 1'b0;
+    q <= d;
+endmodule
+
+// Lecture 7: with a synchronous reset (reset waits for the clock edge).
+module flopr(input  logic       clk,
+             input  logic       reset,
+             input  logic [3:0] d,
+             output logic [3:0] q);
+  always_ff @(posedge clk)
+    if (reset) q <= 4'b0;
     else       q <= d;
 endmodule
 
-// D flip-flop, asynchronous reset (resets the moment reset rises).
-module dff_async(input  logic clk, reset, d,
-                 output logic q);
+// Lecture 7: with an enable and an asynchronous reset (resets the moment reset rises).
+module flopren(input  logic       clk,
+               input  logic       reset,
+               input  logic       en,
+               input  logic [3:0] d,
+               output logic [3:0] q);
   always_ff @(posedge clk, posedge reset)
-    if (reset) q <= 1'b0;
-    else       q <= d;
+    if      (reset) q <= 4'b0;
+    else if (en)    q <= d;
 endmodule
 
-// Register with reset and enable: loads d only when en = 1.
-module regen #(parameter N = 8)
-              (input  logic         clk, reset, en,
-               input  logic [N-1:0] d,
-               output logic [N-1:0] q);
+// Lecture 7: synchronizer. Nonblocking <= makes two flip-flops in a row.
+// (With blocking = it would be ONE flip-flop: the "syncbad" example.)
+module syncgood(input  logic clk,
+                input  logic d,
+                output logic q);
+  logic n1;
   always_ff @(posedge clk)
-    if (reset)   q <= '0;
-    else if (en) q <= d;
-endmodule
-
-// Up counter with enable. Wraps from all 1s back to 0.
-module counter #(parameter N = 4)
-                (input  logic         clk, reset, en,
-                 output logic [N-1:0] q);
-  always_ff @(posedge clk)
-    if (reset)   q <= '0;
-    else if (en) q <= q + 1'b1;
-endmodule
-
-// Up/down counter with parallel load.
-module updown #(parameter N = 4)
-               (input  logic         clk, reset, load, up,
-                input  logic [N-1:0] d,
-                output logic [N-1:0] q);
-  always_ff @(posedge clk)
-    if (reset)     q <= '0;
-    else if (load) q <= d;
-    else if (up)   q <= q + 1'b1;
-    else           q <= q - 1'b1;
-endmodule
-
-// Tick every M clocks: tick = 1 for one cycle, then the count restarts.
-// On the 50 MHz board, M = 50_000_000 gives one tick per second.
-module tick #(parameter M = 5, parameter W = 32)
-             (input  logic clk, reset,
-              output logic tick);
-  logic [W-1:0] cnt;
-  always_ff @(posedge clk)
-    if (reset || cnt == M - 1) cnt <= '0;
-    else                       cnt <= cnt + 1'b1;
-  assign tick = (cnt == M - 1);
-endmodule
-
-// Counter that counts up and stops (saturates) at its top value.
-module sat_counter #(parameter N = 3)
-                    (input  logic         clk, reset,
-                     output logic [N-1:0] q,
-                     output logic         done);
-  assign done = (q == '1);
-  always_ff @(posedge clk)
-    if (reset)      q <= '0;
-    else if (!done) q <= q + 1'b1;
-endmodule
-
-// Shift register: serial in at the bottom, every bit moves up one place per edge.
-module shiftreg #(parameter N = 4)
-                 (input  logic         clk, reset, sin,
-                  output logic [N-1:0] q);
-  always_ff @(posedge clk)
-    if (reset) q <= '0;
-    else       q <= {q[N-2:0], sin};
-endmodule
-
-// Synchronizer: two flip-flops for an input from outside (a button).
-module sync2(input  logic clk, d,
-             output logic q);
-  logic mid;
-  always_ff @(posedge clk) begin
-    mid <= d;
-    q   <= mid;
-  end
-endmodule
-
-// Rising-edge detector: pulse = 1 for one cycle when x goes 0 -> 1.
-module rise_detect(input  logic clk, x,
-                   output logic pulse);
-  logic prev;
-  always_ff @(posedge clk) prev <= x;
-  assign pulse = x & ~prev;
-endmodule
-
-// ---------------------------------------------------------------- FSMs
-
-// MOORE FSM template: output depends only on the state.
-// Detects the pattern 1, 0, 1 on input a (overlapping): y = 1 for one cycle after it.
-module moore101(input  logic clk, reset, a,
-                output logic y);
-  typedef enum logic [1:0] {S0, S1, S10, S101} statetype;
-  statetype state, nextstate;
-
-  always_ff @(posedge clk)                  // 1. state register
-    if (reset) state <= S0;
-    else       state <= nextstate;
-
-  always_comb begin                         // 2. next-state logic
-    nextstate = state;                      // stay unless an arrow says otherwise
-    case (state)
-      S0:   if (a) nextstate = S1;   else nextstate = S0;
-      S1:   if (a) nextstate = S1;   else nextstate = S10;
-      S10:  if (a) nextstate = S101; else nextstate = S0;
-      S101: if (a) nextstate = S1;   else nextstate = S10;
-      default:     nextstate = S0;
-    endcase
-  end
-
-  assign y = (state == S101);               // 3. output logic (Moore: state only)
-endmodule
-
-// MEALY FSM template: output depends on the state AND the input.
-// Same pattern 1, 0, 1: y = 1 in the same cycle as the last 1 arrives.
-module mealy101(input  logic clk, reset, a,
-                output logic y);
-  typedef enum logic [1:0] {S0, S1, S10} statetype;
-  statetype state, nextstate;
-
-  always_ff @(posedge clk)
-    if (reset) state <= S0;
-    else       state <= nextstate;
-
-  always_comb begin
-    nextstate = state;
-    case (state)
-      S0:  if (a) nextstate = S1; else nextstate = S0;
-      S1:  if (a) nextstate = S1; else nextstate = S10;
-      S10: if (a) nextstate = S1; else nextstate = S0;
-      default:    nextstate = S0;
-    endcase
-  end
-
-  assign y = (state == S10) & a;            // Mealy: state and input
-endmodule
-
-// Traffic-light style FSM with a timer: stays in each state for a set number of ticks.
-module light(input  logic       clk, reset,
-             output logic [1:0] lamp);      // 0 green, 1 yellow, 2 red
-  typedef enum logic [1:0] {GREEN, YELLOW, RED} statetype;
-  statetype state, nextstate;
-  logic [3:0] t;                            // cycles spent in this state
-  logic       done;
-
-  always_comb
-    case (state)
-      GREEN:   done = (t == 4'd3);          // green lasts 4 cycles
-      YELLOW:  done = (t == 4'd0);          // yellow lasts 1 cycle
-      default: done = (t == 4'd2);          // red lasts 3 cycles
-    endcase
-
-  always_ff @(posedge clk)
-    if (reset) begin state <= GREEN; t <= '0; end
-    else begin
-      state <= nextstate;
-      t     <= done ? 4'd0 : t + 4'd1;
+    begin
+      n1 <= d;
+      q  <= n1;
     end
-
-  always_comb begin
-    nextstate = state;
-    if (done)
-      case (state)
-        GREEN:   nextstate = YELLOW;
-        YELLOW:  nextstate = RED;
-        default: nextstate = GREEN;
-      endcase
-  end
-
-  assign lamp = state;
 endmodule
 
-// ---------------------------------------------------------------- MEMORY
-
-// RAM: write at the clock edge when we = 1, read any time (combinational read).
-// To fill it from a file: add a file "ram.hex" in EDA Playground and uncomment:
-//   initial $readmemh("ram.hex", mem);
-module ram #(parameter AW = 4, parameter DW = 8)
-            (input  logic          clk, we,
-             input  logic [AW-1:0] a,
-             input  logic [DW-1:0] wd,
-             output logic [DW-1:0] rd);
-  logic [DW-1:0] mem [0:2**AW-1];
+// Lecture 10: counter.
+module counter(input  logic       clk, reset,
+               output logic [7:0] q);
   always_ff @(posedge clk)
-    if (we) mem[a] <= wd;
-  assign rd = mem[a];
+    if (reset) q <= 0;
+    else       q <= q + 1;
 endmodule
 
-// ROM as a case statement.
-module rom(input  logic [1:0] a,
-           output logic [7:0] d);
+// Lecture 10: shift register with parallel load.
+module shiftreg #(parameter N = 8)
+                 (input  logic         clk,
+                  input  logic         reset, load,
+                  input  logic         sin,
+                  input  logic [N-1:0] d,
+                  output logic [N-1:0] q,
+                  output logic         sout);
+  always_ff @(posedge clk, posedge reset)
+    if (reset)     q <= 0;
+    else if (load) q <= d;
+    else           q <= {q[N-2:0], sin};
+  assign sout = q[N-1];
+endmodule
+
+// ---------------------------------------------------------------- FSMs (Lecture 9)
+
+// Divide by 3: q = 1 every third clock. Three parts: state register,
+// next-state logic, output logic.
+module divideby3FSM(input  logic clk,
+                    input  logic reset,
+                    output logic q);
+  typedef enum logic [1:0] {S0, S1, S2} statetype;
+  statetype state, nextstate;
+
+  // state register
+  always_ff @(posedge clk, posedge reset)
+    if (reset) state <= S0;
+    else       state <= nextstate;
+
+  // next state logic
   always_comb
-    case (a)
-      2'd0: d = 8'h11;
-      2'd1: d = 8'h22;
-      2'd2: d = 8'h33;
-      default: d = 8'h44;
+    case (state)
+      S0:      nextstate = S1;
+      S1:      nextstate = S2;
+      S2:      nextstate = S0;
+      default: nextstate = S0;
     endcase
+
+  // output logic
+  assign q = (state == S0);
 endmodule
 
-// RISC-V register file: 32 x 32 bits, two read ports, one write port, x0 is always 0.
-module regfile(input  logic        clk, we3,
-               input  logic [4:0]  a1, a2, a3,
+// Moore: smile = 1 after the input pattern 0 then 1. The output depends on the state only.
+module seqDetectMoore(input  logic clk, reset, a,
+                      output logic smile);
+  typedef enum logic [1:0] {S0, S1, S2} statetype;
+  statetype state, nextstate;
+
+  // state register
+  always_ff @(posedge clk, posedge reset)
+    if (reset) state <= S0;
+    else       state <= nextstate;
+
+  // next state logic
+  always_comb
+    case (state)
+      S0:      if (a) nextstate = S0;
+               else   nextstate = S1;
+      S1:      if (a) nextstate = S2;
+               else   nextstate = S1;
+      S2:      if (a) nextstate = S0;
+               else   nextstate = S1;
+      default:        nextstate = S0;
+    endcase
+
+  // output logic
+  assign smile = (state == S2);
+endmodule
+
+// Mealy: the same pattern, but smile = 1 in the same cycle the 1 arrives.
+// The output depends on the state AND the input.
+module seqDetectMealy(input  logic clk, reset, a,
+                      output logic smile);
+  typedef enum logic {S0, S1} statetype;
+  statetype state, nextstate;
+
+  // state register
+  always_ff @(posedge clk, posedge reset)
+    if (reset) state <= S0;
+    else       state <= nextstate;
+
+  // next state and output logic
+  always_comb begin
+    smile = 1'b0;
+    case (state)
+      S0:      if (a) nextstate = S0;
+               else   nextstate = S1;
+      S1:      if (a) begin
+                 nextstate = S0;
+                 smile = 1'b1;
+               end
+               else   nextstate = S1;
+      default:        nextstate = S0;
+    endcase
+  end
+endmodule
+
+// ---------------------------------------------------------------- MEMORY (Lecture 11)
+
+// RAM: write at the clock edge when we = 1; read any time.
+module ram(input  logic       clk, we,
+           input  logic [7:0] a,
+           input  logic [2:0] wd,
+           output logic [2:0] rd);
+  logic [2:0] RAM[255:0];
+  assign rd = RAM[a];
+  always_ff @(posedge clk)
+    if (we) RAM[a] <= wd;
+endmodule
+
+// Register file: 32 registers of 32 bits, 2 read ports, 1 write port. x0 always reads 0.
+module regfile(input  logic        clk,
+               input  logic        we3,
+               input  logic [4:0]  ra1, ra2, wa3,
                input  logic [31:0] wd3,
                output logic [31:0] rd1, rd2);
-  logic [31:0] rf [31:0];
+  logic [31:0] rf[31:0];
   always_ff @(posedge clk)
-    if (we3) rf[a3] <= wd3;
-  assign rd1 = (a1 != 0) ? rf[a1] : 32'b0;
-  assign rd2 = (a2 != 0) ? rf[a2] : 32'b0;
+    if (we3) rf[wa3] <= wd3;
+  assign rd1 = (ra1 != 0) ? rf[ra1] : 0;
+  assign rd2 = (ra2 != 0) ? rf[ra2] : 0;
 endmodule
 
-// ------------------------------------------------- RISC-V SINGLE-CYCLE PIECES (DDCA)
+// ------------------------------------------- SINGLE-CYCLE RISC-V PIECES (Lectures 19-20)
 
-// Immediate extender. ImmSrc: 00 I-type, 01 S-type, 10 B-type, 11 J-type.
+// Extend unit. ImmSrc: 00 I-type, 01 S-type, 10 B-type, 11 J-type.
 module extend(input  logic [31:7] instr,
               input  logic [1:0]  immsrc,
               output logic [31:0] immext);
   always_comb
     case (immsrc)
-      2'b00: immext = {{20{instr[31]}}, instr[31:20]};                                  // I
-      2'b01: immext = {{20{instr[31]}}, instr[31:25], instr[11:7]};                     // S
-      2'b10: immext = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};     // B
+      2'b00:   immext = {{20{instr[31]}}, instr[31:20]};                                // I
+      2'b01:   immext = {{20{instr[31]}}, instr[31:25], instr[11:7]};                   // S
+      2'b10:   immext = {{20{instr[31]}}, instr[7], instr[30:25], instr[11:8], 1'b0};   // B
       default: immext = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0}; // J
     endcase
 endmodule
@@ -474,694 +357,294 @@ module aludec(input  logic       opb5,
               input  logic [1:0] ALUOp,
               output logic [2:0] ALUControl);
   logic RtypeSub;
-  assign RtypeSub = funct7b5 & opb5;        // sub only for R-type, not addi
+  assign RtypeSub = funct7b5 & opb5;   // sub only for R-type, not addi
   always_comb
     case (ALUOp)
-      2'b00: ALUControl = 3'b000;           // add (lw, sw)
-      2'b01: ALUControl = 3'b001;           // subtract (beq)
-      default:
-        case (funct3)
-          3'b000:  if (RtypeSub) ALUControl = 3'b001; else ALUControl = 3'b000;  // sub / add, addi
-          3'b010:  ALUControl = 3'b101;     // slt, slti
-          3'b110:  ALUControl = 3'b011;     // or, ori
-          3'b111:  ALUControl = 3'b010;     // and, andi
-          default: ALUControl = 3'bxxx;
-        endcase
+      2'b00:   ALUControl = 3'b000;    // add (lw, sw)
+      2'b01:   ALUControl = 3'b001;    // subtract (beq)
+      default: case (funct3)           // R-type or I-type ALU
+                 3'b000:  if (RtypeSub) ALUControl = 3'b001;   // sub
+                          else          ALUControl = 3'b000;   // add, addi
+                 3'b010:  ALUControl = 3'b101;    // slt, slti
+                 3'b110:  ALUControl = 3'b011;    // or, ori
+                 3'b111:  ALUControl = 3'b010;    // and, andi
+                 default: ALUControl = 3'bxxx;
+               endcase
     endcase
 endmodule
 
-// Memory-mapped output register (the Test 6 LEDR idea):
-// a sw to address 8 also loads LEDR from bit 0 of the stored data.
-module ledr_reg(input  logic        clk, reset, MemWrite,
+// Test 6: a sw to address 8 also loads LEDR from bit 0 of the stored data.
+module ledr_reg(input  logic        clk, MemWrite,
                 input  logic [31:0] ALUResult, WriteData,
                 output logic        LEDR);
   always_ff @(posedge clk)
-    if (reset)                                    LEDR <= 1'b0;
-    else if (MemWrite && ALUResult[3:0] == 4'h8)  LEDR <= WriteData[0];
+    if (MemWrite && ALUResult[3:0] == 4'b1000) LEDR <= WriteData[0];
 endmodule
 ```
 
-## Step 3: The testbench (testbench.sv)
+## Step 3: Testbench 1, simple (tb_simple.sv)
 
-Three styles of testbench: a loop over every input, a clocked test that waits for edges, and test vectors read from a file (at the bottom, commented out, with the steps to use it).
+Lecture 7's first testbench: it applies every input with `#10` between them, and you read the outputs in the waveform. Nothing is checked for you.
 
 ```systemverilog
-// ============================================================================
-// CPEN 211 templates: testbench.sv (paste into the LEFT pane of EDA Playground)
-// Tests every module in design.sv. Press Run: the last line should be "done: 0 errors".
-// Three testbench styles are shown: (1) loop over every input, (2) a clocked
-// test, step by step, (3) test vectors from a file (at the bottom, commented out).
-// To see waveforms: tick "Open EPWave after run" (the $dumpfile lines are below).
-// ============================================================================
-module testbench;
-  int errors = 0;
+// Lecture 7, testbench 1: SIMPLE. Apply every input, then look at y in the waves.
+// (Nothing is checked automatically: you read the waveform yourself.)
+module testbench1();
+  logic a, b, c, y;
 
-  // check: compares what we got with what we expected, and counts mistakes.
-  task automatic check(string what, logic [63:0] got, logic [63:0] want);
-    if (got !== want) begin
-      errors++;
-      $display("WRONG %s: got %0h, expected %0h", what, got, want);
-    end
-  endtask
+  sillyfunction dut(a, b, c, y);   // instantiate the device under test (dut)
 
-  // ---- clock: flips every 5 time units, so one period is 10 ----
-  logic clk = 0;
-  always #5 clk = ~clk;
-  logic reset;
-
-  // ---- combinational parts ----
-  logic a, b, y_and, y_or, y_xor, y_nand, y_not_a;
-  gates g(.a(a), .b(b), .y_and(y_and), .y_or(y_or), .y_xor(y_xor), .y_nand(y_nand), .y_not_a(y_not_a));
-
-  logic [3:0] d0 = 4'd3, d1 = 4'd7, d2 = 4'd9, d3 = 4'd12, m2y, m4y;
-  logic       s2;
-  logic [1:0] s4;
-  mux2 #(4) m2(.d0(d0), .d1(d1), .s(s2), .y(m2y));
-  mux4 #(4) m4(.d0(d0), .d1(d1), .d2(d2), .d3(d3), .s(s4), .y(m4y));
-
-  logic [1:0] da; logic [3:0] dy;
-  dec2to4 dec(.a(da), .y(dy));
-
-  logic [3:0] pa; logic [1:0] py; logic pv;
-  prio4 pe(.a(pa), .y(py), .valid(pv));
-
-  logic [3:0] hx; logic [6:0] hex;
-  sevenseg ss(.x(hx), .hex(hex));
-
-  logic [3:0] ra, rb, rs; logic rcin, rcout;
-  ripple4 rip(.a(ra), .b(rb), .cin(rcin), .s(rs), .cout(rcout));
-
-  logic [7:0] aa, ab, as_; logic acin, acout;
-  adder #(8) add8(.a(aa), .b(ab), .cin(acin), .s(as_), .cout(acout));
-
-  logic [7:0] xa, xb, xr; logic [2:0] xc; logic xn, xz, xcf, xv;
-  alu #(8) alu8(.a(xa), .b(xb), .ALUControl(xc), .result(xr), .N_flag(xn), .Z(xz), .C(xcf), .V(xv));
-
-  logic [7:0] ca, cb; logic ceq, cltu, clts;
-  compare #(8) cmp(.a(ca), .b(cb), .eq(ceq), .lt_u(cltu), .lt_s(clts));
-
-  logic [7:0] sa, sll, srl, sra; logic [2:0] sk;
-  shifts sh(.a(sa), .k(sk), .sll(sll), .srl(srl), .sra(sra));
-
-  logic [3:0] ta; logic ten; tri [3:0] ty;
-  tristate #(4) tb4(.a(ta), .en(ten), .y(ty));
-
-  logic [7:0] qa, qb, qy;
-  sat_add #(8) sat(.a(qa), .b(qb), .y(qy));
-
-  // ---- sequential parts ----
-  logic dd, qs, qa_;
-  dff_sync  f1(.clk(clk), .reset(reset), .d(dd), .q(qs));
-  dff_async f2(.clk(clk), .reset(reset), .d(dd), .q(qa_));
-
-  logic en; logic [7:0] rd8, rq8;
-  regen #(8) r8(.clk(clk), .reset(reset), .en(en), .d(rd8), .q(rq8));
-
-  logic [3:0] cq;
-  counter #(4) cnt(.clk(clk), .reset(reset), .en(en), .q(cq));
-
-  logic ld, up; logic [3:0] ud, uq;
-  updown #(4) udc(.clk(clk), .reset(reset), .load(ld), .up(up), .d(ud), .q(uq));
-
-  logic tk;
-  tick #(.M(3)) tick3(.clk(clk), .reset(reset), .tick(tk));
-
-  logic [2:0] scq; logic scdone;
-  sat_counter #(3) satc(.clk(clk), .reset(reset), .q(scq), .done(scdone));
-
-  logic sin; logic [3:0] shq;
-  shiftreg #(4) shr(.clk(clk), .reset(reset), .sin(sin), .q(shq));
-
-  logic sx, sq, pulse;
-  sync2 syn(.clk(clk), .d(sx), .q(sq));
-  rise_detect rd(.clk(clk), .x(sx), .pulse(pulse));
-
-  logic fa, moore_y, mealy_y;
-  moore101 mo(.clk(clk), .reset(reset), .a(fa), .y(moore_y));
-  mealy101 me(.clk(clk), .reset(reset), .a(fa), .y(mealy_y));
-
-  logic [1:0] lamp;
-  light tl(.clk(clk), .reset(reset), .lamp(lamp));
-
-  logic we; logic [3:0] ma; logic [7:0] mwd, mrd;
-  ram #(4, 8) mem(.clk(clk), .we(we), .a(ma), .wd(mwd), .rd(mrd));
-
-  logic [1:0] roma; logic [7:0] romd;
-  rom rm(.a(roma), .d(romd));
-
-  logic we3; logic [4:0] a1, a2, a3; logic [31:0] wd3, rd1, rd2;
-  regfile rf(.clk(clk), .we3(we3), .a1(a1), .a2(a2), .a3(a3), .wd3(wd3), .rd1(rd1), .rd2(rd2));
-
-  logic [31:0] instr, immext; logic [1:0] immsrc;
-  extend ext(.instr(instr[31:7]), .immsrc(immsrc), .immext(immext));
-
-  logic [6:0] op; logic [1:0] ResultSrc, ImmSrc, ALUOp; logic MemWrite, Branch, ALUSrc, RegWrite, Jump;
-  maindec md(.op(op), .ResultSrc(ResultSrc), .MemWrite(MemWrite), .Branch(Branch), .ALUSrc(ALUSrc),
-             .RegWrite(RegWrite), .Jump(Jump), .ImmSrc(ImmSrc), .ALUOp(ALUOp));
-
-  logic opb5, f7b5; logic [2:0] f3, alucontrol;
-  aludec ad(.opb5(opb5), .funct3(f3), .funct7b5(f7b5), .ALUOp(ALUOp), .ALUControl(alucontrol));
-
-  logic lmw; logic [31:0] laddr, lwd; logic ledr;
-  ledr_reg lr(.clk(clk), .reset(reset), .MemWrite(lmw), .ALUResult(laddr), .WriteData(lwd), .LEDR(ledr));
-
-  initial begin
-    $dumpfile("dump.vcd"); $dumpvars(0, testbench);
-
-    // ===== Style 1: loop over every input combination =====
-    for (int i = 0; i < 4; i++) begin
-      {a, b} = i; #1;
-      check("and",  y_and,  a & b);
-      check("or",   y_or,   a | b);
-      check("xor",  y_xor,  a ^ b);
-      check("nand", y_nand, !(a & b));
-      check("not",  y_not_a, !a);
-    end
-
-    s2 = 0; #1 check("mux2 s=0", m2y, 3);
-    s2 = 1; #1 check("mux2 s=1", m2y, 7);
-    for (int i = 0; i < 4; i++) begin
-      s4 = i; #1 check("mux4", m4y, i == 0 ? 3 : i == 1 ? 7 : i == 2 ? 9 : 12);
-      da = i; #1 check("dec2to4", dy, 4'b0001 << i);
-    end
-
-    pa = 4'b0110; #1 check("prio 0110", py, 2); check("prio valid", pv, 1);
-    pa = 4'b0000; #1 check("prio none valid", pv, 0);
-
-    hx = 4'h0; #1 check("7seg 0", hex, 7'b1000000);
-    hx = 4'h1; #1 check("7seg 1", hex, 7'b1111001);
-    hx = 4'h8; #1 check("7seg 8", hex, 7'b0000000);
-
-    for (int i = 0; i < 512; i++) begin                 // every 4-bit a, b and cin
-      {ra, rb, rcin} = i; #1;
-      check("ripple4", {rcout, rs}, ra + rb + rcin);
-    end
-
-    aa = 8'd200; ab = 8'd100; acin = 0; #1 check("adder 200+100 sum", as_, 44); check("adder carry", acout, 1);
-
-    xa = 8'h80; xb = 8'h01; xc = 3'b001; #1;          // 0x80 - 0x01
-    check("alu sub", xr, 8'h7F); check("N", xn, 0); check("Z", xz, 0); check("C", xcf, 1); check("V", xv, 1);
-    xa = 8'd3; xb = 8'd5; xc = 3'b001; #1;
-    check("3-5", xr, 8'hFE); check("3-5 N", xn, 1); check("3-5 C (borrow)", xcf, 0);
-    xa = 8'd5; xb = 8'd5; #1 check("5-5 Z", xz, 1);
-    xa = 8'hFF; xb = 8'd1; xc = 3'b101; #1 check("slt -1<1", xr, 1);
-    xa = 8'h7F; xb = 8'h80; xc = 3'b101; #1 check("slt 127<-128", xr, 0);
-    xa = 8'h0C; xb = 8'h0A; xc = 3'b010; #1 check("and", xr, 8'h08);
-    xc = 3'b011; #1 check("or", xr, 8'h0E);
-    xa = 8'h7F; xb = 8'h01; xc = 3'b000; #1 check("127+1 V", xv, 1);
-
-    ca = 8'hFF; cb = 8'h01; #1 check("eq", ceq, 0); check("ltu", cltu, 0); check("lts", clts, 1);
-
-    sa = 8'b1111_0000; sk = 2; #1;
-    check("sll", sll, 8'b1100_0000); check("srl", srl, 8'b0011_1100); check("sra", sra, 8'b1111_1100);
-
-    ta = 4'd9; ten = 1; #1 check("tristate on", ty, 9);
-    ten = 0; #1 check("tristate off", ty, 4'bzzzz);
-
-    qa = 8'd200; qb = 8'd100; #1 check("sat 200+100", qy, 255);
-    qa = 8'd20;  qb = 8'd30;  #1 check("sat 20+30", qy, 50);
-
-    // ===== Style 2: clocked test. Change inputs, wait for an edge, check. =====
-    reset = 1; en = 0; dd = 1; rd8 = 0; ld = 0; up = 1; ud = 0; sin = 0; sx = 0; fa = 0;
-    we = 0; we3 = 0; lmw = 0;
-    @(posedge clk); #1;
-    check("dff_sync reset", qs, 0); check("counter reset", cq, 0);
-    reset = 0;
-    @(posedge clk); #1 check("dff_sync d=1", qs, 1);
-    reset = 1; #1 check("async reset is instant", qa_, 0); check("sync reset waits", qs, 1);
-    @(posedge clk); #1 reset = 0;
-
-    en = 1; rd8 = 8'd42;
-    @(posedge clk); #1 check("regen load", rq8, 42); check("counter 1", cq, 1);
-    en = 0; rd8 = 8'd7;
-    @(posedge clk); #1 check("regen hold", rq8, 42); check("counter hold", cq, 1);
-
-    ld = 1; ud = 4'd5; @(posedge clk); #1 check("updown load", uq, 5);
-    ld = 0; up = 0;    @(posedge clk); #1 check("updown down", uq, 4);
-
-    sin = 1; @(posedge clk); #1 sin = 0; @(posedge clk); #1 sin = 1; @(posedge clk); #1;
-    check("shiftreg", shq, 4'b0101);
-
-    sx = 1; #1 check("rise pulse", pulse, 1);
-    @(posedge clk); #1 check("sync after 1 edge", sq, 0); check("pulse gone", pulse, 0);
-    @(posedge clk); #1 check("sync after 2 edges", sq, 1);
-
-    // FSM: feed 1, 0, 1
-    reset = 1; @(posedge clk); #1 reset = 0;
-    fa = 1; @(posedge clk); #1;
-    fa = 0; @(posedge clk); #1;
-    fa = 1; #1 check("mealy y=1 before the edge", mealy_y, 1); check("moore y=0 before the edge", moore_y, 0);
-    @(posedge clk); #1 check("moore y=1 after the edge", moore_y, 1);
-    fa = 0;
-
-    reset = 1; @(posedge clk); #1 reset = 0;
-    check("light green", lamp, 0);
-    repeat (4) @(posedge clk); #1 check("light yellow", lamp, 1);
-    @(posedge clk); #1 check("light red", lamp, 2);
-    repeat (3) @(posedge clk); #1 check("light green again", lamp, 0);
-
-    reset = 1; @(posedge clk); #1 reset = 0;
-    check("tick", tk, 0); @(posedge clk); @(posedge clk); #1 check("tick on 3rd", tk, 1);
-    repeat (7) @(posedge clk); #1 check("sat_counter stops at 7", scq, 7); check("done", scdone, 1);
-
-    we = 1; ma = 4'd3; mwd = 8'hAB; @(posedge clk); #1 we = 0;
-    ma = 4'd3; #1 check("ram read", mrd, 8'hAB);
-    roma = 2'd2; #1 check("rom", romd, 8'h33);
-
-    we3 = 1; a3 = 5'd5; wd3 = 32'd99; @(posedge clk); #1;
-    a3 = 5'd0; wd3 = 32'd123; @(posedge clk); #1 we3 = 0;
-    a1 = 5'd5; a2 = 5'd0; #1 check("regfile x5", rd1, 99); check("regfile x0 stays 0", rd2, 0);
-
-    instr = 32'h00530293; immsrc = 2'b00; #1 check("I imm: addi t0,t1,5", immext, 5);
-    instr = 32'hFE512E23; immsrc = 2'b01; #1 check("S imm: sw t0,-4(sp)", immext, 32'hFFFFFFFC);
-    instr = 32'hFE000EE3; immsrc = 2'b10; #1 check("B imm: beq x0,x0,-4", immext, 32'hFFFFFFFC);
-    instr = 32'h008000EF; immsrc = 2'b11; #1 check("J imm: jal ra,8", immext, 8);
-
-    op = 7'b0000011; #1 check("lw RegWrite", RegWrite, 1); check("lw ResultSrc", ResultSrc, 1); check("lw ALUSrc", ALUSrc, 1);
-    op = 7'b0100011; #1 check("sw MemWrite", MemWrite, 1); check("sw RegWrite", RegWrite, 0);
-    op = 7'b1100011; #1 check("beq Branch", Branch, 1); check("beq ALUOp", ALUOp, 1);
-    op = 7'b0110011; opb5 = 1; f3 = 3'b000; f7b5 = 1; #1 check("sub", alucontrol, 3'b001);
-    f7b5 = 0; #1 check("add", alucontrol, 3'b000);
-    op = 7'b0010011; opb5 = 0; f7b5 = 1; #1 check("addi with bit 30 set is still add", alucontrol, 3'b000);
-
-    lmw = 1; laddr = 32'd8; lwd = 32'd1; @(posedge clk); #1 check("LEDR store to 8", ledr, 1);
-    lmw = 0; lwd = 32'd0; @(posedge clk); #1 check("LEDR holds without a store", ledr, 1);
-    lmw = 1; laddr = 32'd4; @(posedge clk); #1 check("LEDR ignores address 4", ledr, 1);
-    lmw = 0;
-
-    $display("done: %0d errors", errors);
-    $finish;
+  initial begin                    // apply inputs one at a time, 10 time units apart
+    a = 0; b = 0; c = 0; #10;
+    c = 1; #10;
+    b = 1; c = 0; #10;
+    c = 1; #10;
+    a = 1; b = 0; c = 0; #10;
+    c = 1; #10;
+    b = 1; c = 0; #10;
+    c = 1; #10;
   end
 endmodule
-
-// ===== Style 3: test vectors from a file (template, commented out) =====
-// In EDA Playground, press "+" next to the file tabs, add a file "vectors.txt",
-// one test per line: inputs then expected output, in binary, e.g. for mux2 (s d0 d1 y):
-//   0_0011_0111_0011
-//   1_0011_0111_0111
-// Then use this as the whole testbench instead of the one above:
-//
-// module tb_vectors;
-//   logic clk = 0;
-//   always #5 clk = ~clk;
-//   logic [12:0] vectors [0:99];       // 13 bits per line, up to 100 lines
-//   logic [12:0] v;
-//   logic s; logic [3:0] d0, d1, y, want;
-//   int i, errors;
-//   mux2 #(4) dut(.d0(d0), .d1(d1), .s(s), .y(y));
-//   initial begin
-//     $readmemb("vectors.txt", vectors);
-//     i = 0; errors = 0;
-//   end
-//   always @(posedge clk) begin          // apply one line per clock
-//     v = vectors[i];
-//     if (v === 13'bx) begin $display("done: %0d errors", errors); $finish; end
-//     {s, d0, d1, want} = v;
-//   end
-//   always @(negedge clk) begin          // check half a cycle later
-//     if (y !== want) begin errors++; $display("line %0d wrong: y=%b want=%b", i, y, want); end
-//     i++;
-//   end
-// endmodule
 ```
 
-## Step 4: RISC-V assembly (riscv.s)
+## Step 4: Testbench 2, self-checking (tb_selfcheck.sv)
 
-A whole program for CPUlator. It prints through the JTAG UART (`ecall` doesn't print there). It has `putchar`, `puts` and `print_dec`; array sum, max and count; `strlen`, `strcpy`, `abs` and `min`; a recursive factorial; an iterative Fibonacci; and helpers for the switches, LEDs, HEX display, keys and an `mtime` delay.
+Lecture 7's second testbench: after each input, an `if` compares the output with the truth table and prints a message when it's wrong.
+
+```systemverilog
+// Lecture 7, testbench 2: SELF-CHECKING. After each input, compare y with
+// the answer from the truth table and print a message if it's wrong.
+module testbench2();
+  logic a, b, c, y;
+
+  sillyfunction dut(a, b, c, y);
+
+  initial begin
+    a = 0; b = 0; c = 0; #10;
+    if (y !== 1) $display("000 failed.");
+    c = 1; #10;
+    if (y !== 0) $display("001 failed.");
+    b = 1; c = 0; #10;
+    if (y !== 0) $display("010 failed.");
+    c = 1; #10;
+    if (y !== 0) $display("011 failed.");
+    a = 1; b = 0; c = 0; #10;
+    if (y !== 1) $display("100 failed.");
+    c = 1; #10;
+    if (y !== 1) $display("101 failed.");
+    b = 1; c = 0; #10;
+    if (y !== 0) $display("110 failed.");
+    c = 1; #10;
+    if (y !== 0) $display("111 failed.");
+    $display("done");
+  end
+endmodule
+```
+
+## Step 5: Testbench 3, test vectors (testbench.sv and testbench.tv)
+
+The one Labs 2 and 4 used (Lecture 7's third testbench): the inputs and expected outputs are lines in a file, one test per clock cycle. Running it prints `8 tests completed with 0 errors`. The comment at the top says what to change to test a different module.
+
+```systemverilog
+// Lab 2 / Lecture 7, testbench 3: TEST VECTORS from a file.
+// testbench.tv holds one line per test: the inputs, then the expected outputs.
+// In EDA Playground: press + to add a file named testbench.tv and paste the vectors in.
+//
+// To test a different module:
+//   1. change the signals and the dut line,
+//   2. change the width of testvectors (inputs + outputs),
+//   3. change the line that splits a vector into inputs and expected outputs,
+//   4. change the if that compares outputs.
+// For a clocked module (a counter, an FSM), also give the dut clk and reset:
+// each vector is then one clock cycle.
+module testbench();
+  logic        clk, reset;
+  logic        a, b, cin, s, cout, sexpected, coutexpected;
+  logic [31:0] vectornum, errors;
+  logic [4:0]  testvectors[10000:0];   // 5 bits = 3 inputs + 2 outputs
+
+  fulladder dut(a, b, cin, s, cout);
+
+  // clock: 10 time units per cycle
+  always
+    begin
+      clk = 1; #5;
+      clk = 0; #5;
+    end
+
+  // at the start: load the vectors, pulse reset
+  initial
+    begin
+      $readmemb("testbench.tv", testvectors);
+      vectornum = 0;
+      errors = 0;
+      reset = 1; #22;
+      reset = 0;
+    end
+
+  // apply a vector just after each rising edge
+  always @(posedge clk)
+    begin
+      #1;
+      {a, b, cin, sexpected, coutexpected} = testvectors[vectornum];
+    end
+
+  // check the outputs at each falling edge
+  always @(negedge clk)
+    if (~reset) begin
+      if (s !== sexpected || cout !== coutexpected) begin
+        $display("Error: inputs = %b", {a, b, cin});
+        $display("  outputs = %b %b (%b %b expected)", s, cout, sexpected, coutexpected);
+        errors = errors + 1;
+      end
+      vectornum = vectornum + 1;
+      if (testvectors[vectornum] === 5'bx) begin   // no more vectors
+        $display("%d tests completed with %d errors", vectornum, errors);
+        $stop;
+      end
+    end
+endmodule
+```
+
+`testbench.tv` (inputs a, b, cin, then the expected s and cout; `_` is ignored):
+
+```text
+000_00
+001_10
+010_10
+011_01
+100_10
+101_01
+110_01
+111_11
+```
+
+## Step 6: RISC-V assembly (riscv.s)
+
+Lecture 14's device code (printing through the JTAG UART while waiting for space, the LEDs, the switches, the HEX display, the delay loop) and two functions: a loop over an array, and a recursive factorial that saves `ra` on the stack.
 
 ```asm
 # ============================================================================
-# CPEN 211 templates: RISC-V assembly for CPUlator (pick the RISC-V RV32 system)
-# Paste the whole file, press Compile and Load, then Continue.
-# The JTAG UART box should show:  sum=21 max=12 neg=1 len=5 fact=120 fib=55
-# Copy any function you need. Every function follows the calling convention:
-#   arguments in a0-a7, answer in a0, may change t0-t6 and a0-a7,
-#   must give back s0-s11, sp and ra (save them on the stack if it changes them).
+# CPEN 211: the course's RISC-V examples as one program for CPUlator
+# (pick the RISC-V RV32 system, paste, Compile and Load, then Continue).
+# It prints "CPEN 211", shows 21 (the array sum) on LEDR, then 120 (5!),
+# writes 211 on HEX2..HEX0, and then copies the switches to the LEDs forever.
 # ============================================================================
 
-.equ LEDR_BASE,  0xFF200000      # red LEDs: write a bit pattern
-.equ HEX_BASE,   0xFF200020      # HEX3..HEX0, 8 bits per digit; here 1 = segment ON (0x3f shows 0)
-                                 # (the raw FPGA pins in SystemVerilog are the opposite: active-low)
-.equ SW_BASE,    0xFF200040      # slide switches: read
-.equ KEY_BASE,   0xFF200050      # pushbuttons: read, 1 = pressed
-.equ JTAG_UART,  0xFF201000      # data register; control register is at +4
-.equ MTIME_BASE, 0xFF202100      # mtime lo at +0, hi at +4; mtimecmp lo +8, hi +12
-.equ SDRAM_END,  0x03FFFFFF
+# Lecture 14: device addresses (from address_map_niosv.s)
+.equ LEDR_BASE,       0xFF200000
+.equ HEX3_HEX0_BASE,  0xFF200020
+.equ SW_BASE,         0xFF200040
+.equ KEY_BASE,        0xFF200050      # KEY[1:0]: 1 = pressed
+.equ JTAG_UART_BASE,  0xFF201000
+.equ SDRAM_END,       0x03FFFFFF
+
+# Lecture 14: 7-segment patterns, 1 = segment on (CPUlator / the board's computer)
+.equ DIGIT1, 0x06
+.equ DIGIT2, 0x5b
 
 .data
-array:   .word 5, -3, 12, 7, 0       # 5 words; element i is at array + 4*i
-N:       .word 5
-msg:     .asciz "Hello"              # .asciz adds the 0 byte at the end (.ascii does not)
-copybuf: .space 16                   # 16 bytes of room
-digits:  .byte 0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x67   # 7-seg codes 0-9 (1 = segment on)
+array:  .word 5, -3, 12, 7, 0         # element i is at array + 4*i
+N:      .word 5
+S:      .ascii "CPEN 211\n"           # .ascii has no 0 at the end, so T marks the end
+T:
 
 .text
 .global _start
 _start:
-        li    sp, SDRAM_END-3        # stack at the top of memory (word-aligned)
+        li    sp, SDRAM_END-3         # the stack starts at the top of memory
 
-        # ---- call each example and print "name=value " ----
-        la    a0, s_sum
-        call  puts
+# ---- Lecture 14: print a string through the JTAG UART, waiting for space ----
+        li    t0, JTAG_UART_BASE
+        la    t2, S                   # t2 walks through the string
+        la    t1, T                   # stop when t2 reaches T
+wait_space:
+        lw    t3, 4(t0)               # read the control register
+        srli  t3, t3, 16              # WSPACE = bits 31-16 = room left
+        beq   t3, zero, wait_space    # no room: ask again
+        lb    t3, 0(t2)               # read a character
+        sw    t3, 0(t0)               # send it
+        addi  t2, t2, 1
+        blt   t2, t1, wait_space      # next character
+
+# ---- a loop over an array, as a function: a0 = sum_array(array, N) ----
         la    a0, array
         la    t0, N
         lw    a1, 0(t0)
-        call  sum_array              # a0 = 5 - 3 + 12 + 7 + 0 = 21
-        call  print_dec
+        call  sum_array               # a0 = 5 - 3 + 12 + 7 + 0 = 21
+        li    t0, LEDR_BASE
+        sw    a0, 0(t0)               # show it on the red LEDs
+        call  delay
 
-        la    a0, s_max
-        call  puts
-        la    a0, array
-        li    a1, 5
-        call  max_array              # 12
-        call  print_dec
-
-        la    a0, s_neg
-        call  puts
-        la    a0, array
-        li    a1, 5
-        call  count_neg              # 1
-        call  print_dec
-
-        la    a0, s_len
-        call  puts
-        la    a0, msg
-        call  strlen                 # 5
-        call  print_dec
-
-        la    a0, s_fact
-        call  puts
+# ---- a recursive function, using the stack: a0 = fact(5) ----
         li    a0, 5
-        call  fact                   # 120
-        call  print_dec
+        call  fact                    # a0 = 120
+        li    t0, LEDR_BASE
+        sw    a0, 0(t0)
+        call  delay
 
-        la    a0, s_fib
-        call  puts
-        li    a0, 10
-        call  fib                    # 55
-        call  print_dec
+# ---- Lecture 14: 211 on the HEX displays (8 bits per digit, HEX0 lowest) ----
+        li    t0, HEX3_HEX0_BASE
+        li    t1, DIGIT2*256*256 + DIGIT1*256 + DIGIT1
+        sw    t1, 0(t0)
 
-        li    a0, 10                 # '\n' (new line) is ASCII 10
-        call  putchar
-
-stop:   j     stop                   # bare metal: nothing to return to, so loop forever
-
-.data
-s_sum:  .asciz "sum="
-s_max:  .asciz " max="
-s_neg:  .asciz " neg="
-s_len:  .asciz " len="
-s_fact: .asciz " fact="
-s_fib:  .asciz " fib="
-.text
+# ---- Lecture 14: copy the switches to the LEDs, forever ----
+        li    t0, SW_BASE
+        li    t2, LEDR_BASE
+loop:   lw    t1, 0(t0)
+        sw    t1, 0(t2)
+        j     loop
 
 # ============================================================================
-# PRINTING through the JTAG UART (ecall does NOT print in CPUlator)
+# Functions. Arguments arrive in a0, a1, ...; the answer goes back in a0.
 # ============================================================================
 
-# putchar(a0 = character). Waits until the UART has room (WSPACE, control bits 31-16).
-putchar:
-        li    t0, JTAG_UART
-pc_wait:
-        lw    t1, 4(t0)              # control register
-        srli  t1, t1, 16             # WSPACE = free slots
-        beq   t1, zero, pc_wait      # 0 = full: poll again
-        sw    a0, 0(t0)              # send the character
-        ret
-
-# puts(a0 = address of a 0-terminated string). Calls putchar, so it saves ra and s0.
-puts:
-        addi  sp, sp, -8
-        sw    ra, 4(sp)
-        sw    s0, 0(sp)
-        mv    s0, a0                 # s0 survives the calls to putchar
-puts_loop:
-        lbu   a0, 0(s0)              # load one byte (unsigned)
-        beq   a0, zero, puts_done    # the 0 byte ends the string
-        call  putchar
-        addi  s0, s0, 1              # next byte
-        j     puts_loop
-puts_done:
-        lw    s0, 0(sp)
-        lw    ra, 4(sp)
-        addi  sp, sp, 8
-        ret
-
-# print_dec(a0 = signed number). Prints it in decimal. No mul/div needed:
-# for each power of ten, count how many times it can be subtracted.
-print_dec:
-        addi  sp, sp, -16
-        sw    ra, 12(sp)
-        sw    s0, 8(sp)
-        sw    s1, 4(sp)
-        sw    s2, 0(sp)
-        mv    s0, a0
-        bge   s0, zero, pd_pos
-        li    a0, 45                 # '-' is ASCII 45
-        call  putchar
-        sub   s0, zero, s0           # make it positive
-pd_pos:
-        la    s1, pow10              # s1 walks the table 1000000000 ... 1
-        li    s2, 0                  # s2 = 1 once a nonzero digit has printed
-pd_next:
-        lw    t1, 0(s1)              # t1 = this power of ten
-        beq   t1, zero, pd_done      # table ends with 0
-        li    t2, 0                  # t2 = digit
-pd_sub:
-        bltu  s0, t1, pd_digit
-        sub   s0, s0, t1
-        addi  t2, t2, 1
-        j     pd_sub
-pd_digit:
-        li    t3, 1
-        beq   t1, t3, pd_print       # always print the last digit (so 0 prints "0")
-        bne   t2, zero, pd_print
-        beq   s2, zero, pd_skip      # skip leading zeros
-pd_print:
-        li    s2, 1
-        addi  a0, t2, 48             # digit -> ASCII ('0' is 48)
-        call  putchar
-pd_skip:
-        addi  s1, s1, 4
-        j     pd_next
-pd_done:
-        lw    s2, 0(sp)
-        lw    s1, 4(sp)
-        lw    s0, 8(sp)
-        lw    ra, 12(sp)
-        addi  sp, sp, 16
-        ret
-
-.data
-pow10:  .word 1000000000, 100000000, 10000000, 1000000, 100000, 10000, 1000, 100, 10, 1, 0
-.text
-
-# ============================================================================
-# ARRAYS, STRINGS, LOOPS (pure functions: no devices)
-# ============================================================================
-
-# sum_array(a0 = address, a1 = n) -> a0 = sum. Loop tested at the top, so n = 0 gives 0.
+# sum_array(a0 = address of the array, a1 = number of elements)
 sum_array:
-        li    t0, 0                  # i
-        li    t1, 0                  # total
+        li    t0, 0                   # sum = 0
+        li    t1, 0                   # i = 0
 sa_loop:
-        bge   t0, a1, sa_done        # while (i < n)
-        lw    t2, 0(a0)              # t2 = a[i]
-        add   t1, t1, t2
-        addi  a0, a0, 4              # next word: +4 bytes
-        addi  t0, t0, 1
+        bge   t1, a1, sa_done         # i >= n: stop (also right when n = 0)
+        slli  t2, t1, 2               # byte offset = 4*i
+        add   t2, a0, t2              # address of array[i]
+        lw    t3, 0(t2)
+        add   t0, t0, t3              # sum += array[i]
+        addi  t1, t1, 1               # i++
         j     sa_loop
 sa_done:
-        mv    a0, t1
-        ret
-
-# max_array(a0 = address, a1 = n >= 1) -> a0 = largest (signed). Indexing style: a + 4*i.
-max_array:
-        lw    t3, 0(a0)              # best = a[0]
-        li    t0, 1                  # i = 1
-ma_loop:
-        bge   t0, a1, ma_done
-        slli  t1, t0, 2              # t1 = 4*i
-        add   t1, a0, t1             # t1 = &a[i]
-        lw    t2, 0(t1)
-        ble   t2, t3, ma_skip        # if (a[i] > best)
-        mv    t3, t2                 #     best = a[i]
-ma_skip:
-        addi  t0, t0, 1
-        j     ma_loop
-ma_done:
-        mv    a0, t3
-        ret
-
-# count_neg(a0 = address, a1 = n) -> a0 = how many elements are < 0.
-count_neg:
-        li    t1, 0
-cn_loop:
-        beq   a1, zero, cn_done      # count n down to 0
-        lw    t2, 0(a0)
-        bge   t2, zero, cn_skip
-        addi  t1, t1, 1
-cn_skip:
-        addi  a0, a0, 4
-        addi  a1, a1, -1
-        j     cn_loop
-cn_done:
-        mv    a0, t1
-        ret
-
-# strlen(a0 = address of 0-terminated string) -> a0 = number of characters.
-strlen:
-        mv    t0, a0
-sl_loop:
-        lbu   t1, 0(t0)
-        beq   t1, zero, sl_done
-        addi  t0, t0, 1
-        j     sl_loop
-sl_done:
-        sub   a0, t0, a0             # end address - start address
-        ret
-
-# strcpy(a0 = destination, a1 = source). Copies the bytes and the final 0.
-strcpy:
-sc_loop:
-        lbu   t0, 0(a1)
-        sb    t0, 0(a0)
-        beq   t0, zero, sc_done
-        addi  a0, a0, 1
-        addi  a1, a1, 1
-        j     sc_loop
-sc_done:
-        ret
-
-# abs(a0) -> |a0|.    min(a0, a1) -> smaller (signed). if/else patterns.
-abs:
-        bge   a0, zero, abs_done
-        sub   a0, zero, a0
-abs_done:
-        ret
-
-min:
-        blt   a0, a1, min_done       # if (a0 < a1) keep a0
-        mv    a0, a1                 # else take a1
-min_done:
-        ret
-
-# fact(a0 = n) -> n!  RECURSIVE: saves ra and n on the stack for each call.
-fact:
-        addi  sp, sp, -8
-        sw    ra, 4(sp)
-        sw    a0, 0(sp)              # keep n: the call below changes a0
-        li    t0, 1
-        bgt   a0, t0, fact_rec       # base case: n <= 1 returns 1
-        li    a0, 1
-        j     fact_ret
-fact_rec:
-        addi  a0, a0, -1
-        call  fact                   # a0 = (n-1)!
-        lw    t0, 0(sp)              # t0 = n
-        mv    t1, a0                 # multiply n * (n-1)! by repeated adding
-        li    a0, 0
-fact_mul:
-        beq   t0, zero, fact_ret
-        add   a0, a0, t1
-        addi  t0, t0, -1
-        j     fact_mul
-fact_ret:
-        lw    ra, 4(sp)
-        addi  sp, sp, 8
-        ret
-
-# fib(a0 = n) -> the nth Fibonacci number (fib(0) = 0, fib(1) = 1). ITERATIVE.
-fib:
-        li    t0, 0                  # a = fib(0)
-        li    t1, 1                  # b = fib(1)
-fib_loop:
-        beq   a0, zero, fib_done
-        add   t2, t0, t1             # next = a + b
-        mv    t0, t1
-        mv    t1, t2
-        addi  a0, a0, -1
-        j     fib_loop
-fib_done:
         mv    a0, t0
         ret
 
-# ============================================================================
-# BOARD DEVICES (memory-mapped I/O). Not called above; call them from _start.
-# ============================================================================
-
-# switches_to_leds(): copy the 10 switches onto the 10 red LEDs, forever.
-switches_to_leds:
-        li    t0, SW_BASE
-        li    t1, LEDR_BASE
-stl_loop:
-        lw    t2, 0(t0)
-        sw    t2, 0(t1)
-        j     stl_loop
-
-# show_digit(a0 = 0..9): show it on HEX0 using the digits table.
-show_digit:
-        la    t0, digits
-        add   t0, t0, a0             # byte table: address = digits + a0
-        lbu   t1, 0(t0)
-        li    t2, HEX_BASE
-        sw    t1, 0(t2)              # HEX0 is bits 6-0 (the 0s in bits 31-8 blank HEX3-1)
+# fact(a0 = n): n! = n * fact(n-1), and fact(n) = 1 when n <= 1.
+# It calls itself, so it must save ra (and its n) on the stack first.
+fact:
+        addi  sp, sp, -8              # make room for 2 words
+        sw    a0, 4(sp)               # save n
+        sw    ra, 0(sp)               # save the return address
+        li    t0, 1
+        bgt   a0, t0, f_else          # n > 1: recurse
+        li    a0, 1                   # n <= 1: answer 1
+        addi  sp, sp, 8
+        ret
+f_else:
+        addi  a0, a0, -1
+        call  fact                    # a0 = fact(n-1)
+        lw    t1, 4(sp)               # n back
+        lw    ra, 0(sp)               # return address back
+        addi  sp, sp, 8
+        mul   a0, t1, a0              # n * fact(n-1)
         ret
 
-# wait_key0(): wait until KEY0 is pressed, then until it is released.
-wait_key0:
-        li    t0, KEY_BASE
-wk_down:
-        lw    t1, 0(t0)
-        andi  t1, t1, 1              # bit 0 = KEY0
-        beq   t1, zero, wk_down
-wk_up:
-        lw    t1, 0(t0)
-        andi  t1, t1, 1
-        bne   t1, zero, wk_up
-        ret
-
-# delay(a0 = ticks; mtime adds 1 every 10 ns, so 100000 = 1 ms, max about 42 s).
-# Polls mtime. Unsigned (now - start) < ticks still works when mtime_lo wraps.
+# Lecture 14: delay loop: 30 million instructions, about 1.5 s in CPUlator, 0.3 s on the board.
 delay:
-        li    t0, MTIME_BASE
-        lw    t1, 0(t0)              # start = mtime_lo
-dl_loop:
-        lw    t2, 0(t0)              # now
-        sub   t2, t2, t1
-        bltu  t2, a0, dl_loop
-        ret
-
-# set_bit / clear_bit / toggle_bit on the LEDs: read, modify, write back.
-# a0 = bit number.
-led_set:
-        li    t0, LEDR_BASE
-        lw    t1, 0(t0)
-        li    t2, 1
-        sll   t2, t2, a0             # mask = 1 << n
-        or    t1, t1, t2             # set:    | mask
-        sw    t1, 0(t0)
-        ret
-led_clear:
-        li    t0, LEDR_BASE
-        lw    t1, 0(t0)
-        li    t2, 1
-        sll   t2, t2, a0
-        not   t2, t2
-        and   t1, t1, t2             # clear:  & ~mask
-        sw    t1, 0(t0)
-        ret
-led_toggle:
-        li    t0, LEDR_BASE
-        lw    t1, 0(t0)
-        li    t2, 1
-        sll   t2, t2, a0
-        xor   t1, t1, t2             # toggle: ^ mask
-        sw    t1, 0(t0)
+        li    t3, 10000000
+d_loop: nop
+        addi  t3, t3, -1
+        bgt   t3, zero, d_loop
         ret
 ```
 
-## Step 5: A timer interrupt in assembly (riscv-timer-irq.s)
+## Step 7: A timer interrupt in assembly (riscv-timer-irq.s)
 
 Lecture 18's example as one program: device setup, CPU setup in the safe order, the handler (save, check `mcause`, call the ISR, restore, `mret`), and the ISR.
 
@@ -1243,176 +726,94 @@ MTIMER_ISR:  la     t0, MTIMER_BASE
 counter:     .word 0
 ```
 
-## Step 6: C (c-templates.c)
+## Step 8: C (c-templates.c)
 
-Printing through the JTAG UART; arrays, strings, pointers, `swap`, `reverse`; recursion; bit set, clear, toggle and fields; a struct; and the board devices through `volatile` pointers.
+Lecture 16's C: `volatile` pointers to the devices, arrays and pointers (`swap`), and the VGA drawing functions (`drawPixel`, `box`, `ball`).
 
 ```c
 /* ============================================================================
- * CPEN 211 templates: C for CPUlator (pick the RISC-V RV32 system, language C)
- * Paste the whole file, Compile and Load, then Continue.
- * The JTAG UART box should show:  sum=21 max=12 neg=1 len=5 swap=7,3 bits=13 fact=120
- * Copy any function you need.
+ * CPEN 211: the course's C examples (Lecture 16) as one program for CPUlator
+ * (pick the RISC-V RV32 system, language C, paste, Compile and Load, Continue).
+ * It shows 21 (the array sum) on LEDR, swaps two numbers through pointers,
+ * draws on the VGA screen, then bounces a ball and copies SW to LEDR forever.
  * ============================================================================ */
-#include <stdint.h>
 
-/* ---- device addresses on the DE10-Lite (volatile: every read/write really happens) ---- */
-#define LEDR_BASE  0xFF200000   /* red LEDs: write a bit pattern */
-#define HEX_BASE   0xFF200020   /* HEX3..HEX0, 8 bits each; here 1 = segment ON (0x3f shows 0) */
-#define SW_BASE    0xFF200040   /* switches: read */
-#define KEY_BASE   0xFF200050   /* pushbuttons: read, 1 = pressed */
-#define JTAG_UART  0xFF201000   /* [0] data, [1] control (WSPACE = bits 31-16) */
-#define MTIME_BASE 0xFF202100   /* [0] mtime lo, [1] mtime hi, [2] mtimecmp lo, [3] mtimecmp hi */
+/* Lecture 16: a device is just an address. volatile = really read/write it
+ * every time (the compiler may not keep an old copy). */
+volatile unsigned int *pLEDR = (unsigned int *) 0xFF200000;   /* red LEDs */
+volatile unsigned int *pHEX  = (unsigned int *) 0xFF200020;   /* HEX3..HEX0, 1 = segment on */
+volatile unsigned int *pSW   = (unsigned int *) 0xFF200040;   /* switches */
+volatile unsigned int *pKEY  = (unsigned int *) 0xFF200050;   /* KEY[1:0], 1 = pressed */
 
-volatile uint32_t *const LEDR = (uint32_t *) LEDR_BASE;
-volatile uint32_t *const HEX  = (uint32_t *) HEX_BASE;
-volatile uint32_t *const SW   = (uint32_t *) SW_BASE;
-volatile uint32_t *const KEY  = (uint32_t *) KEY_BASE;
-volatile uint32_t *const UART = (uint32_t *) JTAG_UART;
-volatile uint32_t *const MTIME = (uint32_t *) MTIME_BASE;
+/* Lecture 16: VGA. Each pixel is 2 bytes, colour = {5 red, 6 green, 5 blue} bits. */
+typedef unsigned short pixel_t;
+const pixel_t blk = 0x0000;
+const pixel_t whi = 0xffff;
+const pixel_t red = 0xf800;   /* upper 5 bits */
+const pixel_t grn = 0x07e0;   /* middle 6 bits */
+const pixel_t blu = 0x001f;   /* lower 5 bits */
+volatile pixel_t *pVGA = (pixel_t *) 0x08000000;
+const int vga_width   = 160;   /* DE10-Lite */
+const int vga_height  = 120;
+const int vga_y_shift = 8;     /* pixel (x, y) is pixel number (y << 8) + x */
 
-/* ============================== PRINTING ============================== */
-
-/* Send one character: wait until the UART has room, then write it. */
-void put_char(char c) {
-  while ((UART[1] >> 16) == 0) { }      /* WSPACE = 0 means full: poll */
-  UART[0] = c;
+/* An array is a pointer to its first element: a[i] is *(a + i). */
+int sum_array(int *a, int n) {
+  int sum = 0;
+  for (int i = 0; i < n; i++)
+    sum = sum + a[i];
+  return sum;
 }
 
-/* Send a 0-terminated string. */
-void put_str(const char *s) {
-  while (*s != '\0') {
-    put_char(*s);
-    s++;
+/* Pass ADDRESSES, so the function can change the caller's variables. */
+void swap(int *pa, int *pb) {
+  int t = *pa;
+  *pa = *pb;
+  *pb = t;
+}
+
+void drawPixel(int x, int y, pixel_t colour) {
+  *(pVGA + (y << vga_y_shift) + x) = colour;
+}
+
+/* Fill the rectangle from (0,0) to (max_x-1, max_y-1). */
+void box(int max_x, int max_y, pixel_t colour) {
+  for (int y = 0; y < max_y; y++)
+    for (int x = 0; x < max_x; x++)
+      drawPixel(x, y, colour);
+}
+
+/* Move the ball one step diagonally; pX and pY point to the caller's x and y. */
+void ball(int *pX, int *pY) {
+  int x = *pX, y = *pY;        /* copy of x, y */
+  drawPixel(x++, y++, blk);    /* erase the old ball */
+  if (x >= vga_width)  { x = 0; }
+  if (y >= vga_height) { y = 0; }
+  drawPixel(x, y, whi);
+  *pX = x; *pY = y;            /* update the original x, y */
+}
+
+int main() {
+  int a[5] = {5, -3, 12, 7, 0};
+  *pLEDR = sum_array(a, 5);    /* 21 = 0b10101 on the LEDs */
+
+  int x = 3, y = 7;
+  swap(&x, &y);                /* now x = 7, y = 3 */
+  *pHEX = 0x07;                /* the digit 7 on HEX0 (it's x) */
+
+  box(vga_width, vga_height, blk);   /* clear the screen */
+  box(20, 40, red);                  /* a red box in the corner */
+
+  int bx = 0, by = 0;
+  while (1) {                        /* bare metal: main never returns */
+    ball(&bx, &by);
+    *pLEDR = *pSW;                   /* copy the switches to the LEDs */
+    for (volatile int i = 0; i < 100000; i++) ;   /* delay (volatile, or the compiler removes it) */
   }
 }
-
-/* Print a signed int in decimal. */
-void put_int(int x) {
-  char buf[12];
-  int i = 0;
-  unsigned u = x;
-  if (x < 0) { put_char('-'); u = -(unsigned)x; }
-  do {                                  /* digits come out last-first */
-    buf[i++] = '0' + u % 10;
-    u = u / 10;
-  } while (u != 0);
-  while (i > 0) put_char(buf[--i]);     /* print them in the right order */
-}
-
-/* ======================= ARRAYS, STRINGS, POINTERS ======================= */
-
-int sum_array(const int *a, int n) {    /* a[i] is the same as *(a + i) */
-  int total = 0;
-  for (int i = 0; i < n; i++) total += a[i];
-  return total;
-}
-
-int max_array(const int *a, int n) {    /* n >= 1 */
-  int best = a[0];
-  for (int i = 1; i < n; i++)
-    if (a[i] > best) best = a[i];
-  return best;
-}
-
-int count_neg(const int *a, int n) {
-  int count = 0;
-  for (int i = 0; i < n; i++)
-    if (a[i] < 0) count++;
-  return count;
-}
-
-int str_len(const char *s) {            /* walk a pointer to the 0 byte */
-  const char *p = s;
-  while (*p != '\0') p++;
-  return p - s;
-}
-
-void str_copy(char *dst, const char *src) {
-  while ((*dst++ = *src++) != '\0') { }
-}
-
-void swap(int *a, int *b) {             /* pass addresses so the caller's variables change */
-  int t = *a;
-  *a = *b;
-  *b = t;
-}
-
-void reverse(int *a, int n) {
-  for (int i = 0, j = n - 1; i < j; i++, j--) swap(&a[i], &a[j]);
-}
-
-int fact(int n) {                       /* recursive */
-  if (n <= 1) return 1;
-  return n * fact(n - 1);
-}
-
-/* ============================== BITS ============================== */
-
-uint32_t set_bit(uint32_t x, int n)    { return x | (1u << n); }
-uint32_t clear_bit(uint32_t x, int n)  { return x & ~(1u << n); }
-uint32_t toggle_bit(uint32_t x, int n) { return x ^ (1u << n); }
-uint32_t get_bit(uint32_t x, int n)    { return (x >> n) & 1u; }
-uint32_t get_field(uint32_t x, int lo, int width) {   /* bits lo .. lo+width-1 */
-  return (x >> lo) & ((1u << width) - 1u);
-}
-
-int count_ones(uint32_t x) {
-  int c = 0;
-  while (x != 0) { c += x & 1u; x >>= 1; }
-  return c;
-}
-
-/* A struct: fields side by side in memory. p->x means (*p).x. */
-struct point { int x, y; };
-void move_point(struct point *p, int dx, int dy) { p->x += dx; p->y += dy; }
-
-/* ========================== BOARD DEVICES ========================== */
-
-const uint8_t digit_code[10] = {0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x67};
-
-void show_digit(int d) { *HEX = digit_code[d]; }          /* on HEX0 */
-void switches_to_leds(void) { *LEDR = *SW; }               /* call it in a loop */
-void led_on(int n)  { *LEDR = *LEDR | (1u << n); }        /* read, modify, write back */
-void led_off(int n) { *LEDR = *LEDR & ~(1u << n); }
-
-void wait_key0(void) {                  /* wait for a press, then the release */
-  while ((*KEY & 1u) == 0) { }
-  while ((*KEY & 1u) != 0) { }
-}
-
-/* Busy-wait: mtime adds 1 every 10 ns, so ticks = 100000 is 1 ms. */
-void delay(uint32_t ticks) {
-  uint32_t start = MTIME[0];
-  while ((uint32_t)(MTIME[0] - start) < ticks) { }   /* unsigned: works across a wrap */
-}
-
-/* Steady beat without drift: set the next deadline from the last one, not from now.
- *   uint32_t next = MTIME[0];
- *   while (1) { next += PERIOD; while ((int32_t)(MTIME[0] - next) < 0) { }  do_step(); }
- */
-
-/* ============================== MAIN ============================== */
-
-#ifndef TESTING
-int main(void) {
-  int a[5] = {5, -3, 12, 7, 0};
-  put_str("sum=");  put_int(sum_array(a, 5));
-  put_str(" max="); put_int(max_array(a, 5));
-  put_str(" neg="); put_int(count_neg(a, 5));
-  put_str(" len="); put_int(str_len("Hello"));
-  int x = 3, y = 7;
-  swap(&x, &y);
-  put_str(" swap="); put_int(x); put_char(','); put_int(y);
-  put_str(" bits="); put_int(set_bit(5, 3));
-  put_str(" fact="); put_int(fact(5));
-  put_char('\n');
-  while (1) { }                         /* bare metal: never return from main */
-}
-#endif
 ```
 
-## Step 7: A timer interrupt in C (c-timer-irq.c)
+## Step 9: A timer interrupt in C (c-timer-irq.c)
 
 Lecture 18's C version: reading and writing the 64-bit timer 32 bits at a time, the ISR that sets the next deadline with `+= PERIOD`, the handler with `__attribute__ ((interrupt ("machine")))`, and the CSR setup with inline assembly.
 
