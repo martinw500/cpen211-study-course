@@ -1334,6 +1334,10 @@
               "title": "The final: what we know, and what to practise"
             },
             {
+              "id": "m10-test6-1",
+              "title": "Test 6, step by step: branch prediction, an LED register and a new instruction"
+            },
+            {
               "id": "m10-past-1",
               "title": "Past exam questions: logic, timing and FSMs"
             },
