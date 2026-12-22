@@ -288,7 +288,7 @@ SimpleCPU's control bits came straight from the switches. Suppose its words were
 | 10 | MOV rA, rB | 1 | xx | 10 | dataB passes straight through |
 | 11 | STORE rA,[rB] | 0 | xx | xx | writes memory, no register |
 
-The aluOp numbering is SimpleCPU's own (Lab 7's): 00 adds and 01 subtracts. It has nothing to do with the 3-bit `ALUControl` of the RISC-V datapath. An `x` is a **don't care**, as in [More instructions from one mux](#/m5-cpu-2): a bit that no part will use. The check below tests only the bits that matter for each row.
+The aluOp numbering is SimpleCPU's own: 00 adds and 01 subtracts. It has nothing to do with the 3-bit `ALUControl` of the RISC-V datapath. An `x` is a **don't care**, as in [More instructions from one mux](#/m5-cpu-2): a bit that no part will use. The check below tests only the bits that matter for each row.
 
 ```code
 title: A decoder for SimpleCPU

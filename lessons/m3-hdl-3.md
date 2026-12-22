@@ -120,9 +120,9 @@ GO_OFF@0,1/0 : btn=1 -> GO_OFF, btn=0 -> OFF
 - GO_ON: the button is still down. Stay here, whatever happens, until `btn = 0`. Then go to ON.
 - ON and GO_OFF mirror them.
 
-Each state now has a self-loop for "nothing new happened". The Lab 5 habit `nextstate = state;` gives you all of those for free. You only write the four arrows that leave.
+Each state now has a self-loop for "nothing new happened". The habit of starting with `nextstate = state;` (from [The three-block FSM](#/m3-hdl-1)) gives you all of those for free. You only write the four arrows that leave.
 
-This is the core idea of Lab 5's FSM too: two primary states, plus "additional states ... to wait for the user to release ENTER".
+(Aside: the safe in Lab 5 uses the same idea, with "additional states ... to wait for the user to release ENTER".)
 
 ```code
 title: A toggle that waits for the release
@@ -202,7 +202,7 @@ endmodule
 ~~~
 ```
 
-The check held each input for several cycles and expected the light to stay put. That is Lab 5's held-input test from [Moore and Mealy in code, and testing an FSM](#/m3-hdl-2). This machine should pass it, because it moves only when `btn` changes.
+The check held each input for several cycles and expected the light to stay put. That is the held-input test from [Moore and Mealy in code, and testing an FSM](#/m3-hdl-2). This machine should pass it, because it moves only when `btn` changes.
 
 ```quiz
 A student saves a state by dropping GO_ON: OFF goes straight to ON on `btn = 1`, and ON goes to GO_OFF on `btn = 1`. Starting from OFF, what does a long press do?

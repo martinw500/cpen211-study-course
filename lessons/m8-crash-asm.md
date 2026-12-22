@@ -21,7 +21,7 @@ Reading it piece by piece:
 - `#` starts a comment. The assembler ignores the rest of the line.
 - `ret` ends the function and goes back.
 
-**Registers.** A register is one of the processor's 32 small storage boxes, like the register file you built in Lab 7. Each holds one number. In these lessons you'll mostly use:
+**Registers.** A register is one of the processor's 32 small storage boxes inside the CPU (all 32 together are called the **register file**). Each holds one number. In these lessons you'll mostly use:
 
 | Name | Use |
 |---|---|

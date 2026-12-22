@@ -345,7 +345,7 @@ endmodule
 
 ## Step 4: Testing an FSM: walk every arrow
 
-How do you know an FSM is right? Lab 5's advice: start at reset, apply one input per clock cycle, and follow one path through the diagram, checking the outputs on the way. Then reset and follow the next path, until **every arrow** has been taken at least once. [Test vectors](#/m2-hier-4) showed the course's clocked test-vector testbench: one row per cycle, applied on the rising edge, checked on the falling edge. What's new here is choosing the rows. The checks on this site follow the same idea, but read outputs at `@(posedge clk); #1`.
+How do you know an FSM is right? The method: start at reset, apply one input per clock cycle, and follow one path through the diagram, checking the outputs on the way. Then reset and follow the next path, until **every arrow** has been taken at least once. [Test vectors](#/m2-hier-4) showed the course's clocked test-vector testbench: one row per cycle, applied on the rising edge, checked on the falling edge. What's new here is choosing the rows. The checks on this site follow the same idea, but read outputs at `@(posedge clk); #1`.
 
 There is a catch. Taking an arrow is not enough: you must also *see* that it landed in the right state. In `seq_moore`, S0 and S1 both output 0. If the arrow S2 → S1 were wrong and went to S0, the output right after it would still be 0. So add one more input that tells the two states apart: a 1 takes S1 to S2 (smile) but leaves S0 in S0 (no smile).
 
@@ -455,7 +455,7 @@ You run `seq_moore`'s paths again with every input held for 3 cycles instead of 
 
 - [ ] Yes: a Moore output depends only on the state, not on how long an input lasts. :: The state itself moves while the input is held: S2 with `a = 1` goes to S0 at the next edge.
 - [x] No: holding `a = 1` in S2 moves it back to S0, so the smile lasts one cycle.
-- [ ] Yes: each FSM state holds still as long as its inputs do not change. :: That holds only for FSMs built that way, like Lab 5's. Here S2 has no self-loop for `a = 1`.
+- [ ] Yes: each FSM state holds still as long as its inputs do not change. :: That holds only for FSMs that have a self-loop on every state. Here S2 has no self-loop for `a = 1`.
 - [ ] No: the check samples too late to see the held inputs. :: The sampling time doesn't matter. The machine really moves while the input is held.
 
 > `seq_moore` smiles for one cycle and leaves S2 even if `a` stays 1. That is correct for this machine, so the held-input test doesn't apply to it. It does apply to machines whose every state waits for an input change, like the button machines in [Buttons: waiting for the release](#/m3-hdl-3).

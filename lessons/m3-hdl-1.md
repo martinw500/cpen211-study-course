@@ -234,7 +234,7 @@ Three ways to write the next-state block, and what each does with code 000:
 | `case` with no `default`, nothing before it | no line assigns `nextstate`, so it keeps its old value. That is the inferred latch from [case statements and inferred latches](#/m2-proc-2). |
 | `nextstate = state;` first, no `default` | no latch, but 000 goes to 000 forever. All lamps dark, for good. |
 
-Lab 5 starts every next-state block with `nextstate = state;`, read as "stay unless an arrow says otherwise". It is a good habit: you write only the arrows that leave a state, and there is never a latch. But as the last row shows, it does not get you out of an unused code. Use both: the habit at the top, and a `default` that goes to the reset state.
+A good habit (the course's labs use it): start every next-state block with `nextstate = state;`, read as "stay unless an arrow says otherwise". With it, you write only the arrows that leave a state, and there is never a latch. But as the last row shows, it does not get you out of an unused code. Use both: the habit at the top, and a `default` that goes to the reset state.
 
 ```systemverilog
 always_comb begin
@@ -255,7 +255,7 @@ lang: sv
 hint: Press Check. The check puts the flip-flops into code 000, and the starter stays there.
 hint: The habit line keeps an unused code where it is. Add one more `case` item that catches every code not listed.
 hint: `default: nextstate = RED;` as the last item of the `case`.
-This is the traffic light with Lab 5's habit added. The check forces the state into an unused code (it writes the bits of `state` directly, so keep that name) and expects the light to be RED one edge later. Fix it.
+This is the traffic light with the `nextstate = state;` habit added. The check forces the state into an unused code (it writes the bits of `state` directly, so keep that name) and expects the light to be RED one edge later. Fix it.
 
 ~~~starter
 module traffic(input logic clk, reset, output logic [2:0] lamps);
@@ -323,7 +323,7 @@ endmodule
 ```
 
 ```quiz
-`divideby3` from Step 1 loses both its `default` line and the Lab 5 habit. Then a noise spike puts its 2 flip-flops into the unused code 11, just after the machine went S0 → S1. What happens at the next edge?
+`divideby3` from Step 1 loses both its `default` line and the `nextstate = state;` habit. Then a noise spike puts its 2 flip-flops into the unused code 11, just after the machine went S0 → S1. What happens at the next edge?
 
 - [ ] It goes to S0: an unlisted code always falls back to the first name. :: Nothing in the code says so. Without a `default`, no line assigns `nextstate` for code 11.
 - [ ] It stays at 11 forever: no arrow leaves the unused code. :: That is what the `nextstate = state;` habit alone would do. Here there is no line at all for 11, so `nextstate` is simply not written.

@@ -219,7 +219,20 @@ def validate_file(path, stepped=False, pl_file=PL_DEFAULT, net=True, gradle=True
             probs = check_exercise(body)
         out += [f"{n}: {p}" for p in run_on(kind, body) + probs]
     out += [f"-: {p}" for p in check_submissions(text, pl_file)]  # no-op when the file is absent
+    out += [f"-: {p}" for p in check_links(text)]
     return out
+
+
+def check_links(text):
+    """Every [..](#/id) or (#/id/N) link must name a lesson file and, if given, a step it has."""
+    probs = []
+    for lid, step in re.findall(r"\]\(#/([\w-]+)(?:/(\d+))?\)", text):
+        f = ROOT / "lessons" / f"{lid}.md"
+        if not f.exists():
+            probs.append(f"link to missing lesson {lid}")
+        elif step and int(step) > len(re.findall(r"^## ", f.read_text(encoding="utf-8"), re.M)):
+            probs.append(f"link to {lid} step {step}, which it doesn't have")
+    return probs
 
 
 def course_lessons(include_coming=False):

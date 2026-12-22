@@ -1238,6 +1238,10 @@
           "title": "Crash course",
           "lessons": [
             {
+              "id": "m8-cram",
+              "title": "Cram: everything for the final on one page"
+            },
+            {
               "id": "m8-crash-1",
               "title": "Crash 1: Numbers, gates and transistors from zero"
             },

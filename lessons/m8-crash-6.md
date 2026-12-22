@@ -400,7 +400,7 @@ An **interval timer** is a different kind: it counts down from a start value and
 
 ## Step 6: Exceptions and interrupts
 
-**What an interrupt is for.** Polling wastes the CPU's time on checking. An **interrupt** lets a device tap the CPU on the shoulder: the CPU stops the program, runs a short function called the **handler**, then goes back to the program as if nothing happened. In Lab 10, the snake moves on every timer tick by itself, and key presses get handled the moment they happen.
+**What an interrupt is for.** Polling wastes the CPU's time on checking. An **interrupt** lets a device tap the CPU on the shoulder: the CPU stops the program, runs a short function called the **handler**, then goes back to the program as if nothing happened. For example, in a snake game the snake moves on every timer tick by itself, and key presses get handled the moment they happen.
 
 An **exception** is the general name: either an interrupt from a device, or a **trap** caused by the instruction itself (`ecall`, a bad address, an illegal instruction).
 

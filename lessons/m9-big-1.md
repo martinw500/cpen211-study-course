@@ -27,14 +27,14 @@ transistors       switches on a wire                 Module 1
 - **Module 7:** how the processor itself is built from Module 4's parts, and three ways to make it fast.
 
 ```quiz
-Lab 7's SimpleCPU had you set the switches for every instruction and press a key to clock it. Which rung of the ladder did the course add to take you out of that loop?
+The course's first CPU, SimpleCPU, has no memory for its program: for every instruction, a person sets ten switches on the board and presses a key to clock it. Which rung of the ladder did the course add so the computer runs a program by itself?
 
-- [ ] A faster ALU, so that each instruction finished before you could press the key again. :: The ALU's speed was never the problem. The CPU still had no way to get the next instruction without you.
-- [x] An instruction memory and a program counter that fetch the next word.
+- [ ] A faster ALU, so that each instruction finished before the key could be pressed again. :: The ALU's speed was never the problem. The CPU still had no way to get the next instruction without the person at the switches.
+- [x] An instruction memory for the program, and a program counter that fetches the next word.
 - [ ] A bigger register file, so the whole program could be held in registers at the same time. :: Registers hold data, not the program. A program needs its own memory and a counter that walks through it.
-- [ ] A control FSM that waits for the key, so each instruction took several clock cycles to run. :: Waiting for a key still needs you to feed in the instruction. The fix is storing the program and fetching it.
+- [ ] A control FSM that waits for the key, so each instruction took several clock cycles to run. :: Waiting for a key still needs a person to feed in the instruction. The fix is storing the program and fetching it.
 
-> In SimpleCPU, *you* were the instruction memory and the fetch ([The program counter: fetch, decode, execute](#/m5-cpu-5)). A stored-program computer keeps its words in memory and uses the PC as the address: each edge moves the PC on, and the next word appears by itself. A branch is just the PC loading a different address.
+> In SimpleCPU, the person at the switches is the instruction memory and the fetch ([The program counter: fetch, decode, execute](#/m5-cpu-5)). A stored-program computer keeps its words in memory and uses the PC as the address: each edge moves the PC on, and the next word appears by itself. A branch is just the PC loading a different address.
 ```
 
 ## Step 2: One line of C, all the way down
@@ -60,7 +60,7 @@ In that trace, the `addi` computes the new value of `count`, but `count` in memo
 
 - [ ] The ALU's answer only exists for a moment and is lost unless the `sw` catches it in time. :: The answer is kept: the edge that ends the `addi` writes it into `a5`, and the `sw` reads it from there later.
 - [ ] Memory writes are delayed until the program ends, so they happen all at once at the very end. :: Each `sw` writes memory at the edge that ends its own cycle. Nothing is saved up for later.
-- [x] An `addi` only writes a register. Memory changes only when a store instruction (`sw`) runs.
+- [x] An `addi` only ever writes a register. Memory changes only when a store instruction like `sw` runs.
 - [ ] The `addi` writes memory too, but the new value is hidden until the next `lw` reads it back. :: An `addi` has MemWrite = 0. It cannot touch memory at all.
 
 > RISC-V is a load/store machine ([Memory is a numbered list of bytes](#/m5-mem-1)): arithmetic works only on registers, and the only ways to and from memory are loads and stores. So `count = count + 1` is three instructions: load, add, store. This matters later, when an interrupt lands between the load and the store ([Sharing data with an interrupt](#/m6-irq-6)).
@@ -80,7 +80,7 @@ In that trace, the `addi` computes the new value of `count`, but `count` in memo
 - [ ] One of the two branches has a hardware bug: the same bits must always give the same comparison. :: There is no bug. The same bits really are a different number under each rule.
 - [ ] `bltu` ignores the top bit of each register, so it compares `0x7FFFFFFF` with 1 and finds it larger. :: Unsigned comparisons use all 32 bits. The top bit is just worth +2^31 instead of −2^31.
 - [ ] `blt` compares the registers as text characters, and `bltu` compares them as plain binary numbers. :: Neither instruction knows about characters. Both compare the bits as numbers, using different rules.
-- [x] `blt` reads them as signed, so −1 < 1; `bltu` reads them as unsigned.
+- [x] `blt` reads both as signed, so −1 < 1; `bltu` reads them as unsigned, where −1 is huge.
 
 > The register holds 32 wires, nothing more. The instruction you choose decides the reading ([Less than: signed and unsigned comparisons](#/m5-br-2)). In hardware, signed less-than is N XOR V from a subtraction, and unsigned less-than is "no carry out" ([Comparing with flags, and SLT](#/m4-alu-4)).
 ```
@@ -90,7 +90,7 @@ Which pair below is *not* an example of the third idea, a small code steering a 
 
 - [ ] The ALUSrc bit choosing whether the ALU's second input is a register or the immediate. :: That is exactly the idea: one control bit drives a 32-bit 2:1 mux.
 - [ ] Address bits choosing whether a store goes to RAM or to the LED register on the board. :: That is the idea too: an address decoder turns on one device's write enable.
-- [x] Two's complement giving the top bit a weight of −8 in a 4-bit number instead of +8.
+- [x] Two's complement, which makes the top bit of a 4-bit number weigh −8, rather than +8.
 - [ ] The `selR` switches in SimpleCPU choosing what value is written into the register rA. :: SimpleCPU's result mux is the first place the course does this.
 
 > Two's complement is about what bits *mean* (idea 1), not about steering. The other three are all a mux or a decoder controlled by a few bits: ALUSrc ([R-type: two new muxes](#/m7-dp-4)), address decoding ([Memory-mapped I/O](#/m6-io-1)) and SimpleCPU's result mux ([More instructions from one mux](#/m5-cpu-2)).

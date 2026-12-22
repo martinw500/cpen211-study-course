@@ -66,9 +66,9 @@ endmodule
 Which of these needs state (memory) to do its job?
 
 - [ ] A 3-input AND gate that lights an LED when all three switches are on. :: Its output depends only on the three switches right now.
-- [x] Elevator floor buttons that stay lit after you let go.
+- [x] Elevator floor buttons, which stay lit after you take your finger off them.
 - [ ] A multiplexer that picks one of two inputs using a select wire, all in one go. :: The output follows the inputs and the select at every moment. Nothing from the past matters.
-- [ ] Lab 1's switch, NOT gate and LED. :: Flip the switch and the LED follows. It has no past.
+- [ ] A switch wired through a NOT gate to an LED, all in one go. :: Flip the switch and the LED follows. It has no past.
 
 > The floor button is released, yet the light stays on. Something remembers that it was pressed. The other three are combinational: change the inputs and the output follows, whatever happened before.
 ```
@@ -228,7 +228,7 @@ Qb = NAND(rn, Q)
 | 1 | 0 | reset: Q=0 |
 | 0 | 0 | invalid: both outputs 1 |
 
-In Lab 3, each input is pulled up to 3.3 V through a 1 kΩ resistor, and a button pulls it to ground. This is the opposite of Lab 1's pull-down switch ([A bit on a wire](#/m1-gate-1)). Pressing a button gives a 0, the active-low action.
+On the lab boards, each button input is pulled up to 3.3 V through a 1 kΩ resistor, and a button pulls it to ground. This is the opposite of the pull-down switch ([A bit on a wire](#/m1-gate-1)). Pressing a button gives a 0, the active-low action.
 
 ```code
 title: The NAND SR latch

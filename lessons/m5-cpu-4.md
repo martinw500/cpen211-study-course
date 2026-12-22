@@ -8,9 +8,9 @@ By the end of this lesson you can plan a short SimpleCPU program on paper (one r
 
 ## Step 1: A program is a list of switch settings
 
-SimpleCPU has no memory for instructions. On the board in Lab 7, you set the ten switches, press the clock key once, set the next ten, press again. The lab handout puts it like this (step 6): "The switch settings you choose for each clock cycle are equivalent to one 'machine language' instruction given to the computer." A **program** is the list of those settings, in order. **Machine language** is that list as bits.
+SimpleCPU has no memory for instructions. On the board (this is Lab 7), a person sets the ten switches, presses the clock key once, sets the next ten, presses again. The lab handout puts it like this (step 6): "The switch settings you choose for each clock cycle are equivalent to one 'machine language' instruction given to the computer." A **program** is the list of those settings, in order. **Machine language** is that list as bits.
 
-So *you* are the instruction memory: you hold the list and feed one word per clock. The instructor in Lecture 12 (Oct 20): "you're going to use a piece of paper and you're going to write out a list of instructions ... and you're going to be the machine."
+So the person is the instruction memory: they hold the list and feed one word per clock. The instructor in Lecture 12 (Oct 20): "you're going to use a piece of paper and you're going to write out a list of instructions ... and you're going to be the machine."
 
 Plan on paper first, one row per clock, with the register values *after* that row's edge. Lab 7's worksheet has the columns `wA | rA | rB | aluOp | Imm | selR`. Worked example, starting from reset (all registers 0), making R1 = 2 and R2 = 4:
 

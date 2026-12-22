@@ -706,7 +706,13 @@ async function boot() {
   lessons = flattenCourse(course);
   if (!hasClaude) noClaude();
   await Promise.all(lessons.map(async l => counts[l.id] = countBlocks(texts[l.id] = await (await fetch(`/lessons/${l.id}.md`, { cache: "no-cache" })).text(), l.stepped)));
-  const route = () => { const id = location.hash.slice(2); id ? renderLesson(id) : renderHome(); };
+  const route = async () => {  // "#/m8-crash-3/5" opens Step 5 of that lesson; the hash keeps only the id, which the rest of the app reads
+    const [id, step] = location.hash.slice(2).split("/");
+    if (step) history.replaceState(null, "", "#/" + id);
+    if (!id) return renderHome();
+    await renderLesson(id);
+    if (step) document.querySelectorAll("#main .sheet > h2")[step - 1]?.scrollIntoView({ block: "start" });
+  };
   window.onhashchange = () => { $("#search").value = ""; route(); };
   route();
 }

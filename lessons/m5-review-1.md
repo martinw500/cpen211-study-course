@@ -16,7 +16,7 @@ rA in software:  0x3C1 >> 7 = 0b111   (wA and rA are left)
                  0b111 AND 3 = 0b11 = 3   (R3)
 ```
 
-Lab 7's aluOp numbering is `00` +, `01` -, `10` x, `11` AND. It is not Module 4's ALUControl, where `011` was OR.
+SimpleCPU's aluOp numbering is `00` +, `01` -, `10` x, `11` AND. It is not Module 4's ALUControl, where `011` was OR.
 
 ```quiz
 The switches hold `1 00 01 11 0 01` and the registers are R0 = 0xF6 and R1 = 0x3C. One clock edge happens. What changed?

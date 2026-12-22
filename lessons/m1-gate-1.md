@@ -214,7 +214,7 @@ endmodule
 
 ## Step 4: Put it together
 
-A real NOT-gate chip, the 7404 from your Lab 1 kit, holds six separate NOT gates in one package. Each has its own input pin and output pin. One module can hold several gates the same way: list all the ports, then write one `assign` per gate.
+A real NOT-gate chip, the 7404 (one of the chips in the Lab 1 kit), holds six separate NOT gates in one package. Each has its own input pin and output pin. One module can hold several gates the same way: list all the ports, then write one `assign` per gate.
 
 ```systemverilog
 module two_nots(input logic a, b, output logic ya, yb);

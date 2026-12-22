@@ -472,6 +472,6 @@ endmodule
 
 - Shift register: `q <= {q[2:0], din};` moves every bit one place per edge. It works because `<=` reads old values first.
 - Twisted-tail (Johnson) counter: feed `~q[3]` back in. N bits give 2N states with one NOT gate.
-- Binary counter: `q <= q + 1;` wraps. A saturating counter counts only while it hasn't reached its limit (`else if (!done)`), like Lab 6's debounce counter.
+- Binary counter: `q <= q + 1;` wraps. A saturating counter counts only while it hasn't reached its limit (`else if (!done)`), like the keypad debounce counter (`kb_db`) earlier in this lesson.
 - `#(parameter N = 4)` makes one counter for every width.
 - A T flip-flop flips when T = 1 (`if (t) q <= ~q;`), and needs a reset in simulation because `~x` is `x`.

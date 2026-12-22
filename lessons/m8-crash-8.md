@@ -402,8 +402,8 @@ A 2-bit predictor sits at 11 (strongly taken). The branch then goes not taken, n
 
 The CPU keeps a **privilege level**, set in hardware:
 
-- **User mode** is for ordinary programs, like your Lab 8 programs on the cpen211-ssh server. A user program can't touch device addresses or control registers. If it tries, the CPU stops it with a trap.
-- **Machine mode** is the most powerful level. Exception handlers run in it, and so does all bare-metal code on the board (Labs 9 and 10). That's why your board code could store straight to the LEDs and the JTAG UART.
+- **User mode** is for ordinary programs, like a program you run under Linux on the course's cpen211-ssh server. A user program can't touch device addresses or control registers. If it tries, the CPU stops it with a trap.
+- **Machine mode** is the most powerful level. Exception handlers run in it, and so does all **bare-metal** code on the board (code with no operating system under it). That's why a board program can store straight to the LEDs and the JTAG UART (the device that sends characters to your laptop).
 
 **How a user program gets something done: `ecall`.** A user program can't print by storing to a device, so it rings the doorbell: `ecall` is a trap on purpose. The CPU, in one step:
 
@@ -434,14 +434,14 @@ A handler for `ecall` does the work and then runs `mret`, but forgets to add 4 t
 ```
 
 ```quiz
-Why did your Lab 8 program print with `ecall`, while your board code (Labs 9 and 10) printed by storing straight to the JTAG UART at 0xFF201000?
+A program running under Linux on the course server prints by calling `ecall`. A program running on the board with no operating system prints by storing straight to the JTAG UART at 0xFF201000. Why the difference?
 
-- [x] Lab 8 ran in user mode, which can't touch devices. The board code ran in machine mode, which can.
+- [x] The Linux program runs in user mode, which can't touch devices. The board program runs in machine mode, which can.
 - [ ] `ecall` is faster than a store, and the server has many users, so Linux makes everyone use the faster way. :: Speed isn't the reason. A trap into the handler is slower than one store. It's about who is allowed to touch the device.
 - [ ] The server has no JTAG UART, and `ecall` is the only instruction that can reach its screen at all. :: The rule would apply to any device. User programs aren't allowed to touch devices directly.
 - [ ] The board has no operating system, so its `ecall` doesn't exist, and stores are the only way left. :: `ecall` exists on the board too: it traps into your own handler, with `mcause` = 11.
 
-> Privilege decides it. Under Linux your program is in user mode, so it asks with `ecall` (mcause 8) and Linux prints for it. On the board nothing sits above your code: it is in machine mode and may store to device addresses directly.
+> Privilege decides it. Under Linux the program is in user mode, so it asks with `ecall` (mcause 8) and Linux prints for it. On the board nothing sits above the program: it is in machine mode and may store to device addresses directly.
 ```
 
 ## Recap

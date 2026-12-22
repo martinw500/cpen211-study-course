@@ -13,9 +13,9 @@ This lesson covers Module 5 from zero. First, how a processor runs a program sto
 
 ## Step 1: From SimpleCPU to a stored-program computer
 
-**The CPU from Lab 7.** In Lab 7 you build SimpleCPU: a register file and an ALU (both from Crash 4) in a loop. At each clock edge it reads two registers, the ALU combines them, and the result is written back into a register.
+**SimpleCPU: a CPU with no program memory.** The course's first CPU is called SimpleCPU (it is what Lab 7 builds, but you don't need the lab). It is a register file and an ALU (both from Crash 4) in a loop. At each clock edge it reads two registers, the ALU combines them, and the result is written back into a register.
 
-An **instruction** is just the set of control bits for one cycle: which registers to read, which ALU operation, and where to write. In Lab 7 you set those bits on the board's switches and press a key for every instruction. *You* are the program.
+An **instruction** is just the set of control bits for one cycle: which registers to read, which ALU operation, and where to write. On SimpleCPU, a person sets those bits on the board's switches and presses a key for every instruction. The person is the program.
 
 **Letting the computer do that itself.** A **stored-program computer** keeps its instructions as numbers in memory, and fetches them by itself:
 
@@ -564,7 +564,7 @@ In the rectangle program, someone moves `li t1, 0` up to the very top, next to `
 - [ ] Six `#` on one line and then one newline: both rows now share the same counter and run together. :: The newline is printed by the outer loop, once per row, so there are still two newlines.
 - [ ] It never finishes: t1 keeps counting past 3 and the inner loop's test is never true again. :: The test is `bge t1, t3`: once t1 is 3 or more it is true straight away, so the loop ends.
 
-> The inner counter must restart at the start of every row. That's why `li t1, 0` sits inside the outer loop, just before `col:`. Lab 8's triangle does the same, except row number r prints r + 1 characters, so the inner limit changes each row.
+> The inner counter must restart at the start of every row. That's why `li t1, 0` sits inside the outer loop, just before `col:`. A triangle of stars is built the same way, except row number r prints r + 1 characters, so the inner limit changes each row.
 ```
 
 **Running it on the lab server, and gdb.**
