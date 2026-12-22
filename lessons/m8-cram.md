@@ -55,7 +55,7 @@ A 4-bit adder adds `0110` and `0011` and outputs `1001`. Which statement is true
 - [ ] Both kinds overflowed: the top bit of the answer is 1, so it is too big to fit either way. :: Unsigned 4-bit numbers go up to 15, and 9 fits. Only the signed reading (−8 to 7) overflows.
 - [ ] Unsigned overflow only: the top bit came out 1. As signed numbers, `1001` is simply −7. :: Swapped. Unsigned overflow needs a carry out, and there isn't one. Signed: 6 + 3 should be 9, and −7 is wrong.
 
-> Signed range in 4 bits is −8 to 7, so 9 can't fit; the sign flipped from + to −. That is signed overflow (the ALU's **V** flag). Unsigned range is 0 to 15, and 9 fits; the carry out (the **C** flag) is 0.
+> Signed range in 4 bits is −8 to 7, so 9 can't fit; the sign flipped from + to −. That is signed overflow. Unsigned range is 0 to 15, and 9 fits; the carry out is 0.
 ```
 
 ```quiz
@@ -106,8 +106,8 @@ Click A to flip the input and watch which switch closes. Then try NAND and NOR.
 ```quiz
 You build a 3-input NOR gate in CMOS. How are its transistors arranged?
 
-- [ ] Three nMOS in series to GND and three pMOS in parallel to VDD, six transistors in total. :: That is a NAND: the output reaches 0 only when all three nMOS are on, which is when every input is 1.
 - [x] Three nMOS in parallel to GND and three pMOS in series to VDD, six transistors in total.
+- [ ] Three nMOS in series to GND and three pMOS in parallel to VDD, six transistors in total. :: That is a NAND: the output reaches 0 only when all three nMOS are on, which is when every input is 1.
 - [ ] Three nMOS in parallel to GND and three pMOS in parallel to VDD, six transistors in total. :: With all inputs mixed, some nMOS and some pMOS are on together, joining VDD to GND: a short circuit.
 - [ ] Three nMOS in parallel to GND, then a NOT gate after them, eight transistors in total. :: A single CMOS stage already inverts. NOR is one stage; it's OR that needs the extra NOT.
 
@@ -419,3 +419,226 @@ A circuit fails its hold check. Which fix works?
 ```
 
 **Go deeper:** [Crash 3 Step 5: setup, hold and the clock](#/m8-crash-3/5) · [Crash 2 Step 4: tpd and tcd](#/m8-crash-2/4)
+
+## Step 7: Adders, the ALU and its flags, memories
+
+**Full adder:** adds one column: bits a, b and a carry in. Sum s = a XOR b XOR cin. Carry out = 1 when at least two of the three are 1.
+
+**Ripple-carry adder:** N full adders in a row, each one's carry out feeding the next one's carry in. Simple, but the carry may have to pass through every column, so its delay grows with N. **Carry-lookahead** and **prefix** adders work the carries out in parallel to be faster.
+
+```figure
+ripple
+Click any bit. It starts at 7 + 1, where the carry goes through three columns.
+```
+
+**Subtracting** uses the same adder: a − b = a + (NOT b) + 1. The "+ 1" goes in as the first carry in.
+
+**The ALU** (arithmetic logic unit) computes add, subtract, AND, OR, ... all at once, and a mux driven by **ALUControl** picks one. It also outputs four **flags**:
+
+- **N** (negative) = the result's top bit. **Z** (zero) = 1 if the result is all 0s.
+- **C** (carry) = the adder's carry out. After a − b, **C = 1 means no borrow**: a ≥ b as unsigned numbers.
+- **V** (overflow) = signed overflow happened.
+- To compare a and b, compute a − b: equal if Z = 1; a < b unsigned if C = 0; a < b signed if **N XOR V** = 1.
+
+**Shifts:** `<< k` (shift left) moves bits up and fills 0s: it multiplies by 2^k. **Logical** shift right fills 0s (unsigned divide by 2^k). **Arithmetic** shift right copies the sign bit in, so a negative number stays negative: `1111 0000` (−16) shifted right 2 is `1111 1100` (−4).
+
+**Memory:** an array of rows. 2^N rows need N address bits; each row is M bits wide. A **word** is 32 bits (4 bytes) in this course, so a memory of 1024 words, one word per row, needs 10 address bits. **RAM** can be read and written; **ROM** is read-only. A **register file** is a small fast memory with two read ports and one write port.
+
+```quiz
+An 8-bit ALU computes `0x80 − 0x01`. Which flags are 1? Select all that are.
+
+- [ ] N :: The result is `0x7F` = `0111 1111`. Its top bit is 0.
+- [ ] Z :: The result `0x7F` is not zero.
+- [x] C
+- [x] V
+
+> `0x80 + NOT(0x01) + 1` = `0x80 + 0xFE + 1` = `0x17F`. The 8-bit result is `0x7F`, with a carry out of 1, so C = 1 (no borrow: 128 ≥ 1 as unsigned). As signed numbers it was −128 − 1 = −129, which doesn't fit in −128..127: the answer 127 has the wrong sign, so V = 1.
+```
+
+```quiz
+A memory holds 4096 words. How many address bits does it need (counting words, not bytes)? Type a number.
+
+= 12
+hint: 2^N rows need N address bits. Which power of 2 is 4096?
+
+> 4096 = 2^12, so 12 address bits pick one of the 4096 rows.
+```
+
+**Go deeper:** [Crash 4 Step 1: adders](#/m8-crash-4/1) · [Crash 4 Step 2: the ALU and its flags](#/m8-crash-4/2) · [Crash 4 Step 3: shifters](#/m8-crash-4/3) · [Crash 4 Step 6: memories](#/m8-crash-4/6)
+
+## Step 8: RISC-V assembly: registers, memory, branches, loops
+
+**Assembly** is the CPU's own instructions written as text, one per line. The **assembler** turns each line into a 32-bit number.
+
+**Registers:** 32 storage boxes inside the CPU, named x0 to x31. Each instruction picks them by number. They also have nicknames that say what they're for:
+
+| Number | Name | What for |
+|---|---|---|
+| x0 | zero | always 0; writes to it are ignored |
+| x1 | ra | return address (where a function goes back to) |
+| x2 | sp | stack pointer |
+| x5–x7, x28–x31 | t0–t6 | temporaries: any function may change them |
+| x8–x9, x18–x27 | s0–s11 | saved: a function must give them back unchanged |
+| x10–x17 | a0–a7 | function arguments; a0 also carries the answer back |
+
+**Arithmetic:** `add t0, t1, t2` means t0 = t1 + t2 (destination first). `addi t0, t1, 5` adds a constant, called an **immediate**, which must fit in 12 signed bits (−2048 to 2047). Also `sub`, `and`, `or`, `xor`, and shifts `slli`, `srli`, `srai`. `li t0, 100` puts a number in a register; `la t0, label` puts an **address** in it; `mv t0, t1` copies.
+
+**Memory:** a long list of bytes, each with a number, its **address**. A **word** is 4 bytes (32 bits), so words sit at addresses 0, 4, 8, ...
+
+- `lw t0, 8(a0)` (load word): if a0 = 1000, it reads the word at address 1000 + 8 = 1008 into t0.
+- `sw t0, 8(a0)` (store word): writes t0 into memory at address 1008.
+- `lb`/`sb` do the same with one byte. Element i of a word array is at base + 4 × i (`slli t1, t0, 2` makes 4i).
+- **Little-endian:** the lowest byte of a word goes at the lowest address.
+
+**Branches:** a **branch** compares two registers and, if true, jumps to a **label** (a name for an address) by loading that address into the **PC** (program counter: the register holding the address of the next instruction). `beq` (equal), `bne` (not equal), `blt`/`bge` (less / greater-or-equal, signed), `bltu`/`bgeu` (unsigned). `j label` always jumps.
+
+A loop that runs `for (i = 0; i < n; i++)`, tested at the top so n = 0 runs it zero times:
+
+```asm
+      li   t0, 0            # i = 0
+loop: bge  t0, a1, done     # if i >= n, leave
+      ...                   # the body
+      addi t0, t0, 1        # i++
+      j    loop
+done:
+```
+
+```code
+title: From scratch: add up an array
+lang: riscv
+hint: Keep the total in one register (start it at 0) and the count i in another. Use the loop shape above with `bge` at the top.
+hint: In the body: `lw t2, 0(a0)` then `add t1, t1, t2`, then move to the next word with `addi a0, a0, 4`.
+hint: `li t1, 0` and `li t0, 0`; `loop: bge t0, a1, done`, `lw t2, 0(a0)`, `add t1, t1, t2`, `addi a0, a0, 4`, `addi t0, t0, 1`, `j loop`; `done: mv a0, t1` and `ret`.
+Write `sumarr`: `a0` holds the address of an array of words and `a1` holds how many there are, n. Return their sum in `a0`. If n is 0, return 0.
+
+~~~starter
+sumarr:
+  # your instructions here
+  ret
+~~~
+~~~check
+case: 10 + 20 + 30
+  addi sp, sp, -12
+  li t0, 10
+  sw t0, 0(sp)
+  li t0, 20
+  sw t0, 4(sp)
+  li t0, 30
+  sw t0, 8(sp)
+  mv a0, sp
+  li a1, 3
+  call sumarr
+  addi sp, sp, 12
+expect a0 = 60
+case: 5 + -7
+  addi sp, sp, -8
+  li t0, 5
+  sw t0, 0(sp)
+  li t0, -7
+  sw t0, 4(sp)
+  mv a0, sp
+  li a1, 2
+  call sumarr
+  addi sp, sp, 8
+expect a0 = -2
+case: n = 0 gives 0
+  addi sp, sp, -4
+  li t0, 99
+  sw t0, 0(sp)
+  mv a0, sp
+  li a1, 0
+  call sumarr
+  addi sp, sp, 4
+expect a0 = 0
+~~~
+~~~solution
+sumarr:
+  li   t1, 0          # total
+  li   t0, 0          # i
+loop:
+  bge  t0, a1, done
+  lw   t2, 0(a0)
+  add  t1, t1, t2
+  addi a0, a0, 4
+  addi t0, t0, 1
+  j    loop
+done:
+  mv   a0, t1
+  ret
+~~~
+```
+
+```quiz
+t0 = −1 (all bits 1) and t1 = 1. Which of these two branches jumps to `L`?
+
+~~~asm
+blt  t0, t1, L      # first
+bltu t0, t1, L      # second
+~~~
+
+- [x] Only `blt` jumps, because signed, −1 < 1, while unsigned, all-1s is the biggest number.
+- [ ] Both jump, because −1 is smaller than 1 whichever way the two registers are compared. :: Unsigned, the all-1s pattern is the biggest number there is, not −1.
+- [ ] Neither jumps, because the branch compares the bit patterns and all-1s is bigger than 1. :: That is only the unsigned reading. `blt` reads the top bit as negative, so all-1s is −1.
+- [ ] Only `bltu` jumps, because the u means it ignores the sign bit, so it compares 1 < 1. :: The u means unsigned: all bits count, the top one as a big positive weight.
+
+> The same bits are a different number under each rule. Signed (`blt`): all 1s = −1, and −1 < 1, so it jumps. Unsigned (`bltu`): all 1s = 2^32 − 1, the largest value, which is not < 1.
+```
+
+**Go deeper:** [Crash 4½: RISC-V assembly from zero](#/m8-crash-asm/1) · [Crash 5 Step 3: loads and stores](#/m8-crash-5/3) · [Crash 5 Step 4: branches and loops](#/m8-crash-5/4) · [Crash 5 Step 5: whole programs and printing](#/m8-crash-5/5)
+
+## Step 9: Functions, the stack, and machine code
+
+**Calling a function:** `call f` (really `jal ra, f`) saves the address of the next instruction in `ra`, then jumps to `f`. `ret` jumps back to the address in `ra`. Arguments go in a0–a7; the answer comes back in a0.
+
+**The calling convention** (the rule every function follows): a function may change t0–t6 and a0–a7 freely, but must give back s0–s11 and sp unchanged. So a value you need after a call goes in an s register, and the function that uses that s register saves it first.
+
+**The stack** is memory used like a pile of plates. `sp` points to the top, and the stack grows **down** (toward smaller addresses). To save registers: move `sp` down, store them; to restore: load them, move `sp` back up.
+
+```asm
+f:   addi sp, sp, -8      # make room for 2 words
+     sw   ra, 4(sp)       # save ra: the call below overwrites it
+     sw   s0, 0(sp)       # save s0, because f uses it
+     ...
+     call g
+     ...
+     lw   s0, 0(sp)       # restore from the same places
+     lw   ra, 4(sp)
+     addi sp, sp, 8       # give the space back
+     ret
+```
+
+```figure
+stack
+Run `f` one line at a time. Watch `sp`, `ra` and what is in memory.
+```
+
+**Machine code:** each instruction is one 32-bit number cut into **fields**. Bits 6–0 are the **opcode** (what kind of instruction). A register field is 5 bits because 5 bits count 0–31, one per register. **R-type** (`add`): funct7, rs2, rs1, funct3, rd, opcode. **I-type** (`addi`, `lw`): a 12-bit immediate, rs1, funct3, rd, opcode.
+
+```figure
+fields
+addi t0, t1, 5 as a 32-bit number
+31:20 imm[11:0], 19:15 rs1, 14:12 funct3, 11:7 rd, 6:0 opcode
+value 0x00530293
+```
+
+```quiz
+`f` calls `g`, but `f` does not save `ra` first. What goes wrong?
+
+- [ ] Nothing: `ret` in `g` puts back the old value of `ra`, so `f` can still return to its caller. :: `ret` only reads `ra`; it never restores anything. Saving is the function's own job.
+- [ ] `g` returns to the wrong place, because `call g` stores the address of `g` itself into `ra`. :: `call g` stores the address *after* the call, inside `f`. So `g` returns correctly.
+- [ ] The stack overflows, because every `call` pushes `ra` onto the stack and nothing pops it again. :: RISC-V's `call` never touches the stack. Only your own `sw` instructions do.
+- [x] `call g` overwrites `ra`, so when `f` runs `ret` it jumps back into itself, not to its caller.
+
+> `ra` holds one address. `call g` replaces f's way back with g's way back (an address inside `f`). After `g` returns, `f`'s `ret` jumps to that same spot inside `f` again: an endless loop.
+```
+
+```quiz
+The instruction `0x00A28293` is an I-type `addi` (opcode `0010011`). Its rd field (bits 11–7) is 5 and its rs1 field (bits 19–15) is 5. What is its immediate (bits 31–20), in decimal? Type a number.
+
+= 10
+hint: Bits 31–20 are the top three hex digits: `0x00A`.
+
+> The top 12 bits are `0x00A` = 10. Register 5 is t0, so the instruction is `addi t0, t0, 10`.
+```
+
+**Go deeper:** [Crash 5 Step 6: functions and the stack](#/m8-crash-5/6) · [Crash 5 Step 7: machine code](#/m8-crash-5/7)
