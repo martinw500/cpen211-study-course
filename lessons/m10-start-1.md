@@ -21,6 +21,9 @@ Nobody has said which topics the final covers or what you may bring. Check Canva
 | Test 3 | SystemVerilog on the board: move a lit LED, SW[0] = way | write a module |
 | Test 4 | Canvas questions; read and write short RISC-V fragments | short answers |
 | Test 5 | one assembly program and one C program, in CPUlator | write code |
+| Test 6 | on paper: explain branch prediction, draw an LED register into the single-cycle datapath, add BEQI to the multicycle datapath and FSM | written and drawn |
+
+The final has the same two kinds of part: questions in Canvas under Lockdown Browser (like Tests 2, 4 and 5: pick an answer, type a number or a K-map row, or paste code from CPUlator), and questions on paper (like Test 6: explain in about 40 words, and draw changes onto a processor). [Test 6, step by step](#/m10-test6-1) teaches the paper kind from the start.
 
 Tests 2 and 5 are still in your Canvas, so redo those first: they are the closest thing to real past papers. Test 4 won't be released. This module practises the same three kinds of question: short answers, SystemVerilog, and assembly or C.
 
