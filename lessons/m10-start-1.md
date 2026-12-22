@@ -12,7 +12,70 @@ What Prof. Lemieux has said about the final, how this term's tests were asked, a
 
 Nobody has said which topics the final covers or what you may bring. Check Canvas and Piazza for that.
 
-## Step 2: How this term's tests were asked
+## Step 2: Try the exam tools tonight
+
+**What Lockdown Browser is.** It is a locked browser that shows only the Canvas test: no other websites, no files on your laptop, no notes. But a test question can let you open **EDA Playground** (a website that simulates SystemVerilog) and **CPUlator** (a website that runs RISC-V assembly and C) inside it. So the final can ask you to write and run code in them, then paste it into Canvas, as Test 5 did with CPUlator.
+
+Canvas has a practice quiz for this, "Lockdown Browser Testing" (linked from the Lab 11 page). Open it in Lockdown Browser tonight, not tomorrow, and do these three things:
+
+1. **EDA Playground.** Log in. Lockdown Browser has no saved passwords and no autofill, so know your login by heart. Paste the two files below into the two panes, pick a simulator (Lab 11 used Siemens Questa), and press Run. You should see `done: 0 errors`. Then change `s ? b : a` to `s ? a : b` and run again: it should say 4 errors, which proves the testbench is really checking.
+2. **CPUlator.** Pick the RISC-V system your labs used, paste the program below (Lecture 14's), then Compile and Load, and Continue. `CPEN` should appear in the JTAG UART box. `ecall` does not print in CPUlator (there is no Linux under it), so on the exam you print through the JTAG UART like this.
+3. **Copy and paste** your code from each tool into the quiz's answer box. If that fails, you have tonight to fix it.
+
+`testbench.sv` (the left pane):
+
+```systemverilog
+module testbench;
+  logic a, b, s, y;
+  int errors = 0;
+  mux2 dut(.a(a), .b(b), .s(s), .y(y));
+  initial begin
+    for (int i = 0; i < 8; i++) begin
+      s = i[2]; a = i[1]; b = i[0];
+      #1;
+      if (y !== (s ? b : a)) begin
+        errors++;
+        $display("wrong: s=%b a=%b b=%b gave y=%b", s, a, b, y);
+      end
+    end
+    $display("done: %0d errors", errors);
+    $finish;
+  end
+endmodule
+```
+
+`design.sv` (the right pane):
+
+```systemverilog
+module mux2(input  logic a, b, s,
+            output logic y);
+  assign y = s ? b : a;
+endmodule
+```
+
+The CPUlator program, from Lecture 14:
+
+```asm
+.equ   JTAG_UART_BASE,            0xFF201000
+
+.global _start
+_start:
+       la    t0, JTAG_UART_BASE
+       li    t1, 'C'
+       sw    t1, 0(t0)
+       li    t1, 'P'
+       sw    t1, 0(t0)
+       li    t1, 'E'
+       sw    t1, 0(t0)
+       li    t1, 'N'
+       sw    t1, 0(t0)
+stop:
+       j     stop
+```
+
+During the exam: save often in EDA Playground (a name at the bottom, set to Private), paste your work into Canvas before time runs out, and write down each question's ID tag. If you have to restart Lockdown Browser, check it gives you back the same question.
+
+## Step 3: How this term's tests were asked
 
 | test | what it was | kind |
 |---|---|---|
@@ -27,7 +90,7 @@ The final has the same two kinds of part: questions in Canvas under Lockdown Bro
 
 Tests 2 and 5 are still in your Canvas, so redo those first: they are the closest thing to real past papers. Test 4 won't be released. This module practises the same three kinds of question: short answers, SystemVerilog, and assembly or C.
 
-## Step 3: Find your weak spots
+## Step 4: Find your weak spots
 
 Try each task on paper in about two minutes. If you can't start it, open the lesson next to it.
 
@@ -39,14 +102,14 @@ Try each task on paper in about two minutes. If you can't start it, open the les
 - Set one bit of a device register in C, and say why the pointer is `volatile`: [Crash 6](#/m8-crash-6)
 - Trace `lw` through the single-cycle datapath, then say why the next instruction may have to stall: [Crash 7](#/m8-crash-7)
 
-## Step 4: A plan for the last days
+## Step 5: A plan for the last days
 
-1. **First day:** Step 3 above, then the crash lessons for whatever you couldn't start. Redo Tests 2 and 5 in Canvas.
+1. **First day:** Step 4 above, then the crash lessons for whatever you couldn't start. Redo Tests 2 and 5 in Canvas.
 2. **Second day:** the three past-exam lessons: [logic, timing and FSMs](#/m10-past-1), [numbers, assembly and C](#/m10-past-2), [the processor](#/m10-past-3).
 3. **Day before:** the practice final, timed: [Part A](#/m10-mock-1) (40 minutes), then [Part B](#/m10-mock-2) (70 minutes). Afterwards go back only to what you got wrong.
 4. **Exam day:** read the [course review](#/m9-big-1). Nothing new.
 
-## Step 5: The original past exams
+## Step 6: The original past exams
 
 No past CPEN 211 final is public. These are the closest public ones. The E85 exams are from Harvey Mudd, taught from your textbook by its co-author David Harris. They come without answers, so the past-exam lessons here work through the questions that match this course.
 
