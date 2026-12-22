@@ -20,63 +20,9 @@ Ask these four questions, in this order, and write the answers down before you d
 3. **What new part is needed?** If a wire would now have two possible sources, add a mux. If something must remember a value, add a register. If something depends on a condition ("only when the address is 8"), add gates or a comparator.
 4. **What control signal drives each new part**, and what value does it take for each instruction (or each FSM state)?
 
-Then draw only the new parts onto the given picture, label every new wire, and name every new control signal. The rest of the lesson uses this recipe three times.
+Then draw only the new parts onto the given picture, label every new wire, and name every new control signal. The rest of the lesson uses this recipe three times. Questions 2 and 3 start with the test's own picture and end with the full answer drawn on it, one part at a time, in the order you'd draw it on paper.
 
-## Step 2: The full answers, drawn on the test's own pictures
-
-Here are the answers to all three questions first. Each drawing is the test's own diagram: press **Next** and the answer is added one part at a time, in blue, in the order you'd draw it on paper. The steps after this one explain each answer slowly.
-
-**Question 1, a full-marks answer** (about 40 words each):
-
-- **(a)** "The pipeline fetches a new instruction every cycle, but a branch is only resolved in Execute. Two instructions are already in the pipeline by then. If they're the wrong path they are flushed, wasting 2 cycles. Branches are common (~20%), so predicting correctly saves many cycles."
-- **(b)** "Not important. A multicycle CPU finishes the branch (compares and updates the PC in its last state) before fetching the next instruction. Nothing is fetched early, so there is nothing to guess and no cycles to throw away."
-
-**Question 2: LEDR in the single-cycle CPU.** Press Next to draw the answer:
-
-```figure
-t6ledr
-The test's diagram. Press Next to add each part of the answer.
-```
-
-How to draw it on paper, in this order:
-
-1. Find the three wires you need, and put a **dot** on each where you tap it: **ALUResult** (the address), **MemWrite** (1 only for a store) and **WriteData** (the data being stored).
-2. From ALUResult, draw a box **"= 1000 ?"** (label the wire ALUResult[3:0]).
-3. Draw an **AND gate**: one input from that box, one from MemWrite. Label its output **en**.
-4. Draw a **register** box named **LEDR** with a clock triangle. Its **D** comes from WriteData[0], its **EN** from en, and its **CLK** from the CPU clock.
-5. Draw its output going off the page, labelled "to the LED". Don't connect it to anything else.
-6. Write one line under the drawing: "LEDR loads WriteData[0] at the clock edge when MemWrite = 1 and the address = 8; data memory is written as before."
-
-**Question 3 (a): BEQI's change to the multicycle datapath.** Press Next. The first step is the whole datapath answer; the rest follow `beqi t0, -3, +16` through it to show it works:
-
-```figure
-t6multi
-The test's multicycle datapath. Press Next.
-```
-
-**Question 3 (b): the FSM.** The test's own FSM. Press Next to draw the new state **S11: BEQI** in:
-
-```figure
-t6fsm
-The test's FSM. Press Next to draw BEQI in.
-```
-
-How to draw it on paper, in this order:
-
-1. **Datapath:** inside or next to the **Extend** box write "+ immB type: {27 copies of Instr[24], Instr[24:20]}". Next to the ImmSrc label write "**ImmSrc is now 3 bits**". Nothing else on the datapath changes. Say so in one line: "ImmExt already reaches the ALU through ALUSrcB = 01, and Zero and Branch already control PCWrite."
-2. **FSM:** draw a new circle **S11: BEQI** next to S10.
-3. Draw an arrow from **S1 Decode** to it, labelled **op = 1101011 (beqi)**.
-4. Write the signals inside the circle, as words where the question asks: **ALUSrcA = 10, ALUSrcB = 01, ImmSrc = immB type, ALUControl = subtract, ResultSrc = 00, Branch**.
-5. Draw an arrow from S11 back to **S0 Fetch**.
-6. Add to S1 Decode: **ImmSrc = B type** (so the branch target is still worked out from the offset).
-
-**What went wrong on the test, and why.** The handwritten S10 BEQI had ALUSrcB = 00 and ALUOp = 10:
-
-- ALUSrcB = 00 picks WriteData, which holds rs2's value. BEQI has no rs2: its second operand is immB, which arrives through ImmExt, input 01.
-- ALUOp = 10 means "work out the operation from funct3", as an R-type does. A compare must **subtract**, so it is ALUControl = subtract (ALUOp = 01).
-- The second state after it isn't needed. BEQI ends in one state, like BEQ, because the PC is loaded in the same cycle as the compare.
-
-## Step 3: Branch prediction, and why it depends on the processor (Test 6, Question 1)
+## Step 2: Branch prediction, and why it depends on the processor (Test 6, Question 1)
 
 The question, as it was on the test:
 
@@ -132,11 +78,18 @@ Which answer to part (b) would earn full marks?
 > Model answer (b): "Not important. A multicycle CPU finishes the branch (compares and updates the PC in its last state) before fetching the next instruction. Nothing is fetched early, so there is nothing to guess and no cycles to throw away."
 ```
 
-## Step 4: Adding an output register at an address (Test 6, Question 2)
+## Step 3: Adding an output register at an address (Test 6, Question 2)
 
 The question, as it was on the test:
 
 > 2. [6 marks] Draw the required datapath and control logic to add a 1-bit output register named LEDR in a single-cycle CPU. A "sw" with data memory address 0x8 (4-bit address is for simplicity) should write both Data Memory and LEDR.
+
+The picture the test gave: the single-cycle datapath, without its control unit. Keep it in view; at the end of this step you'll draw the answer on it.
+
+```figure
+t6ledr0
+The test's single-cycle datapath, as printed.
+```
 
 **What LEDR is for.** LEDR is a light on the board. A program turns it on by storing to an address, just like the C line `*LEDR = 1;` from the devices lessons. This is called **memory-mapped I/O**: a device sits at an address, and ordinary `sw` and `lw` instructions talk to it. The light must stay on after the `sw` has finished, like a light switch you flip and leave. Something that has to **remember** a value is a **register**.
 
@@ -207,7 +160,21 @@ The mux in front of the register is what an enable is, physically: when en = 0 t
 | `addi t3, x0, 8` | 8 = 1000 | 0 | 1 | 0 | LEDR stays 1 |
 | `sw x0, 8(x0)` | 8 = 1000 | 1 | 1 | 1 | LEDR = 0 |
 
-**How to draw it on the test's picture.** Find the wire from the ALU's output to the data memory's A input, and tap it (a dot where your new wire leaves it) into your "= 1000" AND gate. Tap the WriteData wire going into the memory's WD for bit 0. Bring MemWrite from the top of the picture. Draw the register with a clock input (CLK, like the PC's) and its enable, and send its output off the edge of the page labelled LEDR. It does **not** go into the Result mux: no instruction reads it back, it only drives the light.
+**The answer, drawn on the test's picture.** Press Next: each part is drawn in, in the order you'd draw it on paper, and the last step checks it with real values.
+
+```figure
+t6ledr
+The test's diagram. Press Next to draw each part of the answer.
+```
+
+How to draw it on paper, in this order:
+
+1. Find the three wires you need, and put a **dot** on each where you tap it: **ALUResult** (the address), **MemWrite** (1 only for a store) and **WriteData** (the data being stored).
+2. From ALUResult, draw a box **"= 1000 ?"** (label the wire ALUResult[3:0]).
+3. Draw an **AND gate**: one input from that box, one from MemWrite. Label its output **en**.
+4. Draw a **register** box named **LEDR** with a clock triangle. Its **D** comes from WriteData[0], its **EN** from en, and its **CLK** from the CPU clock.
+5. Draw its output going off the page, labelled "to the LED". Don't connect it to anything else.
+6. Write one line under the drawing: "LEDR loads WriteData[0] at the clock edge when MemWrite = 1 and the address = 8; data memory is written as before."
 
 ```quiz
 Why must the enable be MemWrite AND (address is 8), and not just "address is 8"?
@@ -297,7 +264,7 @@ endmodule
 ~~~
 ```
 
-## Step 5: More address questions of the same kind
+## Step 4: More address questions of the same kind
 
 The test could easily change one detail. Each change is one more step of the recipe.
 
@@ -350,7 +317,7 @@ Why does the switch input need a mux but no register, while LEDR needs a registe
 > Use the recipe's question 3. Two sources for one wire (the memory's ReadData or SW) means a mux. A value that must survive after the instruction ends (LEDR) means a register. The light needs no mux because nothing reads it back.
 ```
 
-## Step 6: Adding a new instruction to the multicycle CPU (Test 6, Question 3)
+## Step 5: Adding a new instruction to the multicycle CPU (Test 6, Question 3)
 
 The question, as it was on the test:
 
@@ -363,6 +330,18 @@ The question, as it was on the test:
 > The value of op or opcode[6:0] for BEQ is 1100011. For BEQI, assume it is 1101011.
 >
 > In FSM, use a word (not binary pattern) to describe any needed control signal value for ALUControl or ImmSrc.
+
+The two pictures the test gave: the multicycle datapath with its control unit, and the FSM. Keep them in view; at the end of this step you'll draw BEQI onto both.
+
+```figure
+t6multi0
+The test's multicycle datapath, as printed.
+```
+
+```figure
+t6fsm0
+The test's FSM, as printed. S10 BEQ's signals were hidden on the test.
+```
 
 **The multicycle CPU, in one paragraph.** It has one memory for instructions and data, one ALU, and registers between the steps that hold each step's answer for the next: **Instr** (the instruction), **A** (rs1's value), **WriteData** (rs2's value), **ALUOut** (the ALU's last answer), **OldPC** (this instruction's address). An **FSM** (finite state machine) is the control unit: each state is one clock cycle and sets the muxes and enables for that cycle. The muxes in front of the ALU are:
 
@@ -478,6 +457,35 @@ If t0 held 5, the ALU would give 5 − (−3) = 8, Zero = 0, and the PC would ke
 
 **Another correct design.** ALUSrcB has only three inputs (00, 01, 10), so its fourth input, 11, is free. You could add a small sign-extender just for Instr[24:20] on input 11, and set ALUSrcB = 11 in BEQI. That leaves ImmSrc alone. Both designs work. Say which one you chose, and draw it.
 
+**The answer, drawn on the test's pictures.** (a) The datapath. Press Next: the first step is the whole change, and the rest follow `beqi t0, -3, +16` through it to show it works.
+
+```figure
+t6multi
+The test's multicycle datapath. Press Next.
+```
+
+(b) The FSM. Press Next to draw the new state **S11: BEQI** in:
+
+```figure
+t6fsm
+The test's FSM. Press Next to draw BEQI in.
+```
+
+How to draw it on paper, in this order:
+
+1. **Datapath:** inside or next to the **Extend** box write "+ immB type: {27 copies of Instr[24], Instr[24:20]}". Next to the ImmSrc label write "**ImmSrc is now 3 bits**". Nothing else on the datapath changes. Say so in one line: "ImmExt already reaches the ALU through ALUSrcB = 01, and Zero and Branch already control PCWrite."
+2. **FSM:** draw a new circle **S11: BEQI** next to S10.
+3. Draw an arrow from **S1 Decode** to it, labelled **op = 1101011 (beqi)**.
+4. Write the signals inside the circle, as words where the question asks: **ALUSrcA = 10, ALUSrcB = 01, ImmSrc = immB type, ALUControl = subtract, ResultSrc = 00, Branch**.
+5. Draw an arrow from S11 back to **S0 Fetch**.
+6. Add to S1 Decode: **ImmSrc = B type** (so the branch target is still worked out from the offset).
+
+**What went wrong on the test, and why.** The handwritten S10 BEQI had ALUSrcB = 00 and ALUOp = 10:
+
+- ALUSrcB = 00 picks WriteData, which holds rs2's value. BEQI has no rs2: its second operand is immB, which arrives through ImmExt, input 01.
+- ALUOp = 10 means "work out the operation from funct3", as an R-type does. A compare must **subtract**, so it is ALUControl = subtract (ALUOp = 01).
+- The second state after it isn't needed. BEQI ends in one state, like BEQ, because the PC is loaded in the same cycle as the compare.
+
 ```quiz
 A student added this state for BEQI. In it, what does the ALU compare rs1 with?
 
@@ -519,7 +527,7 @@ hint: Count the states it visits before the next Fetch.
 > Fetch, Decode, BEQI: 3 cycles, the same as BEQ.
 ```
 
-## Step 7: Practice of the same kind
+## Step 6: Practice of the same kind
 
 **Textbook Exercise 7.13 (d), official.** "Modify the multicycle RISC-V processor to implement one of the following instructions. See Appendix B for a definition of the instructions. Name any new control signals. Mark up copies of Figure 7.27 for changes to the datapath and Figure 7.45 for changes to the controller FSM. Describe any other changes that are required. (d) bne"
 

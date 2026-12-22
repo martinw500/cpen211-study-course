@@ -530,7 +530,11 @@ Object.assign(FIGS, {
       const vals = { 2: [[580, 478, "OldPC = 0x100"], [1040, 820, "ImmExt = 16 (B type)"], [1400, 640, "+ → 0x110"]], 3: [[1060, 578, "A = −3"], [1040, 820, "ImmExt = −3 (immB)"], [1400, 640, "− → 0"], [1020, 410, "Zero = 1"]], 4: [[300, 98, "PCWrite = 1"], [1600, 730, "0x110"], [900, 935, "Result = 0x110 → PC"]] }[n] || [];
       add += vals.map(([x, y, s], i) => ap(true, .6 + i * .25, t(x, y, s, 19, "start", "onT"))).join("");
       return { h: 480, svg: `<g class="t6" transform="scale(0.5)">${t6multi()}${add}</g>`, note: T6M_NOTE[n] };
-    } },  t6fsm: {
+    } },  // the test's pictures as printed, for the top of each lesson step (the answer comes at the end)
+  t6ledr0: { label: "Test 6 Question 2: the single-cycle datapath", init: {}, w: 900, draw: () => ({ ...FIGS.t6ledr.draw({ n: 0 }), note: "" }) },
+  t6multi0: { label: "Test 6 Question 3: the multicycle datapath", init: {}, w: 900, draw: () => ({ ...FIGS.t6multi.draw({ n: 0 }), note: "" }) },
+  t6fsm0: { label: "Test 6 Question 3: the FSM", init: {}, w: 900, draw: () => ({ h: 810, svg: t6fsm(0), note: "" }) },
+  t6fsm: {
     label: "Test 6 Question 3 (b): the FSM, with BEQI drawn in", init: { n: 0 }, w: 900,
     ctl: [{ k: "n", step: T6F_NOTE.length - 1 }],
     draw: ({ n }) => ({ h: 810, svg: t6fsm(n), note: T6F_NOTE[n] }) },
