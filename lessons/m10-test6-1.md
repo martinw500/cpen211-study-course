@@ -22,7 +22,81 @@ Ask these four questions, in this order, and write the answers down before you d
 
 Then draw only the new parts onto the given picture, label every new wire, and name every new control signal. The rest of the lesson uses this recipe three times.
 
-## Step 2: Branch prediction, and why it depends on the processor (Test 6, Question 1)
+## Step 2: The full answers, drawn on the test's own pictures
+
+Here are the answers to all three questions first. Each drawing is the test's own diagram: press **Next** and the answer is added one part at a time, in blue, in the order you'd draw it on paper. The steps after this one explain each answer slowly.
+
+**Question 1, a full-marks answer** (about 40 words each):
+
+- **(a)** "The pipeline fetches a new instruction every cycle, but a branch is only resolved in Execute. Two instructions are already in the pipeline by then. If they're the wrong path they are flushed, wasting 2 cycles. Branches are common (~20%), so predicting correctly saves many cycles."
+- **(b)** "Not important. A multicycle CPU finishes the branch (compares and updates the PC in its last state) before fetching the next instruction. Nothing is fetched early, so there is nothing to guess and no cycles to throw away."
+
+**Question 2: LEDR in the single-cycle CPU.** Press Next to draw the answer:
+
+```figure
+t6ledr
+The test's diagram. Press Next to add each part of the answer.
+```
+
+How to draw it on paper, in this order:
+
+1. Find the three wires you need, and put a **dot** on each where you tap it: **ALUResult** (the address), **MemWrite** (1 only for a store) and **WriteData** (the data being stored).
+2. From ALUResult, draw a box **"= 1000 ?"** (label the wire ALUResult[3:0]).
+3. Draw an **AND gate**: one input from that box, one from MemWrite. Label its output **en**.
+4. Draw a **register** box named **LEDR** with a clock triangle. Its **D** comes from WriteData[0], its **EN** from en, and its **CLK** from the CPU clock.
+5. Draw its output going off the page, labelled "to the LED". Don't connect it to anything else.
+6. Write one line under the drawing: "LEDR loads WriteData[0] at the clock edge when MemWrite = 1 and the address = 8; data memory is written as before."
+
+**Question 3 (a): BEQI's change to the multicycle datapath.** Press Next. The first step is the whole datapath answer; the rest follow `beqi t0, -3, +16` through it to show it works:
+
+```figure
+t6multi
+The test's multicycle datapath. Press Next.
+```
+
+**Question 3 (b): the FSM.** The test's FSM with the new state **S11: BEQI** added (S10 BEQ is the one the test hid):
+
+```figure
+states
+The test's FSM with the answer added. Pick beqi at Decode, then step to BEQI to read its signals.
+Fetch*@0,0 : -> Decode
+Decode@1,0 : lw or sw -> MemAdr; R-type -> ExecuteR; beqi -> BEQI; beq -> BEQ
+MemAdr@0,1 : lw -> MemRead; sw -> MemWrite
+ExecuteR@1,1 : -> ALUWB
+BEQI@2,1 : -> Fetch!
+BEQ@3,1 : -> Fetch!
+MemRead@0,2 : -> MemWB
+MemWrite@1,2 : -> Fetch!
+ALUWB@2,2 : -> Fetch!
+MemWB@0,3 : -> Fetch!
+note Fetch | (S0) AdrSrc = 0, IRWrite, ALUSrcA = 00, ALUSrcB = 10, ALUOp = 00, ResultSrc = 10, PCUpdate
+note Decode | (S1) ALUSrcA = 01, ALUSrcB = 01, ALUOp = 00, ImmSrc = B type. Goes to BEQI when op = 1101011
+note MemAdr | (S2) ALUSrcA = 10, ALUSrcB = 01, ALUOp = 00
+note MemRead | (S3) ResultSrc = 00, AdrSrc = 1
+note MemWB | (S4) ResultSrc = 01, RegWrite
+note MemWrite | (S5) ResultSrc = 00, AdrSrc = 1, MemWrite
+note ExecuteR | (S6) ALUSrcA = 10, ALUSrcB = 00, ALUOp = 10
+note ALUWB | (S7) ResultSrc = 00, RegWrite
+note BEQ | (S10) hidden on the test
+note BEQI | (S11, new) ALUSrcA = 10, ALUSrcB = 01, ImmSrc = immB type, ALUControl = subtract, ResultSrc = 00, Branch
+```
+
+How to draw it on paper, in this order:
+
+1. **Datapath:** inside or next to the **Extend** box write "+ immB type: {27 copies of Instr[24], Instr[24:20]}". Next to the ImmSrc label write "**ImmSrc is now 3 bits**". Nothing else on the datapath changes. Say so in one line: "ImmExt already reaches the ALU through ALUSrcB = 01, and Zero and Branch already control PCWrite."
+2. **FSM:** draw a new circle **S11: BEQI** next to S10.
+3. Draw an arrow from **S1 Decode** to it, labelled **op = 1101011 (beqi)**.
+4. Write the signals inside the circle, as words where the question asks: **ALUSrcA = 10, ALUSrcB = 01, ImmSrc = immB type, ALUControl = subtract, ResultSrc = 00, Branch**.
+5. Draw an arrow from S11 back to **S0 Fetch**.
+6. Add to S1 Decode: **ImmSrc = B type** (so the branch target is still worked out from the offset).
+
+**What went wrong on the test, and why.** The handwritten S10 BEQI had ALUSrcB = 00 and ALUOp = 10:
+
+- ALUSrcB = 00 picks WriteData, which holds rs2's value. BEQI has no rs2: its second operand is immB, which arrives through ImmExt, input 01.
+- ALUOp = 10 means "work out the operation from funct3", as an R-type does. A compare must **subtract**, so it is ALUControl = subtract (ALUOp = 01).
+- The second state after it isn't needed. BEQI ends in one state, like BEQ, because the PC is loaded in the same cycle as the compare.
+
+## Step 3: Branch prediction, and why it depends on the processor (Test 6, Question 1)
 
 The question, as it was on the test:
 
@@ -78,7 +152,7 @@ Which answer to part (b) would earn full marks?
 > Model answer (b): "Not important. A multicycle CPU finishes the branch (compares and updates the PC in its last state) before fetching the next instruction. Nothing is fetched early, so there is nothing to guess and no cycles to throw away."
 ```
 
-## Step 3: Adding an output register at an address (Test 6, Question 2)
+## Step 4: Adding an output register at an address (Test 6, Question 2)
 
 The question, as it was on the test:
 
@@ -243,7 +317,7 @@ endmodule
 ~~~
 ```
 
-## Step 4: More address questions of the same kind
+## Step 5: More address questions of the same kind
 
 The test could easily change one detail. Each change is one more step of the recipe.
 
@@ -296,7 +370,7 @@ Why does the switch input need a mux but no register, while LEDR needs a registe
 > Use the recipe's question 3. Two sources for one wire (the memory's ReadData or SW) means a mux. A value that must survive after the instruction ends (LEDR) means a register. The light needs no mux because nothing reads it back.
 ```
 
-## Step 5: Adding a new instruction to the multicycle CPU (Test 6, Question 3)
+## Step 6: Adding a new instruction to the multicycle CPU (Test 6, Question 3)
 
 The question, as it was on the test:
 
@@ -465,7 +539,7 @@ hint: Count the states it visits before the next Fetch.
 > Fetch, Decode, BEQI: 3 cycles, the same as BEQ.
 ```
 
-## Step 6: Practice of the same kind
+## Step 7: Practice of the same kind
 
 **Textbook Exercise 7.13 (d), official.** "Modify the multicycle RISC-V processor to implement one of the following instructions. See Appendix B for a definition of the instructions. Name any new control signals. Mark up copies of Figure 7.27 for changes to the datapath and Figure 7.45 for changes to the controller FSM. Describe any other changes that are required. (d) bne"
 
