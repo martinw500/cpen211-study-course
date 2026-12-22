@@ -265,3 +265,76 @@ Which line makes a register's reset asynchronous?
 
 > `posedge reset` in the list wakes the block when `reset` rises, wherever the clock is. That's what makes it asynchronous.
 ```
+
+## Step 4: Transmission gates, and where the power goes
+
+**A switch that passes both values.** Crash 1 showed that a transistor is a switch, but not a perfect one. An **nMOS** passes a good 0 but only a weak 1 (it stops pulling up at about 2.6 V). A **pMOS** passes a good 1 but only a weak 0 (it stops pulling down at about 0.7 V). Put one of each side by side between the same two wires, and every value has one transistor that passes it well. That pair is a **transmission gate**. Its control is two wires: **EN** (enable) on the nMOS, and **EN_b** (the NOT of EN) on the pMOS. Click A and EN:
+
+```figure
+tgate
+A transmission gate: an nMOS and a pMOS side by side
+```
+
+- **EN = 1, EN_b = 0:** both transistors are on, and B follows A. Passing a 1, the nMOS gives up at 2.6 V but the pMOS pulls B all the way to 3.3 V. Passing a 0, the nMOS pulls B all the way to 0 V.
+- **EN = 0, EN_b = 1:** both are off. B isn't driven at all: it **floats**, written z.
+
+**Two of them make a mux.** Give one transmission gate s and the other s_b, and exactly one is on at a time. Its output is A when s = 0 and B when s = 1: a 2-input mux in just 4 transistors. Click s:
+
+```figure
+tmux
+Two transmission gates make a chooser
+```
+
+```quiz
+A transmission gate is ON and A = 3.3 V. Which transistor brings B the last part of the way, from 2.6 V up to 3.3 V?
+
+- [ ] The nMOS, because EN = 1 keeps it on and it is the one that passes 1s well. :: An nMOS passes 0s well. Passing a 1, it stops conducting near 2.6 V.
+- [x] The pMOS, because it passes a 1 all the way up to 3.3 V.
+- [ ] Neither: B stops at 2.6 V, which still counts as a 1 for the next gate. :: That is why a single nMOS is a poor switch. The pMOS beside it is there to finish the job.
+- [ ] Both equally, since in parallel they share the current all the way to 3.3 V. :: Near the top, only the pMOS still conducts. The nMOS has stopped by about 2.6 V.
+
+> Each value has one transistor that passes it well: the pMOS for 1s, the nMOS for 0s. That's the whole reason for putting them side by side.
+```
+
+**Where the power goes.** **Power** is energy used per second, in watts (W). It has two parts.
+
+**Dynamic power** is the cost of switching. Every wire has a little **capacitance** C: how much charge it holds per volt, like the size of a bucket. Each time a wire goes from 0 to 1, the supply fills the bucket, and that energy turns into heat. The course writes:
+
+P_dynamic = ½ × a × C × VDD² × f
+
+- **a**, the **activity factor**, is how many times the wire switches per clock cycle. A clock switches twice per cycle, so a = 2. Typical data is about 0.1 to 0.2.
+- **C** is the capacitance in farads (n = 10⁻⁹).
+- **VDD** is the supply voltage. It is **squared**, so lowering it saves the most.
+- **f** is the clock frequency in hertz (G = 10⁹).
+
+**Static power** is the cost of just being on. Transistors that are "off" still let a tiny current leak through. That current, I_DD, gives P_static = I_DD × VDD, even when nothing switches.
+
+A worked example: a chip with a = 0.1, C = 20 nF, VDD = 1.2 V and f = 1 GHz uses ½ × 0.1 × 20×10⁻⁹ × 1.2² × 10⁹ = 1.44 W of dynamic power. If it leaks 20 mA, static power adds 0.020 × 1.2 = 0.024 W.
+
+```figure
+bars
+That chip's power, in milliwatts
+dynamic 0-1440; static 1440-1464
+unit mW
+```
+
+```quiz
+The same chip's VDD is lowered from 1.2 V to 0.6 V, with everything else unchanged. What is its dynamic power now, in watts? Type a number.
+
+= 0.36
+hint: VDD is squared in the formula. Halving it multiplies VDD² by 1/4.
+hint: 1.44 W × 1/4 = ?
+
+> ½ × 0.1 × 20×10⁻⁹ × 0.6² × 10⁹ = 0.36 W: a quarter of 1.44 W. That is why chips keep lowering VDD. (The catch: lower VDD makes transistors switch more slowly, so f usually has to drop too.)
+```
+
+```quiz
+Why does a clock wire use more dynamic power than a data wire of the same capacitance?
+
+- [ ] It carries a higher voltage than data wires, and VDD is squared in the formula. :: Every wire on the chip uses the same VDD. The difference is how often it switches.
+- [x] Its activity factor is 2: it switches twice every cycle, and data only 0.1 to 0.2 times.
+- [ ] Its leakage current is higher, because a clock wire is never allowed to turn off. :: Leakage is static power, and it doesn't depend on switching. The clock's extra cost is dynamic.
+- [ ] It runs at a higher frequency f than the data, since the data changes only once per cycle. :: Both are measured at the same clock frequency f. How often each one switches is the activity factor a.
+
+> a = 2 for a clock against about 0.1 for data: 20 times as many switches, so 20 times the dynamic power on the same capacitance.
+```
