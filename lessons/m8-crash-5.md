@@ -565,6 +565,7 @@ In the rectangle program, someone moves `li t1, 0` up to the very top, next to `
 - [ ] It never finishes: t1 keeps counting past 3 and the inner loop's test is never true again. :: The test is `bge t1, t3`: once t1 is 3 or more it is true straight away, so the loop ends.
 
 > The inner counter must restart at the start of every row. That's why `li t1, 0` sits inside the outer loop, just before `col:`. Lab 8's triangle does the same, except row number r prints r + 1 characters, so the inner limit changes each row.
+```
 
 **Running it on the lab server, and gdb.**
 
@@ -609,6 +610,7 @@ Why is there a separate link step (`ld`) at all? Why can't `as` make the program
 - [ ] `as` works only on one line at a time, so `ld` is needed to put the lines back in the right order. :: `as` reads the whole file and keeps every line in order. It is the addresses that are still missing.
 
 > A program can be built from several `.o` files, and `.text` and `.data` each need a place in memory. Only the linker sees all of it, so it picks the final addresses and fills them into instructions like `la`. That's also why `--no-relax` matters in this course: it stops `ld` from rewriting `la` into a shorter form that depends on a helper register these programs never set up.
+```
 
 ## Step 6: Functions and the stack
 

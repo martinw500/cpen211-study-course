@@ -90,6 +90,18 @@ def check_code(body):
     return probs
 
 
+def run_on(kind, body):
+    """A block missing its closing ``` swallows what follows (text, the next question, a heading) and the page
+    shows it all as one block. A new ``` fence or a ## heading inside it gives that away."""
+    sub = False
+    for line in body.split("\n"):
+        if line.startswith("~~~"):
+            sub = not sub
+        elif re.match(r"^```\w", line) or (not sub and kind in ("quiz", "figure", "video") and re.match(r"^##+ ", line)):
+            return [f"block is not closed: it runs on into {line.strip()[:50]!r}. Add a ``` line where it should end"]
+    return []
+
+
 def check_quiz(body):
     opts = [l for l in body.split("\n") if re.match(r"^- \[( |x)\] ", l)]
     probs = []
@@ -205,7 +217,7 @@ def validate_file(path, stepped=False, pl_file=PL_DEFAULT, net=True, gradle=True
             probs = check_video(body)
         if kind == "exercise" and gradle:
             probs = check_exercise(body)
-        out += [f"{n}: {p}" for p in probs]
+        out += [f"{n}: {p}" for p in run_on(kind, body) + probs]
     out += [f"-: {p}" for p in check_submissions(text, pl_file)]  # no-op when the file is absent
     return out
 

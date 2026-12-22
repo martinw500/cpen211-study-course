@@ -475,6 +475,7 @@ A counter FSM goes 00 → 01 → 10 → 00 on each clock edge when `en` = 1, and
 - [ ] next1 = s0 | s1 :: This ignores en, and in state 10 it keeps s1 = 1 forever instead of going back to 00.
 
 > Split it by `en`. When `en` = 1, s1 is 1 next only after state 01, so next1 = s0. When `en` = 0, it holds, so next1 = s1. Put the halves together with a mux written as gates: (en & s0) | (~en & s1).
+```
 
 ## Step 4: FSMs in SystemVerilog
 
