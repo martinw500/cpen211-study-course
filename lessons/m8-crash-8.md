@@ -338,3 +338,60 @@ Why does a clock wire use more dynamic power than a data wire of the same capaci
 
 > a = 2 for a clock against about 0.1 for data: 20 times as many switches, so 20 times the dynamic power on the same capacitance.
 ```
+
+## Step 5: How a branch predictor guesses
+
+**Why guess at all.** Crash 7½ showed that the pipeline fetches two more instructions before a `beq` is decided in Execute, and every wrong guess costs 2 cycles of flushed work. Crash 7's pipeline always guessed "not taken". A **branch predictor** makes a better guess, using what this branch did before.
+
+Take a loop that goes round 10 times, with its branch at the bottom: `blt t0, t1, loop` jumps back (taken) 9 times, then falls through (not taken) once at the end. The loop runs twice.
+
+**Always guess not taken:** wrong on every one of the 9 jumps back, every time the loop runs: 9 wrong per run.
+
+**1-bit predictor: do what it did last time.** Keep one bit per branch: was it taken last time? Guess the same again. In each run it is wrong twice: on the first pass (last time it fell through at the end) and on the last pass (it guesses "taken" again). 2 wrong per run.
+
+**2-bit predictor: change your mind only after two surprises.** Keep a 2-bit counter per branch. Taken adds 1 and not taken subtracts 1, stopping at 00 and 11. States 10 and 11 guess taken, 00 and 01 guess not taken. Press "taken" and "not taken" to move through it:
+
+```figure
+states
+The 2-bit predictor. Press taken or not taken and watch the guess.
+00* : taken -> 01, not taken -> 00
+01 : taken -> 10, not taken -> 00
+10 : taken -> 11, not taken -> 01
+11 : taken -> 11, not taken -> 10
+note 00 | strongly not taken. It guesses **not taken**
+note 01 | weakly not taken. It guesses **not taken**
+note 10 | weakly taken. It guesses **taken**
+note 11 | strongly taken. It guesses **taken**
+```
+
+On the loop: in the first run it starts at 00 and is wrong 3 times (twice while it warms up, and once at the end). The single fall-through at the end only moves it from 11 to 10, which still guesses taken. So the next run's first pass is guessed right, and from then on it's wrong only once per run, at the end.
+
+| predictor | wrong guesses, run 1 | wrong guesses, run 2 | cycles lost in run 2 (2 each) |
+|---|---|---|---|
+| always not taken | 9 | 9 | 18 |
+| 1-bit | 2 | 2 | 4 |
+| 2-bit, starting at 00 | 3 | 1 | 2 |
+
+```quiz
+Why does the 2-bit predictor beat the 1-bit one on a loop that runs many times?
+
+- [ ] It remembers the last two outcomes in order, so it knows exactly when the loop will end. :: It doesn't count passes, so it can't know when the loop ends. It is still wrong on the last pass, every run.
+- [ ] It guesses "taken" for every backward branch, and loop branches always jump backward. :: That is a fixed rule using the jump's direction, a different kind of predictor. The 2-bit one learns from history.
+- [ ] It uses two bits, so its guesses are correct twice as often as those of a 1-bit predictor. :: More bits don't double the accuracy. The win here is exactly one fewer wrong guess per run.
+- [x] The single "not taken" at the loop's end only weakens it, so it still guesses taken on the next run's first pass.
+
+> The 1-bit predictor flips after one surprise, so the loop's exit spoils the next run's first guess. The 2-bit one needs two surprises in a row to flip, and a loop's exit is only one.
+```
+
+**One more piece: where does it jump?** Guessing "taken" in Fetch isn't enough. Fetch also needs the target address right away, but the target is only worked out later, in Execute. So the predictor keeps a small table, the **branch target buffer** (BTB): for each recent branch, the address it sits at and the address it jumped to. Fetch looks up the PC in it, and if the guess is "taken", the next PC comes from the table.
+
+```quiz
+A 2-bit predictor sits at 11 (strongly taken). The branch then goes not taken, not taken, taken. What does the predictor guess before the third of these?
+
+- [x] Not taken, because two "not taken" outcomes move it from 11 to 10 and then to 01.
+- [ ] Taken, because it was strongly taken, and two surprises only take it to 10. :: Each "not taken" moves it one step: 11 to 10, then 10 to 01.
+- [ ] Taken, because a 2-bit predictor always guesses whatever happened two branches ago. :: It doesn't store outcomes in order. It stores a count, moved up or down by each outcome.
+- [ ] Not taken, because one "not taken" sends a 2-bit counter straight back to 00. :: That would be a 1-bit predictor's jump. A 2-bit counter moves one step at a time.
+
+> 11 → 10 (still guesses taken) → 01 (now guesses not taken). The third branch is taken, so that guess is wrong, and the counter moves back up to 10.
+```
