@@ -1276,6 +1276,10 @@
             {
               "id": "m10-test6-1",
               "title": "Crash 7½: Test 6 step by step (branch prediction, an LED register, a new instruction)"
+            },
+            {
+              "id": "m8-crash-8",
+              "title": "Crash 8: What the other crash lessons skipped, from zero"
             }
           ]
         }
